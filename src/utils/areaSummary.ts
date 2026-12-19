@@ -335,3 +335,70 @@ export function renderSummarySentences(
 ): string[] {
   return composeSummarySentences(summary, opts).map((s) => fillTemplate(opts.tpl(s.key), s.tokens));
 }
+
+/**
+ * "Who lives here", in one sentence: how the area's residents differ from Finland's
+ * average, e.g. "Residents are on average 2 years younger than in Finland overall,
+ * the median income is 18% above the national average and there are fewer families
+ * with children than usual."
+ *
+ * Each clause is a real per-area value against `national` (Finland's population-
+ * weighted average, national_averages.json), named only when the gap clears a
+ * threshold big enough to be worth saying — otherwise "slightly above average" on
+ * every area would say nothing. The largest gaps (relative to their threshold) win;
+ * at most three are named. Returns clause specs (i18n key + tokens) for the caller to
+ * resolve, like composeSummarySentences, so the panel and the prerendered profile
+ * pages word it identically. Empty for a tiny population or no notable gap.
+ */
+export interface ResidentClause { key: string; tokens: Record<string, string> }
+
+const RESIDENT_RULES: Array<{
+  prop: string;
+  /** Gap that must be met before the clause is said (units of `mode`). */
+  min: number;
+  /** 'abs': difference in the value's own unit; 'rel': percent of the national value. */
+  mode: 'abs' | 'rel';
+  more: string;
+  less: string;
+}> = [
+  { prop: 'he_kika', min: 2, mode: 'abs', more: 'note.residents_older', less: 'note.residents_younger' },
+  { prop: 'hr_mtu', min: 10, mode: 'rel', more: 'note.residents_income_higher', less: 'note.residents_income_lower' },
+  { prop: 'families_with_children_pct', min: 6, mode: 'abs', more: 'note.residents_families_more', less: 'note.residents_families_fewer' },
+  { prop: 'higher_education_rate', min: 8, mode: 'abs', more: 'note.residents_educated_more', less: 'note.residents_educated_fewer' },
+  { prop: 'ownership_rate', min: 15, mode: 'abs', more: 'note.residents_owners_more', less: 'note.residents_renters_more' },
+  { prop: 'single_person_hh_pct', min: 15, mode: 'abs', more: 'note.residents_single_more', less: 'note.residents_single_fewer' },
+];
+
+export function composeResidentClauses(
+  props: Record<string, unknown>,
+  national: Record<string, number> | null | undefined,
+  opts: { max?: number; minPopulation?: number } = {},
+): ResidentClause[] {
+  if (!national) return [];
+  const pop = readVal(props, 'he_vakiy');
+  if (pop == null || pop < (opts.minPopulation ?? DEFAULTS.minPopulation)) return [];
+  const found: Array<ResidentClause & { weight: number }> = [];
+  for (const r of RESIDENT_RULES) {
+    const v = readVal(props, r.prop, r.prop === 'hr_mtu');
+    const n = national[r.prop];
+    if (v == null || !Number.isFinite(n) || n <= 0) continue;
+    const gap = r.mode === 'abs' ? v - n : ((v - n) / n) * 100;
+    if (Math.abs(gap) < r.min) continue;
+    found.push({
+      key: gap > 0 ? r.more : r.less,
+      tokens: { n: String(Math.round(Math.abs(gap))) },
+      weight: Math.abs(gap) / r.min,
+    });
+  }
+  return found
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, opts.max ?? 3)
+    .map(({ key, tokens }) => ({ key, tokens }));
+}
+
+/** Join resolved clauses into one capitalised sentence: "A, b and c." */
+export function residentsSentence(clauses: string[], and: string): string {
+  if (clauses.length === 0) return '';
+  const s = clauses.length === 1 ? clauses[0] : `${clauses.slice(0, -1).join(', ')} ${and} ${clauses[clauses.length - 1]}`;
+  return `${s.charAt(0).toUpperCase()}${s.slice(1)}.`;
+}

@@ -1606,8 +1606,24 @@ const App: React.FC = () => {
     [select, addRecent],
   );
 
+  // The street address last picked in search, so the area panel can answer
+  // point-level questions (the school catchment) for it. It belongs to the area
+  // the search opened: `pno` is filled in when that area is selected (an
+  // address-only hit resolves asynchronously), and the pin is dropped as soon as
+  // another area is selected.
+  const [addressPin, setAddressPin] = useState<{ pno: string | null; lngLat: [number, number]; label: string } | null>(null);
+  const selectedPnoForPin = selected?.pno ?? null;
+  useEffect(() => {
+    setAddressPin((pin) => {
+      if (!pin || !selectedPnoForPin) return pin;
+      if (pin.pno == null) return { ...pin, pno: selectedPnoForPin };
+      return pin.pno === selectedPnoForPin ? pin : null;
+    });
+  }, [selectedPnoForPin]);
+
   const handleSearch = useCallback(
-    (pno: string, center: [number, number]) => {
+    (pno: string, center: [number, number], address?: string) => {
+      setAddressPin(address ? { pno: pno || null, lngLat: center, label: address } : null);
       // Address-only result (no postal code). C2: on the default all-Finland view
       // the loaded dataset is geometry-stripped, so the geocoder can't name the
       // owning postal area — but the area IS covered, it just isn't loaded. Derive
@@ -3349,6 +3365,7 @@ const App: React.FC = () => {
             similarityWeights={similarityWeights}
             onSimilarityWeightChange={setSimilarityWeight}
             onSimilarityToggle={toggleSimilarityMetric}
+            addressPin={addressPin && addressPin.pno === selected.pno ? addressPin : null}
           />
           </Suspense>
         </ErrorBoundary>

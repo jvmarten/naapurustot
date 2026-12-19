@@ -17,7 +17,8 @@ interface SearchBarProps {
    * Falls back to `data` until the index has loaded.
    */
   searchData?: FeatureCollection | null;
-  onSelect: (pno: string, center: [number, number]) => void;
+  /** `address` is the geocoder's label when the pick was a street address (its point is `center`). */
+  onSelect: (pno: string, center: [number, number], address?: string) => void;
   recent?: RecentEntry[];
   /** Pass current language to trigger re-render on language change */
   lang?: Lang;
@@ -280,7 +281,7 @@ export const SearchBar: React.FC<SearchBarProps> = React.memo(({ data, searchDat
       const neighborhood = await findNeighborhoodForPoint(addr.coordinates);
       if (neighborhood?.properties) {
         const pno = neighborhood.properties.pno as string;
-        onSelect(pno, addr.coordinates);
+        onSelect(pno, addr.coordinates, addr.label);
         setQuery(displayName(neighborhood.properties) || addr.label);
         // QW-2: an address resolved to a real neighborhood → offer "set as my home".
         // Skip the prompt when it's already the home so we don't nag.
@@ -288,7 +289,7 @@ export const SearchBar: React.FC<SearchBarProps> = React.memo(({ data, searchDat
           setHomePrompt({ pno, name: displayName(neighborhood.properties) || pno });
         }
       } else {
-        onSelect('', addr.coordinates);
+        onSelect('', addr.coordinates, addr.label);
         // SN-5: on the all-Finland view `data` is null, so App resolves the area via its
         // deferred-geo path and opens the panel (which carries the home/reference toggle).
         // Showing the raw street label here would only mismatch the panel title, so clear it.
@@ -296,7 +297,7 @@ export const SearchBar: React.FC<SearchBarProps> = React.memo(({ data, searchDat
       }
     } catch {
       // Fallback: fly to the address coordinates even if point-in-polygon lookup fails
-      onSelect('', addr.coordinates);
+      onSelect('', addr.coordinates, addr.label);
       setQuery(data ? addr.label : '');
     }
     setIsOpen(false);

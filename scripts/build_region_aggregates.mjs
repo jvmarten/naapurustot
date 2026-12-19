@@ -80,6 +80,13 @@ for (const cityId of Object.keys(regions).sort()) sortedRegions[cityId] = region
 const artifact = { national, regions: sortedRegions, qualityCohort };
 writeFileSync(outputPath, JSON.stringify(artifact));
 
+// Finland's averages alone, for the area panel's "vs. Finland" figures (the price
+// card and the who-lives-here sentence). A separate ?url asset of ~2 KB, so the
+// panel does not fetch the 330 KB aggregate file for a handful of numbers.
+// quality_index is left out: the panel recomputes it from live weights.
+const { quality_index: _qi, ...nationalAverages } = national;
+writeFileSync(resolve(rootDir, 'src', 'data', 'national_averages.json'), JSON.stringify(nationalAverages) + '\n');
+
 const regionCount = Object.keys(sortedRegions).length;
 const cohortTotal = qualityCohort.reduce((sum, [, n]) => sum + n, 0);
 const bytes = readFileSync(outputPath).length;
