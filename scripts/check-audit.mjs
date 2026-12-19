@@ -33,26 +33,7 @@ const FAIL_LEVELS = new Set(['high', 'critical']);
  * `scope` is the directory the entry applies to ('.' for the frontend, 'server/api'
  * for the API), so an entry is never reported stale in a tree it was never about.
  */
-export const ALLOWLIST = [
-  {
-    id: 'GHSA-jrc7-96c5-q579',
-    package: 'maplibre-gl',
-    scope: '.',
-    until: '2026-11-30',
-    reason:
-      'XSS sanitizer bypass in MapLibre\'s internal DOM.sanitize(). In maplibre-gl 5.x its only ' +
-      'caller is AttributionControl, which sanitizes the map sources\' attribution HTML before ' +
-      'setting innerHTML. What reaches it here: our constant BASEMAP_ATTRIBUTION (utils/basemap.ts) ' +
-      'and the attribution field of the OpenFreeMap TileJSON for the basemap vector source. Every ' +
-      'app-added source (postal areas, grids, planning, /live/ rasters) sets no attribution, and no ' +
-      'user- or URL-controlled string is ever passed to a source or the control. Exploiting it would ' +
-      'therefore need a compromise of tiles.openfreemap.org (or of the build-time basemap style URL) — ' +
-      'a residual supply-chain risk, not a reachable input. The fix exists only in maplibre-gl ' +
-      '6.4.1+, a major bump of the map library behind every view (and the /live/ app) that also ' +
-      'retires the 5.18–5.24 query regression worked around in utils/mapQuery.ts. The short `until` ' +
-      'is deliberate: it forces that migration rather than letting this exemption drift.',
-  },
-];
+export const ALLOWLIST = [];
 
 /** Run `npm audit --json` in `cwd`. Exits non-zero when vulnerabilities exist, so the
  *  error path still carries the JSON report on stdout. */
