@@ -50,7 +50,7 @@ import { computeNeighbourhoodPercentiles, standingFromTop } from '../src/utils/p
 // CF-2: plain-language strengths/weaknesses, templated from the same real
 // direction-aware percentiles as the client panel, so the SEO meta/noscript copy
 // matches the in-app summary exactly.
-import { computeAreaSummary, composeSummarySentences, fillTemplate } from '../src/utils/areaSummary.ts';
+import { computeAreaSummary, composeSummarySentences, fillTemplate, composeResidentClauses, residentsSentence } from '../src/utils/areaSummary.ts';
 import { decodeColumnar } from './lib/columnar.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -311,6 +311,20 @@ function summarySentencesFor(props, lang) {
     and: tr('summary.and'),
   });
   return specs.map((s) => fillTemplate(tr(s.key), s.tokens));
+}
+
+// Finland's population-weighted averages (build_region_aggregates.mjs), for the
+// who-lives-here sentence — the same asset and logic the area panel uses.
+const NATIONAL_AVERAGES = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'national_averages.json'), 'utf-8'));
+
+/** "Residents are on average 2 years younger than in Finland overall, …" (or ''). */
+function residentsSentenceFor(props, lang) {
+  const L = LOCALES[lang];
+  const tr = (k) => L?.[k] ?? LOCALES.fi[k] ?? k;
+  return residentsSentence(
+    composeResidentClauses(props, NATIONAL_AVERAGES).map((c) => fillTemplate(tr(c.key), c.tokens)),
+    tr('summary.and'),
+  );
 }
 
 // UI translations — used to resolve region names and metric labels so that
@@ -1096,6 +1110,9 @@ function buildNoscriptContent(props, lang) {
   const lines = [];
   lines.push(`      <h1>${name} (${pno})</h1>`);
   lines.push(`      <p>${escapeHtml(T.intro(displayName, props.pno, regionName, count))}</p>`);
+
+  const residents = residentsSentenceFor(props, lang);
+  if (residents) lines.push(`      <p>${escapeHtml(residents)}</p>`);
 
   // CF-2: plain-language strengths/weaknesses, from this area's real percentiles.
   const summarySentences = summarySentencesFor(props, lang);

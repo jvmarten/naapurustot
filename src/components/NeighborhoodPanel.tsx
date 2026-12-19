@@ -7,7 +7,9 @@ import { loadMigrationFlows, type MigrationFlows, type Flow } from '../utils/mig
 import { t, getLang, useI18nVersion } from '../utils/i18n';
 import { getQualityCategory, getQualityCategories, getQualityBandPosition, QUALITY_DIMENSIONS, computeQualityCoverage, type QualityWeights } from '../utils/qualityIndex';
 import { usePlanningArea, planningInfo } from '../hooks/usePlanningData';
-import { computeAreaSummary, fillTemplate } from '../utils/areaSummary';
+import { computeAreaSummary, fillTemplate, composeResidentClauses, residentsSentence } from '../utils/areaSummary';
+import { SchoolCatchmentCard } from './SchoolCatchmentCard';
+import { useNationalAverages } from '../utils/nationalAverages';
 import { loadNationalPercentiles, getCountryRanges, type NationalLadder } from '../utils/nationalRanges';
 import { exportCsv, exportPdf, exportGeoJson, exportJson } from '../utils/export';
 import { TrendSection } from './TrendChart';
@@ -110,6 +112,8 @@ interface PanelProps {
   similarityWeights?: Record<string, number>;
   onSimilarityWeightChange?: (key: string, value: number) => void;
   onSimilarityToggle?: (key: string) => void;
+  /** The street address picked in search, when it lies in this area (school catchment lookup). */
+  addressPin?: { lngLat: [number, number]; label: string } | null;
   /** The selected area's seutukunta display name. */
   regionName?: string;
   /** Name of the cohort a region-scoped standing is ranked within — every region on the
@@ -639,6 +643,69 @@ const DistributionSection: React.FC<{
 });
 DistributionSection.displayName = 'DistributionSection';
 
+const signedPct = (v: number) => `${v >= 0 ? '+' : ''}${formatPct(v)}`;
+
+/**
+ * Housing prices at a glance, near the top of the panel: this year's €/m² for old
+ * flats, its change over one year and over the whole published series (2020→),
+ * and the figure beside its region's and Finland's — then the
+ * per-type rows. Every number is an existing measured property; a neighbour
+ * estimate is labelled as one and gets no change or comparison.
+ */
+const PriceCard: React.FC<{
+  d: NeighborhoodProperties;
+  avg: Record<string, number>;
+  fi: Record<string, number> | null;
+  baselineLabel: string;
+  estimate: number | null;
+  history: ReturnType<typeof parseTrendSeries>;
+  children?: React.ReactNode;
+}> = React.memo(({ d, avg, fi, baselineLabel, estimate, history, children }) => {
+  useI18nVersion();
+  const price = d.property_price_sqm ?? estimate;
+  if (price == null) return null;
+  const measured = d.property_price_sqm != null;
+  const n = history?.length ?? 0;
+  const y1 = measured && n >= 2 && history![n - 2][1] ? (history![n - 1][1] / history![n - 2][1] - 1) * 100 : null;
+  // Over the whole published series, labelled with its first year.
+  const y5 = measured && n >= 3 && history![0][1] ? (history![n - 1][1] / history![0][1] - 1) * 100 : null;
+  const bars: [string, number | null | undefined][] = measured
+    ? [[d.nimi || d.pno, price], [baselineLabel, avg.property_price_sqm], [t('price.finland'), fi?.property_price_sqm]]
+    : [];
+  const max = Math.max(...bars.map(([, v]) => v ?? 0));
+  return (
+    <div className="rounded-xl bg-surface-100 dark:bg-surface-900/60 p-4 space-y-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400">{t('price.title')}</h3>
+        {measured && n > 0 && <span className="text-[11px] text-surface-500">{history![n - 1][0]}</span>}
+      </div>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <div className="text-2xl font-bold tabular-nums text-surface-900 dark:text-white">{formatEuroSqm(price)}</div>
+          {!measured && <div className="text-[11px] text-amber-700 dark:text-amber-400">{t('data.neighbour_estimate_desc')}</div>}
+          {(y1 != null || y5 != null) && (
+            <div className="text-[11px] text-surface-600 dark:text-surface-400 tabular-nums">
+              {[y1 != null && t('price.y1').replace('{v}', signedPct(y1)), y5 != null && t('price.y5').replace('{v}', signedPct(y5)).replace('{y}', String(history![0][0]))].filter(Boolean).join(' · ')}
+            </div>
+          )}
+        </div>
+        {measured && history && n > 2 && <Sparkline data={history} width={96} height={30} color="#f59e0b" />}
+      </div>
+      {max > 0 && bars.map(([label, v], i) => v != null && (
+        <div key={i} className="flex items-center gap-2 text-[11px]">
+          <span className={`w-24 shrink-0 truncate ${i === 0 ? 'font-semibold text-surface-800 dark:text-surface-200' : 'text-surface-500 dark:text-surface-400'}`}>{label}</span>
+          <span className="flex-1 h-1.5 rounded bg-surface-200 dark:bg-surface-800">
+            <span className={`block h-full rounded ${i === 0 ? 'bg-amber-500' : 'bg-surface-400 dark:bg-surface-600'}`} style={{ width: `${(100 * v) / max}%` }} />
+          </span>
+          <span className="w-20 text-right tabular-nums text-surface-600 dark:text-surface-300">{formatEuroSqm(v)}</span>
+        </div>
+      ))}
+      {children && <div className="divide-y divide-surface-200 dark:divide-surface-800/50 pt-1">{children}</div>}
+    </div>
+  );
+});
+PriceCard.displayName = 'PriceCard';
+
 // CF-2: auto-composed strengths & weaknesses, derived from this area's REAL
 // direction-aware percentiles across the loaded comparison cohort, surfaced as
 // compact color-coded chips. The same pure machinery still feeds the prerendered
@@ -1113,7 +1180,7 @@ const NotesEditor: React.FC<{ pno: string; userId?: string | null }> = React.mem
 });
 NotesEditor.displayName = 'NotesEditor';
 
-export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, metroAverages: avg, onClose, onPin, onUnpin, isPinned, pinCount = 0, onCustomize, isCustomWeights = false, qualityWeights, allFeatures, activeLayer, timeYear = null, onFlyTo, isFavorite = false, onToggleFavorite, isInShortlist = false, onToggleShortlist, referencePno, referenceName, onSetReference, qualityScope = 'national', qualityScopeMulti = false, onExploreCity, userId, isochroneEnabled = false, isochroneMode = 'walk', isochroneBudget = 20, isochroneLoading = false, isochroneError = false, isochroneActive = false, onIsochroneChange, onIsochroneClear, similarityWeights, onSimilarityWeightChange, onSimilarityToggle, regionName, scopeRegionName, wizardProfile, onOpenWizard }) => {
+export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, metroAverages: avg, onClose, onPin, onUnpin, isPinned, pinCount = 0, onCustomize, isCustomWeights = false, qualityWeights, allFeatures, activeLayer, timeYear = null, onFlyTo, isFavorite = false, onToggleFavorite, isInShortlist = false, onToggleShortlist, referencePno, referenceName, onSetReference, qualityScope = 'national', qualityScopeMulti = false, onExploreCity, userId, isochroneEnabled = false, isochroneMode = 'walk', isochroneBudget = 20, isochroneLoading = false, isochroneError = false, isochroneActive = false, onIsochroneChange, onIsochroneClear, similarityWeights, onSimilarityWeightChange, onSimilarityToggle, regionName, scopeRegionName, wizardProfile, onOpenWizard, addressPin }) => {
   // QW-4: capture the i18n version so memos that build translated strings (the
   // MOBILE_SECTIONS tab labels) recompute on a language switch / lazy-dict arrival.
   const i18nVersion = useI18nVersion();
@@ -1536,6 +1603,15 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   const economicStandardHistory = useMemo(() => parseTrendSeries(d.economic_standard_history), [d.economic_standard_history]);
   // CF-7: property-price and crime time-series.
   const propertyPriceHistory = useMemo(() => parseTrendSeries(d.property_price_history), [d.property_price_history]);
+  const fiAvg = useNationalAverages(countryOfId(d.pno) !== 'se');
+  // The clauses are note.* prose (fi-detail.json): '' until it lands, and then the
+  // sentence waits rather than printing a partial one.
+  const residentsText = useMemo(() => {
+    if (d._isMetroArea) return '';
+    const parts = composeResidentClauses(d as unknown as Record<string, unknown>, fiAvg).map((c) => fillTemplate(t(c.key), c.tokens));
+    return parts.every(Boolean) ? residentsSentence(parts, t('summary.and')) : '';
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- i18nVersion re-resolves the strings
+  }, [d, fiAvg, i18nVersion]);
   const crimeHistory = useMemo(() => parseTrendSeries(d.crime_index_history), [d.crime_index_history]);
 
   // Memoize sparkline prop objects so StatRow (React.memo) doesn't re-render
@@ -1714,6 +1790,9 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           </button>
         </div>
       )}
+      {/* Who lives here: the residents' largest gaps from Finland's average, in words. */}
+      {residentsText && <p className="mb-3 text-sm leading-snug text-surface-700 dark:text-surface-300">{residentsText}</p>}
+
       {/* Quality Index — extracted into QualityBadge to isolate animation re-renders */}
       {d.quality_index != null && (
         <QualityBadge
@@ -1731,6 +1810,23 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
       {allFeatures && allFeatures.length > 1 && (
         <AreaSummarySection props={d} allFeatures={allFeatures} scope={qualityScope} region={scopeRegionName ?? regionName} isCustomWeights={isCustomWeights} />
       )}
+
+      {/* Housing prices, moved up from the collapsed quality-of-life rows. */}
+      {!isSe && !d._isMetroArea && (
+        <PriceCard d={d} avg={avg} fi={fiAvg} baselineLabel={refActive ? String(referenceName) : (regionName || t('panel.vs_metro'))} estimate={propertyPriceFallback} history={propertyPriceHistory}>
+          {/* €/m² by dwelling type (ashi 13mu); a type StatFin suppresses (<6 sales) is left out. */}
+          {PRICE_TYPE_ROWS.map(([prop, labelKey]) => d[prop] != null && (
+            <StatRow key={prop} label={t(labelKey)} value={formatEuroSqm(d[prop])} property={prop} sparkline={priceTypeSparklines[prop]} />
+          ))}
+          {d.property_sales_count != null && (
+            <StatRow label={t('panel.property_sales_count')} value={formatNumber(d.property_sales_count)} property="property_sales_count" sparkline={priceTypeSparklines.property_sales_count} />
+          )}
+        </PriceCard>
+      )}
+
+      {/* Local school: the published catchment for the searched address, or the ones this
+          postal area overlaps (Helsinki, Espoo, Turku, Tampere). */}
+      {!d._isMetroArea && !isSe && <SchoolCatchmentCard kunta={d.kunta} pno={d.pno} address={addressPin} />}
 
       {/* CF-5: travel-time isochrone controls (real neighborhoods only; needs a Digitransit key) */}
       {isochroneEnabled && !d._isMetroArea && onIsochroneChange && onIsochroneClear && (
@@ -2042,28 +2138,6 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
       {/* Quality of Life section — PO-2: collapsible */}
       <CollapsibleSection title={t('panel.quality_of_life')}>
         <div className="divide-y divide-surface-200 dark:divide-surface-800/50">
-          <StatRow
-            label={t('panel.property_price')}
-            value={d.property_price_sqm != null ? formatEuroSqm(d.property_price_sqm) : (propertyPriceFallback != null ? formatEuroSqm(propertyPriceFallback) : '—')}
-            diff={d.property_price_sqm != null ? formatDiff(d.property_price_sqm, avg.property_price_sqm) : undefined}
-            diffClass={diffColor(d.property_price_sqm, avg.property_price_sqm, null)}
-            property="property_price_sqm"
-            neighbourEstimate={propertyPriceFallback != null}
-          />
-          {/* €/m² by dwelling type (ashi 13mu); a type StatFin suppresses (<6 sales) is left out. */}
-          {PRICE_TYPE_ROWS.map(([prop, labelKey]) => d[prop] != null && (
-            <StatRow key={prop} label={t(labelKey)} value={formatEuroSqm(d[prop])} property={prop} sparkline={priceTypeSparklines[prop]} />
-          ))}
-          <StatRow
-            label={t('panel.property_price_change')}
-            value={d.property_price_change_pct != null ? `${Number(d.property_price_change_pct) >= 0 ? '+' : ''}${Number(d.property_price_change_pct).toFixed(1)} %` : '—'}
-            diff={formatDiff(d.property_price_change_pct, avg.property_price_change_pct)}
-            diffClass={diffColor(d.property_price_change_pct, avg.property_price_change_pct)}
-            property="property_price_change_pct"
-          />
-          {d.property_sales_count != null && (
-            <StatRow label={t('panel.property_sales_count')} value={formatNumber(d.property_sales_count)} property="property_sales_count" sparkline={priceTypeSparklines.property_sales_count} />
-          )}
           <StatRow
             label={t('panel.transit_access')}
             value={formatFineDensity(d.transit_stop_density)}
