@@ -201,6 +201,28 @@ html.theme-transition *::after {
   background-color: rgba(241, 245, 249, 0.8) !important;
 }
 
+/* 2D / 3D switch (src/utils/map3d.ts) */
+.view3d {
+  display: flex;
+}
+
+.view3d button {
+  width: 36px !important;
+  font-size: 12px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.view3d button + button {
+  border-top: 0 !important;
+  border-left: 1px solid rgba(148, 163, 184, 0.3) !important;
+}
+
+.view3d button[aria-pressed='true'] {
+  background-color: #4f46e5 !important;
+  color: #fff;
+}
+
 /* Custom scrollbar — dark */
 .dark ::-webkit-scrollbar {
   width: 6px;

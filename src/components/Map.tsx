@@ -16,6 +16,7 @@ import { DEFAULT_CENTER, DEFAULT_ZOOM, MAP_MIN_ZOOM, MAP_MAX_ZOOM } from '../uti
 import { queryFeaturesSafe, isStyleAlive } from '../utils/mapQuery';
 import { subscribeMapHighlight } from '../utils/mapHighlight';
 import { basemapStyleUrl, baseInsertBeforeId, carryDataLayers, addBasemapAttribution } from '../utils/basemap';
+import { View3dControl } from '../utils/map3d';
 import { guardRepeatedContextLoss } from '../utils/contextLossGuard';
 import { applyBaseBorders, styleBaseBorders, addCountryBorderLayer } from '../utils/countryBorders';
 // CF-5 Phase D1: pre-baked boundary outlines of all 69 Finnish seutukunnat.
@@ -427,6 +428,7 @@ export const Map: React.FC<MapProps> = React.memo(({ data, activeLayer, onHover,
       applyBaseBorders(builtMap, themeRef.current, dataCountriesRef.current);
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+    map.addControl(new View3dControl(() => themeRef.current === 'dark'), 'bottom-right');
 
     // E5: recover from runtime WebGL context loss (GPU reset, tab backgrounding,
     // driver hiccup). The synchronous try/catch above only covers construction;
