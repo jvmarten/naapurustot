@@ -2,9 +2,10 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { Feature, Polygon } from 'geojson';
-import { noiseTileUrl, NOISE_LEGEND } from '../utils/noiseWms';
+import { noiseTileUrl } from '../utils/noiseWms';
 
 vi.mock('../utils/i18n', () => ({ t: (key: string) => key, useI18nVersion: () => 0, getLang: () => 'fi' }));
+vi.mock('../data/services_manifest.json?url', () => ({ default: '/m.json' }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ theme: 'light' as const }) }));
 
 // mode 'throw' = no WebGL (the constructor throws); 'layers' = the async load handler throws
@@ -32,7 +33,7 @@ const square: Feature<Polygon> = {
   geometry: { type: 'Polygon', coordinates: [[[24.9, 60.16], [24.96, 60.16], [24.96, 60.18], [24.9, 60.18], [24.9, 60.16]]] },
 };
 const renderIt = (f: Feature<Polygon> = square, finnish = true) =>
-  render(<MemoryRouter><AreaExplorer feature={f} regionFeatures={[f]} finnish={finnish} /></MemoryRouter>);
+  render(<MemoryRouter><AreaExplorer feature={f} regionFeatures={[f]} finnish={finnish} props={{ pno: '00160', nimi: 'Test Area', he_vakiy: 1234 }} /></MemoryRouter>);
 
 describe('AreaExplorer', () => {
   beforeEach(() => { env.load.length = 0; env.mode = 'throw'; });
@@ -55,17 +56,19 @@ describe('AreaExplorer', () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it('offers noise in Finland with the publisher legend, and not in Sweden', () => {
+  it('shows the six tabs and opens on Alue with the area\'s figures', () => {
     renderIt();
-    const sw = screen.getByRole('switch', { name: 'explorer.noise' });
-    fireEvent.click(sw);
-    expect(sw).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByAltText('explorer.noise_legend')).toHaveAttribute('src', NOISE_LEGEND);
+    const tabs = screen.getAllByRole('tab').map((b) => b.textContent);
+    expect(tabs).toEqual(['explorer.tab_area', 'explorer.tab_services', 'explorer.tab_coming', 'explorer.tab_env', 'explorer.tab_route', 'explorer.tab_sun']);
+    expect(screen.getByRole('tab', { name: 'explorer.tab_area' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('explorer.fact_population')).toBeInTheDocument();
   });
 
-  it('has no noise switch for a Swedish area', () => {
-    renderIt(square, false);
-    expect(screen.queryByRole('switch', { name: 'explorer.noise' })).toBeNull();
+  it('opens Reitti asking for a destination (the test env carries a Digitransit key)', () => {
+    renderIt();
+    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_route' }));
+    expect(screen.getByText('explorer.route_hint')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'explorer.route_transit' })).toHaveAttribute('aria-pressed', 'true');
   });
 });
 
