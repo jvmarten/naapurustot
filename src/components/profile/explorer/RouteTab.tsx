@@ -117,7 +117,7 @@ export const RouteTab: React.FC<TabProps> = ({ map, point, pointLabel, clickRef 
       )}
       {!dest ? (
         <p className="rounded-lg bg-brand-50 dark:bg-brand-900/30 px-3 py-2 text-sm">{t('explorer.route_hint')}</p>
-      ) : its === undefined ? <p className="text-xs text-surface-500">…</p> : its === null ? (
+      ) : its === undefined ? <p className="text-xs text-surface-600">…</p> : its === null ? (
         <p className="text-xs text-red-600 dark:text-red-400">{t('explorer.route_failed')}</p>
       ) : its.length === 0 ? <p className="text-sm">{t('explorer.route_none')}</p> : (
         <ul className="space-y-2">
@@ -132,7 +132,7 @@ export const RouteTab: React.FC<TabProps> = ({ map, point, pointLabel, clickRef 
                       {l.route ?? t(`explorer.leg_${l.mode.toLowerCase()}`)}
                     </span>
                   ))}
-                  {mode === 'transit' && <span className="text-[11px] text-surface-500">· {t('explorer.route_walking')} {Math.round(it.walk)} m</span>}
+                  {mode === 'transit' && <span className="text-[11px] text-surface-600">· {t('explorer.route_walking')} {Math.round(it.walk)} m</span>}
                 </div>
               </button>
             </li>

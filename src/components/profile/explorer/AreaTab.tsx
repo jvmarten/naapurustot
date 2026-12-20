@@ -37,7 +37,7 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
         {facts.length > 0 && (
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
             {facts.map(([k, v]) => (
-              <div key={k}><dt className="text-[11px] text-surface-500">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
+              <div key={k}><dt className="text-[11px] text-surface-600">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
             ))}
           </dl>
         )}
@@ -53,7 +53,7 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
             {neighbours.map((n) => (
               <li key={n.pno} className="flex justify-between gap-2 text-sm">
                 <Link to={buildProfileUrl(n.pno, n.name)} className="hover:text-brand-600 underline decoration-dotted underline-offset-2 truncate">{n.name || n.pno}</Link>
-                <span className="shrink-0 tabular-nums text-xs text-surface-500">{(n.d / 1000).toLocaleString(lang, { maximumFractionDigits: 1 })} km</span>
+                <span className="shrink-0 tabular-nums text-xs text-surface-600">{(n.d / 1000).toLocaleString(lang, { maximumFractionDigits: 1 })} km</span>
               </li>
             ))}
           </ul>

@@ -14,7 +14,7 @@ const bandColor = (db: number) => NOISE_BANDS.find(([lo]) => lo === db)?.[1] ?? 
 const bandText = (db: number) => (db >= 75 ? `> 75 dB` : `${db}–${db + 5} dB`);
 
 const Pill: React.FC<{ db: number | null }> = ({ db }) => db == null
-  ? <span className="text-xs text-surface-500">{t('explorer.noise_none')}</span>
+  ? <span className="text-xs text-surface-600">{t('explorer.noise_none')}</span>
   : <span className="inline-block rounded-md px-2 py-0.5 text-xs font-semibold text-surface-900" style={{ background: bandColor(db) }}>{bandText(db)}</span>;
 
 /** The 40…75+ dB scale with the point's day and night bands outlined. */
@@ -25,7 +25,7 @@ const Scale: React.FC<{ marks: number[] }> = ({ marks }) => (
         <span key={lo} className={`h-3 flex-1 rounded-sm ${marks.includes(lo) ? 'ring-2 ring-surface-900 dark:ring-white ring-offset-1 ring-offset-surface-50 dark:ring-offset-surface-900' : ''}`} style={{ background: c }} />
       ))}
     </div>
-    <div className="mt-1 flex justify-between text-[10px] tabular-nums text-surface-500">
+    <div className="mt-1 flex justify-between text-[10px] tabular-nums text-surface-600">
       {NOISE_BANDS.map(([lo]) => <span key={lo}>{lo}</span>)}<span>dB</span>
     </div>
   </div>
@@ -73,12 +73,12 @@ export const EnvTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
     <div className="space-y-3">
       <Panel title={t('explorer.env_title')} sub={fillTemplate(t('explorer.click_to_check'), { place: pointLabel })}>
         <h4 className="font-semibold">{t('explorer.noise')}</h4>
-        {noise === undefined ? <p className="text-xs text-surface-500">…</p> : noise === null ? (
+        {noise === undefined ? <p className="text-xs text-surface-600">…</p> : noise === null ? (
           <p className="text-xs text-red-600 dark:text-red-400">{t('explorer.env_failed')}</p>
         ) : (
           <>
             <table className="w-full text-sm">
-              <thead><tr className="text-xs text-surface-500"><th /><th className="text-left font-normal">{t('explorer.noise_day')}</th><th className="text-left font-normal">{t('explorer.noise_night')}</th></tr></thead>
+              <thead><tr className="text-xs text-surface-600"><th /><th className="text-left font-normal">{t('explorer.noise_day')}</th><th className="text-left font-normal">{t('explorer.noise_night')}</th></tr></thead>
               <tbody>
                 {(['road', 'rail'] as const).map((s) => (
                   <tr key={s}><td className="py-1 pr-2">{t(s === 'road' ? 'explorer.noise_road' : 'explorer.noise_rail')}</td><td><Pill db={noise[s].day} /></td><td><Pill db={noise[s].night} /></td></tr>

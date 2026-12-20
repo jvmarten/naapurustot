@@ -3,7 +3,7 @@ import { t, useI18nVersion } from '../utils/i18n';
 import { CATCHMENT_KUNTA, loadCatchments, resolveCatchments, distanceM, type CatchmentData } from '../utils/schoolCatchments';
 
 const yearLabel = (y: number | null) => (y ? `${y}–${y + 1}` : '');
-const dim = 'text-surface-500 dark:text-surface-400';
+const dim = 'text-surface-600 dark:text-surface-400';
 
 /**
  * "Which school would a child here go to" — the published catchment for the

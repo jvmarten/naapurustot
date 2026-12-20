@@ -85,7 +85,7 @@ const PermitsPanel: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) =
                   className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${on ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/30' : 'border-surface-300 dark:border-surface-700'}`}>
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: PERMIT_COLOR[k] }} />
                   {t(`explorer.permit_${k}`)}
-                  <span className="tabular-nums text-surface-500">{all ? pool.filter((p) => p.kind === k).length : '…'}</span>
+                  <span className="tabular-nums text-surface-600">{all ? pool.filter((p) => p.kind === k).length : '…'}</span>
                 </button>
               );
             })}
@@ -103,7 +103,7 @@ const PermitsPanel: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) =
                     {' · '}{t(`explorer.action_${p.action}`)}
                     {p.storeys ? ` · ${fillTemplate(t('explorer.permit_storeys'), { n: String(p.storeys) })}` : ''}
                     {p.flats ? ` · ${fillTemplate(t('explorer.permit_flats'), { n: String(p.flats) })}` : ''}
-                    <span className="text-surface-500"> · {new Date(`${p.decided}T12:00:00Z`).toLocaleDateString(lang, { month: 'short', year: 'numeric' })}</span>
+                    <span className="text-surface-600"> · {new Date(`${p.decided}T12:00:00Z`).toLocaleDateString(lang, { month: 'short', year: 'numeric' })}</span>
                   </span>
                 </li>
               ))}
@@ -169,7 +169,7 @@ const PlansPanel: React.FC<TabProps> = ({ map, region, finnish, feature }) => {
               <span key={s} className="inline-flex items-center gap-1.5"><span className="h-0.5 w-3" style={{ background: PLAN_HEX[s] }} />{t(`panel.plan_type_${s}`)}</span>
             ))}
           </div>
-          {loading && <p className="text-xs text-surface-500">…</p>}
+          {loading && <p className="text-xs text-surface-600">…</p>}
           {error && <p className="text-xs text-red-600 dark:text-red-400">{t('explorer.env_failed')}</p>}
           {entries && entries.length > 0 && (
             <ul className="space-y-1.5">
@@ -178,7 +178,7 @@ const PlansPanel: React.FC<TabProps> = ({ map, region, finnish, feature }) => {
                   <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: PLAN_HEX[e.kind === 'project' ? e.ptype : e.status] ?? '#f59e0b' }} />
                   <span>
                     {/^https?:\/\//.test(e.url) ? <a href={e.url} target="_blank" rel="noopener noreferrer" className="hover:text-brand-600 underline decoration-dotted underline-offset-2">{e.name}</a> : e.name}
-                    {t(`panel.plan_status_${e.status}`) && <span className="text-surface-500"> · {t(`panel.plan_status_${e.status}`)}</span>}
+                    {t(`panel.plan_status_${e.status}`) && <span className="text-surface-600"> · {t(`panel.plan_status_${e.status}`)}</span>}
                   </span>
                 </li>
               ))}
