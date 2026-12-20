@@ -341,6 +341,17 @@ const EXPLORER_BUDGET = 20_000;
 const EXPLORER_SHARED = ['sun-', 'buildingShards-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
+// /peli/, Naapurustovisa (src/quiz/): a route of its own that the map never imports, so
+// it gets a surface of its own like /live/ and the explorer. `QuizPage-` is the page and
+// question generator, `QuizMap-` its little map (maplibre itself stays excluded, as
+// everywhere). Same reachability rule: what it shares with the map — basemap, theme,
+// router — is split into shared chunks and stays on BUDGET. Created 2026-12-20 at
+// 14,461 B (page, generator, 35 hand-checked facts, map), with room for the next batch of
+// facts and question types — most of this chunk is Finnish question text. The data
+// itself is two ?url JSON assets (quiz_areas / quiz_shapes), outside every JS budget.
+const QUIZ_BUDGET = 18_000;
+const isQuiz = (f) => f.startsWith('QuizPage-') || f.startsWith('QuizMap-');
+
 const fmtKB = (b) => (b / 1024).toFixed(2);
 
 const allFiles = readdirSync(ASSETS_DIR);
@@ -357,11 +368,16 @@ let jsTotal = 0;
 let liveTotal = 0;
 let explorerTotal = 0;
 const explorerRows = [];
+let quizTotal = 0;
+const quizRows = [];
 const rows = [];
 const liveRows = [];
 for (const f of jsFiles) {
   const gz = gzipSync(readFileSync(join(ASSETS_DIR, f))).length;
-  if (isExplorer(f)) {
+  if (isQuiz(f)) {
+    quizTotal += gz;
+    quizRows.push({ name: f, gz });
+  } else if (isExplorer(f)) {
     explorerTotal += gz;
     explorerRows.push({ name: f, gz });
   } else if (isLive(f)) {
@@ -383,6 +399,7 @@ for (const f of allFiles.filter((f) => f.endsWith('.css'))) {
 const headroom = BUDGET - jsTotal;
 const liveHeadroom = LIVE_BUDGET - liveTotal;
 const explorerHeadroom = EXPLORER_BUDGET - explorerTotal;
+const quizHeadroom = QUIZ_BUDGET - quizTotal;
 console.log(
   `Map-route JS excluding maplibre and live (gzipped): ${jsTotal} bytes ` +
     `(budget ${BUDGET}, headroom ${headroom})`,
@@ -395,10 +412,14 @@ console.log(
   `Profile area explorer JS (gzipped): ${explorerTotal} bytes ` +
     `(budget ${EXPLORER_BUDGET}, headroom ${explorerHeadroom})`,
 );
+console.log(
+  `Quiz (/peli/) JS (gzipped): ${quizTotal} bytes ` +
+    `(budget ${QUIZ_BUDGET}, headroom ${quizHeadroom})`,
+);
 
 writeFileSync(
   'bundle-size.json',
-  JSON.stringify({ js: jsTotal, live: liveTotal, explorer: explorerTotal, css: cssTotal, total: jsTotal + liveTotal + explorerTotal + cssTotal }) + '\n',
+  JSON.stringify({ js: jsTotal, live: liveTotal, explorer: explorerTotal, quiz: quizTotal, css: cssTotal, total: jsTotal + liveTotal + explorerTotal + quizTotal + cssTotal }) + '\n',
 );
 
 const summaryPath = process.env.GITHUB_STEP_SUMMARY;
@@ -439,11 +460,17 @@ if (summaryPath) {
       `**Used:** ${fmtKB(explorerTotal)} KB · **Headroom:** ${fmtKB(explorerHeadroom)} KB`,
   );
   lines.push('');
+  lines.push(
+    `**Quiz budget:** ${fmtKB(QUIZ_BUDGET)} KB · ` +
+      `**Used:** ${fmtKB(quizTotal)} KB · **Headroom:** ${fmtKB(quizHeadroom)} KB`,
+  );
+  lines.push('');
   lines.push('<details><summary>Per-chunk breakdown</summary>', '');
   lines.push('| Chunk | Gzipped |', '|---|---|');
   for (const r of rows) lines.push(`| ${r.name} | ${fmtKB(r.gz)} KB |`);
   for (const r of liveRows) lines.push(`| ${r.name} _(live)_ | ${fmtKB(r.gz)} KB |`);
   for (const r of explorerRows) lines.push(`| ${r.name} _(explorer)_ | ${fmtKB(r.gz)} KB |`);
+  for (const r of quizRows) lines.push(`| ${r.name} _(quiz)_ | ${fmtKB(r.gz)} KB |`);
   lines.push('', '</details>');
   writeFileSync(summaryPath, lines.join('\n') + '\n', { flag: 'a' });
 }
@@ -468,6 +495,19 @@ if (explorerRows.length === 0) {
   console.error(
     '::error::no AreaExplorer-* chunk found — the profile explorer budget measured nothing. ' +
       'Check the chunk name against `isExplorer` in this script.',
+  );
+  failed = true;
+}
+if (!quizRows.some((r) => r.name.startsWith('QuizPage-'))) {
+  console.error(
+    '::error::no QuizPage-* chunk found — the quiz budget measured nothing. ' +
+      'Check the chunk name against `isQuiz` in this script.',
+  );
+  failed = true;
+}
+if (quizTotal > QUIZ_BUDGET) {
+  console.error(
+    `::error::Quiz JS exceeds ${fmtKB(QUIZ_BUDGET)} KB gzipped budget (${quizTotal} bytes)`,
   );
   failed = true;
 }
