@@ -134,6 +134,9 @@ pagesUrls.push({ loc: liveUv.fi, priority: '0.5', changefreq: 'monthly', alterna
 pagesUrls.push({ loc: liveUv.en, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
 pagesUrls.push({ loc: liveUv.sv, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
 
+// /peli/ — Naapurustovisa. Finnish only, so no alternates; a new daily quiz every day.
+pagesUrls.push({ loc: `${ORIGIN}/peli/`, priority: '0.6', changefreq: 'daily' });
+
 // CF-9: data sources & methodology page. CF-10: trailing slash to match the
 // prerendered canonical (served as a directory index).
 const dataSources = {
