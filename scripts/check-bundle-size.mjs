@@ -316,6 +316,16 @@ const ASSETS_DIR = 'dist/assets';
 // beaches then joined the same feed: 49,623 → 50,434 B, headroom ~1.1 kB.)
 const LIVE_BUDGET = 51_500;
 
+// The profile page's area explorer (src/components/profile/AreaExplorer.tsx): a lazy
+// chunk only a profile visitor downloads, so like /live/ it has a surface of its own
+// rather than spending the map's critical-path budget. Same reachability rule: a module
+// it shares with the map is split into a shared chunk and stays on BUDGET. Created
+// 2026-12-20 at 3,384 B (noise + coming-projects layers, 2D / 3D, neighbour links),
+// sized to hold the next two layers it is planned to take (services, sun) without
+// re-litigating the budget for each — the principle the /live/ budget runs on.
+const EXPLORER_BUDGET = 8_000;
+const isExplorer = (f) => f.startsWith('AreaExplorer-');
+
 const fmtKB = (b) => (b / 1024).toFixed(2);
 
 const allFiles = readdirSync(ASSETS_DIR);
@@ -330,11 +340,16 @@ const jsFiles = allFiles.filter((f) => f.endsWith('.js') && !f.startsWith('mapli
 
 let jsTotal = 0;
 let liveTotal = 0;
+let explorerTotal = 0;
+const explorerRows = [];
 const rows = [];
 const liveRows = [];
 for (const f of jsFiles) {
   const gz = gzipSync(readFileSync(join(ASSETS_DIR, f))).length;
-  if (isLive(f)) {
+  if (isExplorer(f)) {
+    explorerTotal += gz;
+    explorerRows.push({ name: f, gz });
+  } else if (isLive(f)) {
     liveTotal += gz;
     liveRows.push({ name: f, gz });
   } else {
@@ -352,6 +367,7 @@ for (const f of allFiles.filter((f) => f.endsWith('.css'))) {
 
 const headroom = BUDGET - jsTotal;
 const liveHeadroom = LIVE_BUDGET - liveTotal;
+const explorerHeadroom = EXPLORER_BUDGET - explorerTotal;
 console.log(
   `Map-route JS excluding maplibre and live (gzipped): ${jsTotal} bytes ` +
     `(budget ${BUDGET}, headroom ${headroom})`,
@@ -360,10 +376,14 @@ console.log(
   `/live/ sub-app JS (gzipped): ${liveTotal} bytes ` +
     `(budget ${LIVE_BUDGET}, headroom ${liveHeadroom})`,
 );
+console.log(
+  `Profile area explorer JS (gzipped): ${explorerTotal} bytes ` +
+    `(budget ${EXPLORER_BUDGET}, headroom ${explorerHeadroom})`,
+);
 
 writeFileSync(
   'bundle-size.json',
-  JSON.stringify({ js: jsTotal, live: liveTotal, css: cssTotal, total: jsTotal + liveTotal + cssTotal }) + '\n',
+  JSON.stringify({ js: jsTotal, live: liveTotal, explorer: explorerTotal, css: cssTotal, total: jsTotal + liveTotal + explorerTotal + cssTotal }) + '\n',
 );
 
 const summaryPath = process.env.GITHUB_STEP_SUMMARY;
@@ -399,10 +419,16 @@ if (summaryPath) {
       `**Used:** ${fmtKB(liveTotal)} KB · **Headroom:** ${fmtKB(liveHeadroom)} KB`,
   );
   lines.push('');
+  lines.push(
+    `**Profile explorer budget:** ${fmtKB(EXPLORER_BUDGET)} KB · ` +
+      `**Used:** ${fmtKB(explorerTotal)} KB · **Headroom:** ${fmtKB(explorerHeadroom)} KB`,
+  );
+  lines.push('');
   lines.push('<details><summary>Per-chunk breakdown</summary>', '');
   lines.push('| Chunk | Gzipped |', '|---|---|');
   for (const r of rows) lines.push(`| ${r.name} | ${fmtKB(r.gz)} KB |`);
   for (const r of liveRows) lines.push(`| ${r.name} _(live)_ | ${fmtKB(r.gz)} KB |`);
+  for (const r of explorerRows) lines.push(`| ${r.name} _(explorer)_ | ${fmtKB(r.gz)} KB |`);
   lines.push('', '</details>');
   writeFileSync(summaryPath, lines.join('\n') + '\n', { flag: 'a' });
 }
@@ -419,6 +445,20 @@ if (liveRows.length === 0) {
   console.error(
     '::error::no LivePage-* chunk found — the /live/ budget measured nothing. ' +
       'Check the chunk name against `isLive` in this script.',
+  );
+  failed = true;
+}
+// Same failure mode as /live/: a renamed chunk would measure nothing and pass.
+if (explorerRows.length === 0) {
+  console.error(
+    '::error::no AreaExplorer-* chunk found — the profile explorer budget measured nothing. ' +
+      'Check the chunk name against `isExplorer` in this script.',
+  );
+  failed = true;
+}
+if (explorerTotal > EXPLORER_BUDGET) {
+  console.error(
+    `::error::Profile area explorer JS exceeds ${fmtKB(EXPLORER_BUDGET)} KB gzipped budget (${explorerTotal} bytes)`,
   );
   failed = true;
 }

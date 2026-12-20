@@ -25,7 +25,7 @@
   "aria.map_canvas": "Kartvy över bostadsområden",
   "aria.map_instructions": "Detta är en kartbaserad app. Välj ett område via sökfältet eller öppna rankningslistan i verktygsmenyn för att bläddra bland områden med tangentbordet.",
   "aria.map_region": "Karta som visar {layer}. Använd sök eller rankningslistan för att välja ett område.",
-  "aria.minimap": "Kartminiatyr över området",
+  "aria.minimap": "Karta över området",
   "aria.neighborhood_selected": "Område valt",
   "aria.panel_label": "Information om området {name}",
   "aria.panel_label_full": "Information om området {name}, helskärmspanel",
@@ -1585,5 +1585,17 @@
   "live.water.chart_load": "Visa historik",
   "live.water.chart_heavy": "Sensoripaja publicerar strandens hela tvååriga historik som en okomprimerad fil (0,3–2,7 MB).",
   "live.water.partial": "Ett av de två givarnätverken svarade inte; några stränder saknas på kartan.",
-  "live.detail.source_sensoripaja": "Källa: Sensoripaja (Esbo badstränder)."
+  "live.detail.source_sensoripaja": "Källa: Sensoripaja (Esbo badstränder).",
+  "explorer.title": "Utforska området på kartan",
+  "explorer.noise": "Trafikbuller",
+  "explorer.noise_day": "Dag",
+  "explorer.noise_night": "Natt",
+  "explorer.noise_legend": "Bullernivåns teckenförklaring (dB)",
+  "explorer.noise_source": "Väg- och spårtrafikbuller, EU:s bullerkartläggning 2022: de mest trafikerade vägarna och gatorna samt järnvägarna. Källa: Trafikledsverket (CC BY 4.0).",
+  "explorer.plans": "På gång: planer och projekt",
+  "explorer.plans_hint": "Planerna är färgade efter skede, projekten efter typ. Klicka på ett objekt för att se dess namn.",
+  "explorer.neighbour_hint": "Klicka på ett grannområde för att öppna dess profil.",
+  "explorer.coop_desktop": "Håll ned Ctrl och scrolla för att zooma kartan",
+  "explorer.coop_mac": "Håll ned ⌘ och scrolla för att zooma kartan",
+  "explorer.coop_mobile": "Använd två fingrar för att flytta kartan"
 }

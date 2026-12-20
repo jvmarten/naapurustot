@@ -83,7 +83,7 @@ function inlineEventHandlers(html) {
  *
  * prerender.mjs clones dist/index.html for the ~9,000 profile pages plus the
  * data-sources / privacy pages. None of those routes load the App shell or the full
- * map (profiles render a lazy MiniMap that re-injects maplibre on demand), so
+ * map (profiles render a lazy area explorer that re-injects maplibre on demand), so
  * preloading the ~263 KB maplibre chunk and its CSS on them is pure waste — and the
  * CSS preload would warm a resource those pages may never use. Matching on the
  * `data-home-preload` marker keeps this decoupled from chunk hashes and from how many

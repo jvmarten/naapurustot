@@ -139,7 +139,7 @@ MapLibre gotchas this file works around (don't regress them):
 - The no-data hatch is a runtime-generated canvas image; style reloads drop images, so `ensureHatchImage` wires a one-time `styleimagemissing` handler. Always use it, never raw `addImage`.
 - iOS Safari resize is unreliable; the component layers a debounced ResizeObserver, `visualViewport`, `orientationchange`, `pageshow`, staggered settle timers, and canvas-pixel verification.
 
-`SplitMapView.tsx` runs two camera-synced maps (mutual `jumpTo` with a reentry guard); each pane needs its own freshly built style object (MapLibre mutates style internals) and uses pane-local tooltip state, not the global store. `MiniMap.tsx` (profile pages) is non-interactive and self-catches errors inside the async `load` callback — iOS WebKit can throw there, bypassing the ErrorBoundary.
+`SplitMapView.tsx` runs two camera-synced maps (mutual `jumpTo` with a reentry guard); each pane needs its own freshly built style object (MapLibre mutates style internals) and uses pane-local tooltip state, not the global store. `profile/AreaExplorer.tsx` (profile pages) is an interactive map with switchable layers (Väylävirasto's noise WMS, the planning shards), a 2D / 3D view and neighbour links; it uses cooperative gestures so the page keeps scrolling, waits for `fi-extra.json` (its strings), has its own bundle budget (`EXPLORER_BUDGET`), and self-catches errors inside the async `load` callback — iOS WebKit can throw there, bypassing the ErrorBoundary.
 
 ### All-Finland view (metro areas)
 

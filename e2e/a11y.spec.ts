@@ -87,10 +87,10 @@ test.describe('accessibility (axe-core)', () => {
     expect(violations, describe(violations)).toEqual([]);
   });
 
-  test('profile MiniMap exposes an accessible image label', async ({ page }) => {
+  test('profile area explorer map exposes an accessible label', async ({ page }) => {
     await page.goto('/alue/00100-helsinki-keskusta-etu-toolo');
-    // The MiniMap is lazy-loaded behind a Suspense boundary on the profile page.
-    const miniMap = page.locator('[role="img"][aria-label]').first();
+    // The explorer is lazy-loaded behind a Suspense boundary on the profile page.
+    const miniMap = page.locator('section[aria-labelledby="explorer-title"] > div > [role="region"][aria-label]');
     // Generous timeout: the profile page lazy-loads its region TopoJSON for the
     // map geometry, which can be slow on a cold preview server.
     await expect(miniMap).toBeVisible({ timeout: 30000 });

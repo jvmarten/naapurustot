@@ -8,7 +8,7 @@ import { getMetricSource } from '../utils/metrics';
 import { estimateFor } from '../utils/spatialEstimate';
 import type { NeighbourhoodPercentiles } from '../utils/percentileRanks';
 import type { RegionId } from '../utils/regions';
-import { t, getLang, setLang, useI18nVersion, type Lang } from '../utils/i18n';
+import { t, getLang, setLang, loadFiExtra, useI18nVersion, type Lang } from '../utils/i18n';
 import { formatNumber, formatEuro, formatPct, formatDiff, formatDecimal, formatDensity, formatFineDensity } from '../utils/formatting';
 import { getQualityCategory, getQualityCategories, QUALITY_DIMENSIONS, isCustomWeights } from '../utils/qualityIndex';
 import { formatNoise, getLayerById, getInterpolatedColor, readableTextColor, type LayerId } from '../utils/colorScales';
@@ -25,7 +25,8 @@ import { readStoredQualityWeights } from '../hooks/useQualityWeights';
 import { useFavorites } from '../hooks/useFavorites';
 import { countryOfId } from '../utils/areaId';
 
-const MiniMap = lazy(() => import('../components/profile/MiniMap').then(m => ({ default: m.MiniMap })));
+// Its strings are page-only (fi-extra.json), so the chunk waits for them like the other page routes do.
+const AreaExplorer = lazy(() => Promise.all([import('../components/profile/AreaExplorer'), loadFiExtra()]).then(([m]) => ({ default: m.AreaExplorer })));
 
 /** Render-ready payload embedded in prerendered profile pages (see prerender.mjs). */
 interface EmbeddedProfile {
@@ -81,7 +82,7 @@ interface LoadedState {
   // `feature` holds national-dataset properties: the quality index is
   // dataset-relative, so every displayed stat must come from the national set.
   // `geoFeature` is the same neighborhood from its region's TopoJSON, loaded
-  // only for the MiniMap's geometry — null when the region file fails to load.
+  // only for the area explorer's geometry — null when the region file fails to load.
   feature: Feature;
   geoFeature: Feature<Polygon | MultiPolygon> | null;
   regionFeatures: Feature[];
@@ -130,7 +131,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
   // on language toggle and never leaks a raw English exception to the user.
   const [error, setError] = useState<'invalid_url' | 'not_found' | 'load_failed' | null>(null);
   // True once the region geometry load has settled (loaded or failed). Until
-  // then the MiniMap slot shows a placeholder so its arrival doesn't shift layout.
+  // then the area explorer slot shows a placeholder so its arrival doesn't shift layout.
   const [mapResolved, setMapResolved] = useState(false);
   // Bumped by the Retry button on a `load_failed` error; included in the load
   // effect's deps so incrementing it cleanly re-runs the fetch.
@@ -216,7 +217,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
     let cancelled = false;
 
-    // Load the neighbourhood's region TopoJSON for the MiniMap geometry and
+    // Load the neighbourhood's region TopoJSON for the area explorer geometry and
     // surrounding polygons, then merge it into state. Runs in the background
     // so it never blocks first paint; the profile renders fine without a map.
     const loadGeometry = async (regionId: RegionId | null | undefined) => {
@@ -242,7 +243,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
     // Fast path: prerendered pages embed a render-ready payload (props + averages +
     // precomputed percentiles). Paint the profile from it immediately, then hydrate ONLY
-    // the region geometry in the background (for the MiniMap and the region-scoped
+    // the region geometry in the background (for the area explorer and the region-scoped
     // "similar neighbourhoods" grid). Crucially we no longer fetch the ~2 MB national
     // dataset here: the percentile structured data comes from the baked `pct`, and the
     // similar grid is sourced from the region's features — so the highest-traffic surface
@@ -464,7 +465,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
   };
 
   // "Similar neighbourhoods" grid — sourced from the region's own features (loaded for
-  // the MiniMap), NOT the national set, so the prerendered fast path no longer needs to
+  // the area explorer), NOT the national set, so the prerendered fast path no longer needs to
   // fetch the ~2 MB national dataset just to fill a below-the-fold grid. On the
   // client-side-navigation path the region features load the same way. Appears once the
   // region geometry has loaded; the cross-region SEO link mesh lives in the prerendered
@@ -539,7 +540,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
   // Neighbour estimates (spatialEstimate.ts) for an area with no measured price. The
   // prerendered payload is built from the GeoJSON, which carries none, so they come from
-  // the region file loaded for the MiniMap — the static HTML and JSON-LD keep showing
+  // the region file loaded for the area explorer — the static HTML and JSON-LD keep showing
   // only measured data.
   const estimateSource = (state.geoFeature?.properties ?? d) as unknown as Record<string, unknown>;
   const propertyPriceFallback = d.property_price_sqm == null ? estimateFor(estimateSource, 'property_price_sqm') : null;
@@ -705,47 +706,21 @@ export const NeighborhoodProfilePage: React.FC = () => {
               )}
             </div>
           </div>
-          {state.geoFeature ? (
-            <div className="md:w-80 md:flex-shrink-0">
-              {/* #1 conversion: the mini-map LOOKS interactive but MiniMap is
-                  interactive:false — wrap it in a Link so the natural "click the map to
-                  explore" gesture actually opens the live map for this area, with a hover
-                  affordance so the interaction is discoverable on desktop. */}
-              <Link
-                to={`/?pno=${d.pno}`}
-                aria-label={t('profile.explore_on_map')}
-                className="group relative block rounded-xl overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-              >
-                {/* The map is decoration on this page: if its chunk fails to load (a
-                    dropped connection — NAAPURUSTOT-WEB-T/-Z, or its maplibre CSS,
-                    -10) the slot stays a still placeholder instead of the route's
-                    boundary replacing the whole profile with the error screen. */}
-                <ErrorBoundary fallback={<div className="w-full h-64 md:h-80 rounded-xl bg-surface-100 dark:bg-surface-900/60" />}>
-                  <Suspense fallback={<div className="w-full h-64 md:h-80 rounded-xl bg-surface-100 dark:bg-surface-900/60 animate-pulse" />}>
-                    <MiniMap
-                      feature={state.geoFeature}
-                      allFeatures={state.regionFeatures}
-                    />
-                  </Suspense>
-                </ErrorBoundary>
-                <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-center gap-1.5 py-2
-                                 bg-gradient-to-t from-black/55 to-transparent text-white text-xs font-medium
-                                 opacity-0 group-hover:opacity-100 transition-opacity">
-                  {t('profile.explore_on_map')}
-                  <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                  </svg>
-                </span>
-              </Link>
-            </div>
-          ) : (!mapResolved && d.city != null) ? (
-            // Reserve the map slot while its geometry loads in the background
-            // so the MiniMap's arrival doesn't push page content down (CLS).
-            <div className="md:w-80 md:flex-shrink-0">
-              <div className="w-full h-64 md:h-80 rounded-xl bg-surface-100 dark:bg-surface-900/60 animate-pulse" />
-            </div>
-          ) : null}
         </div>
+
+        {/* The area explorer: a big map with layers to switch on and off. Its own chunk
+            and budget; if that chunk fails to load the slot stays a still placeholder
+            rather than the route's boundary replacing the whole profile. */}
+        {state.geoFeature ? (
+          <ErrorBoundary fallback={<div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60" />}>
+            <Suspense fallback={<div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60 animate-pulse" />}>
+              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} />
+            </Suspense>
+          </ErrorBoundary>
+        ) : (!mapResolved && d.city != null) ? (
+          // Reserve the explorer's slot while its geometry loads (no layout shift).
+          <div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60 animate-pulse" />
+        ) : null}
 
         {/* Quality Index Banner */}
         {qi != null && qiCat && (
