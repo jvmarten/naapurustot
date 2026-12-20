@@ -1,0 +1,34 @@
+/** The quiz's area record and the helpers that need no network (kept apart so tests and
+ * the generator import nothing that resolves an asset URL). */
+
+export interface QuizArea {
+  pno: string;
+  name: string;
+  muni: string;
+  region: string | null;
+  lon: number;
+  lat: number;
+  km2: number | null;
+  pop: number;
+  [metric: string]: string | number | null;
+}
+
+export interface Columnar { keys: string[]; cols: unknown[][] }
+
+/** Rehydrate the columnar payload (scripts/lib/columnar.mjs). */
+export function decodeAreas(payload: Columnar): QuizArea[] {
+  const { keys, cols } = payload;
+  const n = cols[0]?.length ?? 0;
+  const out: QuizArea[] = [];
+  for (let i = 0; i < n; i++) {
+    const r: Record<string, unknown> = {};
+    for (let k = 0; k < keys.length; k++) r[keys[k]] = cols[k][i];
+    out.push(r as QuizArea);
+  }
+  return out;
+}
+
+/** "Tapanila, Helsinki" — unless the area's own name already says the municipality. */
+export function areaLabel(a: Pick<QuizArea, 'name' | 'muni'>): string {
+  return a.name.toLowerCase().includes(a.muni.toLowerCase()) ? a.name : `${a.name}, ${a.muni}`;
+}
