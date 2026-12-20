@@ -7,7 +7,7 @@ import { loadMigrationFlows, type MigrationFlows, type Flow } from '../utils/mig
 import { t, getLang, useI18nVersion } from '../utils/i18n';
 import { getQualityCategory, getQualityCategories, getQualityBandPosition, QUALITY_DIMENSIONS, computeQualityCoverage, type QualityWeights } from '../utils/qualityIndex';
 import { usePlanningArea, planningInfo } from '../hooks/usePlanningData';
-import { computeAreaSummary, fillTemplate, composeResidentClauses, residentsSentence } from '../utils/areaSummary';
+import { computeAreaSummary, fillTemplate } from '../utils/areaSummary';
 import { SchoolCatchmentCard } from './SchoolCatchmentCard';
 import { useNationalAverages } from '../utils/nationalAverages';
 import { loadNationalPercentiles, getCountryRanges, type NationalLadder } from '../utils/nationalRanges';
@@ -1604,14 +1604,6 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   // CF-7: property-price and crime time-series.
   const propertyPriceHistory = useMemo(() => parseTrendSeries(d.property_price_history), [d.property_price_history]);
   const fiAvg = useNationalAverages(countryOfId(d.pno) !== 'se');
-  // The clauses are note.* prose (fi-detail.json): '' until it lands, and then the
-  // sentence waits rather than printing a partial one.
-  const residentsText = useMemo(() => {
-    if (d._isMetroArea) return '';
-    const parts = composeResidentClauses(d as unknown as Record<string, unknown>, fiAvg).map((c) => fillTemplate(t(c.key), c.tokens));
-    return parts.every(Boolean) ? residentsSentence(parts, t('summary.and')) : '';
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- i18nVersion re-resolves the strings
-  }, [d, fiAvg, i18nVersion]);
   const crimeHistory = useMemo(() => parseTrendSeries(d.crime_index_history), [d.crime_index_history]);
 
   // Memoize sparkline prop objects so StatRow (React.memo) doesn't re-render
@@ -1791,7 +1783,6 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         </div>
       )}
       {/* Who lives here: the residents' largest gaps from Finland's average, in words. */}
-      {residentsText && <p className="mb-3 text-sm leading-snug text-surface-700 dark:text-surface-300">{residentsText}</p>}
 
       {/* Quality Index — extracted into QualityBadge to isolate animation re-renders */}
       {d.quality_index != null && (

@@ -4,6 +4,9 @@ async function waitForDataLoaded(page: import('@playwright/test').Page) {
   await page.waitForSelector('[data-testid="app-root"][data-loaded="true"]', { timeout: 30000 });
 }
 
+// Layer toggles, not the map's 2D / 3D switch (src/utils/map3d.ts), which also uses aria-pressed.
+const LAYER_TOGGLE = 'button[aria-pressed]:not(.view3d button)';
+
 test.describe('layer switching and legend updates', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -55,7 +58,7 @@ test.describe('layer switching and legend updates', () => {
     await qualityGroup.click();
 
     // Verify that layer buttons exist (toggle buttons with aria-pressed)
-    const layerOptions = page.locator('button[aria-pressed]');
+    const layerOptions = page.locator(LAYER_TOGGLE);
     const count = await layerOptions.count();
     expect(count).toBeGreaterThan(0);
 
@@ -72,7 +75,7 @@ test.describe('layer switching and legend updates', () => {
     await qualityGroup.click();
 
     // The active layer button should have aria-pressed="true"
-    const activeOption = page.locator('button[aria-pressed="true"]');
+    const activeOption = page.locator(`${LAYER_TOGGLE}[aria-pressed="true"]`);
     await expect(activeOption).toBeVisible({ timeout: 3000 });
     await expect(activeOption).toContainText('Laatuindeksi');
   });
