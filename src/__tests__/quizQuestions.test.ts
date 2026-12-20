@@ -9,7 +9,7 @@ import rawAreas from '../data/quiz_areas.json';
 import { decodeAreas, areaLabel, type Columnar } from '../quiz/quizArea';
 import {
   buildGame, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey,
-  METRICS, QUESTIONS_PER_GAME, QUESTION_MS, READ_MS, MAX_POINTS, type SliderQuestion,
+  METRICS, QUESTIONS_PER_GAME, formatValue, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS, type SliderQuestion,
 } from '../quiz/questions';
 import { FACTS } from '../quiz/facts';
 import { shareText, fiDate } from '../quiz/share';
@@ -134,10 +134,31 @@ describe('facts', () => {
       if (f.kind === 'year') {
         expect(f.year).toBeGreaterThan(f.min);
         expect(f.year).toBeLessThan(f.max);
+        const step = f.precision === 'century' ? 100 : f.precision === 'decade' ? 10 : 1;
+        expect(f.min % step, f.id).toBe(0);
+        expect(f.max % step, f.id).toBe(0);
       } else {
         expect(f.options).toHaveLength(4);
         expect(new Set(f.options).size).toBe(4);
       }
+    }
+  });
+});
+
+describe('year precision', () => {
+  it('formats a decade and a century as a -luku period', () => {
+    expect(formatValue(1229, '', 0, 1)).toBe('1229');
+    expect(formatValue(1840, '', 0, 10)).toBe('1840-luku');
+    expect(formatValue(1200, '', 0, 100)).toBe('1200-luku');
+  });
+
+  it('makes the right period a hit, one off near, two off a miss', () => {
+    for (const [precision, step] of [['decade', 10], ['century', 100]] as const) {
+      const tolerance = yearTolerance({ kind: 'year', id: 'x', category: 'historia', prompt: '', year: 1229, min: 1000, max: 2000, precision, explain: '', source: '' });
+      const q = { kind: 'slider', scoring: 'abs', tolerance, answer: 1200 } as SliderQuestion;
+      expect(scoreSlider(q, 1200, 0).grade).toBe('hit');
+      expect(scoreSlider(q, 1200 + step, 0).grade).toBe('near');
+      expect(scoreSlider(q, 1200 - 2 * step, 0).grade).toBe('miss');
     }
   });
 });

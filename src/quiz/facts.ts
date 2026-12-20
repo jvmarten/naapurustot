@@ -25,9 +25,13 @@ export interface YearFact {
   id: string;
   category: 'historia';
   prompt: string;
+  /** The exact year; a decade or century question is answered by the period holding it. */
   year: number;
+  /** Slider span. Keep it wide, so the answer is not given away by sitting mid-track. */
   min: number;
   max: number;
+  /** What the slider steps by, and what the prompt asks for (default: a year). */
+  precision?: 'year' | 'decade' | 'century';
   explain: string;
   source: string;
   at?: [number, number];
@@ -44,16 +48,30 @@ export const FACTS: Fact[] = [
   {
     kind: 'year', id: 'hki-founded', category: 'historia',
     prompt: 'Minä vuonna Kustaa Vaasa perusti Helsingin?',
-    year: 1550, min: 1400, max: 1800,
+    year: 1550, min: 1200, max: 2000,
     explain: 'Kustaa Vaasa määräsi Helsingin perustettavaksi Vantaanjoen suulle vuonna 1550.',
     source: 'Helsingin kaupunki', at: HKI,
   },
   {
     kind: 'year', id: 'hki-capital', category: 'historia',
     prompt: 'Minä vuonna Helsinki määrättiin Suomen suuriruhtinaskunnan pääkaupungiksi?',
-    year: 1812, min: 1700, max: 1918,
+    year: 1812, min: 1600, max: 2000,
     explain: 'Keisari Aleksanteri I määräsi pääkaupungin siirrettäväksi Turusta Helsinkiin vuonna 1812.',
     source: 'Helsingin kaupunki', at: HKI,
+  },
+  {
+    kind: 'year', id: 'turku-founded', category: 'historia', precision: 'century',
+    prompt: 'Millä vuosisadalla Turku, Suomen vanhin kaupunki, perustettiin?',
+    year: 1229, min: 1000, max: 2000,
+    explain: 'Turun perustamisvuotena pidetään yleisesti vuotta 1229, joten oikea vastaus on 1200-luku.',
+    source: 'Turun kaupunki', at: TKU,
+  },
+  {
+    kind: 'year', id: 'olavinlinna-built', category: 'historia', precision: 'century',
+    prompt: 'Millä vuosisadalla Olavinlinnan rakentaminen aloitettiin?',
+    year: 1475, min: 1000, max: 2000,
+    explain: 'Olavinlinnaa alettiin rakentaa Savonlinnaan vuonna 1475, eli 1400-luvulla.',
+    source: 'Museovirasto', at: [28.9003, 61.8641],
   },
   {
     kind: 'choice', id: 'capital-before', category: 'historia',
@@ -65,7 +83,7 @@ export const FACTS: Fact[] = [
   {
     kind: 'year', id: 'tre-founded', category: 'historia',
     prompt: 'Minä vuonna Kustaa III perusti Tampereen kaupungin?',
-    year: 1779, min: 1600, max: 1900,
+    year: 1779, min: 1500, max: 2000,
     explain: 'Tampere perustettiin Tammerkosken rannalle 1. lokakuuta 1779.',
     source: 'Tampereen kaupunki', at: TRE,
   },
@@ -79,56 +97,56 @@ export const FACTS: Fact[] = [
   {
     kind: 'year', id: 'oulu-founded', category: 'historia',
     prompt: 'Minä vuonna Kaarle IX perusti Oulun?',
-    year: 1605, min: 1400, max: 1800,
+    year: 1605, min: 1300, max: 2000,
     explain: 'Oulu sai perustamiskirjansa Kaarle IX:ltä vuonna 1605.',
     source: 'Oulun kaupunki', at: OULU,
   },
   {
     kind: 'year', id: 'turku-fire', category: 'historia',
     prompt: 'Minä vuonna Turun palo tuhosi suurimman osan kaupungista?',
-    year: 1827, min: 1700, max: 1950,
+    year: 1827, min: 1600, max: 2000,
     explain: 'Turun palo syttyi 4. syyskuuta 1827 ja tuhosi valtaosan kaupungista.',
     source: 'Turun kaupunki', at: TKU,
   },
   {
     kind: 'year', id: 'olympics', category: 'historia',
     prompt: 'Minä vuonna Helsingissä järjestettiin kesäolympialaiset?',
-    year: 1952, min: 1900, max: 2000,
+    year: 1952, min: 1896, max: 2026,
     explain: 'Helsingin olympialaiset pidettiin kesällä 1952.',
     source: 'Kansainvälinen olympiakomitea', at: HKI,
   },
   {
     kind: 'year', id: 'metro', category: 'historia',
     prompt: 'Minä vuonna Helsingin metro avattiin matkustajille?',
-    year: 1982, min: 1950, max: 2010,
+    year: 1982, min: 1900, max: 2026,
     explain: 'Helsingin metro aloitti matkustajaliikenteen 2. elokuuta 1982.',
     source: 'HKL / Helsingin kaupunki', at: HKI,
   },
   {
     kind: 'year', id: 'tre-tram', category: 'historia',
     prompt: 'Minä vuonna Tampereen raitiotie aloitti liikennöinnin?',
-    year: 2021, min: 1990, max: 2026,
+    year: 2021, min: 1950, max: 2026,
     explain: 'Tampereen ratikka aloitti matkustajaliikenteen elokuussa 2021.',
     source: 'Tampereen Raitiotie Oy', at: TRE,
   },
   {
     kind: 'year', id: 'espoo-city', category: 'historia',
     prompt: 'Minä vuonna Espoosta tuli kaupunki?',
-    year: 1972, min: 1900, max: 2010,
+    year: 1972, min: 1850, max: 2026,
     explain: 'Espoo sai kaupunkioikeudet 1. tammikuuta 1972.',
     source: 'Espoon kaupunki', at: [24.6559, 60.2055],
   },
   {
     kind: 'year', id: 'lahti-city', category: 'historia',
     prompt: 'Minä vuonna Lahti sai kaupunkioikeudet?',
-    year: 1905, min: 1800, max: 2000,
+    year: 1905, min: 1750, max: 2026,
     explain: 'Lahti sai kaupunkioikeudet vuonna 1905.',
     source: 'Lahden kaupunki', at: [25.6612, 60.9827],
   },
   {
     kind: 'year', id: 'jkl-founded', category: 'historia',
     prompt: 'Minä vuonna Jyväskylän kaupunki perustettiin?',
-    year: 1837, min: 1700, max: 1950,
+    year: 1837, min: 1600, max: 2000,
     explain: 'Jyväskylä perustettiin keisari Nikolai I:n päätöksellä vuonna 1837.',
     source: 'Jyväskylän kaupunki', at: [25.7473, 62.2426],
   },
@@ -141,15 +159,15 @@ export const FACTS: Fact[] = [
   },
   {
     kind: 'year', id: 'suomenlinna', category: 'historia',
-    prompt: 'Minä vuonna Suomenlinnan (Viaporin) rakentaminen aloitettiin?',
-    year: 1748, min: 1600, max: 1850,
+    prompt: 'Minä vuosikymmenenä Suomenlinnan (Viaporin) rakentaminen aloitettiin?',
+    year: 1748, min: 1500, max: 2000, precision: 'decade',
     explain: 'Viaporin merilinnoitusta alettiin rakentaa vuonna 1748 Ruotsin vallan aikana.',
     source: 'Suomenlinnan hoitokunta', at: [24.9881, 60.1454],
   },
   {
     kind: 'year', id: 'cathedral', category: 'historia',
-    prompt: 'Minä vuonna Helsingin tuomiokirkko (Nikolainkirkko) valmistui?',
-    year: 1852, min: 1750, max: 1950,
+    prompt: 'Minä vuosikymmenenä Helsingin tuomiokirkko (Nikolainkirkko) valmistui?',
+    year: 1852, min: 1600, max: 2000, precision: 'decade',
     explain: 'C. L. Engelin suunnittelema kirkko vihittiin käyttöön vuonna 1852.',
     source: 'Helsingin seurakuntayhtymä', at: [24.9522, 60.1703],
   },
