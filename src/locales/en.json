@@ -1585,5 +1585,17 @@
   "live.water.chart_load": "Show history",
   "live.water.chart_heavy": "Sensoripaja publishes a beach's whole two-year history as one uncompressed file (0.3–2.7 MB).",
   "live.water.partial": "One of the two sensor networks did not answer; some beaches are missing from the map.",
-  "live.detail.source_sensoripaja": "Source: Sensoripaja (Espoo beaches)."
+  "live.detail.source_sensoripaja": "Source: Sensoripaja (Espoo beaches).",
+  "explorer.title": "Explore the area on the map",
+  "explorer.noise": "Traffic noise",
+  "explorer.noise_day": "Day",
+  "explorer.noise_night": "Night",
+  "explorer.noise_legend": "Noise level legend (dB)",
+  "explorer.noise_source": "Road and rail traffic noise, EU noise mapping 2022: the busiest roads and streets and the railways. Source: Finnish Transport Infrastructure Agency (CC BY 4.0).",
+  "explorer.plans": "Coming: plans and projects",
+  "explorer.plans_hint": "Plans are coloured by stage, projects by type. Click one to see its name.",
+  "explorer.neighbour_hint": "Click a neighbouring area to open its profile.",
+  "explorer.coop_desktop": "Hold Ctrl and scroll to zoom the map",
+  "explorer.coop_mac": "Hold ⌘ and scroll to zoom the map",
+  "explorer.coop_mobile": "Use two fingers to move the map"
 }

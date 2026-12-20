@@ -381,5 +381,17 @@
   "live.water.chart_load": "Näytä historia",
   "live.water.chart_heavy": "Sensoripaja julkaisee rannan koko kahden vuoden historian yhtenä pakkaamattomana tiedostona (0,3–2,7 Mt).",
   "live.water.partial": "Toinen anturiverkoista ei vastannut; osa rannoista puuttuu kartalta.",
-  "live.detail.source_sensoripaja": "Lähde: Sensoripaja (Espoon uimarannat)."
+  "live.detail.source_sensoripaja": "Lähde: Sensoripaja (Espoon uimarannat).",
+  "explorer.title": "Tutki aluetta kartalla",
+  "explorer.noise": "Liikennemelu",
+  "explorer.noise_day": "Päivä",
+  "explorer.noise_night": "Yö",
+  "explorer.noise_legend": "Melutason selite (dB)",
+  "explorer.noise_source": "Tie- ja raideliikenteen melu, EU-meluselvitys 2022: vilkkaimmat maantiet ja kadut sekä radat. Lähde: Väylävirasto (CC BY 4.0).",
+  "explorer.plans": "Tulossa: kaavat ja hankkeet",
+  "explorer.plans_hint": "Kaavat on väritetty vaiheen mukaan, hankkeet tyypin mukaan. Klikkaa kohdetta nähdäksesi sen nimen.",
+  "explorer.neighbour_hint": "Klikkaa naapurialuetta avataksesi sen profiilin.",
+  "explorer.coop_desktop": "Lähennä karttaa pitämällä Ctrl-näppäintä pohjassa ja vierittämällä",
+  "explorer.coop_mac": "Lähennä karttaa pitämällä ⌘-näppäintä pohjassa ja vierittämällä",
+  "explorer.coop_mobile": "Liikuta karttaa kahdella sormella"
 }

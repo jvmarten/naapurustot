@@ -25,7 +25,7 @@
   "aria.map_canvas": "Karttanäkymä asuinalueista",
   "aria.map_instructions": "Tämä on karttapohjainen sovellus. Valitse alue hakukentästä tai avaa sijoituslista työkaluvalikosta selataksesi alueita näppäimistöllä.",
   "aria.map_region": "Kartta, aineisto: {layer}. Käytä hakua tai sijoituslistaa valitaksesi alueen.",
-  "aria.minimap": "Pienoiskartta alueesta",
+  "aria.minimap": "Aluekartta",
   "aria.neighborhood_selected": "Alue valittu",
   "aria.panel_label": "Alueen {name} tiedot",
   "aria.panel_label_full": "Alueen {name} tiedot, koko ruudun paneeli",
