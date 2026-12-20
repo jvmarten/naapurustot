@@ -90,7 +90,7 @@ test.describe('accessibility (axe-core)', () => {
   test('profile area explorer map exposes an accessible label', async ({ page }) => {
     await page.goto('/alue/00100-helsinki-keskusta-etu-toolo');
     // The explorer is lazy-loaded behind a Suspense boundary on the profile page.
-    const miniMap = page.locator('section[aria-labelledby="explorer-title"] > div > [role="region"][aria-label]');
+    const miniMap = page.locator('section[aria-labelledby="explorer-title"] [role="region"][aria-label]').first();
     // Generous timeout: the profile page lazy-loads its region TopoJSON for the
     // map geometry, which can be slow on a cold preview server.
     await expect(miniMap).toBeVisible({ timeout: 30000 });

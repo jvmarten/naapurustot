@@ -22,6 +22,12 @@ import fiDetail from '../locales/fi-detail.json';
 // literal, so a substring scan can't find it. Each entry notes its composition
 // site (verified in QW-8's investigation).
 const DYNAMIC_PREFIXES = [
+  'explorer.svc_',       // explorer/ServicesTab → `explorer.svc_${category}` (SERVICE_CATEGORIES)
+  'explorer.leg_',       // explorer/RouteTab → `explorer.leg_${mode}` (OTP leg modes)
+  'explorer.dir_',       // explorer/SunTab → `explorer.dir_${compass}` (COMPASS)
+  'explorer.purpose_',   // explorer/ComingTab → `explorer.purpose_${code}` (avoin_rakennusluokitus)
+  'explorer.action_',    // explorer/ComingTab → `explorer.action_${code}` (Rakentamistoimenpide)
+  'explorer.permit_',    // explorer/ComingTab → `explorer.permit_${kind}`
   'privacy.s_',          // PrivacyPage SECTION_KEYS → `${base}_h` / `${base}_b`
   'summary.sentence.',   // areaSummary.ts → `${base}` and `${base}_region`
   'metric_explanation.', // NeighborhoodPanel → `metric_explanation.${property}`

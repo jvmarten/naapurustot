@@ -714,7 +714,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
         {state.geoFeature ? (
           <ErrorBoundary fallback={<div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60" />}>
             <Suspense fallback={<div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60 animate-pulse" />}>
-              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} />
+              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} />
             </Suspense>
           </ErrorBoundary>
         ) : (!mapResolved && d.city != null) ? (

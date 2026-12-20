@@ -212,7 +212,14 @@ import { join } from 'node:path';
 // 349,371 → 342,551, headroom 1,129 → 7,949. Put new notes there, not in fi.json.)
 // (2026-11-03, budget unchanged: the country registry, src/utils/countries.ts — per-country
 // tables in place of stopsSe / labelKeySe / propertiesSe. Measured 342,551 → 342,982.)
-const BUDGET = 350_500;
+// → 351000 B (2026-12-20: the profile page's six-tab area explorer. Its own code is on
+// EXPLORER_BUDGET, but it reuses the area panel's school-catchment card and the planning
+// hooks rather than duplicating them, and a module shared with the map is split into a
+// chunk of its own that stays here: SchoolCatchmentCard became a 1.8 kB chunk while the
+// panel chunk shrank 1.2 kB, and usePlanningData's chunk took the manifest. Measured
+// 349,592 → ~350,600; map visitors already downloaded every one of those modules, the
+// extra is the chunk boundary.)
+const BUDGET = 351_000;
 const ASSETS_DIR = 'dist/assets';
 
 // Second budget: the /live/ realtime sub-app.
@@ -323,8 +330,16 @@ const LIVE_BUDGET = 51_500;
 // 2026-12-20 at 3,384 B (noise + coming-projects layers, 2D / 3D, neighbour links),
 // sized to hold the next two layers it is planned to take (services, sun) without
 // re-litigating the budget for each — the principle the /live/ budget runs on.
-const EXPLORER_BUDGET = 8_000;
-const isExplorer = (f) => f.startsWith('AreaExplorer-');
+// → 20,000 B (2026-12-20: all six tabs — Alue, Palvelut, Tulossa (Ryhti permits + plans),
+// Ympäristö (noise + flood at the point), Reitti (Digitransit), Aurinko (sun path and
+// building shadows): 13,211 B of its own. The /live/ modules it now shares — `sun-`
+// (src/utils/sun.ts) and `buildingShards-` (buildingShards.ts + shadows.ts) — split out of
+// the /live/ chunks into chunks of their own; they are counted HERE, once, because the
+// explorer is what split them, which keeps the /live/ budget's headroom for its next feed.
+// If either is renamed it falls to the map budget, which fails loudly.)
+const EXPLORER_BUDGET = 20_000;
+const EXPLORER_SHARED = ['sun-', 'buildingShards-'];
+const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
 const fmtKB = (b) => (b / 1024).toFixed(2);
 
