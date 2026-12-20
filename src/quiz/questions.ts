@@ -8,7 +8,7 @@
  * and they are only ever WRONG answers, offered as such.
  */
 import { areaLabel, type QuizArea } from './quizArea';
-import { FACTS, type Fact } from './facts';
+import { FACTS, type Fact, type YearFact } from './facts';
 
 // ── timing & scoring ─────────────────────────────────────────────────────────
 
@@ -117,8 +117,8 @@ export interface SliderQuestion extends QuestionBase {
   scoring: 'ratio' | 'abs';
   /** Ratio: a guess off by this factor scores 0. Abs: off by this many units. */
   tolerance: number;
-  /** Plain year, no thousands separator. */
-  isYear?: boolean;
+  /** A year question: 1 = a plain year, 10 = a decade ("1820-luku"), 100 = a century ("1200-luku"). */
+  yearStep?: 1 | 10 | 100;
 }
 
 export type Question = ChoiceQuestion | CompareQuestion | SliderQuestion;
@@ -183,8 +183,9 @@ export function formatNumber(v: number, decimals = 0): string {
   return new Intl.NumberFormat('fi-FI', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(v);
 }
 
-export function formatValue(v: number, unit: string, decimals: number, isYear = false): string {
-  const n = isYear ? String(Math.round(v)) : formatNumber(v, decimals);
+export function formatValue(v: number, unit: string, decimals: number, yearStep?: 1 | 10 | 100): string {
+  if (yearStep) return yearStep === 1 ? String(Math.round(v)) : `${Math.round(v)}-luku`;
+  const n = formatNumber(v, decimals);
   if (!unit) return n;
   return unit === '%' ? `${n} %` : `${n} ${unit}`;
 }
@@ -616,13 +617,29 @@ function taxQ(ctx: Ctx): Question | null {
   };
 }
 
+const YEAR_STEP = { year: 1, decade: 10, century: 100 } as const;
+
+/**
+ * How far off a year guess may be before it scores nothing. A decade or century question
+ * is answered on its own grid: the right one is a hit, one step off is near (0.67 / 0.6),
+ * two steps off a miss. A plain year scales with the slider's span, so a 900-year range
+ * forgives more than a 120-year one.
+ */
+export function yearTolerance(fact: YearFact): number {
+  if (fact.precision === 'decade') return 30;
+  if (fact.precision === 'century') return 250;
+  return Math.max(8, Math.round((fact.max - fact.min) / 15));
+}
+
 function factQ(ctx: Ctx, fact: Fact): Question {
   const points: MapPoint[] = fact.at ? [{ lon: fact.at[0], lat: fact.at[1], label: '' }] : [];
   if (fact.kind === 'year') {
+    const step = YEAR_STEP[fact.precision ?? 'year'];
     return {
       kind: 'slider', id: `fact-${fact.id}`, category: fact.category, prompt: fact.prompt,
-      min: fact.min, max: fact.max, step: 1, answer: fact.year, unit: '', decimals: 0, isYear: true,
-      scoring: 'abs', tolerance: Math.max(10, Math.round((fact.max - fact.min) / 6)),
+      min: fact.min, max: fact.max, step, answer: Math.floor(fact.year / step) * step,
+      unit: '', decimals: 0, yearStep: step,
+      scoring: 'abs', tolerance: yearTolerance(fact),
       points, mapAfter: true, explain: fact.explain, source: fact.source,
     };
   }

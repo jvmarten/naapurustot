@@ -121,7 +121,7 @@ const Slider: React.FC<{
   onLock: () => void;
 }> = ({ q, answer, value, onChange, onLock }) => {
   const done = answer !== null;
-  const f = (v: number) => formatValue(v, q.unit, q.decimals, q.isYear);
+  const f = (v: number) => formatValue(v, q.unit, q.decimals, q.yearStep);
   const pos = (v: number) => `${((v - q.min) / (q.max - q.min)) * 100}%`;
   return (
     <div>
@@ -135,6 +135,9 @@ const Slider: React.FC<{
           aria-label="Arvio"
           className="w-full accent-brand-600"
         />
+        {done && answer.given !== null && (
+          <div className="pointer-events-none absolute -top-1 h-6 w-1 -translate-x-1/2 rounded bg-amber-400" style={{ left: pos(answer.given) }} />
+        )}
         {done && (
           <div className="pointer-events-none absolute -top-1 h-6 w-1 -translate-x-1/2 rounded bg-emerald-500" style={{ left: pos(q.answer) }} />
         )}
@@ -150,7 +153,7 @@ const Slider: React.FC<{
       ) : (
         <p className="mt-3 text-center text-sm">
           Oikea vastaus: <strong className="text-emerald-700 dark:text-emerald-400">{f(q.answer)}</strong>
-          {answer.given !== null && <> · sinun arviosi {f(answer.given)}</>}
+          {answer.given !== null && <> · sinun arviosi <strong className="text-amber-600 dark:text-amber-400">{f(answer.given)}</strong></>}
         </p>
       )}
     </div>
