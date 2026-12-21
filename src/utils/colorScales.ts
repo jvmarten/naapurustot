@@ -1,7 +1,5 @@
 import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { formatYtlGrade, formatYtlGradeFull } from './formatting';
-import { getQualityBands, type QualityBands } from './qualityBands';
-import { scaleUsesFixedBands } from './qualityScale';
 
 /**
  * Identifier for each data layer available on the map.
@@ -1526,49 +1524,17 @@ const cbPaletteCache = new Map<string, string[]>();
 const cbLayerCache = new Map<string, LayerConfig>();
 
 /** Look up a layer config by ID, applying colorblind palette substitution if active. */
-export function getLayerById(id: LayerId): LayerConfig {
-  const layer = getPaletteLayer(id);
-  return layer.id === 'quality_index' ? withQualityRamp(layer) : layer;
-}
-
 /**
- * The quality ramp, cut where the verdict bands are.
- *
- * Under the `raw` display scale the verdicts are cohort quintiles (42.9 / 47.7 / 51.7 /
- * 56 nationally) while the composite spans ~23–74, so the layer's fixed 0…100 stops
- * painted the map on a different axis from the panel: Kallio's 52 was a yellow "Hyvä"
- * badge over an orange polygon, a 60 a green "Erinomainen" over a yellow one. The panel
- * colours a score by its place in the bands — each verdict owns a fixed fifth of the
- * ramp — so each ramp stop is moved to the score that sits at that place. Map, legend,
- * badge, rankings and social card then read one colour for one score.
- *
- * Scales that already span 0–100 use the fixed fifths, for which this is the identity.
+ * The quality_index layer keeps its fixed 0…100 stops in every view, on purpose. The
+ * composite spans ~23–74 nationally, so the map sits mostly in the ramp's orange-yellow
+ * middle — which is the honest picture: the real differences between areas are that
+ * narrow. Cutting the ramp at the verdict bands (cohort quintiles) was tried on
+ * 2026-12-21 and reverted the same day: it spread a few points of score across the
+ * whole red-to-green ramp and overstated the differences. The verdict WORD stays
+ * cohort-relative; the COLOUR is the score's own, and the panel badge, strip, rankings
+ * and social card read it off this same layer, so they always match the map.
  */
-function withQualityRamp(layer: LayerConfig): LayerConfig {
-  const bands = getQualityBands();
-  if (scaleUsesFixedBands() || !bands || bands.n < 25) return layer;
-  if (qualityRampCache && qualityRampCache.bands === bands && qualityRampCache.base === layer) return qualityRampCache.result;
-  const edges = [0, ...bands.thresholds, 100];
-  const lo = layer.stops[0];
-  const hi = layer.stops[layer.stops.length - 1];
-  const fifths = edges.length - 1;
-  const stops: number[] = [];
-  for (const s of layer.stops) {
-    const pos = ((s - lo) / (hi - lo)) * fifths;
-    const k = Math.min(fifths - 1, Math.floor(pos));
-    let v = edges[k] + (pos - k) * (edges[k + 1] - edges[k]);
-    // MapLibre's interpolate needs strictly ascending stops; a tied band edge is nudged.
-    if (stops.length && v <= stops[stops.length - 1]) v = stops[stops.length - 1] + 1e-6;
-    stops.push(v);
-  }
-  const result = { ...layer, stops };
-  qualityRampCache = { bands, base: layer, result };
-  return result;
-}
-
-let qualityRampCache: { bands: QualityBands; base: LayerConfig; result: LayerConfig } | null = null;
-
-function getPaletteLayer(id: LayerId): LayerConfig {
+export function getLayerById(id: LayerId): LayerConfig {
   const layer = LAYER_MAP.get(id) ?? LAYERS[0];
   if (colorblindMode === 'off') return layer;
   const layerKey = `${colorblindMode}:${id}`;
@@ -1757,20 +1723,9 @@ export function rescaleLayerToData(
       return posScale != null ? center + (s - center) * posScale : s;
     });
   } else if (layer.id === 'quality_index') {
-    // The composite's shape is user-controlled, so a LINEAR stretch is not enough:
-    // it gives contrast when the scores are merely narrow (the shipped defaults span
-    // 23-74) but none at all when they bunch at one end (weighting water proximity
-    // alone pins 92 % of areas at the same value). Cutting at the cohort's own
-    // quantiles keeps roughly a seventh of the areas in every colour band whatever
-    // the weighting. qualityBands derives these from the scores computeQualityIndices
-    // just wrote, so they always describe what is on screen.
-    // The bands are this cohort's (computeQualityIndices just wrote it), and the stops
-    // follow them exactly as on the national map (withQualityRamp), so the badge and the
-    // polygon agree here too.
-    const bands = getQualityBands();
-    newStops = bands
-      ? withQualityRamp(getPaletteLayer('quality_index')).stops
-      : layer.stops.map((_, i) => min + (i / (n - 1)) * (max - min));
+    // Absolute stops here too (see getLayerById): the within-region scope already
+    // re-scores against the region, and the badge colours off the unscaled layer.
+    newStops = layer.stops;
   } else {
     newStops = layer.stops.map((_, i) => min + (i / (n - 1)) * (max - min));
   }

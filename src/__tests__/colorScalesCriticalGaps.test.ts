@@ -52,19 +52,19 @@ describe('rescaleLayerToData — edge cases', () => {
     return {
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [0, 0] },
-      properties: { quality_display: value },
+      properties: { hr_mtu: value },
     };
   }
 
   it('returns original when all values are the same', () => {
-    const layer = getLayerById('quality_index');
+    const layer = getLayerById('median_income');
     const features = [makeFeature(50), makeFeature(50)];
     const result = rescaleLayerToData(layer, features);
     expect(result).toBe(layer); // same reference
   });
 
   it('rescales stops to actual data range', () => {
-    const layer = getLayerById('quality_index');
+    const layer = getLayerById('median_income');
     const features = [makeFeature(20), makeFeature(80)];
     const result = rescaleLayerToData(layer, features);
 
@@ -79,10 +79,10 @@ describe('rescaleLayerToData — edge cases', () => {
   });
 
   it('handles string property values by coercing to numbers', () => {
-    const layer = getLayerById('quality_index');
+    const layer = getLayerById('median_income');
     const features = [
-      { type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [0, 0] }, properties: { quality_display: '30' } },
-      { type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [0, 0] }, properties: { quality_display: '70' } },
+      { type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [0, 0] }, properties: { hr_mtu: '30' } },
+      { type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [0, 0] }, properties: { hr_mtu: '70' } },
     ];
     const result = rescaleLayerToData(layer, features);
     expect(result.stops[0]).toBe(30);
@@ -90,7 +90,7 @@ describe('rescaleLayerToData — edge cases', () => {
   });
 
   it('skips non-numeric string values', () => {
-    const layer = getLayerById('quality_index');
+    const layer = getLayerById('median_income');
     const features = [
       makeFeature('abc'),
       makeFeature(40),
@@ -102,7 +102,7 @@ describe('rescaleLayerToData — edge cases', () => {
   });
 
   it('returns original for empty features', () => {
-    const layer = getLayerById('quality_index');
+    const layer = getLayerById('median_income');
     const result = rescaleLayerToData(layer, []);
     expect(result).toBe(layer);
   });

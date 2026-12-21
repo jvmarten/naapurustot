@@ -861,30 +861,13 @@ const QualityBadge: React.FC<{
   const animatedQi = useAnimatedValue(qualityIndex);
   const qi = animatedQi != null ? Math.round(animatedQi) : qualityIndex;
   const cat = getQualityCategory(qi);
-  // The ramp is applied to the score's RELATIVE position, not to its raw value.
-  //
-  // Getting this wrong in either direction is visible to users, and both were shipped:
-  //
-  //  - Ramp over the raw value. The verdict word is cohort-relative ("Excellent" = the
-  //    top fifth of the areas on screen) but the colour was absolute, so re-weighting
-  //    moved the word without moving the colour: 80 read "Excellent (78–100)" on green
-  //    while 58 read "Excellent (46–100)" on yellow. Same word, two colours.
-  //  - One flat colour per band. The word and colour agreed, but the scale became a
-  //    step function: 58 was a yellow "Good" and 59 a green "Excellent", a full hue
-  //    jump for one point, and every score inside a band looked identical.
-  //
-  // Colouring by getQualityBandPosition — the piecewise-linear map from score to place
-  // in the cohort — gives both. It is continuous and monotone, so neighbouring scores
-  // get neighbouring colours and there is no cliff at a band edge; and because each band
-  // owns a fixed fifth of that axis, each verdict owns a fixed fifth of the ramp.
-  // "Excellent" is always drawn from the ramp's green end and "Bad" from its red one,
-  // whatever the weighting, without the colour ever pretending the bands are absolute.
-  //
-  // Using the layer's ramp also keeps the colourblind substitution getLayerById applies,
-  // and makes the strip the same gradient the choropleth and legend show.
-  //
-  // The layer's stops are themselves cut at the bands (withQualityRamp), so colouring
-  // the score straight off the layer IS that position — the same lookup the map does.
+  // The colour is the score's own, read off the map's layer — the same lookup the
+  // choropleth, rankings and social card make — so the badge always matches the polygon.
+  // It is deliberately NOT the score's place in the bands: the composite spans only
+  // ~23–74, and colouring by rank spread a few points across the whole red-to-green
+  // ramp, overstating how different areas really are (tried and reverted 2026-12-21).
+  // The verdict word stays cohort-relative, so a 52 can read "Hyvä" on an amber badge:
+  // the word says where it ranks, the colour says how far apart the scores actually are.
   const qiLayer = getLayerById('quality_index');
   const bandCats = getQualityCategories();
   const bandPos = getQualityBandPosition(qi);
