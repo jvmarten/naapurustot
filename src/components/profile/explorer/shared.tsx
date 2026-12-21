@@ -21,11 +21,13 @@ export interface TabProps {
   clickRef: React.MutableRefObject<((p: LngLat) => void) | null>;
 }
 
+export const CARD = 'rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5 text-sm space-y-3';
+
 /** Section card in the side panel. */
 export const Panel: React.FC<{ title: string; sub?: string; children: React.ReactNode }> = ({ title, sub, children }) => (
-  <div className="rounded-xl bg-surface-50 dark:bg-surface-900/60 border border-surface-200 dark:border-surface-800 p-4 text-sm space-y-3">
+  <div className={CARD}>
     <div>
-      <h3 className="text-base font-semibold">{title}</h3>
+      <h3 className="font-serif text-xl font-bold">{title}</h3>
       {sub && <p className="text-xs text-surface-600 dark:text-surface-400 mt-0.5">{sub}</p>}
     </div>
     {children}

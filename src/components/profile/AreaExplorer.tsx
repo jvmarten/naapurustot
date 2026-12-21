@@ -16,7 +16,7 @@ import type { Feature, FeatureCollection, Geometry, Polygon, MultiPolygon } from
 import { useTheme } from '../../hooks/useTheme';
 import { useI18nVersion } from '../../utils/i18n';
 import { t, fillTemplate } from './explorer/i18nBits';
-import { basemapStyleUrl, baseInsertBeforeId, addBasemapAttribution } from '../../utils/basemap';
+import { basemapStyleUrl, BASEMAP_STYLE_LIGHT, baseInsertBeforeId, addBasemapAttribution } from '../../utils/basemap';
 import { View3dControl } from '../../utils/map3d';
 import { guardRepeatedContextLoss } from '../../utils/contextLossGuard';
 import { bboxOf, centreOf, type LngLat } from './explorer/geo';
@@ -43,9 +43,11 @@ interface Props {
   finnish: boolean;
   /** The area's national-dataset properties (the figures the page shows). */
   props: Record<string, unknown>;
+  /** The page's title block (h1, code, actions), shown at the top of the Alue tab's card. */
+  intro?: React.ReactNode;
 }
 
-export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region, finnish, props }) => {
+export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region, finnish, props, intro }) => {
   useI18nVersion();
   const { theme } = useTheme();
   const dark = theme === 'dark';
@@ -53,6 +55,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const [map, setMap] = useState<maplibregl.Map | null>(null);
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('area');
+  const [open, setOpen] = useState(true);
   const geom = isPolygonal(feature.geometry) ? feature.geometry : null;
   const centre = useMemo<LngLat | null>(() => (geom ? centreOf(geom) : null), [geom]);
   const [picked, setPicked] = useState<LngLat | null>(null);
@@ -75,12 +78,15 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     try {
       m = new maplibregl.Map({
         container: box.current,
-        style: basemapStyleUrl(theme),
+        // In light theme a full-colour street map (water, parks, roads) rather than the
+        // main map's grey base, which exists to sit under a choropleth this map doesn't draw.
+        style: dark ? basemapStyleUrl(theme) : BASEMAP_STYLE_LIGHT.replace(/positron$/, 'bright'),
         bounds: bboxOf(geom),
         fitBoundsOptions: { padding: 48 },
         attributionControl: false,
-        // A page scrolls past this map: a wheel or one finger must keep scrolling it.
-        cooperativeGestures: true,
+        // On a phone the page scrolls past this map, so one finger must keep scrolling it.
+        // On a desktop the map fills the view beside its own scrolling sidebar, as an app.
+        cooperativeGestures: !window.matchMedia?.('(min-width: 768px)').matches,
         locale: {
           'CooperativeGesturesHandler.WindowsHelpText': t('explorer.coop_desktop'),
           'CooperativeGesturesHandler.MacHelpText': t('explorer.coop_mac'),
@@ -93,9 +99,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     }
     guardRepeatedContextLoss(m);
     addBasemapAttribution(m, maplibregl.AttributionControl, 'bottom-right');
-    m.addControl(new maplibregl.FullscreenControl(), 'top-right');
-    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    m.addControl(new View3dControl(() => dark), 'bottom-right');
+    m.addControl(new View3dControl(() => dark), 'top-right');
+    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     m.on('load', () => {
       try {
         const before = baseInsertBeforeId(m);
@@ -103,8 +108,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
         m.addLayer({ id: 'nb-fill', type: 'fill', source: 'nb', paint: { 'fill-color': dark ? '#475569' : '#94a3b8', 'fill-opacity': 0.06 } }, before);
         m.addLayer({ id: 'nb-line', type: 'line', source: 'nb', paint: { 'line-color': dark ? '#64748b' : '#94a3b8', 'line-width': 1 } }, before);
         m.addSource('self', { type: 'geojson', data: feature });
-        m.addLayer({ id: 'self-fill', type: 'fill', source: 'self', paint: { 'fill-color': '#6366f1', 'fill-opacity': 0.08 } }, before);
-        m.addLayer({ id: 'self-line', type: 'line', source: 'self', paint: { 'line-color': '#6366f1', 'line-width': 2.5, 'line-dasharray': [2, 1.5] } }, before);
+        m.addLayer({ id: 'self-fill', type: 'fill', source: 'self', paint: { 'fill-color': '#ea580c', 'fill-opacity': 0.06 } }, before);
+        m.addLayer({ id: 'self-line', type: 'line', source: 'self', paint: { 'line-color': '#ea580c', 'line-width': 2.5, 'line-dasharray': [3, 2] } }, before);
         // The point every tab measures from, above everything.
         m.addSource('pt', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         m.addLayer({ id: 'pt', type: 'circle', source: 'pt', paint: { 'circle-radius': 6, 'circle-color': '#0f172a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
@@ -124,6 +129,9 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- neighbours ride along with the area
   }, [feature, theme]);
 
+  // The sidebar folding changes the map's width.
+  useEffect(() => { map?.resize(); }, [map, open]);
+
   useEffect(() => {
     if (!map || !point) return;
     (map.getSource('pt') as maplibregl.GeoJSONSource | undefined)?.setData({ type: 'Point', coordinates: point });
@@ -138,16 +146,17 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   };
 
   return (
-    <section className="mb-8" aria-labelledby="explorer-title">
-      <h2 id="explorer-title" className="text-lg font-semibold mb-4">{t('explorer.title')}</h2>
-      <div className="grid gap-4 md:grid-cols-[22rem_1fr] md:items-start">
-        <div className="space-y-3 min-w-0">
-          <div role="tablist" aria-label={t('explorer.title')} className="grid grid-cols-3 gap-1 rounded-xl bg-surface-100 dark:bg-surface-900/60 p-1">
+    <section aria-labelledby="explorer-title"
+      className={`flex flex-col md:grid md:h-[calc(100dvh-4rem)] md:min-h-[32rem] border-b border-surface-200 dark:border-surface-800 ${open ? 'md:grid-cols-[minmax(22rem,30rem)_1fr]' : 'md:grid-cols-[0_1fr]'}`}>
+      <h2 id="explorer-title" className="sr-only">{t('explorer.title')}</h2>
+      <div className={`min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
+        <div className="p-4 md:p-5 space-y-4">
+          <div role="tablist" aria-label={t('explorer.title')} className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-200/70 dark:bg-surface-800/70 p-1.5">
             {TABS.map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
-                className={`rounded-lg px-2 py-2 text-sm font-semibold transition-colors ${tab === id
-                  ? 'bg-white dark:bg-surface-800 text-brand-700 dark:text-brand-300 shadow-sm'
-                  : 'text-surface-600 dark:text-surface-400 hover:text-surface-900 dark:hover:text-surface-100'}`}>
+                className={`rounded-xl px-2 py-2.5 text-sm font-bold transition-colors ${tab === id
+                  ? 'bg-white dark:bg-surface-950 text-surface-900 dark:text-white shadow-sm border-b-2 border-brand-600'
+                  : 'text-surface-700 dark:text-surface-300 hover:text-surface-900 dark:hover:text-white'}`}>
                 {label[id]}
               </button>
             ))}
@@ -158,7 +167,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
             </button>
           )}
           <div role="tabpanel" aria-label={label[tab]}>
-            {tab === 'area' && <AreaTab {...tp} props={props} pointMoved={!!picked} />}
+            {tab === 'area' && <AreaTab {...tp} props={props} pointMoved={!!picked} intro={intro} />}
             {tab === 'services' && <ServicesTab {...tp} />}
             {tab === 'coming' && <ComingTab {...tp} />}
             {tab === 'env' && <EnvTab {...tp} />}
@@ -166,16 +175,19 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
             {tab === 'sun' && <SunTab {...tp} />}
           </div>
         </div>
-        <div className="md:sticky md:top-4 order-first md:order-none">
-          {failed ? (
-            <div className="h-80 md:h-[40rem] rounded-xl bg-surface-100 dark:bg-surface-900/60 flex items-center justify-center px-6 text-center text-sm text-surface-600 dark:text-surface-400">
-              {t('error.webgl_unavailable')}
-            </div>
-          ) : (
-            <div ref={box} role="region" aria-label={`${t('aria.minimap')}: ${name}`}
-              className="h-80 md:h-[40rem] rounded-xl overflow-hidden" />
-          )}
-        </div>
+      </div>
+      <div className="relative order-first md:order-none min-w-0">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t(open ? 'explorer.hide_panel' : 'explorer.show_panel')}
+          className="hidden md:flex absolute left-0 top-6 z-10 h-16 w-8 items-center justify-center rounded-r-lg bg-white dark:bg-surface-900 shadow text-lg text-surface-700 dark:text-surface-200 hover:bg-surface-50">
+          {open ? '«' : '»'}
+        </button>
+        {failed ? (
+          <div className="h-[55vh] md:h-full bg-surface-100 dark:bg-surface-900/60 flex items-center justify-center px-6 text-center text-sm text-surface-600 dark:text-surface-400">
+            {t('error.webgl_unavailable')}
+          </div>
+        ) : (
+          <div ref={box} role="region" aria-label={`${t('aria.minimap')}: ${name}`} className="h-[55vh] md:h-full" />
+        )}
       </div>
     </section>
   );

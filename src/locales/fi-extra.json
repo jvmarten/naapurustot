@@ -415,6 +415,8 @@
   "explorer.point_picked": "Valittu kohta",
   "explorer.point_reset": "← Palaa alueen keskustaan ({name})",
   "explorer.point_hint": "Vinkki: klikkaa karttaa valitaksesi toisen kohdan – palvelut, melu, aurinko ja reitit lasketaan siitä.",
+  "explorer.hide_panel": "Piilota sivupaneeli",
+  "explorer.show_panel": "Näytä sivupaneeli",
   "explorer.within_radius": "1,5 km säteellä: {place}",
   "explorer.click_to_check": "{place} · klikkaa karttaa tarkistaaksesi muun kohdan",
   "explorer.compare": "Vertaa lähialueeseen",
