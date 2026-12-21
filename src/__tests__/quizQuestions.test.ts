@@ -6,7 +6,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import rawAreas from '../data/quiz_areas.json';
-import { decodeAreas, areaLabel, type Columnar } from '../quiz/quizArea';
+import { decodeAreas, areaLabel, quizSlug, type Columnar } from '../quiz/quizArea';
+import { toSlug } from '../utils/slug';
 import {
   buildGame, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
   METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS,
@@ -296,5 +297,24 @@ describe('share', () => {
     expect(parseGameQuery('?s=zzzzzzz')).toBeNull(); // over 2^32
     expect(parseGameQuery('?s=1&r=<script>')).toEqual({ seed: 1, region: null });
     expect(shareUrl('sv', { day: '2026-12-21' })).toBe('https://naapurustot.fi/sv/fragesport/?pv=2026-12-21');
+  });
+});
+
+describe('profile links', () => {
+  it('build the same slug as the profile pages', () => {
+    for (const a of areas) expect(quizSlug(a.pno, a.name)).toBe(toSlug(a.pno, a.name));
+  });
+});
+
+describe('explained terms', () => {
+  it('mark a word that is in every prompt that carries one, in every language', () => {
+    for (const s of [fiStrings, enStrings, svStrings]) {
+      const L = { lang: 'fi' as const, s: s as Record<string, string> };
+      for (let seed = 1; seed <= 60; seed++) {
+        for (const q of buildGame(areas, seed, L)) {
+          if (q.term) expect(q.prompt.toLowerCase()).toContain(q.term.word.toLowerCase());
+        }
+      }
+    }
   });
 });

@@ -36,3 +36,9 @@ export function decodeAreas(payload: Columnar): QuizArea[] {
 export function areaLabel(a: Pick<QuizArea, 'name' | 'muni'>): string {
   return a.name.toLowerCase().includes(a.muni.toLowerCase()) ? a.name : `${a.name}, ${a.muni}`;
 }
+
+/** `toSlug` of `src/utils/slug.ts`, copied: importing it split a chunk onto the map's budget
+ * (+454 bytes). quizQuestions.test.ts pins the two together. */
+export const quizSlug = (pno: string, name: string): string =>
+  `${pno.toLowerCase()}-${name.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/å/g, 'a')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
