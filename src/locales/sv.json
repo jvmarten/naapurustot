@@ -1681,7 +1681,7 @@
   "explorer.shadow_failed": "Byggnaderna kunde inte hämtas, så inga skuggor visas.",
   "explorer.shadow_coverage": "Skuggor: {n} av {total} byggnader i vyn har en höjd.",
   "explorer.shadow_partial": "En del av vyn hämtades inte.",
-  "explorer.sun_explain": "Den gula sektorn visar från vilka riktningar solen lyser under dagen; siffrorna är klockslag. Skuggorna räknas från byggnadernas höjd: Helsingfors 3D-stadsmodell, annars OpenStreetMaps höjd- eller våningsuppgifter. En byggnad utan höjd kastar ingen skugga. Träd och terräng ingår inte. Prova även 3D-vyn.",
+  "explorer.sun_explain": "Solklockan på kartan: den gula linjen pekar mot solen, den orangea mot soluppgången och den röda mot solnedgången. Den tunna bågen är solens bana under dagen – ju närmare mitten, desto högre står solen. När solen har gått ner blir symbolen mörk. Skuggorna räknas från byggnadernas höjd: Helsingfors 3D-stadsmodell, annars OpenStreetMaps höjd- eller våningsuppgifter. En byggnad utan höjd kastar ingen skugga. Träd och terräng ingår inte. Prova även 3D-vyn.",
   "explorer.dir_north": "norr",
   "explorer.dir_northeast": "nordost",
   "explorer.dir_east": "öster",

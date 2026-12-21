@@ -235,23 +235,31 @@ describe('RouteTab', () => {
 });
 
 describe('SunTab', () => {
-  it('draws the sun sector and reports building coverage, and plays the day', async () => {
+  it('draws the sun clock and reports building coverage, and plays the day', async () => {
     shard.resolve.mockResolvedValue({ buildings: [{ ring: [[24.874, 60.161], [24.875, 60.161], [24.875, 60.162], [24.874, 60.161]], height: 20, estimated: false }], total: 3, source: 'osm', measured: 0, osmWithHeight: 1, osmTotal: 3, partial: false });
     const map = fakeMap();
     const { unmount } = render(<MemoryRouter><SunTab {...props(map)} /></MemoryRouter>);
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_summer' }));
-    expect(map.layers.has('sun-fan')).toBe(true);
+    for (const l of ['sun-ring', 'sun-path', 'sun-rise', 'sun-set', 'sun-ray', 'sun-dot']) expect(map.layers.has(l)).toBe(true);
+    expect([...map.layers.keys()].some((l) => /label|tick/.test(l))).toBe(false); // no hour numbers on the map
     expect(map.setLight).toHaveBeenCalled();
+    const sunUp = () => {
+      const calls = map.sources.get('sun')!.setData.mock.calls;
+      const fc = calls[calls.length - 1][0] as { features: Array<{ properties: { k: string; up?: number } }> };
+      return fc.features.find((f) => f.properties.k === 'sun')!.properties.up;
+    };
     expect(await screen.findByText('explorer.shadow_coverage')).toBeInTheDocument();
     fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '720' } });
     expect(screen.getByText('explorer.sun_now')).toBeInTheDocument();
+    expect(sunUp()).toBe(1);
     fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '0' } });
+    expect(sunUp()).toBe(0); // set: the sun stays on the clock, drawn dark
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_play' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_pause' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_winter' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_today' }));
     unmount();
-    expect(map.layers.has('sun-fan')).toBe(false);
+    expect([...map.layers.keys()].some((l) => l.startsWith('sun-'))).toBe(false);
   });
 
   it('falls back to the city model when Overpass refuses, and says the view is partial', async () => {
