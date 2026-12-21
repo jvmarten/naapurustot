@@ -341,7 +341,7 @@ const EXPLORER_BUDGET = 20_000;
 const EXPLORER_SHARED = ['sun-', 'buildingShards-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
-// /peli/, Naapurustovisa (src/quiz/): a route of its own that the map never imports, so
+// /visa/, Naapurustovisa (src/quiz/): a route of its own that the map never imports, so
 // it gets a surface of its own like /live/ and the explorer. `QuizPage-` is the page and
 // question generator, `QuizMap-` its little map (maplibre itself stays excluded, as
 // everywhere). Same reachability rule: what it shares with the map — basemap, theme,
@@ -413,7 +413,7 @@ console.log(
     `(budget ${EXPLORER_BUDGET}, headroom ${explorerHeadroom})`,
 );
 console.log(
-  `Quiz (/peli/) JS (gzipped): ${quizTotal} bytes ` +
+  `Quiz (/visa/) JS (gzipped): ${quizTotal} bytes ` +
     `(budget ${QUIZ_BUDGET}, headroom ${quizHeadroom})`,
 );
 
