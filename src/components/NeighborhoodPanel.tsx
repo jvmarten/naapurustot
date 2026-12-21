@@ -27,7 +27,6 @@ import { useNavigate } from 'react-router-dom';
 import { loadAllData } from '../utils/dataLoader';
 import { useAnimatedValue } from '../hooks/useAnimatedValue';
 import { useBottomSheet } from '../hooks/useBottomSheet';
-import { useSwipeNavigation } from '../hooks/useSwipeNavigation';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { trackEvent } from '../utils/analytics';
@@ -483,15 +482,14 @@ CollapsibleSection.displayName = 'CollapsibleSection';
 
 // The map layer the user had chosen when they opened the area, at the top of the
 // panel: its value in the map's own colour, the same "vs. avg" the hover tooltip
-// shows, and a jump to the layer's row among the detailed stats.
+// shows. (Its detailed row lives on the full profile.)
 const ActiveLayerCard: React.FC<{
   activeLayer: LayerId;
   props: NeighborhoodProperties;
   averages: Record<string, number>;
   /** An earlier year of the layer's series, as the time slider draws it; null = current. */
   year?: number | null;
-  onJump?: () => void;
-}> = React.memo(({ activeLayer, props, averages, year = null, onJump }) => {
+}> = React.memo(({ activeLayer, props, averages, year = null }) => {
   useI18nVersion();
   const baselineLabel = React.useContext(BaselineLabelContext);
   const layer = getLayerById(activeLayer);
@@ -532,18 +530,6 @@ const ActiveLayerCard: React.FC<{
           {t('panel.active_layer')} · <span className="text-brand-700 dark:text-brand-300">{t(layer.labelKey)}</span>
           {hist && year != null && <span className="tabular-nums"> · {year}</span>}
         </span>
-        {onJump && (
-          <button
-            type="button"
-            onClick={onJump}
-            className="inline-flex shrink-0 items-center gap-0.5 min-h-[44px] md:min-h-0 -my-3 md:my-0 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline"
-          >
-            {t('panel.jump_to_layer')}
-            <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-        )}
       </div>
       <div className="mt-1 flex items-baseline gap-2 flex-wrap">
         {value != null && (
@@ -1205,9 +1191,8 @@ const NotesEditor: React.FC<{ pno: string; userId?: string | null }> = React.mem
 NotesEditor.displayName = 'NotesEditor';
 
 export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, metroAverages: avg, onClose, onPin, onUnpin, isPinned, pinCount = 0, onCustomize, isCustomWeights = false, qualityWeights, allFeatures, activeLayer, timeYear = null, onFlyTo, isFavorite = false, onToggleFavorite, isInShortlist = false, onToggleShortlist, referencePno, referenceName, onSetReference, qualityScope = 'national', qualityScopeMulti = false, onExploreCity, userId, isochroneEnabled = false, isochroneMode = 'walk', isochroneBudget = 20, isochroneLoading = false, isochroneError = false, isochroneActive = false, onIsochroneChange, onIsochroneClear, similarityWeights, onSimilarityWeightChange, onSimilarityToggle, regionName, scopeRegionName, wizardProfile, onOpenWizard, addressPin, variant, extra }) => {
-  // QW-4: capture the i18n version so memos that build translated strings (the
-  // MOBILE_SECTIONS tab labels) recompute on a language switch / lazy-dict arrival.
-  const i18nVersion = useI18nVersion();
+  // QW-4: re-render this memoized panel on a language switch / lazy-dict arrival.
+  useI18nVersion();
   // "Fit for you": a match score for this area vs the saved priority profile (or a
   // CTA to set one). Hidden for the all-Finland region aggregates, where a per-area
   // fit is meaningless, and only when an open-Finder handler is wired in.
@@ -1355,114 +1340,9 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
     return () => trigger?.focus?.();
   }, []);
 
-  // PO-3: Swipe navigation for mobile sections
-  const MOBILE_SECTIONS = useMemo(() => [
-    t('panel.tab.overview'),
-    t('panel.tab.stats'),
-    t('panel.tab.trends'),
-    t('panel.tab.similar'),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- QW-4: i18nVersion is the dependency (t() reads the active language).
-  ] as const, [i18nVersion]);
-  const { activeSection, setActiveSection, dragOffset, isSnapping, isSwiping, handlers: swipeHandlers, onTransitionEnd } = useSwipeNavigation({
-    sectionCount: MOBILE_SECTIONS.length,
-  });
-
-  // React 19 delegates touchmove as a PASSIVE listener, so swipeHandlers.onTouchMove's
-  // e.preventDefault() can't actually lock vertical scroll during a horizontal swipe.
-  // Attach a non-passive native listener that blocks the page scroll only once the
-  // hook has committed to a horizontal swipe (isSwiping).
-  const swipeContainerRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = swipeContainerRef.current;
-    if (!el) return;
-    const handler = (e: TouchEvent) => { if (isSwiping) e.preventDefault(); };
-    el.addEventListener('touchmove', handler, { passive: false });
-    return () => el.removeEventListener('touchmove', handler);
-  }, [isSwiping]);
-
-  // CF-7: WAI-ARIA Tabs keyboard support for the mobile section tablist. Arrow/Home/
-  // End move the active tab and follow focus to it (roving tabindex: only the active
-  // tab is in the tab order). Wraps at both ends, per the APG automatic-activation
-  // pattern. Scales to any number of sections — it reads MOBILE_SECTIONS.length.
-  const tablistRef = useRef<HTMLDivElement>(null);
-  const handleTabKeyDown = useCallback((e: React.KeyboardEvent<HTMLDivElement>) => {
-    const count = MOBILE_SECTIONS.length;
-    let next: number;
-    switch (e.key) {
-      case 'ArrowRight': next = (activeSection + 1) % count; break;
-      case 'ArrowLeft': next = (activeSection - 1 + count) % count; break;
-      case 'Home': next = 0; break;
-      case 'End': next = count - 1; break;
-      default: return;
-    }
-    e.preventDefault();
-    setActiveSection(next);
-    tablistRef.current?.querySelector<HTMLButtonElement>(`#section-tab-${next}`)?.focus();
-  }, [activeSection, setActiveSection, MOBILE_SECTIONS.length]);
-
-  // PO-3: Array of mobile section content fragments.
-  // Only mount sections that have been visited (active or previously swiped to).
-  // This defers rendering ~60+ DOM elements for hidden tabs until the user actually
-  // swipes to them, cutting panel open time significantly on mobile.
-  const [visitedSections, setVisitedSections] = useState<Set<number>>(() => new Set([0]));
-  // biome-ignore lint: activeSection tracked via effect
-  React.useEffect(() => {
-    setVisitedSections((prev) => {
-      if (prev.has(activeSection)) return prev;
-      const next = new Set(prev);
-      next.add(activeSection);
-      return next;
-    });
-  }, [activeSection]);
-  // "Show in details": open the section holding the active layer's row (each
-  // CollapsibleSection probes itself on the `reveal` bump), then scroll to it. Not
-  // every layer has a row of its own: those go to the distribution chart, and a layer
-  // with neither loses the button. On the phone sheet the row sits in another tab,
-  // which may not be mounted yet: mount the stats tab first (a section mounted in the
-  // same commit as the bump would take the new `reveal` as already handled), then
-  // reveal, then switch to whichever tab holds the row and scroll inside it.
-  const [reveal, setReveal] = useState(0);
-  const [jumpMissing, setJumpMissing] = useState<LayerId | null>(null);
   const activeProperty = activeLayer ? getLayerById(activeLayer).property : null;
-  const activeMetricCtx = useMemo(() => ({ property: activeProperty, reveal }), [activeProperty, reveal]);
+  const activeMetricCtx = useMemo(() => ({ property: activeProperty, reveal: 0 }), [activeProperty]);
   const showActiveCard = !!activeLayer && activeLayer !== 'quality_index' && !d._noData;
-  const jumpToActiveLayer = useCallback(() => {
-    const layerAtClick = activeLayer ?? null;
-    const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
-    const flash = (el: HTMLElement) => {
-      el.classList.remove('animate-fade-in');
-      void el.offsetWidth;
-      el.classList.add('animate-fade-in');
-    };
-    const desktop = desktopPanelRef.current;
-    const onDesktop = !!desktop && desktop.offsetParent !== null;
-    if (!onDesktop) setVisitedSections((prev) => (prev.has(1) ? prev : new Set(prev).add(1)));
-    // One frame for the tab to mount, then two for the probe and open renders.
-    requestAnimationFrame(() => {
-      setReveal((r) => r + 1);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        const root = onDesktop ? desktop : sheetRef.current;
-        // A layer with no stat row of its own still has its distribution chart.
-        const row = root?.querySelector<HTMLElement>('[data-active-metric]')
-          ?? root?.querySelector<HTMLElement>('[data-active-distribution]');
-        if (!row) { setJumpMissing(layerAtClick); return; }
-        if (onDesktop) {
-          row.scrollIntoView({ behavior, block: 'center' });
-          flash(row);
-          return;
-        }
-        // Not scrollIntoView: the tabs are a translateX carousel inside an
-        // overflow-hidden track, which scrollIntoView would scroll sideways.
-        const pane = row.closest<HTMLElement>('[role="tabpanel"]');
-        const idx = pane ? Number(pane.id.replace('section-panel-', '')) : NaN;
-        if (!pane || !Number.isFinite(idx)) return;
-        setActiveSection(idx);
-        const top = row.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop;
-        pane.scrollTo({ top: Math.max(0, top - pane.clientHeight / 2 + row.offsetHeight / 2), behavior });
-        flash(row);
-      }));
-    });
-  }, [activeLayer, reducedMotion, setActiveSection]);
 
 
   // The header's icon buttons: 44 px touch targets on mobile, compact on desktop.
@@ -1797,7 +1677,6 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           props={d}
           averages={avg}
           year={timeYear}
-          onJump={jumpMissing === activeLayer ? undefined : jumpToActiveLayer}
         />
       )}
       {/* CF-5: active reference baseline banner */}
@@ -2562,11 +2441,6 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
     </>
   );
 
-  const mobileSectionDefs = [sectionOverview, sectionStats, sectionTrends, sectionSimilar];
-  const mobileSections = mobileSectionDefs.map((section, i) =>
-    visitedSections.has(i) ? section : null
-  );
-
   // The cue is decided once per region (an effect, so the counter ticks once per panel
   // rather than per render); keying the button on pno replays it on a region switch.
   const canExplore = !!(d._isMetroArea && !d._noData && onExploreCity);
@@ -2791,96 +2665,15 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             </p>
           )}
           {fitBadge && <div className="mt-2">{fitBadge}</div>}
+          {profileLink && <div className="mt-3">{profileLink}</div>}
         </div>
-        {/* PO-3: Section tabs. CF-7: full WAI-ARIA Tabs pattern — roving tabindex
-            (only the active tab is tabbable), arrow/Home/End keyboard nav, and each
-            tab wired to its panel via stable ids (aria-controls ↔ aria-labelledby). */}
-        {/* PO-2: a no-data region shows the written empty state on mobile too, instead of a
-            blank 4-tab carousel (the header + action buttons above still render for parity). */}
-        {d._noData ? noDataContent : (<>
-        <div
-          ref={tablistRef}
-          role="tablist"
-          aria-label={t('panel.sections')}
-          className="flex px-5 pt-3 pb-1 gap-1"
-          onKeyDown={handleTabKeyDown}
-        >
-          {MOBILE_SECTIONS.map((label, i) => (
-            <button
-              key={i}
-              id={`section-tab-${i}`}
-              role="tab"
-              aria-selected={activeSection === i}
-              aria-controls={`section-panel-${i}`}
-              tabIndex={activeSection === i ? 0 : -1}
-              onClick={() => setActiveSection(i)}
-              className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                activeSection === i
-                  ? 'bg-brand-600 text-white'
-                  : 'bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {/* Dot indicators */}
-        <div className="flex justify-center gap-1.5 py-1.5">
-          {MOBILE_SECTIONS.map((_, i) => (
-            <div
-              key={i}
-              className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                activeSection === i
-                  ? 'bg-brand-500'
-                  : 'bg-surface-300 dark:bg-surface-600'
-              }`}
-            />
-          ))}
-        </div>
-
-        {/* PO-3: Swipeable section content — horizontal carousel */}
-        <div
-          ref={swipeContainerRef}
-          className="overflow-hidden flex-1 min-h-0"
-          onTouchStart={swipeHandlers.onTouchStart}
-          onTouchMove={swipeHandlers.onTouchMove}
-          onTouchEnd={swipeHandlers.onTouchEnd}
-          onTouchCancel={swipeHandlers.onTouchCancel}
-        >
-          <div
-            className="flex h-full"
-            style={{
-              transform: `translateX(calc(-${activeSection * 100}% + ${dragOffset}px))`,
-              transition: (isSnapping && !reducedMotion) ? 'transform 400ms cubic-bezier(0.33, 1, 0.68, 1)' : 'none',
-              willChange: 'transform',
-            }}
-            onTransitionEnd={onTransitionEnd}
-          >
-            {mobileSections.map((section, i) => (
-              // CF-7: each pane is a tabpanel labelled by its tab and focusable for
-              // SR users (tabIndex=0). Inactive panes are rendered off-screen (the
-              // translateX carousel), so they're marked `inert` — keeping Tab focus
-              // out of their hidden controls and out of the SR
-              // tree, while leaving swipe/touch behavior untouched.
-              <div
-                key={i}
-                id={`section-panel-${i}`}
-                role="tabpanel"
-                aria-labelledby={`section-tab-${i}`}
-                tabIndex={0}
-                inert={i !== activeSection}
-                className={`w-full flex-shrink-0 ${isSwiping ? 'overflow-hidden' : 'overflow-y-auto'}`}
-                style={{ minWidth: '100%' }}
-              >
-                <div className="px-6 py-4 pb-safe space-y-6">
-                  {section}
-                  {i === 0 && profileLink}
-                </div>
-              </div>
-            ))}
+        {/* The same essentials as the desktop panel, in one scrolling column; the full
+            profile carries the rest. PO-2: a no-data region shows its written empty state. */}
+        {d._noData ? noDataContent : (
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            <div className="px-6 py-4 pb-safe space-y-6">{overview(true)}</div>
           </div>
-        </div>
-        </>)}
+        )}
       </div>
 
       {/* The "more" menu on mobile: an action sheet over everything, rendered outside the
