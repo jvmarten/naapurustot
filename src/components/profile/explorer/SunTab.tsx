@@ -10,7 +10,9 @@
  *    how many in view have a height.
  *  - Shadows are swept footprints (shadows.ts) drawn into ONE canvas with a single nonzero
  *    fill and composited at one opacity, so where two shadows overlap the ground is not
- *    darker — one occluder behind another changes nothing (/live/ invariant 13).
+ *    darker — one occluder behind another changes nothing (/live/ invariant 13). The canvas
+ *    covers the whole view plus a margin past every edge and is redrawn when the camera
+ *    rests, so shadows follow any zoom from street level out to SHADOW_MIN_ZOOM.
  *  - In 3D, MapLibre's light is placed at the sun, so extruded walls are lit as they are.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -18,15 +20,25 @@ import type maplibregl from 'maplibre-gl';
 import { t, fillTemplate } from './i18nBits';
 import { sunPosition, sunTimes } from '../../../utils/sun';
 import { resolveBuildings, buildingsFromShard, type ResolvedBuildings } from '../../../live/buildingShards';
-import { emitSweptPath, orientProjected, shadowLengthMetres, lonLatToMercator, type Bbox, type Pt } from '../../../live/shadows';
+import { emitSweptFlat, shadowLengthMetres, lonLatToMercator, type Bbox } from '../../../live/shadows';
 import { drop, setGeo } from './mapUtil';
 import { Note, Panel, type TabProps } from './shared';
 import type { LngLat } from './geo';
 import { TZ, helsinkiInstant, helsinkiToday, nowMinutes } from './time';
 
-const SHADOW_MIN_ZOOM = 15;
+/** Below this the view holds too many buildings to fetch and sweep (= /live/'s DETAIL_MIN_ZOOM). */
+const SHADOW_MIN_ZOOM = 13.5;
 /** Longest shadow drawn here: a viewport-sized canvas, not a continent (cf. /live/'s 12 km). */
 const MAX_SHADOW_M = 1500;
+/**
+ * Shadows are drawn past every edge of the view by this share of its span, so a building
+ * just off-screen still casts into it and a short pan does not uncover a bare strip. The
+ * buildings are fetched a little wider still, and refetched once the view leaves them.
+ */
+const DRAW_PAD = 0.3;
+const FETCH_PAD = 0.45;
+/** The sun clock's radius on screen. */
+const CLOCK_PX = 120;
 
 const fmtTime = (d: Date | null) => (d ? d.toLocaleTimeString('fi-FI', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }) : '–');
 const COMPASS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
@@ -38,12 +50,49 @@ function along(c: LngLat, b: number, m: number): LngLat {
   return [c[0] + (m * Math.sin(r)) / (111320 * Math.cos((c[1] * Math.PI) / 180)), c[1] + (m * Math.cos(r)) / 111320];
 }
 
+const pad = (v: Bbox, f: number): Bbox => {
+  const dLat = (v.north - v.south) * f, dLon = (v.east - v.west) * f;
+  return { south: v.south - dLat, north: v.north + dLat, west: v.west - dLon, east: v.east + dLon };
+};
+const viewBox = (map: maplibregl.Map): Bbox => {
+  const b = map.getBounds();
+  return { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
+};
+const inside = (a: Bbox, b: Bbox) => a.south >= b.south && a.north <= b.north && a.west >= b.west && a.east <= b.east;
+
+/** A footprint in Web Mercator unit-square coordinates, oriented once, with its box. */
+interface Caster { xs: Float64Array; ys: Float64Array; n: number; h: number; k: number; x0: number; y0: number; x1: number; y1: number }
+
+function toCasters(r: ResolvedBuildings): Caster[] {
+  const out: Caster[] = [];
+  for (const bd of r.buildings) {
+    const n = bd.ring.length;
+    if (n < 4) continue;
+    const xs = new Float64Array(n), ys = new Float64Array(n);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, area = 0;
+    for (let i = 0; i < n; i++) {
+      const [x, y] = lonLatToMercator(bd.ring[i][0], bd.ring[i][1]);
+      xs[i] = x; ys[i] = y;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (i) area += xs[i - 1] * y - x * ys[i - 1];
+    }
+    // The emitter needs every ring wound the same way (/live/ shadows invariant 2).
+    if (area < 0) { xs.reverse(); ys.reverse(); }
+    // Unit-square Mercator per ground metre: 1 / (equator · cos lat).
+    out.push({ xs, ys, n, h: bd.height, k: 1 / (40075016.686 * Math.cos((bd.ring[0][1] * Math.PI) / 180)), x0, y0, x1, y1 });
+  }
+  return out;
+}
+
 export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
   const [day, setDay] = useState(helsinkiToday);
   const [minute, setMinute] = useState(nowMinutes);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(() => map?.getZoom() ?? 14);
+  /** Bumped on every camera rest, so the shadow canvas is redrawn over the new view. */
+  const [viewTick, setViewTick] = useState(0);
   const [blds, setBlds] = useState<ResolvedBuildings | null | undefined>(undefined);
+  const [loading, setLoading] = useState(false);
   const loaded = useRef<Bbox | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
 
@@ -64,83 +113,95 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
     return () => clearInterval(id);
   }, [playing]);
 
-  // Zoom in on the point when the tab opens; track zoom for the sector size and shadows.
+  // Zoom in on the point when the tab opens; track zoom for the clock size and shadows.
   useEffect(() => {
     if (!map) return;
     if (map.getZoom() < 16) map.easeTo({ center: point, zoom: 16, duration: 800 });
     const z = () => setZoom(map.getZoom());
+    const m = () => setViewTick((n) => n + 1);
     map.on('zoomend', z);
-    return () => { map.off('zoomend', z); };
+    map.on('moveend', m);
+    return () => { map.off('zoomend', z); map.off('moveend', m); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, [map]);
 
-  // The sector: sunrise → sunset bearings around the point, hour ticks, the sun now.
+  // The sun clock (after suncalc.org): a ring around the point; the day's sun path inside
+  // it as a sky plot (the centre is the zenith, the ring the horizon); the sunrise and
+  // sunset bearings; and the sun itself on the ring, which goes dark when it has set.
+  const sunGeo = useMemo(() => {
+    const mpp = (78271.517 * Math.cos((point[1] * Math.PI) / 180)) / 2 ** zoom;
+    const R = CLOCK_PX * mpp;
+    type F = GeoJSON.Feature<GeoJSON.Geometry, { k: string; up?: number }>;
+    const f = (k: string, geometry: GeoJSON.Geometry, up?: number): F => ({ type: 'Feature', properties: { k, up }, geometry });
+    const ring: LngLat[] = [];
+    for (let i = 0; i <= 72; i++) ring.push(along(point, i * 5, R));
+    const feats: F[] = [f('ring', { type: 'LineString', coordinates: ring })];
+    let seg: LngLat[] = [];
+    const flush = () => { if (seg.length > 1) feats.push(f('path', { type: 'LineString', coordinates: seg })); seg = []; };
+    for (let m = 0; m <= 1440; m += 10) {
+      const p = sunPosition(helsinkiInstant(day, m), point[1], point[0]);
+      if (p.altitude > 0) seg.push(along(point, p.azimuth, R * (1 - p.altitude / 90)));
+      else flush();
+    }
+    flush();
+    if (times.sunrise) feats.push(f('rise', { type: 'LineString', coordinates: [point, along(point, sunPosition(times.sunrise, point[1], point[0]).azimuth, R)] }));
+    if (times.sunset) feats.push(f('set', { type: 'LineString', coordinates: [point, along(point, sunPosition(times.sunset, point[1], point[0]).azimuth, R)] }));
+    const up = pos.altitude > 0 ? 1 : 0;
+    const sunAt = along(point, pos.azimuth, R);
+    feats.push(f('ray', { type: 'LineString', coordinates: [point, sunAt] }, up), f('sun', { type: 'Point', coordinates: sunAt }, up));
+    return { type: 'FeatureCollection' as const, features: feats };
+  }, [point, zoom, day, times, pos.azimuth, pos.altitude]);
+
   useEffect(() => {
     if (!map) return;
-    const mpp = (78271.517 * Math.cos((point[1] * Math.PI) / 180)) / 2 ** zoom;
-    const R = 110 * mpp;
-    const hours: Array<{ az: number; h: number }> = [];
-    for (let h = 0; h < 24; h++) {
-      const p = sunPosition(helsinkiInstant(day, h * 60), point[1], point[0]);
-      if (p.altitude > 0) hours.push({ az: p.azimuth, h });
+    setGeo(map, 'sun', sunGeo);
+    if (!map.getLayer('sun-ring')) {
+      const k = (v: string) => ['==', ['get', 'k'], v] as maplibregl.FilterSpecification;
+      const isUp: maplibregl.ExpressionSpecification = ['==', ['get', 'up'], 1];
+      map.addLayer({ id: 'sun-ring', type: 'line', source: 'sun', filter: k('ring'), paint: { 'line-color': '#475569', 'line-width': 1, 'line-opacity': 0.55 } }, 'pt');
+      map.addLayer({ id: 'sun-path', type: 'line', source: 'sun', filter: k('path'), paint: { 'line-color': '#f59e0b', 'line-width': 1.5, 'line-opacity': 0.9 } }, 'pt');
+      map.addLayer({ id: 'sun-rise', type: 'line', source: 'sun', filter: k('rise'), paint: { 'line-color': '#f97316', 'line-width': 2 } }, 'pt');
+      map.addLayer({ id: 'sun-set', type: 'line', source: 'sun', filter: k('set'), paint: { 'line-color': '#b91c1c', 'line-width': 2 } }, 'pt');
+      map.addLayer({ id: 'sun-ray', type: 'line', source: 'sun', filter: ['all', k('ray'), isUp] as maplibregl.FilterSpecification, paint: { 'line-color': '#f59e0b', 'line-width': 3 } }, 'pt');
+      map.addLayer({ id: 'sun-ray-down', type: 'line', source: 'sun', filter: ['all', k('ray'), ['!', isUp]] as maplibregl.FilterSpecification, paint: { 'line-color': '#475569', 'line-width': 2, 'line-dasharray': [2, 2] } }, 'pt');
+      map.addLayer({ id: 'sun-dot', type: 'circle', source: 'sun', filter: k('sun'), paint: {
+        'circle-radius': 10,
+        'circle-color': ['case', isUp, '#fbbf24', '#334155'],
+        'circle-stroke-color': ['case', isUp, '#f59e0b', '#94a3b8'],
+        'circle-stroke-width': 2,
+      } }, 'pt');
     }
-    const arc: LngLat[] = [];
-    if (times.sunrise && times.sunset) {
-      for (let i = 0; i <= 48; i++) {
-        const tm = new Date(times.sunrise.getTime() + ((times.sunset.getTime() - times.sunrise.getTime()) * i) / 48);
-        arc.push(along(point, sunPosition(tm, point[1], point[0]).azimuth, R));
-      }
-    }
-    const up = pos.altitude > 0;
-    const sunAt = along(point, pos.azimuth, R * 1.15);
-    setGeo(map, 'sun', {
-      type: 'FeatureCollection',
-      features: [
-        ...(arc.length ? [{ type: 'Feature' as const, properties: { k: 'fan' }, geometry: { type: 'Polygon' as const, coordinates: [[point, ...arc, point]] } }] : []),
-        ...hours.map((x) => ({ type: 'Feature' as const, properties: { k: 'tick', h: String(x.h) }, geometry: { type: 'Point' as const, coordinates: along(point, x.az, R) } })),
-        ...(up ? [
-          { type: 'Feature' as const, properties: { k: 'ray' }, geometry: { type: 'LineString' as const, coordinates: [point, sunAt] } },
-          { type: 'Feature' as const, properties: { k: 'sun' }, geometry: { type: 'Point' as const, coordinates: sunAt } },
-        ] : []),
-      ],
-    });
-    if (!map.getLayer('sun-fan')) {
-      map.addLayer({ id: 'sun-fan', type: 'fill', source: 'sun', filter: ['==', ['get', 'k'], 'fan'], paint: { 'fill-color': '#f59e0b', 'fill-opacity': 0.18, 'fill-outline-color': '#f59e0b' } }, 'pt');
-      map.addLayer({ id: 'sun-ray', type: 'line', source: 'sun', filter: ['==', ['get', 'k'], 'ray'], paint: { 'line-color': '#f59e0b', 'line-width': 3 } }, 'pt');
-      map.addLayer({ id: 'sun-tick', type: 'circle', source: 'sun', filter: ['==', ['get', 'k'], 'tick'], paint: { 'circle-radius': 3, 'circle-color': '#d97706', 'circle-stroke-color': '#fff', 'circle-stroke-width': 1 } }, 'pt');
-      map.addLayer({ id: 'sun-label', type: 'symbol', source: 'sun', filter: ['==', ['get', 'k'], 'tick'], layout: { 'text-field': ['get', 'h'], 'text-size': 11, 'text-offset': [0, -1.1], 'text-font': ['Noto Sans Regular'] }, paint: { 'text-color': '#92400e', 'text-halo-color': '#fff', 'text-halo-width': 1.5 } }, 'pt');
-      map.addLayer({ id: 'sun-dot', type: 'circle', source: 'sun', filter: ['==', ['get', 'k'], 'sun'], paint: { 'circle-radius': 10, 'circle-color': '#fbbf24', 'circle-stroke-color': '#f59e0b', 'circle-stroke-width': 2 } }, 'pt');
-    }
-    // 3D: light the extrusions from where the sun actually is.
-    try { map.setLight({ anchor: 'map', position: [1.5, pos.azimuth, Math.max(0, Math.min(90, 90 - pos.altitude))], intensity: up ? 0.5 : 0.15 }); } catch { /* style mid-swap */ }
-  }, [map, point, day, times, pos.azimuth, pos.altitude, zoom]);
+  }, [map, sunGeo]);
 
-  // Buildings for the view, refetched only when the view leaves what was loaded.
+  // 3D: light the extrusions from where the sun actually is.
+  useEffect(() => {
+    if (!map) return;
+    try { map.setLight({ anchor: 'map', position: [1.5, pos.azimuth, Math.max(0, Math.min(90, 90 - pos.altitude))], intensity: pos.altitude > 0 ? 0.5 : 0.15 }); } catch { /* style mid-swap */ }
+  }, [map, pos.azimuth, pos.altitude]);
+
+  // Buildings around the view, refetched only when the drawn margin leaves what was loaded.
+  // What is on the map stays drawn while the next lot loads.
   useEffect(() => {
     if (!map) return;
     let ac: AbortController | null = null;
     const load = () => {
       if (map.getZoom() < SHADOW_MIN_ZOOM) return;
-      const b = map.getBounds();
-      const view: Bbox = { south: b.getSouth(), west: b.getWest(), north: b.getNorth(), east: b.getEast() };
+      const view = viewBox(map);
       const L = loaded.current;
-      if (L && view.south >= L.south && view.north <= L.north && view.west >= L.west && view.east <= L.east) return;
-      const padLat = (view.north - view.south) * 0.5, padLon = (view.east - view.west) * 0.5;
-      const want = { south: view.south - padLat, north: view.north + padLat, west: view.west - padLon, east: view.east + padLon };
+      if (L && inside(pad(view, DRAW_PAD * 0.5), L)) return;
+      const want = pad(view, FETCH_PAD);
       ac?.abort();
       ac = new AbortController();
-      setBlds(undefined);
+      setLoading(true);
       const signal = ac.signal;
-      resolveBuildings(want, signal).then((r) => { loaded.current = want; setBlds(r); }, (e) => {
+      const done = (r: ResolvedBuildings | null) => { if (signal.aborted) return; if (r) loaded.current = want; setBlds(r); setLoading(false); };
+      resolveBuildings(want, signal).then(done, (e) => {
         if (e?.name === 'AbortError') return;
         // Overpass refused (rate limit, timeout): the measured city model still answers
         // for its own rectangle, so draw that and say the rest is missing.
-        buildingsFromShard(want).then((b) => {
-          if (signal.aborted) return;
-          if (!b) { setBlds(null); return; }
-          loaded.current = want;
-          setBlds({ buildings: b, total: b.length, source: 'city_model', measured: b.length, osmWithHeight: 0, osmTotal: 0, partial: true });
-        }, () => !signal.aborted && setBlds(null));
+        buildingsFromShard(want).then((b) => done(b
+          ? { buildings: b, total: b.length, source: 'city_model', measured: b.length, osmWithHeight: 0, osmTotal: 0, partial: true }
+          : null), () => done(null));
       });
     };
     load();
@@ -148,16 +209,22 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
     return () => { map.off('moveend', load); ac?.abort(); };
   }, [map]);
 
-  // Shadows: one canvas over the loaded box, one fill, one opacity.
+  const casters = useMemo(() => (blds ? toCasters(blds) : []), [blds]);
+
+  // Shadows: one canvas over the view and a margin past every edge, at about one canvas
+  // pixel per screen pixel, redrawn when the camera rests; one fill, one opacity.
   useEffect(() => {
     if (!map) return;
-    const L = loaded.current;
-    if (!blds || !L || pos.altitude <= 0) { drop(map, ['sun-shade'], ['sun-shade']); return; }
-    const [x0, y0] = lonLatToMercator(L.west, L.north);
-    const [x1, y1] = lonLatToMercator(L.east, L.south);
-    const W = 2048, H = Math.max(64, Math.min(2048, Math.round((W * (y1 - y0)) / (x1 - x0))));
+    if (!casters.length || pos.altitude <= 0 || map.getZoom() < SHADOW_MIN_ZOOM) { drop(map, ['sun-shade'], ['sun-shade']); return; }
+    const E = pad(viewBox(map), DRAW_PAD);
+    const [x0, y0] = lonLatToMercator(E.west, E.north);
+    const [x1, y1] = lonLatToMercator(E.east, E.south);
+    const el = map.getCanvas();
+    const W = Math.max(64, Math.min(4096, Math.round((el.clientWidth || 1024) * (1 + 2 * DRAW_PAD))));
+    const H = Math.max(64, Math.min(4096, Math.round((W * (y1 - y0)) / (x1 - x0))));
     const c = canvas.current ?? (canvas.current = document.createElement('canvas'));
-    c.width = W; c.height = H;
+    if (c.width !== W) c.width = W;
+    if (c.height !== H) c.height = H;
     const ctx = c.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, W, H);
@@ -165,26 +232,30 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
     ctx.beginPath();
     const sx = W / (x1 - x0), sy = H / (y1 - y0);
     const b = ((pos.azimuth + 180) * Math.PI) / 180;
-    for (const bd of blds.buildings) {
-      // Unit-square Mercator per ground metre: 1 / (equator · cos lat).
-      const k = 1 / (40075016.686 * Math.cos((bd.ring[0][1] * Math.PI) / 180));
-      const len = Math.min(shadowLengthMetres(bd.height, pos.altitude), MAX_SHADOW_M) * k;
-      const pts: Pt[] = bd.ring.map(([lon, lat]) => { const [x, y] = lonLatToMercator(lon, lat); return [(x - x0) * sx, (y - y0) * sy]; });
-      emitSweptPath(ctx as unknown as Parameters<typeof emitSweptPath>[0], orientProjected(pts), Math.sin(b) * len * sx, -Math.cos(b) * len * sy); // y grows south
+    const ux = Math.sin(b), uy = -Math.cos(b); // y grows south
+    let xs = new Float64Array(64), ys = new Float64Array(64);
+    for (const cs of casters) {
+      const len = Math.min(shadowLengthMetres(cs.h, pos.altitude), MAX_SHADOW_M) * cs.k;
+      const dx = ux * len, dy = uy * len;
+      // Skip a building whose footprint and shadow both miss the canvas.
+      if (Math.max(cs.x1, cs.x1 + dx) < x0 || Math.min(cs.x0, cs.x0 + dx) > x1 || Math.max(cs.y1, cs.y1 + dy) < y0 || Math.min(cs.y0, cs.y0 + dy) > y1) continue;
+      if (cs.n > xs.length) { xs = new Float64Array(cs.n * 2); ys = new Float64Array(cs.n * 2); }
+      for (let i = 0; i < cs.n; i++) { xs[i] = (cs.xs[i] - x0) * sx; ys[i] = (cs.ys[i] - y0) * sy; }
+      emitSweptFlat(ctx as unknown as Parameters<typeof emitSweptFlat>[0], xs, ys, cs.n, dx * sx, dy * sy);
     }
     ctx.fill('nonzero');
-    const coords: [[number, number], [number, number], [number, number], [number, number]] = [[L.west, L.north], [L.east, L.north], [L.east, L.south], [L.west, L.south]];
+    const coords: [[number, number], [number, number], [number, number], [number, number]] = [[E.west, E.north], [E.east, E.north], [E.east, E.south], [E.west, E.south]];
     const src = map.getSource('sun-shade') as maplibregl.CanvasSource | undefined;
     if (src) { src.setCoordinates(coords); src.play(); requestAnimationFrame(() => src.pause()); }
     else {
       map.addSource('sun-shade', { type: 'canvas', canvas: c, coordinates: coords, animate: false });
       map.addLayer({ id: 'sun-shade', type: 'raster', source: 'sun-shade', paint: { 'raster-opacity': 0.32, 'raster-fade-duration': 0 } }, 'nb-fill');
     }
-  }, [map, blds, pos.azimuth, pos.altitude]);
+  }, [map, casters, pos.azimuth, pos.altitude, viewTick]);
 
   useEffect(() => () => {
     if (!map) return;
-    drop(map, ['sun-shade', 'sun-dot', 'sun-label', 'sun-tick', 'sun-ray', 'sun-fan'], ['sun-shade', 'sun']);
+    drop(map, ['sun-shade', 'sun-dot', 'sun-ray-down', 'sun-ray', 'sun-set', 'sun-rise', 'sun-path', 'sun-ring'], ['sun-shade', 'sun']);
     try { map.setLight({ anchor: 'viewport', position: [1.15, 210, 30], intensity: 0.5 }); } catch { /* gone */ }
   }, [map]);
 
@@ -236,7 +307,7 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
       </div>
       <p className="text-xs">
         {zoom < SHADOW_MIN_ZOOM ? t('explorer.shadow_zoom')
-          : blds === undefined ? '…' : blds === null ? t('explorer.shadow_failed')
+          : blds === undefined || (loading && !blds) ? '…' : blds === null ? t('explorer.shadow_failed')
           : fillTemplate(t('explorer.shadow_coverage'), { n: String(blds.buildings.length), total: String(blds.total) })}
         {blds?.partial && ` ${t('explorer.shadow_partial')}`}
       </p>

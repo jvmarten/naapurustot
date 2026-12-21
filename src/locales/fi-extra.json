@@ -493,7 +493,7 @@
   "explorer.shadow_failed": "Rakennuksia ei voitu hakea, joten varjoja ei näytetä.",
   "explorer.shadow_coverage": "Varjot: {n} / {total} näkymän rakennuksesta, joilla on korkeustieto.",
   "explorer.shadow_partial": "Osa näkymästä jäi hakematta.",
-  "explorer.sun_explain": "Keltainen sektori näyttää, mistä suunnista aurinko paistaa päivän aikana; numerot ovat kellonaikoja. Varjot lasketaan rakennusten korkeuksista: Helsingin 3D-kaupunkimalli ja muualla OpenStreetMapin korkeus- tai kerrostiedot. Rakennus ilman korkeustietoa ei varjosta. Puut ja maasto eivät ole mukana. Kokeile myös 3D-näkymää.",
+  "explorer.sun_explain": "Kartan aurinkokello: keltainen viiva osoittaa auringon suuntaan, oranssi auringonnousun ja punainen auringonlaskun suuntaan. Ohut kaari on auringon rata päivän aikana – mitä lähempänä keskustaa, sitä korkeammalla aurinko on. Kun aurinko on laskenut, sen symboli tummuu. Varjot lasketaan rakennusten korkeuksista: Helsingin 3D-kaupunkimalli ja muualla OpenStreetMapin korkeus- tai kerrostiedot. Rakennus ilman korkeustietoa ei varjosta. Puut ja maasto eivät ole mukana. Kokeile myös 3D-näkymää.",
   "explorer.dir_north": "pohjoisesta",
   "explorer.dir_northeast": "koillisesta",
   "explorer.dir_east": "idästä",
