@@ -527,14 +527,14 @@ describe('CitySelector desktop add path', () => {
   it('addOnly renders just an "add to map" button — no select', () => {
     render(<CitySelector addOnly value="helsinki_metro" onChange={vi.fn()} displayed={['helsinki_metro']} onAdd={vi.fn()} />);
     expect(screen.queryByRole('combobox', { name: t('city.select') })).toBeNull();
-    expect(screen.getByRole('button', { name: `+ ${t('region_switch.add')}` })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: t('region_switch.add') })).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('its list offers only regions not on the map, and a pick adds (never switches) and closes', () => {
     const onChange = vi.fn();
     const onAdd = vi.fn();
     render(<CitySelector addOnly value="helsinki_metro" onChange={onChange} displayed={['helsinki_metro', 'lahti']} onAdd={onAdd} />);
-    const trigger = screen.getByRole('button', { name: `+ ${t('region_switch.add')}` });
+    const trigger = screen.getByRole('button', { name: t('region_switch.add') });
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.queryByRole('button', { name: name('helsinki_metro') })).toBeNull();

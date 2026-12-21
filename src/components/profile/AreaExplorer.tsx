@@ -19,6 +19,7 @@ import { t, fillTemplate } from './explorer/i18nBits';
 import { basemapStyleUrl, BASEMAP_STYLE_LIGHT, baseInsertBeforeId, addBasemapAttribution } from '../../utils/basemap';
 import { View3dControl } from '../../utils/map3d';
 import { guardRepeatedContextLoss } from '../../utils/contextLossGuard';
+import { useResizableWidth, RESIZE_HANDLE_CLASS } from '../../hooks/useResizableWidth';
 import { bboxOf, centreOf, type LngLat } from './explorer/geo';
 import type { TabProps } from './explorer/shared';
 import { AreaTab } from './explorer/AreaTab';
@@ -31,6 +32,9 @@ import { SunTab } from './explorer/SunTab';
 function isPolygonal(g: Geometry | null | undefined): g is Polygon | MultiPolygon {
   return g?.type === 'Polygon' || g?.type === 'MultiPolygon';
 }
+
+/** The sidebar may take up to 70 % of the window, never past 960 px: the map must stay usable. */
+const sidebarMaxWidth = (w: number) => Math.min(960, w * 0.7);
 
 type Tab = 'area' | 'services' | 'coming' | 'env' | 'route' | 'sun';
 const TABS: Tab[] = ['area', 'services', 'coming', 'env', 'route', 'sun'];
@@ -61,6 +65,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('area');
   const [open, setOpen] = useState(true);
+  // Dragged wider or narrower at its right edge, remembered across pages.
+  const sidebar = useResizableWidth('naapurustot-profile-sidebar-width', 480, 352, sidebarMaxWidth);
   const geom = isPolygonal(feature.geometry) ? feature.geometry : null;
   const centre = useMemo<LngLat | null>(() => (geom ? centreOf(geom) : null), [geom]);
   const [picked, setPicked] = useState<LngLat | null>(null);
@@ -144,8 +150,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- neighbours ride along with the area
   }, [feature, theme]);
 
-  // The sidebar folding changes the map's width.
-  useEffect(() => { map?.resize(); }, [map, open]);
+  // The sidebar folding or being dragged changes the map's width.
+  useEffect(() => { map?.resize(); }, [map, open, sidebar.width]);
 
   useEffect(() => {
     if (!map || !point) return;
@@ -162,7 +168,9 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
 
   return (
     <section aria-labelledby="explorer-title"
-      className={`flex flex-col md:grid md:h-[calc(100dvh-4rem)] md:min-h-[32rem] border-b border-surface-200 dark:border-surface-800 ${open ? 'md:grid-cols-[minmax(22rem,30rem)_1fr]' : 'md:grid-cols-[0_1fr]'}`}>
+      // The column template only takes effect on md+, where the section is a grid.
+      style={{ gridTemplateColumns: open ? `${sidebar.width}px 1fr` : '0 1fr' }}
+      className="relative flex flex-col md:grid md:h-[calc(100dvh-4rem)] md:min-h-[32rem] border-b border-surface-200 dark:border-surface-800">
       <h2 id="explorer-title" className="sr-only">{t('explorer.title')}</h2>
       <div className={`min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
         <div className="p-4 md:p-5 space-y-4">
@@ -191,6 +199,10 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
           </div>
         </div>
       </div>
+      {open && (
+        <div {...sidebar.handleProps} aria-label={t('aria.resize_panel')} title={t('aria.resize_panel')}
+          className={RESIZE_HANDLE_CLASS} style={{ left: sidebar.width - 6 }} />
+      )}
       <div className="relative order-first md:order-none min-w-0">
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label={t(open ? 'explorer.hide_panel' : 'explorer.show_panel')}
           className="hidden md:flex absolute left-0 top-6 z-10 h-16 w-8 items-center justify-center rounded-r-lg bg-white dark:bg-surface-900 shadow text-lg text-surface-700 dark:text-surface-200 hover:bg-surface-50">
