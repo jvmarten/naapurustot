@@ -24,10 +24,12 @@ import { setLang as setSiteLang } from '../utils/i18n';
 import { quizSlug } from './quizArea';
 import { loadQuizAreas, loadQuizShapes, loadQuizStrings, type QuizTable, type ShapeTable } from './quizData';
 import { shareText, gameQuery, parseGameQuery, GRADE_EMOJI, QUIZ_PATH, type GameRef, type Mode } from './share';
+import { readDaily, writeDaily, dailyStreak, bestDaily, bestFree, recordFree, type DailyRecord } from './progress';
+import { submitDailyScore, fetchDailyStats, betterThan, type DailyStats } from './stats';
 import {
   buildGame, dailyKey, dailySeed, regionChoices, scoreChoice, scoreSlider, formatValue, formatNumber, formatDay, tr,
-  MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME,
-  type Dict, type Grade, type Loc, type Outcome, type Question, type QuizLang, type SliderQuestion, type Term,
+  MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME, THEMES, DIFFICULTIES,
+  type Difficulty, type Dict, type Grade, type Loc, type Outcome, type Question, type QuizLang, type SliderQuestion, type Term, type Theme,
 } from './questions';
 
 const QuizMap = lazy(() => import('./QuizMap'));
@@ -41,43 +43,36 @@ interface Answer extends Outcome {
   given: number | null;
 }
 
-interface DailyRecord {
-  points: number;
-  grades: Grade[];
-}
-
 /** One game: everything needed to deal it again. */
 interface Game {
   mode: Mode;
   seed: number;
   region: string | null;
+  theme: Theme;
+  difficulty: Difficulty;
   /** A daily quiz's day — today's, or an earlier one opened from a shared link. */
   day?: string;
 }
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 const REGION_KEY = 'quiz-region';
+const THEME_KEY = 'quiz-theme';
+const DIFF_KEY = 'quiz-difficulty';
 
-const dailyStoreKey = (day: string) => `quiz-daily-${day}`;
-
-function readDaily(day: string): DailyRecord | null {
-  try {
-    const raw = localStorage.getItem(dailyStoreKey(day));
-    if (!raw) return null;
-    const r = JSON.parse(raw) as DailyRecord;
-    return typeof r.points === 'number' && Array.isArray(r.grades) ? r : null;
-  } catch {
-    return null;
-  }
+function readPref(key: string): string {
+  try { return localStorage.getItem(key) ?? ''; } catch { return ''; }
 }
 
-function writeDaily(day: string, rec: DailyRecord) {
-  try { localStorage.setItem(dailyStoreKey(day), JSON.stringify(rec)); } catch { /* private mode */ }
+function writePref(key: string, v: string) {
+  try { localStorage.setItem(key, v); } catch { /* private mode */ }
 }
 
-function readRegion(): string {
-  try { return localStorage.getItem(REGION_KEY) ?? ''; } catch { return ''; }
-}
+const readTheme = (): Theme => { const t = readPref(THEME_KEY) as Theme; return THEMES.includes(t) ? t : 'all'; };
+const readDifficulty = (): Difficulty => { const d = readPref(DIFF_KEY) as Difficulty; return DIFFICULTIES.includes(d) ? d : 'normal'; };
+
+const CARD = 'rounded-2xl bg-white p-5 shadow-sm ring-1 ring-surface-200 dark:bg-surface-900 dark:ring-surface-800';
+const PRIMARY = 'rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white transition-colors hover:bg-brand-700 disabled:opacity-60';
+const SECONDARY = 'rounded-xl border-2 border-brand-600 px-5 py-3 font-semibold text-brand-700 transition-colors hover:bg-brand-50 disabled:opacity-60 dark:text-brand-300 dark:hover:bg-surface-800';
 
 // ── small parts ──────────────────────────────────────────────────────────────
 
@@ -88,9 +83,9 @@ const TimerBar: React.FC<{ elapsed: number; stopped: boolean }> = ({ elapsed, st
   const urgent = left < 5_000 && !stopped;
   return (
     <div className="flex items-center gap-3" aria-hidden="true">
-      <div className="h-2 flex-1 overflow-hidden rounded-full bg-surface-200 dark:bg-surface-800">
+      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-200 dark:bg-surface-800">
         <div
-          className={`h-full rounded-full transition-[width] duration-100 ease-linear ${urgent ? 'bg-rose-500' : reading ? 'bg-brand-400' : 'bg-brand-600'}`}
+          className={`h-full rounded-full transition-[width] duration-100 ease-linear ${urgent ? 'bg-rose-500' : reading ? 'bg-brand-600/50' : 'bg-brand-600'}`}
           style={{ width: `${frac * 100}%` }}
         />
       </div>
@@ -100,6 +95,37 @@ const TimerBar: React.FC<{ elapsed: number; stopped: boolean }> = ({ elapsed, st
     </div>
   );
 };
+
+/** Nine segments: answered ones in their grade's colour, the current one in the accent. */
+const Progress: React.FC<{ index: number; answers: Answer[]; label: string }> = ({ index, answers, label }) => (
+  <ol className="flex gap-1" aria-label={label}>
+    {Array.from({ length: QUESTIONS_PER_GAME }, (_, i) => {
+      const a = answers[i];
+      const cls = a
+        ? a.grade === 'hit' ? 'bg-emerald-500' : a.grade === 'near' ? 'bg-amber-400' : 'bg-surface-400 dark:bg-surface-600'
+        : i === index ? 'bg-brand-600' : 'bg-surface-200 dark:bg-surface-800';
+      return <li key={i} className={`h-1.5 flex-1 rounded-full transition-colors ${cls}`} aria-label={a ? GRADE_EMOJI[a.grade] : undefined} />;
+    })}
+  </ol>
+);
+
+/** A row of mutually exclusive choices (topic, difficulty). */
+function Chips<T extends string>({ value, options, onChange, label }: { value: T; options: [T, string][]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map(([v, text]) => (
+        <button
+          key={v} type="button" role="radio" aria-checked={v === value} onClick={() => onChange(v)}
+          className={`rounded-full border px-3 py-1.5 text-sm font-medium transition-colors ${v === value
+            ? 'border-brand-600 bg-brand-600 text-white'
+            : 'border-surface-300 text-surface-700 hover:border-brand-500 hover:text-brand-700 dark:border-surface-700 dark:text-surface-200 dark:hover:text-brand-300'}`}
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** The prompt, with its explained term (if any) as a dotted-underlined button. */
 const Prompt: React.FC<{ text: string; term?: Term; open: boolean; onToggle: () => void; label: string }> = ({ text, term, open, onToggle, label }) => {
@@ -136,7 +162,7 @@ const optionClass = (state: 'idle' | 'right' | 'wrong' | 'dim') =>
       ? 'border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-950/50 dark:text-rose-100'
       : state === 'dim'
         ? 'border-surface-200 text-surface-400 dark:border-surface-800 dark:text-surface-500'
-        : 'border-surface-200 bg-white hover:border-brand-500 hover:bg-brand-50 dark:border-surface-700 dark:bg-surface-900 dark:hover:bg-surface-800');
+        : 'border-surface-200 bg-white hover:border-brand-500 hover:bg-brand-50 dark:border-surface-700 dark:bg-surface-900 dark:hover:border-brand-500 dark:hover:bg-surface-800');
 
 const Choices: React.FC<{
   q: Question & { kind: 'choice' | 'compare' };
@@ -151,11 +177,16 @@ const Choices: React.FC<{
         const state = !done ? 'idle' : i === q.correct ? 'right' : i === answer.given ? 'wrong' : 'dim';
         const tag = compare || (q.kind === 'choice' && q.tagged) ? LETTERS[i] : String(i + 1);
         return (
-          <button key={i} type="button" disabled={done} onClick={() => onPick(i)} className={`${optionClass(state)} ${compare ? 'sm:min-h-24 sm:text-center' : ''}`}>
-            <span className={`mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${compare ? 'sm:mb-1 sm:mr-0 sm:flex sm:mx-auto' : ''} ${state === 'idle' ? 'bg-indigo-500 text-white' : 'bg-surface-200 text-surface-600 dark:bg-surface-700 dark:text-surface-200'}`}>
+          <button
+            key={i} type="button" disabled={done} onClick={() => onPick(i)}
+            className={`${optionClass(state)} flex items-center gap-3 ${compare ? 'sm:min-h-28 sm:flex-col sm:justify-center sm:gap-2 sm:text-center' : ''}`}
+          >
+            <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${state === 'idle'
+              ? 'bg-brand-600 text-white' : state === 'right' ? 'bg-emerald-600 text-white' : state === 'wrong' ? 'bg-rose-600 text-white'
+                : 'bg-surface-200 text-surface-500 dark:bg-surface-700 dark:text-surface-300'}`}>
               {tag}
             </span>
-            {opt}
+            <span>{opt}</span>
           </button>
         );
       })}
@@ -219,7 +250,7 @@ const Slider: React.FC<{
 // ── the page ─────────────────────────────────────────────────────────────────
 
 export const QuizPage: React.FC = () => {
-  const { theme } = useTheme();
+  const { theme: colorTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   // The language is the route's (/visa, /en/quiz, /sv/fragesport): read here rather than
@@ -236,10 +267,15 @@ export const QuizPage: React.FC = () => {
   const [touched, setTouched] = useState(false);
   const [termOpen, setTermOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [region, setRegion] = useState(readRegion);
+  const [region, setRegion] = useState(() => readPref(REGION_KEY));
+  const [theme, setTheme] = useState<Theme>(readTheme);
+  const [difficulty, setDifficulty] = useState<Difficulty>(readDifficulty);
   const startRef = useRef(0);
+  const feedbackRef = useRef<HTMLDivElement>(null);
   const today = useMemo(() => dailyKey(), []);
   const [dailyDone, setDailyDone] = useState<DailyRecord | null>(() => readDaily(today));
+  const [stats, setStats] = useState<DailyStats | null>(null);
+  const [newBest, setNewBest] = useState(false);
   // A link someone shared: read once, from the address the page was opened at.
   const [challenge, setChallenge] = useState(() => parseGameQuery(location.search));
 
@@ -270,6 +306,15 @@ export const QuizPage: React.FC = () => {
     document.documentElement.lang = L.lang;
   }, [L]);
 
+  // Today's comparison, once today's quiz has been played (on this device).
+  const dailyPoints = dailyDone?.points ?? null;
+  useEffect(() => {
+    if (dailyPoints === null) return;
+    let live = true;
+    fetchDailyStats(today, dailyPoints).then((s) => { if (live && s) setStats(s); });
+    return () => { live = false; };
+  }, [today, dailyPoints]);
+
   // Outlines for the map, fetched once a game starts (the intro screen has no map).
   const [shapes, setShapes] = useState<ShapeTable | null>(null);
   const wantShapes = game !== null;
@@ -282,13 +327,13 @@ export const QuizPage: React.FC = () => {
 
   // The questions, dealt again when the language changes: same seed, same game, new words.
   const questions = useMemo(
-    () => (game && table && L ? buildGame(table.areas, game.seed, L, { region: game.region }) : null),
+    () => (game && table && L ? buildGame(table, game.seed, L, { region: game.region, theme: game.theme, difficulty: game.difficulty }) : null),
     [game, table, L],
   );
   const q = questions?.[index] ?? null;
   const answer = answers[index] ?? null;
   const [showResults, setShowResults] = useState(false);
-  const qKey = game && q ? `${game.seed}:${game.region}:${index}` : '';
+  const qKey = game && q ? `${game.seed}:${game.region}:${game.theme}:${game.difficulty}:${index}` : '';
 
   const byPno = useMemo(() => new Map((table?.areas ?? []).map((a) => [a.pno, a])), [table]);
   const regions = useMemo(() => (table && L ? regionChoices(L, table.areas, table.regions) : []), [table, L]);
@@ -297,8 +342,15 @@ export const QuizPage: React.FC = () => {
     if (!id || !table?.regions[id]) return tr(L, 'region_all');
     return table.regions[id][{ fi: 0, en: 1, sv: 2 }[L.lang]];
   }, [L, table]);
+  /** "Uusimaa · Historia ja kulttuuri · Vaikea" — the defaults left out. */
+  const describe = useCallback((r: string | null, t: Theme = 'all', d: Difficulty = 'normal') => {
+    if (!L) return '';
+    return [regionName(r), t !== 'all' ? tr(L, `theme.${t}`) : '', d !== 'normal' ? tr(L, `diff.${d}`) : ''].filter(Boolean).join(' · ');
+  }, [L, regionName]);
 
-  const ref: GameRef | null = game ? (game.day ? { day: game.day } : { seed: game.seed, region: game.region }) : null;
+  const ref: GameRef | null = game
+    ? (game.day ? { day: game.day } : { seed: game.seed, region: game.region, theme: game.theme, difficulty: game.difficulty })
+    : null;
 
   const start = useCallback((g: Game) => {
     setGame(g);
@@ -306,29 +358,31 @@ export const QuizPage: React.FC = () => {
     setAnswers([]);
     setShowResults(false);
     setCopied(false);
+    setNewBest(false);
     // The address names the game, so it can be reloaded or copied straight from the bar.
-    const r: GameRef = g.day ? { day: g.day } : { seed: g.seed, region: g.region };
+    const r: GameRef = g.day ? { day: g.day } : { seed: g.seed, region: g.region, theme: g.theme, difficulty: g.difficulty };
     navigate({ pathname: location.pathname, search: g.mode === 'daily' ? '' : gameQuery(r) }, { replace: true });
-    trackEvent('quiz_start', { mode: g.mode, region: g.region ?? 'all', lang });
+    window.scrollTo(0, 0);
+    trackEvent('quiz_start', { mode: g.mode, region: g.region ?? 'all', theme: g.theme, difficulty: g.difficulty, lang });
   }, [navigate, location.pathname, lang]);
 
-  const startDaily = () => start({ mode: 'daily', seed: dailySeed(today), region: null, day: today });
+  const startDaily = () => start({ mode: 'daily', seed: dailySeed(today), region: null, theme: 'all', difficulty: 'normal', day: today });
   const startFree = () => {
     const r = region && regions.some(([id]) => id === region) ? region : null;
-    start({ mode: 'free', seed: (Math.random() * 2 ** 32) >>> 0, region: r });
+    start({ mode: 'free', seed: (Math.random() * 2 ** 32) >>> 0, region: r, theme, difficulty });
   };
   const startChallenge = () => {
     if (!challenge) return;
     if (challenge.day) {
       if (challenge.day === today && !dailyDone) startDaily();
-      else start({ mode: 'free', seed: dailySeed(challenge.day), region: null, day: challenge.day });
+      else start({ mode: 'free', seed: dailySeed(challenge.day), region: null, theme: 'all', difficulty: 'normal', day: challenge.day });
       return;
     }
-    start({ mode: 'free', seed: challenge.seed!, region: challenge.region ?? null });
+    start({ mode: 'free', seed: challenge.seed!, region: challenge.region ?? null, theme: challenge.theme ?? 'all', difficulty: challenge.difficulty ?? 'normal' });
   };
 
-  // Back to the start screen, where the area can be changed. The shared link it was opened
-  // with has been played (or set aside), so its card does not come back.
+  // Back to the start screen, where the settings can be changed. The shared link it was
+  // opened with has been played (or set aside), so its card does not come back.
   const toMenu = () => {
     setGame(null);
     setIndex(0);
@@ -388,6 +442,13 @@ export const QuizPage: React.FC = () => {
     return () => window.clearInterval(id);
   }, [q, answer, commit, touched, slider]);
 
+  // On a phone the explanation lands below the fold: bring it into view.
+  const answered = !!answer;
+  useEffect(() => {
+    if (!answered || window.matchMedia?.('(min-width: 1024px)').matches) return;
+    feedbackRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [answered, index]);
+
   const total = answers.reduce((s, a) => s + (a?.points ?? 0), 0);
   const grades = answers.map((a) => a.grade);
 
@@ -398,13 +459,23 @@ export const QuizPage: React.FC = () => {
       return;
     }
     setShowResults(true);
-    trackEvent('quiz_finish', { mode: game.mode, points: total });
-    if (game.mode === 'daily') {
-      const rec = { points: total, grades };
-      writeDaily(today, rec);
+    window.scrollTo(0, 0);
+    trackEvent('quiz_finish', { mode: game.mode, points: total, theme: game.theme, difficulty: game.difficulty });
+    if (game.mode === 'daily' && game.day) {
+      const day = game.day;
+      const rec: DailyRecord = { points: total, grades };
+      writeDaily(day, rec);
       setDailyDone(rec);
+      // Counted once: the record remembers that this score has been sent.
+      void submitDailyScore(day, total).then((s) => {
+        if (!s) return;
+        setStats(s);
+        writeDaily(day, { ...rec, sent: true });
+      });
+    } else {
+      setNewBest(recordFree(total));
     }
-  }, [questions, game, index, total, grades, today]);
+  }, [questions, game, index, total, grades]);
 
   // Keyboard: 1–4 / A–D answer, Enter moves on.
   useEffect(() => {
@@ -449,6 +520,9 @@ export const QuizPage: React.FC = () => {
   const correctTag = answer && q && q.kind !== 'slider' && (q.kind === 'compare' || q.tagged) ? LETTERS[q.correct] : undefined;
   const mapHidden = !!q && q.mapAfter && !answer;
   const home = lang === 'fi' ? '/' : `/${lang}/`;
+  // Recomputed when today's record changes: playing today's quiz extends it.
+  const streak = useMemo(() => dailyStreak(today), [today, dailyDone]); // eslint-disable-line react-hooks/exhaustive-deps
+  const records = useMemo(() => ({ daily: bestDaily(), free: bestFree() }), [dailyDone, showResults]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── screens ────────────────────────────────────────────────────────────────
 
@@ -494,14 +568,29 @@ export const QuizPage: React.FC = () => {
 
   const day = (d: string) => formatDay(L, d);
   const pts = (p: number) => formatNumber(L, p);
+  const statsLine = (s: DailyStats | null) => {
+    if (!s) return null;
+    const pct = betterThan(s);
+    return (
+      <p className="mt-2 text-sm font-medium text-brand-700 dark:text-brand-300">
+        {pct === null ? tr(L, 'stats_first') : `${tr(L, 'stats_better', { pct })} · ${tr(L, 'stats_n', { n: pts(s.n) })}`}
+      </p>
+    );
+  };
+  // One day is not a streak yet.
+  const streakBadge = streak > 1 && (
+    <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+      {tr(L, 'streak', { n: streak })}
+    </span>
+  );
 
   if (!game || !q || !questions) {
     const showChallenge = challenge && !(challenge.day === today && dailyDone);
     return shell(
-      <main className="mx-auto max-w-xl px-4 py-10">
-        <h1 className="font-display text-3xl font-bold">{tr(L, 'title')}</h1>
+      <main className="mx-auto max-w-xl px-4 py-8 sm:py-10">
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">{tr(L, 'title')}</h1>
         <p className="mt-3 text-surface-600 dark:text-surface-300">{tr(L, 'intro')}</p>
-        <ul className="mt-5 space-y-1.5 text-sm text-surface-600 dark:text-surface-300">
+        <ul className="mt-4 space-y-1.5 text-sm text-surface-600 dark:text-surface-300">
           <li>{tr(L, 'intro_time', { s: Math.round(QUESTION_MS / 1000) })}</li>
           <li>{tr(L, 'intro_kinds')}</li>
           <li>{tr(L, 'intro_data')}</li>
@@ -512,49 +601,73 @@ export const QuizPage: React.FC = () => {
           </p>
         )}
         {showChallenge && (
-          <div className="mt-8 rounded-xl border-2 border-brand-600 bg-white p-4 dark:bg-surface-900">
+          <div className={`mt-8 ${CARD} ring-2 ring-brand-600 dark:ring-brand-500`}>
             <p className="font-semibold">{tr(L, 'challenge')}</p>
             <p className="mt-1 text-sm text-surface-600 dark:text-surface-300">
-              {challenge.day ? tr(L, 'challenge_daily', { date: day(challenge.day) }) : tr(L, 'challenge_free', { region: regionName(challenge.region ?? null) })}
+              {challenge.day
+                ? tr(L, 'challenge_daily', { date: day(challenge.day) })
+                : tr(L, 'challenge_free', { region: describe(challenge.region ?? null, challenge.theme, challenge.difficulty) })}
             </p>
-            <button type="button" disabled={!table} onClick={startChallenge} className="mt-3 w-full rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+            <button type="button" disabled={!table} onClick={startChallenge} className={`mt-4 w-full ${PRIMARY}`}>
               {table ? tr(L, 'challenge_play') : tr(L, 'loading')}
             </button>
           </div>
         )}
-        <div className="mt-8 space-y-3">
+
+        <section className={`mt-8 ${CARD}`} aria-labelledby="quiz-daily">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 id="quiz-daily" className="font-display text-xl font-bold">{tr(L, 'daily_title')}</h2>
+              <p className="text-sm text-surface-500">{day(today)} · {tr(L, 'daily_sub')}</p>
+            </div>
+            {streakBadge}
+          </div>
           {dailyDone ? (
-            <div className="rounded-xl bg-white p-4 dark:bg-surface-900">
-              <p className="font-semibold">{tr(L, 'daily_done', { date: day(today) })}</p>
-              <p className="mt-1 text-2xl">{dailyDone.grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
-              <p className="mt-1 text-sm text-surface-600 dark:text-surface-300">{tr(L, 'daily_done_score', { p: pts(dailyDone.points), max: pts(MAX_POINTS) })}</p>
-              <button type="button" onClick={() => void share(dailyDone.points, dailyDone.grades, 'daily', { day: today })} className="mt-3 rounded-lg border border-surface-300 px-3 py-1.5 text-sm font-semibold dark:border-surface-700">
+            <div className="mt-4">
+              <p className="whitespace-nowrap text-xl tracking-tight sm:text-2xl">{dailyDone.grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
+              <p className="mt-1 font-semibold">{tr(L, 'daily_done_score', { p: pts(dailyDone.points), max: pts(MAX_POINTS) })}</p>
+              {statsLine(stats)}
+              <button type="button" onClick={() => void share(dailyDone.points, dailyDone.grades, 'daily', { day: today })} className={`mt-4 ${SECONDARY} py-2 text-sm`}>
                 {copied ? tr(L, 'copied') : tr(L, 'share')}
               </button>
             </div>
           ) : (
-            <button type="button" disabled={!table} onClick={startDaily} className="w-full rounded-xl bg-brand-600 px-5 py-4 text-lg font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+            <button type="button" disabled={!table} onClick={startDaily} className={`mt-4 w-full ${PRIMARY} py-4 text-lg`}>
               {table ? tr(L, 'play_daily', { date: day(today) }) : tr(L, 'loading')}
             </button>
           )}
-          <div className="rounded-xl border-2 border-brand-600 p-3">
-            <label className="block text-sm font-medium text-surface-600 dark:text-surface-300" htmlFor="quiz-region">{tr(L, 'region_label')}</label>
-            <select
-              id="quiz-region" value={region}
-              onChange={(e) => {
-                setRegion(e.target.value);
-                try { localStorage.setItem(REGION_KEY, e.target.value); } catch { /* private mode */ }
-              }}
-              className="mt-1 w-full rounded-lg border border-surface-300 bg-white px-3 py-2 dark:border-surface-700 dark:bg-surface-900"
-            >
-              <option value="">{tr(L, 'region_all')}</option>
-              {regions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-            <button type="button" disabled={!table} onClick={startFree} className="mt-3 w-full rounded-xl px-5 py-3 font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60 dark:text-brand-300 dark:hover:bg-surface-900">
-              {tr(L, 'play_free')}
-            </button>
-          </div>
-        </div>
+          {records.daily !== null && <p className="mt-3 text-xs text-surface-500">{tr(L, 'best_daily', { p: pts(records.daily) })}</p>}
+        </section>
+
+        <section className={`mt-5 ${CARD}`} aria-labelledby="quiz-free">
+          <h2 id="quiz-free" className="font-display text-xl font-bold">{tr(L, 'free_title')}</h2>
+          <label className="mt-4 block text-sm font-medium text-surface-600 dark:text-surface-300" htmlFor="quiz-region">{tr(L, 'region_label')}</label>
+          <select
+            id="quiz-region" value={region}
+            onChange={(e) => { setRegion(e.target.value); writePref(REGION_KEY, e.target.value); }}
+            className="mt-1 w-full rounded-lg border border-surface-300 bg-white px-3 py-2 dark:border-surface-700 dark:bg-surface-900"
+          >
+            <option value="">{tr(L, 'region_all')}</option>
+            {regions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+          <p className="mb-2 mt-4 text-sm font-medium text-surface-600 dark:text-surface-300">{tr(L, 'theme_label')}</p>
+          <Chips
+            value={theme} label={tr(L, 'theme_label')}
+            options={THEMES.map((t): [Theme, string] => [t, tr(L, `theme.${t}`)])}
+            onChange={(t) => { setTheme(t); writePref(THEME_KEY, t); }}
+          />
+          <p className="mb-2 mt-4 text-sm font-medium text-surface-600 dark:text-surface-300">{tr(L, 'difficulty_label')}</p>
+          <Chips
+            value={difficulty} label={tr(L, 'difficulty_label')}
+            options={DIFFICULTIES.map((d): [Difficulty, string] => [d, tr(L, `diff.${d}`)])}
+            onChange={(d) => { setDifficulty(d); writePref(DIFF_KEY, d); }}
+          />
+          <p className="mt-2 text-xs text-surface-500">{tr(L, `diff_hint.${difficulty}`)}</p>
+          <button type="button" disabled={!table} onClick={startFree} className={`mt-5 w-full ${SECONDARY}`}>
+            {table ? tr(L, 'play_free') : tr(L, 'loading')}
+          </button>
+          {records.free !== null && <p className="mt-3 text-xs text-surface-500">{tr(L, 'best_free', { p: pts(records.free) })}</p>}
+        </section>
         <p className="mt-6 text-xs text-surface-500">{tr(L, 'footnote')}</p>
       </main>,
     );
@@ -564,26 +677,33 @@ export const QuizPage: React.FC = () => {
     const hits = grades.filter((g) => g === 'hit').length;
     return shell(
       <main className="mx-auto max-w-2xl px-4 py-8">
-        <h1 className="font-display text-3xl font-bold">{game.day ? tr(L, 'results_daily', { date: day(game.day) }) : tr(L, 'results_free')}</h1>
-        {!game.day && <p className="mt-1 text-surface-600 dark:text-surface-300">{regionName(game.region)}</p>}
-        <p className="mt-4 text-3xl tracking-tight sm:text-4xl">{grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
-        <p className="mt-3 text-xl font-semibold">{tr(L, 'results_line', { hits, n: questions.length, p: pts(total), max: pts(MAX_POINTS) })}</p>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button type="button" onClick={() => void share(total, grades, game.day ? 'daily' : 'free', ref)} className="rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700">
-            {copied ? tr(L, 'copied') : tr(L, 'share')}
-          </button>
-          <button type="button" onClick={startFree} className="rounded-xl border-2 border-brand-600 px-5 py-3 font-semibold text-brand-700 dark:text-brand-300">
-            {tr(L, 'new_game')}
-          </button>
-          <button type="button" onClick={toMenu} className="rounded-xl border-2 border-surface-300 px-5 py-3 font-semibold text-surface-700 hover:border-surface-400 dark:border-surface-700 dark:text-surface-200">
-            {tr(L, 'change_area')}
-          </button>
-          <Link to={home} className="rounded-xl px-5 py-3 font-semibold text-surface-600 hover:underline dark:text-surface-300">{tr(L, 'explore')}</Link>
+        <div className={CARD}>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="font-display text-2xl font-bold sm:text-3xl">{game.day ? tr(L, 'results_daily', { date: day(game.day) }) : tr(L, 'results_free')}</h1>
+              {!game.day && <p className="mt-1 text-sm text-surface-500">{describe(game.region, game.theme, game.difficulty)}</p>}
+            </div>
+            {game.mode === 'daily' && streakBadge}
+          </div>
+          <p className="mt-4 whitespace-nowrap text-2xl tracking-tight sm:text-4xl">{grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
+          <p className="mt-3 text-xl font-semibold">{tr(L, 'results_line', { hits, n: questions.length, p: pts(total), max: pts(MAX_POINTS) })}</p>
+          {game.mode === 'daily' && statsLine(stats)}
+          {newBest && <p className="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300">{tr(L, 'new_best')}</p>}
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => void share(total, grades, game.day ? 'daily' : 'free', ref)} className={PRIMARY}>
+              {copied ? tr(L, 'copied') : tr(L, 'share')}
+            </button>
+            <button type="button" onClick={startFree} className={SECONDARY}>{tr(L, 'new_game')}</button>
+          </div>
+          <p className="mt-2 text-xs text-surface-500">{tr(L, 'share_hint')}</p>
+          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-surface-200 pt-4 text-sm font-semibold dark:border-surface-800">
+            <button type="button" onClick={toMenu} className="text-brand-700 hover:underline dark:text-brand-300">{tr(L, 'change_area')}</button>
+            <Link to={home} className="text-brand-700 hover:underline dark:text-brand-300">{tr(L, 'explore')} →</Link>
+          </div>
         </div>
-        <p className="mt-2 text-sm text-surface-500">{tr(L, 'share_hint')}</p>
-        <ol className="mt-8 space-y-3">
+        <ol className="mt-6 space-y-3">
           {questions.map((gq, i) => (
-            <li key={gq.id} className="rounded-xl bg-white p-4 text-sm dark:bg-surface-900">
+            <li key={gq.id} className="rounded-xl bg-white p-4 text-sm ring-1 ring-surface-200 dark:bg-surface-900 dark:ring-surface-800">
               <div className="flex items-start gap-2">
                 <span aria-hidden="true">{GRADE_EMOJI[answers[i]?.grade ?? 'miss']}</span>
                 <div>
@@ -617,11 +737,12 @@ export const QuizPage: React.FC = () => {
   }
 
   return shell(
-    <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:py-8">
+    <main className="mx-auto grid max-w-6xl gap-4 px-4 pb-28 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:py-8">
       <section aria-labelledby="quiz-q" className="order-2 lg:order-1">
-        <div className="mb-3 flex items-center justify-between text-sm text-surface-500">
+        <Progress index={index} answers={answers} label={tr(L, 'progress_aria')} />
+        <div className="mb-2 mt-3 flex items-center justify-between text-sm text-surface-500">
           <span>{tr(L, 'question_n', { i: index + 1, n: QUESTIONS_PER_GAME })} · {tr(L, `cat.${q.category}`)}</span>
-          <span className="font-semibold tabular-nums">{tr(L, 'points', { p: pts(total) })}</span>
+          <span className="font-semibold tabular-nums text-surface-700 dark:text-surface-200">{tr(L, 'points', { p: pts(total) })}</span>
         </div>
         <TimerBar elapsed={elapsed} stopped={!!answer} />
         <h1 id="quiz-q" className="mb-5 mt-4 font-display text-xl font-bold leading-snug sm:text-2xl">
@@ -638,27 +759,32 @@ export const QuizPage: React.FC = () => {
           <Choices q={q} answer={answer} onPick={commit} />
         )}
         {answer && (
-          <div className="mt-5 rounded-xl bg-white p-4 text-sm dark:bg-surface-900" role="status">
+          <div ref={feedbackRef} className={`mt-5 ${CARD} p-4 text-sm`} role="status">
             <p className="font-semibold">
               {answer.given === null ? tr(L, 'time_up') : answer.grade === 'hit' ? tr(L, 'right') : answer.grade === 'near' ? tr(L, 'near') : tr(L, 'wrong')}
               <span className="ml-2 font-normal text-surface-500">+{tr(L, 'points', { p: answer.points })}</span>
             </p>
             <p className="mt-1 text-surface-700 dark:text-surface-200">{q.explain}</p>
             <p className="mt-1 text-xs text-surface-500">{tr(L, 'source', { s: q.source })}</p>
-            <button type="button" onClick={next} autoFocus className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white hover:bg-brand-700">
-              {index < questions.length - 1 ? tr(L, 'next') : tr(L, 'see_result')}
-            </button>
+            {/* Pinned to the bottom of a phone's screen, where the thumb is; in the card on a desktop. */}
+            <div className="fixed inset-x-0 bottom-0 z-20 border-t border-surface-200 bg-surface-50/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur dark:border-surface-800 dark:bg-surface-950/95 lg:static lg:mt-4 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none dark:lg:bg-transparent">
+              <button type="button" onClick={next} autoFocus className={`w-full ${PRIMARY}`}>
+                {index < questions.length - 1 ? tr(L, 'next') : tr(L, 'see_result')}
+              </button>
+            </div>
           </div>
         )}
       </section>
       <aside className="order-1 lg:order-2" aria-label={tr(L, 'map_label')}>
-        <div className="relative h-44 overflow-hidden rounded-xl bg-surface-200 sm:h-56 lg:sticky lg:top-6 lg:h-[min(70vh,560px)] dark:bg-surface-800">
+        <div className="relative h-44 overflow-hidden rounded-2xl bg-surface-200 ring-1 ring-surface-200 sm:h-56 lg:sticky lg:top-6 lg:h-[min(70vh,560px)] dark:bg-surface-800 dark:ring-surface-800">
           <Suspense fallback={null}>
-            <QuizMap points={mapPoints} shapes={shapes} theme={theme} correctTag={correctTag} />
+            <QuizMap points={mapPoints} shapes={shapes} theme={colorTheme} correctTag={correctTag} close={q.frame === 'close'} />
           </Suspense>
           {mapHidden && (
-            <div className="absolute inset-0 flex items-center justify-center bg-surface-200/80 p-4 text-center text-sm text-surface-600 dark:bg-surface-800/80 dark:text-surface-300">
-              {tr(L, 'map_hidden')}
+            <div className="absolute inset-0 flex items-center justify-center bg-surface-100/60 p-4 backdrop-blur-[3px] dark:bg-surface-900/60">
+              <span className="rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-surface-700 shadow-sm dark:bg-surface-800/90 dark:text-surface-200">
+                🗺️ {tr(L, 'map_hidden')}
+              </span>
             </div>
           )}
         </div>
