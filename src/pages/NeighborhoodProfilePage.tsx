@@ -565,14 +565,16 @@ export const NeighborhoodProfilePage: React.FC = () => {
   // with the map. The region file's copy adds the neighbour estimates the payload lacks.
   const regionAvg = state.regionFeatures.length ? computeMetroAverages(state.regionFeatures) : avg;
   const details = (extra: React.ReactNode) => (
-    <div className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
+    <section className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5" aria-labelledby="profile-full">
+      {/* The panel's cards are h3s: this keeps the outline h1 → h2 → h3. */}
+      <h2 id="profile-full" className="sr-only">{displayName}</h2>
       <Suspense fallback={<div className="h-96 animate-pulse" />}>
         <NeighborhoodPanel variant="profile" onClose={noop} extra={extra}
           data={{ ...(state.geoFeature?.properties as NeighborhoodProperties | undefined), ...d }}
           metroAverages={regionAvg} regionName={cityName}
           allFeatures={state.allFeatures.length ? state.allFeatures : state.regionFeatures} />
       </Suspense>
-    </div>
+    </section>
   );
 
   const explorerShell = (

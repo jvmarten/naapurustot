@@ -174,7 +174,7 @@ const MigrationFlowLines: React.FC<{ kunta: string }> = React.memo(({ kunta }) =
   const name = (c: string) => (getLang() === 'sv' && flows.sv[c]) || flows.names[c] || c;
   const line = (side: Flow[]) => side.map(([c, n]) => `${name(c)} ${formatNumber(n)}`).join(' · ');
   return (
-    <div className="py-2 text-xs text-surface-500 dark:text-surface-400 space-y-0.5">
+    <div className="py-2 text-xs text-surface-600 dark:text-surface-400 space-y-0.5">
       {pair[0].length > 0 && <p><span className="font-medium">{t('panel.migration_from')}:</span> {line(pair[0])}</p>}
       {pair[1].length > 0 && <p><span className="font-medium">{t('panel.migration_to')}:</span> {line(pair[1])}</p>}
       <p className="text-[11px] opacity-80">{fillTemplate(t('panel.migration_flows_source'), { years: `${flows.years[0]}–${flows.years[1]}` })}</p>
@@ -277,7 +277,7 @@ const StatRow: React.FC<{
       data-active-metric={isActiveMetric ? '' : undefined}
       className={`flex items-center justify-between py-2.5 md:py-2 ${isActiveMetric ? '-mx-2 px-2 rounded-lg bg-brand-500/10 ring-1 ring-brand-500/30 scroll-mt-28' : ''}`}
     >
-      <span className={`${isActiveMetric ? 'text-brand-700 dark:text-brand-300 font-medium' : 'text-surface-500 dark:text-surface-400'} text-sm flex items-center gap-1`}>
+      <span className={`${isActiveMetric ? 'text-brand-700 dark:text-brand-300 font-medium' : 'text-surface-600 dark:text-surface-400'} text-sm flex items-center gap-1`}>
         {label}
         {source && (
           <span ref={infoRef} className="relative inline-flex items-center flex-shrink-0">
@@ -291,14 +291,14 @@ const StatRow: React.FC<{
                           border transition-colors flex-shrink-0 cursor-pointer
                           ${infoOpen
                             ? 'text-brand-600 border-brand-500 bg-brand-500/10'
-                            : 'text-surface-500 dark:text-surface-400 border-surface-300 dark:border-surface-600 hover:text-surface-600 dark:hover:text-surface-300 hover:border-surface-400 dark:hover:border-surface-500'
+                            : 'text-surface-600 dark:text-surface-400 border-surface-300 dark:border-surface-600 hover:text-surface-600 dark:hover:text-surface-300 hover:border-surface-400 dark:hover:border-surface-500'
                           }`}
             >
               i
             </button>
             {isEstimate && (
               <span className="ml-1 inline-flex items-center rounded px-1 py-px text-[8px] font-semibold uppercase tracking-wide
-                               bg-amber-400/15 text-amber-600 dark:text-amber-400 border border-amber-400/30">
+                               bg-amber-400/15 text-amber-700 dark:text-amber-400 border border-amber-400/30">
                 {t('data.estimate')}
               </span>
             )}
@@ -354,7 +354,7 @@ const StatRow: React.FC<{
         )}
         {neighbourEstimate && (
           <span className="inline-flex items-center rounded px-1 py-px text-[8px] font-semibold uppercase tracking-wide
-                           bg-amber-400/15 text-amber-600 dark:text-amber-400 border border-amber-400/30"
+                           bg-amber-400/15 text-amber-700 dark:text-amber-400 border border-amber-400/30"
                 title={t('data.neighbour_estimate_desc')}>
             {t('data.neighbour_estimate')}
           </span>
@@ -379,7 +379,7 @@ const DiscontinuedCaveat: React.FC<{ property: string }> = React.memo(({ propert
   const year = getMetricSource(property)?.discontinued;
   if (year == null) return null;
   return (
-    <p className="py-1.5 flex items-start gap-1 text-[11px] leading-snug text-amber-600 dark:text-amber-400">
+    <p className="py-1.5 flex items-start gap-1 text-[11px] leading-snug text-amber-700 dark:text-amber-400">
       <span aria-hidden="true">⚠</span>
       <span>{t('source.discontinued').replace('{year}', String(year))}</span>
     </p>
@@ -397,7 +397,7 @@ const BarSegment: React.FC<{ label: string; value: number; total: number; color:
   if (pct < 1) return null;
   return (
     <div className="flex items-center gap-2 py-1">
-      <div className="w-24 text-xs text-surface-500 dark:text-surface-400 flex-shrink-0">{label}</div>
+      <div className="w-24 text-xs text-surface-600 dark:text-surface-400 flex-shrink-0">{label}</div>
       <div className="flex-1 h-4 bg-surface-200 dark:bg-surface-800 rounded-full overflow-hidden">
         <div className="h-full rounded-full transition-all duration-300 ease-out" style={{ width: `${pct}%`, backgroundColor: color }} />
       </div>
@@ -465,11 +465,11 @@ const CollapsibleSection: React.FC<{
         onClick={() => setOpen((v) => !v)}
         className="w-full flex items-center justify-between py-2 cursor-pointer group"
       >
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 group-hover:text-surface-700 dark:group-hover:text-surface-200 transition-colors">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400 group-hover:text-surface-700 dark:group-hover:text-surface-200 transition-colors">
           {title}
         </h3>
         <svg
-          className={`w-3.5 h-3.5 text-surface-500 dark:text-surface-400 transition-transform duration-200 ${open ? '' : '-rotate-90'}`}
+          className={`w-3.5 h-3.5 text-surface-600 dark:text-surface-400 transition-transform duration-200 ${open ? '' : '-rotate-90'}`}
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
         >
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -528,7 +528,7 @@ const ActiveLayerCard: React.FC<{
   return (
     <div className="rounded-xl border border-brand-500/30 bg-brand-500/5 px-3 py-2.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 truncate">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400 truncate">
           {t('panel.active_layer')} · <span className="text-brand-700 dark:text-brand-300">{t(layer.labelKey)}</span>
           {hist && year != null && <span className="tabular-nums"> · {year}</span>}
         </span>
@@ -555,7 +555,7 @@ const ActiveLayerCard: React.FC<{
         )}
         <span className={`text-lg font-semibold tabular-nums ${value == null ? 'text-surface-400 italic' : 'text-surface-900 dark:text-white'}`}>{text}</span>
         {fallback != null && (
-          <span className="text-[10px] uppercase tracking-wide text-amber-600 dark:text-amber-400">{t('data.neighbour_estimate')}</span>
+          <span className="text-[10px] uppercase tracking-wide text-amber-700 dark:text-amber-400">{t('data.neighbour_estimate')}</span>
         )}
         {cmp && <span className={`text-xs ${cmp.cls}`}>{cmp.text}</span>}
       </div>
@@ -618,7 +618,7 @@ const DistributionSection: React.FC<{
     // C5: remount + fade on each active-layer change so the swapped distribution
     // is perceptible (the animation is reduced-motion-safe via index.css).
     <div key={activeLayer} data-active-distribution className="px-4 md:px-5 pt-3 animate-fade-in scroll-mt-28">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 mb-2">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400 mb-2">
         {t('panel.distribution')} · {t(layer.labelKey)}
       </h3>
       <div className="flex items-end gap-px h-14" role="img" aria-label={distAria}>
@@ -631,7 +631,7 @@ const DistributionSection: React.FC<{
           />
         ))}
       </div>
-      <div className="flex justify-between text-[10px] text-surface-500 dark:text-surface-400 mt-1">
+      <div className="flex justify-between text-[10px] text-surface-600 dark:text-surface-400 mt-1">
         <span>{layer.format(hist.min)}</span>
         <span>{layer.format(hist.max)}</span>
       </div>
@@ -640,7 +640,7 @@ const DistributionSection: React.FC<{
           <span className="font-semibold text-brand-600 dark:text-brand-400">
             {t('panel.dist_better_than').replace('{pct}', String(betterPct))}
           </span>{' '}
-          <span className="text-surface-500 dark:text-surface-400">
+          <span className="text-surface-600 dark:text-surface-400">
             {t('panel.dist_sample').replace('{n}', String(n))}
           </span>
         </p>
@@ -684,7 +684,7 @@ const PriceCard: React.FC<{
     <div className="rounded-xl bg-surface-100 dark:bg-surface-900/60 p-4 space-y-2">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400">{t('price.title')}</h3>
-        {measured && n > 0 && <span className="text-[11px] text-surface-500">{history![n - 1][0]}</span>}
+        {measured && n > 0 && <span className="text-[11px] text-surface-600">{history![n - 1][0]}</span>}
       </div>
       <div className="flex items-end justify-between gap-3">
         <div>
@@ -700,7 +700,7 @@ const PriceCard: React.FC<{
       </div>
       {max > 0 && bars.map(([label, v], i) => v != null && (
         <div key={i} className="flex items-center gap-2 text-[11px]">
-          <span className={`w-24 shrink-0 truncate ${i === 0 ? 'font-semibold text-surface-800 dark:text-surface-200' : 'text-surface-500 dark:text-surface-400'}`}>{label}</span>
+          <span className={`w-24 shrink-0 truncate ${i === 0 ? 'font-semibold text-surface-800 dark:text-surface-200' : 'text-surface-600 dark:text-surface-400'}`}>{label}</span>
           <span className="flex-1 h-1.5 rounded bg-surface-200 dark:bg-surface-800">
             <span className={`block h-full rounded ${i === 0 ? 'bg-amber-500' : 'bg-surface-400 dark:bg-surface-600'}`} style={{ width: `${(100 * v) / max}%` }} />
           </span>
@@ -946,11 +946,11 @@ const QualityBadge: React.FC<{
                   {evaluativeDims.map((d) => (
                     <li key={d.id} className="flex items-center justify-between text-[11px] font-normal text-surface-700 dark:text-surface-200">
                       <span>{d.label[lang]}</span>
-                      <span className="tabular-nums text-surface-500 dark:text-surface-400">{d.defaultWeight}%</span>
+                      <span className="tabular-nums text-surface-600 dark:text-surface-400">{d.defaultWeight}%</span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[10px] font-normal text-surface-500 dark:text-surface-400">
+                <p className="mt-2 text-[10px] font-normal text-surface-600 dark:text-surface-400">
                   {t('quality.methodology_note')}
                 </p>
               </span>
@@ -1042,7 +1042,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
         className="w-full flex items-center justify-between py-1.5 group"
         aria-expanded={open}
       >
-        <span className="flex items-center gap-2 text-xs text-surface-500 dark:text-surface-400 group-hover:text-surface-700 dark:group-hover:text-surface-200">
+        <span className="flex items-center gap-2 text-xs text-surface-600 dark:text-surface-400 group-hover:text-surface-700 dark:group-hover:text-surface-200">
           {t('panel.quality_coverage')}
           <span
             className={`inline-flex items-center rounded px-1.5 py-px text-[10px] font-semibold border ${
@@ -1055,7 +1055,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
           </span>
         </span>
         <svg
-          className={`w-3.5 h-3.5 text-surface-500 dark:text-surface-400 transition-transform duration-200 ${open ? '' : '-rotate-90'}`}
+          className={`w-3.5 h-3.5 text-surface-600 dark:text-surface-400 transition-transform duration-200 ${open ? '' : '-rotate-90'}`}
           fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
         >
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -1063,16 +1063,16 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
       </button>
       {open && (
         <div className="pb-2 space-y-2.5">
-          <p className="text-[11px] leading-snug text-surface-500 dark:text-surface-400">{t('panel.quality_coverage_help')}</p>
+          <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">{t('panel.quality_coverage_help')}</p>
           {/* PO-11: separate "thin everywhere" gaps from genuine local holes. */}
           {coverage.missingThinNationally > 0 && (
-            <p className="text-[11px] leading-snug text-amber-600 dark:text-amber-400">
+            <p className="text-[11px] leading-snug text-amber-700 dark:text-amber-400">
               {t('panel.quality_coverage_thin_note')}
             </p>
           )}
           {/* CF-8: which national-vs-region range the score was normalized against */}
-          <p className="text-[11px] leading-snug text-surface-500 dark:text-surface-400">
-            <span className="text-surface-500 dark:text-surface-400">{t('panel.quality_scope_label')}:</span>{' '}
+          <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">
+            <span className="text-surface-600 dark:text-surface-400">{t('panel.quality_scope_label')}:</span>{' '}
             {/* National scope means the area's OWN country: a Swedish area is scored against Sweden. */}
             {t(scope === 'region' ? (multi ? 'scope.region_multi' : 'panel.quality_scope_region')
               : countryOfId(props.pno) === 'se' ? 'panel.quality_scope_national_se' : 'panel.quality_scope_national')}
@@ -1085,10 +1085,10 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
                 <span>
                   {dim.label[lang]}
                   {typeof score === 'number' && (
-                    <span className="ml-1.5 tabular-nums text-surface-500 dark:text-surface-400">{score}/100</span>
+                    <span className="ml-1.5 tabular-nums text-surface-600 dark:text-surface-400">{score}/100</span>
                   )}
                 </span>
-                <span className="text-surface-500 dark:text-surface-400">{dim.present}/{dim.total}</span>
+                <span className="text-surface-600 dark:text-surface-400">{dim.present}/{dim.total}</span>
               </div>
               <div className="flex flex-wrap gap-1 mt-1">
                 {dim.factors.map((f) => {
@@ -1101,7 +1101,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
                     key={f.id}
                     className={`inline-flex items-center rounded px-1.5 py-px text-[10px] ${
                       f.present
-                        ? 'bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400'
+                        ? 'bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400'
                         : 'bg-transparent text-surface-300 dark:text-surface-600 line-through border border-dashed border-surface-200 dark:border-surface-700/60'
                     }`}
                     title={
@@ -1114,7 +1114,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
                   >
                     {f.label[lang]}
                     {thinMissing && f.nationalCoveragePct != null && (
-                      <span className="ml-1 no-underline tabular-nums text-amber-600 dark:text-amber-400">
+                      <span className="ml-1 no-underline tabular-nums text-amber-700 dark:text-amber-400">
                         {formatCoveragePct(f.nationalCoveragePct)}%
                       </span>
                     )}
@@ -1154,11 +1154,11 @@ const NotesEditor: React.FC<{ pno: string; userId?: string | null }> = React.mem
   return (
     <div>
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600">
           {t('notes.title')}
         </h3>
         {saveState !== 'idle' && (
-          <span className="text-[10px] text-surface-500 dark:text-surface-400" aria-live="polite">
+          <span className="text-[10px] text-surface-600 dark:text-surface-400" aria-live="polite">
             {saveState === 'saving' ? t('notes.saving') : t('notes.saved')}
           </span>
         )}
@@ -1898,7 +1898,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
 {!slim && <>
       {/* Education breakdown */}
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 mb-3">
           {t('panel.education')}
         </h3>
         {hasEduData ? (
@@ -1909,13 +1909,13 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             <BarSegment label={t('panel.basic')} value={d.ko_perus ?? 0} total={eduTotal} color="#4f46e5" />
           </>
         ) : (
-          <p className="text-xs text-surface-500 dark:text-surface-400">{t('panel.radar_no_data')}</p>
+          <p className="text-xs text-surface-600 dark:text-surface-400">{t('panel.radar_no_data')}</p>
         )}
       </div>
 
       {/* Activity status */}
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 mb-3">
           {t('panel.age_distribution')}
         </h3>
         <div className="grid grid-cols-2 gap-3">
@@ -1928,7 +1928,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             <div key={item.key} className="bg-surface-100 dark:bg-surface-900/60 rounded-lg p-3">
               <div className="flex items-center gap-2 mb-1">
                 <div className={`w-2 h-2 rounded-full ${item.color}`} />
-                <span className="text-xs text-surface-500 dark:text-surface-400">{item.label}</span>
+                <span className="text-xs text-surface-600 dark:text-surface-400">{item.label}</span>
               </div>
               <span className="text-lg font-semibold text-surface-900 dark:text-white">{formatNumber(item.value)}</span>
             </div>
@@ -1952,7 +1952,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           nothing when the area has no entries. */}
       {!d._isMetroArea && planningEntries && planningEntries.length > 0 && (
         <div className="rounded-xl border border-surface-200 dark:border-surface-800/60 p-3">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 mb-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400 mb-2">
             {t('panel.planning_heading')}
           </h3>
           <ul className="flex flex-col gap-1.5">
@@ -1964,7 +1964,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
               const body = (
                 <>
                   <span className="block text-sm text-surface-700 dark:text-surface-200">{e.name}</span>
-                  <span className="block text-[11px] text-surface-500 dark:text-surface-400">{meta} — {e.source}</span>
+                  <span className="block text-[11px] text-surface-600 dark:text-surface-400">{meta} — {e.source}</span>
                 </>
               );
               return (
@@ -1990,7 +1990,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
               );
             })}
           </ul>
-          <p className="text-[11px] text-surface-500 dark:text-surface-400 mt-2 leading-snug">
+          <p className="text-[11px] text-surface-600 dark:text-surface-400 mt-2 leading-snug">
             {t('panel.planning_coverage').replace('{date}', planningSnapshot)}
           </p>
         </div>
@@ -2258,7 +2258,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             const schools = parseSchools(d.schools);
             if (!schools || schools.length === 0) return null;
             return (
-              <ul className="pl-4 pb-2.5 md:pb-2 space-y-1 text-xs text-surface-500 dark:text-surface-400">
+              <ul className="pl-4 pb-2.5 md:pb-2 space-y-1 text-xs text-surface-600 dark:text-surface-400">
                 {schools.map((s) => (
                   <li key={s.name} className="flex justify-between gap-3">
                     <span className="truncate">{s.name}</span>
@@ -2360,7 +2360,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         crimeData={null}
       />
     ) : (
-      <p className="text-xs text-surface-500 dark:text-surface-400">{t('panel.se_no_trends')}</p>
+      <p className="text-xs text-surface-600 dark:text-surface-400">{t('panel.se_no_trends')}</p>
     )
   ) : (
     <TrendSection
@@ -2381,10 +2381,10 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           A real spatial lens distinct from the metric-similarity list below. */}
       {!d._isMetroArea && neighbors.length > 0 && (
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 mb-1.5">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400 mb-1.5">
             {t('panel.neighbors')}
           </h3>
-          <p className="text-[11px] leading-snug text-surface-500 dark:text-surface-400 mb-2">
+          <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400 mb-2">
             {t('panel.neighbors_help')}
           </p>
           <div className="flex flex-wrap gap-1.5">
@@ -2399,7 +2399,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
               >
                 <span className="font-medium text-surface-900 dark:text-white">{n.props.nimi ?? n.props.pno}</span>
                 {n.price != null && (
-                  <span className="tabular-nums text-surface-500 dark:text-surface-400">{formatEuroSqm(n.price)}</span>
+                  <span className="tabular-nums text-surface-600 dark:text-surface-400">{formatEuroSqm(n.price)}</span>
                 )}
               </button>
             ))}
@@ -2414,11 +2414,11 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             onClick={() => { setSimilarExpanded((v) => { if (!v) trackEvent('similar-neighborhoods'); return !v; }); }}
             className="w-full flex items-center justify-between py-2 cursor-pointer group"
           >
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 group-hover:text-surface-700 dark:group-hover:text-surface-200 transition-colors">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400 group-hover:text-surface-700 dark:group-hover:text-surface-200 transition-colors">
               {t('panel.similar')}
             </h3>
             <svg
-              className={`w-3.5 h-3.5 text-surface-500 dark:text-surface-400 transition-transform duration-200 ${similarExpanded ? '' : '-rotate-90'}`}
+              className={`w-3.5 h-3.5 text-surface-600 dark:text-surface-400 transition-transform duration-200 ${similarExpanded ? '' : '-rotate-90'}`}
               fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}
             >
               <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
@@ -2428,7 +2428,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             <div className="space-y-2">
               {/* CF-5/CF-6: choose which metrics define "similar" and how heavily each weighs */}
               <div>
-                <div className="text-[10px] uppercase tracking-wider text-surface-500 dark:text-surface-400 mb-1.5">
+                <div className="text-[10px] uppercase tracking-wider text-surface-600 dark:text-surface-400 mb-1.5">
                   {t('panel.similar_by')}
                 </div>
                 <div className="flex flex-wrap gap-1">
@@ -2443,7 +2443,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
                         className={`inline-flex items-center rounded-full text-[11px] border transition-colors ${
                           on
                             ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300 border-brand-500/40'
-                            : 'bg-surface-100 dark:bg-surface-900/60 text-surface-500 dark:text-surface-400 border-surface-200 dark:border-surface-700/50'
+                            : 'bg-surface-100 dark:bg-surface-900/60 text-surface-600 dark:text-surface-400 border-surface-200 dark:border-surface-700/50'
                         }`}
                       >
                         <button
@@ -2486,7 +2486,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
               {/* CF-6b: rank within this region or across all of Finland */}
               {!d._isMetroArea && (
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-surface-500 dark:text-surface-400 mb-1.5">
+                  <div className="text-[10px] uppercase tracking-wider text-surface-600 dark:text-surface-400 mb-1.5">
                     {t('panel.similar_scope_label')}
                   </div>
                   <div className="flex gap-1">
@@ -2498,7 +2498,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
                         className={`flex-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition-colors ${
                           similarityScope === sc
                             ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300 border-brand-500/40'
-                            : 'bg-surface-100 dark:bg-surface-900/60 text-surface-500 dark:text-surface-400 border-surface-200 dark:border-surface-700/50 hover:border-surface-300 dark:hover:border-surface-600'
+                            : 'bg-surface-100 dark:bg-surface-900/60 text-surface-600 dark:text-surface-400 border-surface-200 dark:border-surface-700/50 hover:border-surface-300 dark:hover:border-surface-600'
                         }`}
                       >
                         {t(sc === 'region' ? 'panel.similar_scope_region' : 'panel.similar_scope_national')}
@@ -2508,9 +2508,9 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
                 </div>
               )}
               {noSimMetrics ? (
-                <div className="px-3 py-2.5 text-xs text-surface-500 dark:text-surface-400">{t('panel.similar_no_metrics')}</div>
+                <div className="px-3 py-2.5 text-xs text-surface-600 dark:text-surface-400">{t('panel.similar_no_metrics')}</div>
               ) : similarityScope === 'national' && nationalLoading && !nationalFeatures ? (
-                <div className="px-3 py-2.5 text-xs text-surface-500 dark:text-surface-400">{t('loading')}</div>
+                <div className="px-3 py-2.5 text-xs text-surface-600 dark:text-surface-400">{t('loading')}</div>
               ) : (
                 similar.map((s) => {
                   const national = similarityScope === 'national';
@@ -2526,7 +2526,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
                         <span className="text-sm font-medium text-surface-900 dark:text-white">{s.properties.nimi}</span>
                         <span className="text-xs text-surface-400 ml-1.5">{s.properties.pno}</span>
                       </div>
-                      <span className="flex items-center gap-1 text-xs text-surface-500 shrink-0">
+                      <span className="flex items-center gap-1 text-xs text-surface-600 shrink-0">
                         {((1 - s.distance) * 100).toFixed(0)}%
                         {national && (
                           <svg className="w-3 h-3 text-surface-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -2590,7 +2590,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
       <svg className="w-10 h-10 text-surface-300 dark:text-surface-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
       </svg>
-      <p className="text-surface-500 dark:text-surface-400 text-sm max-w-[260px]">
+      <p className="text-surface-600 dark:text-surface-400 text-sm max-w-[260px]">
         {t('panel.no_data_region')}
       </p>
     </div>
@@ -2657,7 +2657,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
                 {favoriteButton}
                 {pinButton}
               </div>
-              {!d._isMetroArea && <p className="text-surface-500 dark:text-surface-400 text-sm mt-0.5">{d.pno}</p>}
+              {!d._isMetroArea && <p className="text-surface-600 dark:text-surface-400 text-sm mt-0.5">{d.pno}</p>}
             </div>
             <div className="relative" data-panel-menu>
               {moreButton}
@@ -2733,7 +2733,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
                 {favoriteButton}
                 {pinButton}
               </div>
-              {!d._isMetroArea && <p className="text-surface-500 dark:text-surface-400 text-xs">{d.pno}</p>}
+              {!d._isMetroArea && <p className="text-surface-600 dark:text-surface-400 text-xs">{d.pno}</p>}
             </div>
             {/* CF-3: the shortlist + reference toggles live in this menu, so phone users
                 can still reach them (the sheet once omitted them entirely). */}
@@ -2769,7 +2769,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             </button>
           )}
           {isPinned && pinCount === 1 && (
-            <p className="mt-2 text-[11px] text-surface-500 dark:text-surface-400" role="status">
+            <p className="mt-2 text-[11px] text-surface-600 dark:text-surface-400" role="status">
               {t('compare.pinned_need_more')}
             </p>
           )}
@@ -2800,7 +2800,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
               className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-colors ${
                 activeSection === i
                   ? 'bg-brand-600 text-white'
-                  : 'bg-surface-100 dark:bg-surface-800 text-surface-500 dark:text-surface-400'
+                  : 'bg-surface-100 dark:bg-surface-800 text-surface-600 dark:text-surface-400'
               }`}
             >
               {label}

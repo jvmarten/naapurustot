@@ -22,7 +22,7 @@ describe('TrendChart polarity colouring (CF-2)', () => {
     const { container } = render(
       <TrendChart title="Tulot" data={rising} color="#10b981" formatValue={String} />
     );
-    expect(changeLabel(container)?.className).toContain('text-emerald-500');
+    expect(changeLabel(container)?.className).toContain('text-emerald-700');
   });
 
   it('colours a rise rose when higher is worse', () => {
@@ -30,8 +30,8 @@ describe('TrendChart polarity colouring (CF-2)', () => {
       <TrendChart title="Rikollisuus" data={rising} color="#8b5cf6" formatValue={String} higherIsBetter={false} />
     );
     const label = changeLabel(container)!;
-    expect(label.className).toContain('text-rose-500');
-    expect(label.className).not.toContain('text-emerald-500');
+    expect(label.className).toContain('text-rose-700');
+    expect(label.className).not.toContain('text-emerald-700');
     // The arrow still reports the true direction.
     expect(label.textContent).toContain('↗');
   });
@@ -41,7 +41,7 @@ describe('TrendChart polarity colouring (CF-2)', () => {
       <TrendChart title="Työttömyysaste" data={falling} color="#f43f5e" formatValue={String} higherIsBetter={false} />
     );
     const label = changeLabel(container)!;
-    expect(label.className).toContain('text-emerald-500');
+    expect(label.className).toContain('text-emerald-700');
     expect(label.textContent).toContain('↘');
   });
 
@@ -49,6 +49,6 @@ describe('TrendChart polarity colouring (CF-2)', () => {
     const { container } = render(
       <TrendChart title="Tulot" data={falling} color="#10b981" formatValue={String} />
     );
-    expect(changeLabel(container)?.className).toContain('text-rose-500');
+    expect(changeLabel(container)?.className).toContain('text-rose-700');
   });
 });

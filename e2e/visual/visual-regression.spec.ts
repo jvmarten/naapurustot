@@ -70,8 +70,8 @@ test.describe('visual regression', () => {
     await waitForDataLoaded(page);
     await waitForMapIdle(page);
 
-    // Wait for panel content to render (section header "Väestörakenne")
-    await expect(page.locator('text=Väestörakenne').first()).toBeVisible({ timeout: 15000 });
+    // Wait for panel content to render: the slim map panel's profile chart, last card in it.
+    await expect(page.locator('text=Alueen profiili').first()).toBeVisible({ timeout: 15000 });
 
     // Longer stabilisation budget than the other views, and NOT a looser
     // maxDiffPixelRatio. Unlike them, this test opens an area from the URL hash, which
