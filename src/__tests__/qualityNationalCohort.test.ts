@@ -51,39 +51,26 @@ describe('national quality cohort', () => {
   });
 });
 
-describe('quality map ramp follows the verdict bands', () => {
+describe('quality map ramp stays absolute', () => {
   beforeEach(() => {
     setQualityScaleMode('raw');
     clearQualityCohort();
     clearNationalQualityCohort();
   });
 
-  it('paints each score the colour of its place in the bands, as the panel does', async () => {
-    const { getLayerById, getInterpolatedColor } = await import('../utils/colorScales');
+  it('keeps the fixed 0–100 stops under cohort-relative verdicts', async () => {
+    const { getLayerById, rescaleLayerToData } = await import('../utils/colorScales');
     const agg = (await import('../data/region_aggregates.json')).default as unknown as { qualityCohort: [number, number][] };
     setQualityScaleCohort(agg.qualityCohort);
-    const layer = getLayerById('quality_index');
-    const fixed = { ...layer, stops: [0, 14, 28, 43, 57, 71, 86, 100] };
-    // Each ramp stop moves to the score at its place in the bands: the ramp's 28 %, 43 %,
-    // 71 % and 86 % stops (fifths 1.4, 2.15, 3.55, 4.3) land in Huono, OK, Hyvä and
-    // Erinomainen, which is where the panel's strip draws those colours.
-    const s = layer.stops;
-    expect(getQualityCategory(s[2])!.label.fi).toBe('Huono');
-    expect(getQualityCategory(s[3])!.label.fi).toBe('OK');
-    expect(getQualityCategory(s[5])!.label.fi).toBe('Hyvä');
-    expect(getQualityCategory(s[6])!.label.fi).toBe('Erinomainen');
-    // ...and NOT where the fixed 0–100 stops put it (the reported mismatch).
-    expect(getInterpolatedColor(layer, 60)).not.toBe(getInterpolatedColor(fixed, 60));
-    // Kallio's 52 sits just above the national "Hyvä" cut, so it is painted past the
-    // ramp's midpoint, not on the orange it got from the fixed 0–100 stops.
+    // The verdicts are national quintiles...
     expect(getQualityCategory(52)!.label.fi).toBe('Hyvä');
-  });
-
-  it('keeps the fixed stops on a scale that already spans 0–100', async () => {
-    const { getLayerById } = await import('../utils/colorScales');
-    setQualityScaleMode('percentile');
-    setNationalQualityCohort(national);
-    applyQualityScale(region, { national: true });
-    expect(getLayerById('quality_index').stops).toEqual([0, 14, 28, 43, 57, 71, 86, 100]);
+    // ...but the colour is the score's own: a few points of composite must not be spread
+    // across the whole red-to-green ramp.
+    const layer = getLayerById('quality_index');
+    expect(layer.stops).toEqual([0, 14, 28, 43, 57, 71, 86, 100]);
+    // The within-region scope keeps them too, so the badge (coloured off getLayerById)
+    // matches the map there as well.
+    const feats = Array.from({ length: 40 }, (_, i) => ({ type: 'Feature', geometry: null, properties: { quality_display: 40 + i / 2 } })) as unknown as GeoJSON.Feature[];
+    expect(rescaleLayerToData(layer, feats).stops).toEqual(layer.stops);
   });
 });
