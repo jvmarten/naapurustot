@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import cardSrc from '../../scripts/social-card.mjs?raw';
-import { getLayerById } from '../utils/colorScales';
+import { getLayerById, getInterpolatedColor } from '../utils/colorScales';
+// @ts-expect-error -- plain .mjs build script, no declaration file
+import { qualityColor } from '../../scripts/social-card.mjs';
 
 /**
  * scripts/social-card.mjs carries its own copy of the quality ramp, deliberately: it
@@ -34,5 +36,12 @@ describe('quality ramp parity', () => {
     const [rN, gN] = rgb(colors[colors.length - 1]);
     expect(r0, 'lowest score must read red, not purple/blue').toBeGreaterThan(g0);
     expect(gN, 'highest score must read green').toBeGreaterThan(rN);
+  });
+
+  it('colours every score exactly as the map and the panel badge do', () => {
+    const layer = getLayerById('quality_index');
+    for (let v = 0; v <= 100; v += 0.5) {
+      expect(qualityColor(v), `score ${v}`).toBe(getInterpolatedColor(layer, v));
+    }
   });
 });
