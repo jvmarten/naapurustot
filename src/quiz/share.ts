@@ -5,7 +5,7 @@
  * questions — in whichever of the three languages they open it. A daily game is carried
  * by its date instead, so the friend gets that day's quiz rather than today's.
  */
-import { formatDay, formatNumber, tr, type Grade, type Loc, type QuizLang } from './questions';
+import { formatDay, formatNumber, tr, THEMES, DIFFICULTIES, type Difficulty, type Grade, type Loc, type QuizLang, type Theme } from './questions';
 
 export type Mode = 'daily' | 'free';
 
@@ -22,6 +22,9 @@ export interface GameRef {
   /** A free game's seed. */
   seed?: number;
   region?: string | null;
+  /** A free game's topic and difficulty; left out of the link when they are the defaults. */
+  theme?: Theme;
+  difficulty?: Difficulty;
 }
 
 export function gameQuery(ref: GameRef): string {
@@ -29,6 +32,8 @@ export function gameQuery(ref: GameRef): string {
   if (ref.day) p.set('pv', ref.day);
   else if (ref.seed !== undefined) p.set('s', ref.seed.toString(36));
   if (!ref.day && ref.region) p.set('r', ref.region);
+  if (!ref.day && ref.theme && ref.theme !== 'all') p.set('t', ref.theme);
+  if (!ref.day && ref.difficulty && ref.difficulty !== 'normal') p.set('d', ref.difficulty);
   const q = p.toString();
   return q ? `?${q}` : '';
 }
@@ -42,7 +47,14 @@ export function parseGameQuery(search: string): GameRef | null {
     const seed = parseInt(s, 36);
     if (Number.isFinite(seed) && seed >= 0 && seed < 2 ** 32) {
       const r = p.get('r');
-      return { seed, region: r && /^[a-z0-9_]{1,40}$/.test(r) ? r : null };
+      const t = p.get('t') as Theme | null;
+      const d = p.get('d') as Difficulty | null;
+      return {
+        seed,
+        region: r && /^[a-z0-9_]{1,40}$/.test(r) ? r : null,
+        theme: t && THEMES.includes(t) ? t : 'all',
+        difficulty: d && DIFFICULTIES.includes(d) ? d : 'normal',
+      };
     }
   }
   return null;

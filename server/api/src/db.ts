@@ -160,6 +160,21 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     id: '010_lightning_grants_user_idx',
     sql: `CREATE INDEX IF NOT EXISTS idx_lightning_grants_user ON lightning_grants (user_id)`,
   },
+  {
+    // Naapurustovisa's daily scores (quiz.ts), anonymous: a day and a number of points,
+    // nothing that identifies a player. Read only as "how many played, how many scored
+    // lower" for one day.
+    id: '011_quiz_daily_scores',
+    sql: `CREATE TABLE IF NOT EXISTS quiz_daily_scores (
+      day VARCHAR(10) NOT NULL,
+      points INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+  },
+  {
+    id: '012_quiz_daily_scores_day_idx',
+    sql: `CREATE INDEX IF NOT EXISTS idx_quiz_daily_scores_day ON quiz_daily_scores (day, points)`,
+  },
 ];
 
 async function runMigrations(): Promise<void> {

@@ -15,6 +15,7 @@ import { stripeWebhookHandler } from './billing.js';
 import { lightningWebhookHandler } from './lightning.js';
 import assistRouter from './assist.js';
 import feedbackRouter from './feedback.js';
+import quizRouter from './quiz.js';
 import { rateLimit } from './rateLimit.js';
 
 export const ALLOWED_ORIGINS = [
@@ -136,6 +137,10 @@ export function createApp() {
   // Visitor feedback, emailed to the site inbox (feedback.ts). Same-origin guarded so a
   // cross-site page can't relay mail through it; Turnstile and a per-IP limit inside.
   app.use('/feedback', sameOriginOnly, feedbackRouter);
+
+  // Naapurustovisa's anonymous daily statistics (quiz.ts). Same-origin guarded so only
+  // the site's own quiz can post a score; per-IP limits inside.
+  app.use('/quiz', sameOriginOnly, quizRouter);
 
   // Must be registered after routes — captures errors thrown from handlers.
   Sentry.setupExpressErrorHandler(app);

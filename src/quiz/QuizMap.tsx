@@ -42,6 +42,8 @@ interface Props {
   theme: 'dark' | 'light';
   /** Highlight the right answer's tag once the question is answered. */
   correctTag?: string;
+  /** Frame a single area close up (an outline to recognise) rather than the region around it. */
+  close?: boolean;
 }
 
 const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
@@ -80,7 +82,7 @@ function boundsOf(points: MapPoint[], shapes: ShapeTable | null): [number, numbe
   return b;
 }
 
-const QuizMap: React.FC<Props> = ({ points, shapes, theme, correctTag }) => {
+const QuizMap: React.FC<Props> = ({ points, shapes, theme, correctTag, close }) => {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [ready, setReady] = useState(false);
@@ -114,7 +116,7 @@ const QuizMap: React.FC<Props> = ({ points, shapes, theme, correctTag }) => {
     map.on('load', () => {
       map.addSource('q-poly', { type: 'geojson', data: EMPTY });
       map.addSource('q-dot', { type: 'geojson', data: EMPTY });
-      const accent = ['case', ['==', ['get', 'right'], 1], '#16a34a', '#6366f1'] as unknown as maplibregl.ExpressionSpecification;
+      const accent = ['case', ['==', ['get', 'right'], 1], '#16a34a', '#0074c5'] as unknown as maplibregl.ExpressionSpecification;
       map.addLayer({ id: 'q-fill', type: 'fill', source: 'q-poly', paint: { 'fill-color': accent, 'fill-opacity': 0.22 } });
       map.addLayer({ id: 'q-line', type: 'line', source: 'q-poly', paint: { 'line-color': accent, 'line-width': 2.5 } });
       map.addLayer({
@@ -153,9 +155,10 @@ const QuizMap: React.FC<Props> = ({ points, shapes, theme, correctTag }) => {
     const b = boundsOf(points, shapes);
     // One area: frame the region around it, so the place reads as a place on the map of
     // Finland rather than as a shape floating in streets. Zooming in is the player's call.
+    // A close frame stops short of the zoom where district names appear on the basemap.
     const single = points.length === 1;
-    map.fitBounds(b, { padding: 48, maxZoom: single ? 9 : 12, duration: 900 });
-  }, [points, shapes, correctTag, ready]);
+    map.fitBounds(b, { padding: 48, maxZoom: single ? (close ? 10.5 : 9) : 12, duration: 900 });
+  }, [points, shapes, correctTag, ready, close]);
 
   if (failed) return null;
   return <div ref={box} className="quiz-map h-full w-full" />;
