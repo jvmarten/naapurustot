@@ -1,6 +1,7 @@
 import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { formatYtlGrade, formatYtlGradeFull } from './formatting';
-import { getQualityBands } from './qualityBands';
+import { getQualityBands, type QualityBands } from './qualityBands';
+import { scaleUsesFixedBands } from './qualityScale';
 
 /**
  * Identifier for each data layer available on the map.
@@ -1526,6 +1527,48 @@ const cbLayerCache = new Map<string, LayerConfig>();
 
 /** Look up a layer config by ID, applying colorblind palette substitution if active. */
 export function getLayerById(id: LayerId): LayerConfig {
+  const layer = getPaletteLayer(id);
+  return layer.id === 'quality_index' ? withQualityRamp(layer) : layer;
+}
+
+/**
+ * The quality ramp, cut where the verdict bands are.
+ *
+ * Under the `raw` display scale the verdicts are cohort quintiles (42.9 / 47.7 / 51.7 /
+ * 56 nationally) while the composite spans ~23–74, so the layer's fixed 0…100 stops
+ * painted the map on a different axis from the panel: Kallio's 52 was a yellow "Hyvä"
+ * badge over an orange polygon, a 60 a green "Erinomainen" over a yellow one. The panel
+ * colours a score by its place in the bands — each verdict owns a fixed fifth of the
+ * ramp — so each ramp stop is moved to the score that sits at that place. Map, legend,
+ * badge, rankings and social card then read one colour for one score.
+ *
+ * Scales that already span 0–100 use the fixed fifths, for which this is the identity.
+ */
+function withQualityRamp(layer: LayerConfig): LayerConfig {
+  const bands = getQualityBands();
+  if (scaleUsesFixedBands() || !bands || bands.n < 25) return layer;
+  if (qualityRampCache && qualityRampCache.bands === bands && qualityRampCache.base === layer) return qualityRampCache.result;
+  const edges = [0, ...bands.thresholds, 100];
+  const lo = layer.stops[0];
+  const hi = layer.stops[layer.stops.length - 1];
+  const fifths = edges.length - 1;
+  const stops: number[] = [];
+  for (const s of layer.stops) {
+    const pos = ((s - lo) / (hi - lo)) * fifths;
+    const k = Math.min(fifths - 1, Math.floor(pos));
+    let v = edges[k] + (pos - k) * (edges[k + 1] - edges[k]);
+    // MapLibre's interpolate needs strictly ascending stops; a tied band edge is nudged.
+    if (stops.length && v <= stops[stops.length - 1]) v = stops[stops.length - 1] + 1e-6;
+    stops.push(v);
+  }
+  const result = { ...layer, stops };
+  qualityRampCache = { bands, base: layer, result };
+  return result;
+}
+
+let qualityRampCache: { bands: QualityBands; base: LayerConfig; result: LayerConfig } | null = null;
+
+function getPaletteLayer(id: LayerId): LayerConfig {
   const layer = LAYER_MAP.get(id) ?? LAYERS[0];
   if (colorblindMode === 'off') return layer;
   const layerKey = `${colorblindMode}:${id}`;
@@ -1721,9 +1764,12 @@ export function rescaleLayerToData(
     // quantiles keeps roughly a seventh of the areas in every colour band whatever
     // the weighting. qualityBands derives these from the scores computeQualityIndices
     // just wrote, so they always describe what is on screen.
+    // The bands are this cohort's (computeQualityIndices just wrote it), and the stops
+    // follow them exactly as on the national map (withQualityRamp), so the badge and the
+    // polygon agree here too.
     const bands = getQualityBands();
-    newStops = bands && bands.stops.length === n
-      ? bands.stops
+    newStops = bands
+      ? withQualityRamp(getPaletteLayer('quality_index')).stops
       : layer.stops.map((_, i) => min + (i / (n - 1)) * (max - min));
   } else {
     newStops = layer.stops.map((_, i) => min + (i / (n - 1)) * (max - min));

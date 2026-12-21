@@ -20,7 +20,7 @@ import type { IsochroneMode } from '../utils/isochrone';
 import { findSimilarNeighborhoods, AVAILABLE_SIMILARITY_METRICS, SIMILARITY_WEIGHT_MIN, SIMILARITY_WEIGHT_MAX, SIMILARITY_WEIGHT_DEFAULT } from '../utils/similarity';
 import { resolveNeighborPnos } from '../utils/adjacency';
 import { getFeatureCenter } from '../utils/geometryFilter';
-import { formatNoise, getLayerById, getInterpolatedColor, TIME_SERIES_LAYERS, rampGradientCss, readableTextColor, type LayerId } from '../utils/colorScales';
+import { formatNoise, getLayerById, getInterpolatedColor, TIME_SERIES_LAYERS, readableTextColor, type LayerId, type LayerConfig } from '../utils/colorScales';
 import { histogram, percentileRank, binIndexOf } from '../utils/correlation';
 import { toSlug } from '../utils/slug';
 import { useNavigate } from 'react-router-dom';
@@ -834,6 +834,24 @@ AreaSummarySection.displayName = 'AreaSummarySection';
  * ~1000 lines of JSX just to update a single number.
  */
 
+/**
+ * The band strip, sampled from the map's own ramp. Each verdict owns an equal fifth of
+ * the strip; a point along a fifth is the score that far through that band, painted
+ * the colour the map gives that score — so the pointer sits on the badge's colour and
+ * the polygon's, wherever the band edges fall in value space.
+ */
+function bandStripCss(layer: LayerConfig, cats: { min: number; max: number }[]): string {
+  const STEPS = 40;
+  const parts: string[] = [];
+  for (let i = 0; i <= STEPS; i++) {
+    const pos = (i / STEPS) * cats.length;
+    const k = Math.min(cats.length - 1, Math.floor(pos));
+    const v = cats[k].min + (pos - k) * (cats[k].max - cats[k].min);
+    parts.push(`${getInterpolatedColor(layer, v)} ${((i / STEPS) * 100).toFixed(1)}%`);
+  }
+  return `linear-gradient(to right, ${parts.join(', ')})`;
+}
+
 const QualityBadge: React.FC<{
   qualityIndex: number;
   isCustomWeights: boolean;
@@ -864,14 +882,13 @@ const QualityBadge: React.FC<{
   //
   // Using the layer's ramp also keeps the colourblind substitution getLayerById applies,
   // and makes the strip the same gradient the choropleth and legend show.
+  //
+  // The layer's stops are themselves cut at the bands (withQualityRamp), so colouring
+  // the score straight off the layer IS that position — the same lookup the map does.
   const qiLayer = getLayerById('quality_index');
   const bandCats = getQualityCategories();
   const bandPos = getQualityBandPosition(qi);
-  const rampLo = qiLayer.stops[0];
-  const rampHi = qiLayer.stops[qiLayer.stops.length - 1];
-  const bandColor = bandPos == null
-    ? '#94a3b8'
-    : getInterpolatedColor(qiLayer, rampLo + (bandPos / 100) * (rampHi - rampLo));
+  const bandColor = bandPos == null ? '#94a3b8' : getInterpolatedColor(qiLayer, qi);
   const lang = getLang();
   // CF-1: "How is this calculated?" explainer popover.
   const [showHow, setShowHow] = useState(false);
@@ -984,7 +1001,7 @@ const QualityBadge: React.FC<{
             under equal fifths because the bands are quintiles of the cohort: equal width
             is equal share of areas, which is what the labels claim, and it keeps all five
             readable (in value space the middle bands are often only a few points wide). */}
-        <div className="h-2 rounded-full" style={{ background: rampGradientCss(qiLayer, rampLo, rampHi) }} />
+        <div className="h-2 rounded-full" style={{ background: bandStripCss(qiLayer, bandCats) }} />
         <div className="flex mt-1">
           {bandCats.map((c) => (
             <span key={c.label.en} className="flex-1 text-center text-[9px] text-surface-600 dark:text-surface-400">
