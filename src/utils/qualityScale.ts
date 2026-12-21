@@ -224,6 +224,29 @@ function refreshBands(): void {
  * region keeps its number whether you reach it from the landing or from the full set.
  */
 export function setQualityScaleCohort(histogram: QualityCohortHistogram): void {
+  setNationalQualityCohort(histogram);
+  if (!nationalCohort) return;
+  cohort = nationalCohort;
+  deriveScaleFn();
+  refreshBands();
+}
+
+/**
+ * The national postal cohort under the DEFAULT weights, pinned once
+ * `region_aggregates.json` has been read.
+ *
+ * Without it the cohort was simply whichever set of areas was scored last. A cold
+ * load of `?city=helsinki_metro` scored only that region's ~180 areas, so the verdict
+ * bands were cut at Helsinki's own quantiles — Kallio's 52 read "Huono (47.9–52.1)" —
+ * while reaching the same area from the all-Finland landing kept the national cohort
+ * and read "Hyvä (51.7–56)". Same number, two verdicts, decided by navigation history.
+ * National scope must mean national bands however the page was reached; the loaded
+ * region is the cohort only under the explicit within-region scope (or a custom lens,
+ * whose national distribution nothing ships).
+ */
+let nationalCohort: number[] | null = null;
+
+export function setNationalQualityCohort(histogram: QualityCohortHistogram): void {
   const expanded: number[] = [];
   for (const pair of histogram) {
     const [value, count] = pair;
@@ -231,9 +254,12 @@ export function setQualityScaleCohort(histogram: QualityCohortHistogram): void {
     for (let i = 0; i < count; i++) expanded.push(value);
   }
   if (expanded.length === 0) return;
-  cohort = expanded.sort((a, b) => a - b);
-  deriveScaleFn();
-  refreshBands();
+  nationalCohort = expanded.sort((a, b) => a - b);
+}
+
+/** Test hook: forget the pinned national cohort. */
+export function clearNationalQualityCohort(): void {
+  nationalCohort = null;
 }
 
 /**
@@ -245,7 +271,21 @@ export function setQualityScaleCohort(histogram: QualityCohortHistogram): void {
  * and the bands describe. Pass POSTAL areas only — the 69 regional means are aggregates
  * of this cohort, not a cohort of their own (see `scaleFn`).
  */
-export function applyQualityScale(features: HasQuality[]): void {
+export function applyQualityScale(features: HasQuality[], opts?: { national?: boolean }): void {
+  if (opts?.national && nationalCohort) {
+    // National default-weight scores: the cohort is the whole country's, whatever
+    // subset happens to be loaded (see `nationalCohort`).
+    cohort = nationalCohort;
+    deriveScaleFn();
+    for (const f of features) {
+      if (!f.properties) continue;
+      const v = f.properties.quality_index;
+      f.properties.quality_display = typeof v === 'number' && Number.isFinite(v) ? round1(scaleFn(v)) : null;
+    }
+    refreshBands();
+    return;
+  }
+
   const composites: number[] = [];
   for (const f of features) {
     const v = f.properties?.quality_index;

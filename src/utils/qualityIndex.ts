@@ -1074,7 +1074,11 @@ export function computeQualityIndices(
   // Without cohort-relative bands the band an area lands in depends on how the user
   // weighted the factors: the shipped defaults put 86 % of Finland in "OK" with nothing
   // at either extreme, while weighting water proximity alone makes 94 % "Erinomainen".
-  applyQualityScale(features as { properties?: Record<string, unknown> | null }[]);
+  // National scope under the default weights is read against the pinned national
+  // cohort, so a region's areas keep the verdict they have in the all-Finland view.
+  applyQualityScale(features as { properties?: Record<string, unknown> | null }[], {
+    national: nationalRanges != null && !isCustomWeights(w),
+  });
 }
 
 export interface QualityCategory {

@@ -87,11 +87,11 @@ export function useMapData(regionId?: RegionId | 'all', opts?: { skipAllFetch?: 
     loadFn()
       .then((result) => {
         if (cancelled) return;
-        // Each region's processing re-pointed the global quality cohort (bands, ramp
-        // stops, quality_display) at that region alone; re-derive it over the union on
-        // screen, so a cold `city=a,b` load or a retry matches an add from the prompt.
+        // Regions are scored against the pinned national cohort; should the aggregates
+        // that carry it have failed to load, each region re-pointed the cohort at itself
+        // alone, so re-derive it over the union on screen instead.
         // After the cancel check: a superseded merge must not rescale the live view.
-        if (ids && ids.length > 1) applyQualityScale(result.data.features);
+        if (ids && ids.length > 1) applyQualityScale(result.data.features, { national: true });
         setState({ data: result.data, loading: false, error: null, metroAverages: result.metroAverages });
       })
       .catch((err: unknown) => {
