@@ -28,6 +28,7 @@
   "results_free": "Spelet är slut",
   "results_line": "{hits}/{n} rätt · {p} / {max} poäng",
   "new_game": "Nytt spel",
+  "change_area": "Byt område",
   "explore": "Utforska kartan",
   "source": "Källa: {s}",
   "points": "{p} p",

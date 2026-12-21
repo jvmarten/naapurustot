@@ -148,12 +148,17 @@ const Slider: React.FC<{
         {f(value)}
       </div>
       <div className="relative">
-        <input
-          type="range" min={q.min} max={q.max} step={q.step} value={value} disabled={done}
-          onChange={(e) => onChange(Number(e.target.value))}
-          aria-label={tr(L, 'guess_aria')}
-          className="w-full accent-brand-600"
-        />
+        {/* Once answered, the knob and its filled track would repeat the amber mark: a bare track instead. */}
+        {done ? (
+          <div className="flex h-6 items-center"><div className="h-1.5 w-full rounded-full bg-surface-200 dark:bg-surface-700" /></div>
+        ) : (
+          <input
+            type="range" min={q.min} max={q.max} step={q.step} value={value}
+            onChange={(e) => onChange(Number(e.target.value))}
+            aria-label={tr(L, 'guess_aria')}
+            className="h-6 w-full accent-brand-600"
+          />
+        )}
         {done && answer.given !== null && (
           <div className="pointer-events-none absolute -top-1 h-6 w-1 -translate-x-1/2 rounded bg-amber-400" style={{ left: pos(answer.given) }} />
         )}
@@ -203,7 +208,7 @@ export const QuizPage: React.FC = () => {
   const today = useMemo(() => dailyKey(), []);
   const [dailyDone, setDailyDone] = useState<DailyRecord | null>(() => readDaily(today));
   // A link someone shared: read once, from the address the page was opened at.
-  const [challenge] = useState(() => parseGameQuery(location.search));
+  const [challenge, setChallenge] = useState(() => parseGameQuery(location.search));
 
   const fetchAll = useCallback(() => {
     setLoadError(false);
@@ -286,6 +291,18 @@ export const QuizPage: React.FC = () => {
       return;
     }
     start({ mode: 'free', seed: challenge.seed!, region: challenge.region ?? null });
+  };
+
+  // Back to the start screen, where the area can be changed. The shared link it was opened
+  // with has been played (or set aside), so its card does not come back.
+  const toMenu = () => {
+    setGame(null);
+    setIndex(0);
+    setAnswers([]);
+    setShowResults(false);
+    setChallenge(null);
+    navigate({ pathname: location.pathname, search: '' }, { replace: true });
+    window.scrollTo(0, 0);
   };
 
   const changeLang = useCallback((l: QuizLang) => {
@@ -522,6 +539,9 @@ export const QuizPage: React.FC = () => {
           </button>
           <button type="button" onClick={startFree} className="rounded-xl border-2 border-brand-600 px-5 py-3 font-semibold text-brand-700 dark:text-brand-300">
             {tr(L, 'new_game')}
+          </button>
+          <button type="button" onClick={toMenu} className="rounded-xl border-2 border-surface-300 px-5 py-3 font-semibold text-surface-700 hover:border-surface-400 dark:border-surface-700 dark:text-surface-200">
+            {tr(L, 'change_area')}
           </button>
           <Link to={home} className="rounded-xl px-5 py-3 font-semibold text-surface-600 hover:underline dark:text-surface-300">{tr(L, 'explore')}</Link>
         </div>
