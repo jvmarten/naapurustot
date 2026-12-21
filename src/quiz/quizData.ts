@@ -7,23 +7,31 @@
  */
 import areasUrl from '../data/quiz_areas.json?url';
 import shapesUrl from '../data/quiz_shapes.json?url';
+import fiUrl from './locales/fi.json?url';
+import enUrl from './locales/en.json?url';
+import svUrl from './locales/sv.json?url';
+import type { Dict, QuizLang } from './questions';
 
-import { decodeAreas, type QuizArea } from './quizArea';
+import { decodeAreas, type Columnar, type QuizArea } from './quizArea';
 
 export { areaLabel, decodeAreas, type QuizArea } from './quizArea';
 
-interface Columnar { keys: string[]; cols: unknown[][] }
+export interface QuizTable {
+  areas: QuizArea[];
+  /** region id → its name in fi, en, sv. */
+  regions: Record<string, [string, string, string]>;
+}
 
-let areasPromise: Promise<QuizArea[]> | null = null;
+let areasPromise: Promise<QuizTable> | null = null;
 
-export function loadQuizAreas(): Promise<QuizArea[]> {
+export function loadQuizAreas(): Promise<QuizTable> {
   if (!areasPromise) {
     areasPromise = fetch(areasUrl)
       .then((r) => {
         if (!r.ok) throw new Error(`quiz areas: HTTP ${r.status}`);
         return r.json() as Promise<Columnar>;
       })
-      .then(decodeAreas)
+      .then((c) => ({ areas: decodeAreas(c), regions: c.regions ?? {} }))
       .catch((e) => {
         areasPromise = null; // let a retry fetch again
         throw e;
@@ -50,4 +58,28 @@ export function loadQuizShapes(): Promise<ShapeTable> {
       });
   }
   return shapesPromise;
+}
+
+/**
+ * The quiz's words in one language — questions, facts and interface alike. A JSON asset
+ * per language rather than bundled text, so the page's JS carries none of the three.
+ */
+const STRINGS_URL: Record<QuizLang, string> = { fi: fiUrl, en: enUrl, sv: svUrl };
+const stringsPromise: Partial<Record<QuizLang, Promise<Dict>>> = {};
+
+export function loadQuizStrings(lang: QuizLang): Promise<Dict> {
+  let p = stringsPromise[lang];
+  if (!p) {
+    p = fetch(STRINGS_URL[lang])
+      .then((r) => {
+        if (!r.ok) throw new Error(`quiz ${lang}: HTTP ${r.status}`);
+        return r.json() as Promise<Dict>;
+      })
+      .catch((e) => {
+        delete stringsPromise[lang];
+        throw e;
+      });
+    stringsPromise[lang] = p;
+  }
+  return p;
 }

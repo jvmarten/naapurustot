@@ -1,5 +1,5 @@
 /**
- * Naapurustovisa (/peli/): the question generator, scoring and facts.
+ * Naapurustovisa (/visa/): the question generator, scoring, facts, languages and share links.
  *
  * Runs against the committed quiz_areas.json, so a data rebuild that breaks a
  * template (a renamed key, a metric gone null everywhere) fails here.
@@ -8,15 +8,26 @@ import { describe, it, expect } from 'vitest';
 import rawAreas from '../data/quiz_areas.json';
 import { decodeAreas, areaLabel, type Columnar } from '../quiz/quizArea';
 import {
-  buildGame, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey,
-  METRICS, QUESTIONS_PER_GAME, formatValue, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS, type SliderQuestion,
+  buildGame, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
+  METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS,
+  type Loc, type Question, type SliderQuestion,
 } from '../quiz/questions';
 import { FACTS } from '../quiz/facts';
-import { shareText, fiDate } from '../quiz/share';
+import { shareText, gameQuery, parseGameQuery, shareUrl } from '../quiz/share';
+import fiStrings from '../quiz/locales/fi.json';
+import enStrings from '../quiz/locales/en.json';
+import svStrings from '../quiz/locales/sv.json';
 
 const payload = rawAreas as unknown as Columnar;
 const areas = decodeAreas(payload);
 const byPno = new Map(areas.map((a) => [a.pno, a]));
+const FI: Loc = { lang: 'fi', s: fiStrings };
+const EN: Loc = { lang: 'en', s: enStrings };
+const SV: Loc = { lang: 'sv', s: svStrings };
+const LOCS = [FI, EN, SV];
+const regionNames = payload.regions!;
+/** Every string a player reads in a question. */
+const texts = (q: Question) => [q.prompt, q.explain, q.source, ...(q.kind === 'slider' ? [] : q.options)];
 
 describe('quiz data', () => {
   it('holds Finnish areas only, each with a name, municipality and centroid', () => {
@@ -47,12 +58,12 @@ describe('buildGame', () => {
   const seeds = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
 
   it('is deterministic for a seed', () => {
-    expect(buildGame(areas, 42).map((q) => q.id)).toEqual(buildGame(areas, 42).map((q) => q.id));
+    expect(buildGame(areas, 42, FI).map((q) => q.id)).toEqual(buildGame(areas, 42, FI).map((q) => q.id));
   });
 
   it('deals nine questions mixing all three styles, without repeats', () => {
     for (const seed of seeds) {
-      const g = buildGame(areas, seed);
+      const g = buildGame(areas, seed, FI);
       expect(g).toHaveLength(QUESTIONS_PER_GAME);
       expect(new Set(g.map((q) => q.id)).size).toBe(g.length);
       const kinds = new Set(g.map((q) => q.kind));
@@ -64,7 +75,7 @@ describe('buildGame', () => {
 
   it('every answer key is right according to the data', () => {
     for (const seed of seeds) {
-      for (const q of buildGame(areas, seed)) {
+      for (const q of buildGame(areas, seed, FI)) {
         if (q.kind === 'slider') {
           expect(q.answer).toBeGreaterThanOrEqual(q.min);
           expect(q.answer).toBeLessThanOrEqual(q.max);
@@ -83,8 +94,89 @@ describe('buildGame', () => {
 
   it('hides the map until answered when it would give the answer away', () => {
     for (const seed of seeds) {
-      for (const q of buildGame(areas, seed)) {
-        if (/^(muni|pno|dir|km2|fact)-/.test(q.id)) expect(q.mapAfter, q.id).toBe(true);
+      for (const q of buildGame(areas, seed, FI)) {
+        if (/^(muni|pno|dir|km2|odd|fact)-/.test(q.id)) expect(q.mapAfter, q.id).toBe(true);
+      }
+    }
+  });
+
+  it('deals the same game in every language, worded in each', () => {
+    for (const seed of seeds.slice(0, 25)) {
+      const [fi, en, sv] = LOCS.map((L) => buildGame(areas, seed, L));
+      for (const g of [en, sv]) {
+        expect(g.map((q) => q.id)).toEqual(fi.map((q) => q.id));
+        expect(g.map((q) => (q.kind === 'slider' ? q.answer : q.correct))).toEqual(fi.map((q) => (q.kind === 'slider' ? q.answer : q.correct)));
+      }
+      for (const g of [fi, en, sv]) {
+        for (const q of g) {
+          for (const t of texts(q)) {
+            // An unfilled {placeholder} or a missing key (which prints itself) is a bug.
+            expect(t, q.id).not.toMatch(/\{\w+\}|^(metric|geo|fact|src|svname|cat)\./);
+            expect(t.trim(), q.id).not.toBe('');
+          }
+          if (q.kind !== 'slider') expect(new Set(q.options).size, `${q.id}: ${q.options}`).toBe(q.options.length);
+        }
+      }
+      expect(en.some((q, i) => q.prompt !== fi[i].prompt)).toBe(true);
+    }
+  });
+
+  it('asks "which is not in the municipality" with one real outsider', () => {
+    let seen = 0;
+    for (let seed = 1; seed < 600 && seen < 25; seed++) {
+      for (const q of buildGame(areas, seed * 104729, FI)) {
+        if (!q.id.startsWith('odd-') || q.kind !== 'choice') continue;
+        seen++;
+        const opts = q.points.map((p) => byPno.get(p.pno!)!);
+        const odd = opts[q.correct];
+        const rest = opts.filter((_, i) => i !== q.correct);
+        expect(new Set(rest.map((a) => a.muni)).size, q.id).toBe(1);
+        expect(odd.muni, q.id).not.toBe(rest[0].muni);
+        // The options are bare names, and none of the municipality's own areas shares the outsider's.
+        expect(q.options[q.correct]).toBe(odd.name);
+        expect(areas.some((a) => a.muni === rest[0].muni && a.name === odd.name), q.id).toBe(false);
+        expect(q.prompt).toContain(rest[0].muni);
+      }
+    }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it('fills a whole game from every region it offers, asking only about that region', () => {
+    const offered = regionChoices(FI, areas, regionNames);
+    expect(offered.length).toBeGreaterThan(30);
+    for (const [region] of offered) {
+      for (const seed of [1, 99991]) {
+        const g = buildGame(areas, seed, FI, { region });
+        expect(g, `${region} ${seed}`).toHaveLength(QUESTIONS_PER_GAME);
+        for (const q of g) {
+          if (q.id.startsWith('odd-')) continue; // its outsider is a neighbour, maybe across the line
+          for (const p of q.points) if (p.pno) expect(byPno.get(p.pno)!.region, `${region}: ${q.id}`).toBe(region);
+        }
+      }
+    }
+  });
+});
+
+describe('locales', () => {
+  it('carry the same keys in all three languages', () => {
+    expect(Object.keys(enStrings).sort()).toEqual(Object.keys(fiStrings).sort());
+    expect(Object.keys(svStrings).sort()).toEqual(Object.keys(fiStrings).sort());
+  });
+
+  it('word every metric and every fact', () => {
+    for (const L of LOCS) {
+      for (const m of METRICS) {
+        for (const k of ['more', 'less', 'most', 'least', 'value', 'noun']) expect(L.s[`metric.${m.key}.${k}`], `${L.lang} ${m.key}.${k}`).toBeTruthy();
+        expect(L.s[m.source], m.source).toBeTruthy();
+      }
+      for (const f of FACTS) {
+        if (f.kind === 'choice' && f.template) continue;
+        for (const k of ['q', 'x', 'src']) expect(L.s[`fact.${f.id}.${k}`], `${L.lang} ${f.id}.${k}`).toBeTruthy();
+        if (f.kind === 'choice') {
+          const opts = L.s[`fact.${f.id}.a`].split('|');
+          expect(opts, `${L.lang} ${f.id}`).toHaveLength(4);
+          expect(new Set(opts).size).toBe(4);
+        }
       }
     }
   });
@@ -130,16 +222,15 @@ describe('facts', () => {
     for (const f of FACTS) {
       expect(ids.has(f.id), f.id).toBe(false);
       ids.add(f.id);
-      expect(f.source).toBeTruthy();
       if (f.kind === 'year') {
         expect(f.year).toBeGreaterThan(f.min);
         expect(f.year).toBeLessThan(f.max);
         const step = f.precision === 'century' ? 100 : f.precision === 'decade' ? 10 : 1;
         expect(f.min % step, f.id).toBe(0);
         expect(f.max % step, f.id).toBe(0);
-      } else {
-        expect(f.options).toHaveLength(4);
-        expect(new Set(f.options).size).toBe(4);
+      } else if (f.template) {
+        expect(f.template.options).toHaveLength(4);
+        expect(new Set(f.template.options).size).toBe(4);
       }
     }
   });
@@ -147,14 +238,16 @@ describe('facts', () => {
 
 describe('year precision', () => {
   it('formats a decade and a century as a -luku period', () => {
-    expect(formatValue(1229, '', 0, 1)).toBe('1229');
-    expect(formatValue(1840, '', 0, 10)).toBe('1840-luku');
-    expect(formatValue(1200, '', 0, 100)).toBe('1200-luku');
+    expect(formatValue(FI, 1229, '', 0, 1)).toBe('1229');
+    expect(formatValue(FI, 1840, '', 0, 10)).toBe('1840-luku');
+    expect(formatValue(FI, 1200, '', 0, 100)).toBe('1200-luku');
+    expect(formatValue(EN, 1200, '', 0, 100)).toBe('1200s');
+    expect(formatValue(SV, 1840, '', 0, 10)).toBe('1840-talet');
   });
 
   it('makes the right period a hit, one off near, two off a miss', () => {
     for (const [precision, step] of [['decade', 10], ['century', 100]] as const) {
-      const tolerance = yearTolerance({ kind: 'year', id: 'x', category: 'historia', prompt: '', year: 1229, min: 1000, max: 2000, precision, explain: '', source: '' });
+      const tolerance = yearTolerance({ kind: 'year', id: 'x', category: 'historia', year: 1229, min: 1000, max: 2000, precision });
       const q = { kind: 'slider', scoring: 'abs', tolerance, answer: 1200 } as SliderQuestion;
       expect(scoreSlider(q, 1200, 0).grade).toBe('hit');
       expect(scoreSlider(q, 1200 + step, 0).grade).toBe('near');
@@ -179,15 +272,29 @@ describe('helpers', () => {
 });
 
 describe('share', () => {
-  it('prints the date, the emoji row, the score and the link', () => {
-    expect(fiDate('2026-12-05')).toBe('5.12.2026');
-    const t = shareText('daily', '2026-12-20', 1234, ['hit', 'near', 'miss']);
+  it('prints the date, the emoji row, the score and a link that deals the same game', () => {
+    expect(formatDay(FI, '2026-12-05')).toBe('5.12.2026');
+    expect(formatDay(SV, '2026-12-05')).toBe('2026-12-05');
+    const t = shareText(FI, 'daily', { day: '2026-12-20' }, 1234, ['hit', 'near', 'miss']);
     expect(t.split('\n')).toEqual([
       'Naapurustovisa 20.12.2026 🗺️',
       '🟩🟨⬛',
       `1/3 oikein · ${new Intl.NumberFormat('fi-FI').format(1234)} pistettä`,
-      'naapurustot.fi/peli/',
+      'https://naapurustot.fi/visa/?pv=2026-12-20',
     ]);
-    expect(shareText('free', '2026-12-20', 0, []).startsWith('Naapurustovisa 🗺️')).toBe(true);
+    expect(shareText(EN, 'free', { seed: 42, region: 'tampere' }, 0, []).split('\n')[3])
+      .toBe('https://naapurustot.fi/en/quiz/?s=16&r=tampere');
+  });
+
+  it('round-trips a game through its query, and refuses junk', () => {
+    for (const ref of [{ seed: 0 }, { seed: 2 ** 32 - 1, region: 'helsinki_metro' }, { day: '2026-12-21' }]) {
+      const back = parseGameQuery(gameQuery(ref));
+      expect(back).toMatchObject(ref.day ? { day: ref.day } : { seed: ref.seed, region: ref.region ?? null });
+    }
+    expect(parseGameQuery('')).toBeNull();
+    expect(parseGameQuery('?s=../../x')).toBeNull();
+    expect(parseGameQuery('?s=zzzzzzz')).toBeNull(); // over 2^32
+    expect(parseGameQuery('?s=1&r=<script>')).toEqual({ seed: 1, region: null });
+    expect(shareUrl('sv', { day: '2026-12-21' })).toBe('https://naapurustot.fi/sv/fragesport/?pv=2026-12-21');
   });
 });

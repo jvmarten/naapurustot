@@ -85,11 +85,12 @@ const LivePage = lazy(() =>
 const UvPage = lazy(() =>
   Promise.all([import('./live/UvPage'), loadFiExtra()]).then(([m]) => ({ default: m.UvPage })));
 
-// /peli/ — Naapurustovisa, the local-knowledge quiz. Its own lazy chunk (`QuizPage-*`,
-// and `QuizMap-*` for its map), held to QUIZ_BUDGET by check-bundle-size.mjs. Finnish
-// only for now, so it needs no locale bundle.
+// /visa/ (/en/quiz/, /sv/fragesport/) — Naapurustovisa, the local-knowledge quiz. Its own
+// lazy chunk (`QuizPage-*`, and `QuizMap-*` for its map), held to QUIZ_BUDGET by
+// check-bundle-size.mjs. Its words are its own JSON assets, so it needs no site locale.
 // eslint-disable-next-line react-refresh/only-export-components
 const QuizPage = lazy(() => import('./quiz/QuizPage').then((m) => ({ default: m.QuizPage })));
+
 
 // An <ErrorBoundary> latches `hasError` until something clears it, so a crash on one
 // route otherwise renders the error screen on every route the user visits afterwards.
@@ -299,7 +300,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/live/uv" element={<UvPage lang="fi" />} />
               <Route path="/en/live/uv" element={<UvPage lang="en" />} />
               <Route path="/sv/live/uv" element={<UvPage lang="sv" />} />
-              <Route path="/peli" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
+              {/* /peli is the quiz's first address; the page itself moves it to /visa. */}
+              {(['/visa', '/en/quiz', '/sv/fragesport', '/peli'] as const).map((p) => (
+                <Route key={p} path={p} element={<RouteErrorBoundary><QuizPage lang={p === '/en/quiz' ? 'en' : p === '/sv/fragesport' ? 'sv' : 'fi'} /></RouteErrorBoundary>} />
+              ))}
               <Route path="/tietosuoja" element={<PrivacyPage lang="fi" />} />
               <Route path="/en/privacy" element={<PrivacyPage lang="en" />} />
               <Route path="/sv/integritet" element={<PrivacyPage lang="sv" />} />

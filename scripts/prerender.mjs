@@ -2145,38 +2145,55 @@ for (const [lang, route] of Object.entries(LIVE_UV_ROUTES)) {
 }
 console.log('Prerendered 3 live UV pages (/live/uv, /en/live/uv, /sv/live/uv).');
 
-// /peli/ — Naapurustovisa, the local-knowledge quiz. Finnish only for now (Finland's
-// data, Finnish copy), so one URL and no hreflang alternates. Prerendered for the same
-// 200-not-404 reason as /live/: the SPA fallback answers with the homepage's title and
-// canonical. Indexable — it is a public page people should be able to find.
-function generateQuizPage() {
-  const title = 'Naapurustovisa – paikallistietopeli | naapurustot.fi';
-  const description = 'Yhdeksän kysymystä Suomen kaupunginosista, kunnista ja historiasta. Päivän visa on kaikille sama – vertaa tulosta kavereiden kanssa. Ei kirjautumista.';
-  const canonicalUrl = 'https://naapurustot.fi/peli/';
+// /visa/ (/en/quiz/, /sv/fragesport/) — Naapurustovisa, the local-knowledge quiz, in three
+// languages with hreflang between them. Prerendered for the same 200-not-404 reason as
+// /live/: the SPA fallback answers with the homepage's title and canonical. Its words are
+// the quiz's own locale files (src/quiz/locales), not the site's. The old /peli/ gets the
+// Finnish page too — a 200 that the SPA then redirects, canonical pointing at /visa/.
+const QUIZ_ROUTES = {
+  fi: { path: 'visa', url: 'https://naapurustot.fi/visa/' },
+  en: { path: 'en/quiz', url: 'https://naapurustot.fi/en/quiz/' },
+  sv: { path: 'sv/fragesport', url: 'https://naapurustot.fi/sv/fragesport/' },
+};
+const QUIZ_STRINGS = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [
+  l, JSON.parse(readFileSync(join(ROOT, 'src', 'quiz', 'locales', `${l}.json`), 'utf-8')),
+]));
+
+function generateQuizPage(lang) {
+  const S = QUIZ_STRINGS[lang];
+  const title = S.doc_title;
+  const description = S.meta_description;
+  const canonicalUrl = QUIZ_ROUTES[lang].url;
   let html = template;
+  html = html.replace('<html lang="fi">', `<html lang="${lang}">`);
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`);
   html = html.replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escapeHtml(description)}" />`);
   html = html.replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${canonicalUrl}" />`);
-  // One language: drop the homepage's hreflang alternates rather than point them elsewhere.
-  html = html.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*" \/>/g, '');
+  for (const l of ['fi', 'en', 'sv']) {
+    html = html.replace(new RegExp(`<link rel="alternate" hreflang="${l}" href="[^"]*" \\/>`), `<link rel="alternate" hreflang="${l}" href="${QUIZ_ROUTES[l].url}" />`);
+  }
+  html = html.replace(/<link rel="alternate" hreflang="x-default" href="[^"]*" \/>/, `<link rel="alternate" hreflang="x-default" href="${QUIZ_ROUTES.fi.url}" />`);
   html = html.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${canonicalUrl}" />`);
   html = html.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escapeHtml(title)}" />`);
   html = html.replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escapeHtml(description)}" />`);
   html = html.replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${escapeHtml(title)}" />`);
   html = html.replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${escapeHtml(description)}" />`);
+  html = localizeOgLocale(html, lang, title);
   html = html.replace(
     /<noscript>[\s\S]*?<\/noscript>/,
-    `<noscript>\n    <div style="max-width:820px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.55">\n      <h1>Naapurustovisa</h1>\n      <p>${escapeHtml(description)}</p>\n      <p>Peli vaatii JavaScriptin.</p>\n    </div>\n  </noscript>`,
+    `<noscript>\n    <div style="max-width:820px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.55">\n      <h1>${escapeHtml(S.title)}</h1>\n      <p>${escapeHtml(description)}</p>\n      <p>${escapeHtml(S.noscript)}</p>\n    </div>\n  </noscript>`,
   );
   return html;
 }
 {
-  const html = generateQuizPage();
-  assertHeadIntegrity(html, { context: 'peli', expectThemeGuard: true });
-  const dir = join(DIST, 'peli');
-  mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'index.html'), html);
-  console.log('Prerendered the quiz page (/peli).');
+  for (const [lang, route] of [...Object.entries(QUIZ_ROUTES), ['fi', { path: 'peli' }]]) {
+    const html = generateQuizPage(lang);
+    assertHeadIntegrity(html, { context: route.path, expectThemeGuard: true });
+    const dir = join(DIST, ...route.path.split('/'));
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'index.html'), html);
+  }
+  console.log('Prerendered 3 quiz pages (/visa, /en/quiz, /sv/fragesport) and the /peli redirect.');
 }
 
 // Landing page for the link in a password-reset email.
