@@ -21,15 +21,20 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../hooks/useTheme';
 import { trackEvent } from '../utils/analytics';
 import { setLang as setSiteLang } from '../utils/i18n';
+import { quizSlug } from './quizArea';
 import { loadQuizAreas, loadQuizShapes, loadQuizStrings, type QuizTable, type ShapeTable } from './quizData';
 import { shareText, gameQuery, parseGameQuery, GRADE_EMOJI, QUIZ_PATH, type GameRef, type Mode } from './share';
 import {
   buildGame, dailyKey, dailySeed, regionChoices, scoreChoice, scoreSlider, formatValue, formatNumber, formatDay, tr,
   MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME,
-  type Dict, type Grade, type Loc, type Outcome, type Question, type QuizLang, type SliderQuestion,
+  type Dict, type Grade, type Loc, type Outcome, type Question, type QuizLang, type SliderQuestion, type Term,
 } from './questions';
 
 const QuizMap = lazy(() => import('./QuizMap'));
+
+/** The area profile pages, per language (`src/utils/profileUrl.ts`; slug from the Finnish name). */
+const PROFILE_BASE: Record<QuizLang, string> = { fi: '/alue/', en: '/en/area/', sv: '/sv/omrade/' };
+
 
 interface Answer extends Outcome {
   /** Option index, slider value, or null when the clock ran out. */
@@ -93,6 +98,33 @@ const TimerBar: React.FC<{ elapsed: number; stopped: boolean }> = ({ elapsed, st
         {Math.ceil(left / 1000)}
       </span>
     </div>
+  );
+};
+
+/** The prompt, with its explained term (if any) as a dotted-underlined button. */
+const Prompt: React.FC<{ text: string; term?: Term; open: boolean; onToggle: () => void; label: string }> = ({ text, term, open, onToggle, label }) => {
+  const at = term ? text.toLowerCase().indexOf(term.word.toLowerCase()) : -1;
+  if (!term || at < 0) return <>{text}</>;
+  // Widen the stem to the whole word it sits in ("pientaloasuntojen", "småhusbostäder").
+  const isWord = (c: string | undefined) => !!c && /[\p{L}-]/u.test(c);
+  let a = at;
+  let b = at + term.word.length;
+  while (isWord(text[a - 1])) a--;
+  while (isWord(text[b])) b++;
+  return (
+    <>
+      {text.slice(0, a)}
+      <button
+        type="button" onClick={onToggle} aria-expanded={open} aria-label={`${text.slice(a, b)} – ${label}`}
+        className="inline cursor-help rounded text-left underline decoration-brand-500 decoration-dotted decoration-2 underline-offset-4 hover:text-brand-700 dark:hover:text-brand-300"
+      >
+        {text.slice(a, b)}
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="ml-0.5 inline h-[0.6em] w-[0.6em] -translate-y-[0.55em] fill-brand-500">
+          <path d="M8 0a8 8 0 1 0 0 16A8 8 0 0 0 8 0Zm1 12H7V7h2v5Zm0-6.5H7v-2h2v2Z" />
+        </svg>
+      </button>
+      {text.slice(b)}
+    </>
   );
 };
 
@@ -202,6 +234,7 @@ export const QuizPage: React.FC = () => {
   const [elapsed, setElapsed] = useState(0);
   const [slider, setSlider] = useState(0);
   const [touched, setTouched] = useState(false);
+  const [termOpen, setTermOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [region, setRegion] = useState(readRegion);
   const startRef = useRef(0);
@@ -257,6 +290,7 @@ export const QuizPage: React.FC = () => {
   const [showResults, setShowResults] = useState(false);
   const qKey = game && q ? `${game.seed}:${game.region}:${index}` : '';
 
+  const byPno = useMemo(() => new Map((table?.areas ?? []).map((a) => [a.pno, a])), [table]);
   const regions = useMemo(() => (table && L ? regionChoices(L, table.areas, table.regions) : []), [table, L]);
   const regionName = useCallback((id: string | null) => {
     if (!L) return '';
@@ -321,6 +355,7 @@ export const QuizPage: React.FC = () => {
     startRef.current = performance.now();
     setElapsed(0);
     setTouched(false);
+    setTermOpen(false);
     if (sMin !== null && sMax !== null && sStep !== null) {
       const mid = sMin + (sMax - sMin) / 2;
       setSlider(Math.round(mid / sStep) * sStep);
@@ -554,6 +589,23 @@ export const QuizPage: React.FC = () => {
                 <div>
                   <p className="font-semibold">{gq.prompt}</p>
                   <p className="mt-1 text-surface-600 dark:text-surface-300">{gq.explain}</p>
+                  {gq.term && <p className="mt-1 text-xs text-surface-500">{gq.term.text}</p>}
+                  {gq.points.some((pt) => pt.pno && byPno.has(pt.pno)) && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {gq.points.map((pt) => {
+                        const a = pt.pno ? byPno.get(pt.pno) : undefined;
+                        if (!a) return null;
+                        return (
+                          <a
+                            key={a.pno} href={`${PROFILE_BASE[lang]}${quizSlug(a.pno, a.name)}/`} target="_blank" rel="noopener"
+                            className="rounded-full border border-surface-200 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:border-brand-500 hover:bg-brand-50 dark:border-surface-700 dark:text-brand-300 dark:hover:bg-surface-800"
+                          >
+                            {pt.label} →
+                          </a>
+                        );
+                      })}
+                    </div>
+                  )}
                   <p className="mt-1 text-xs text-surface-500">{tr(L, 'source', { s: gq.source })} · {tr(L, 'points', { p: answers[i]?.points ?? 0 })}</p>
                 </div>
               </div>
@@ -572,7 +624,14 @@ export const QuizPage: React.FC = () => {
           <span className="font-semibold tabular-nums">{tr(L, 'points', { p: pts(total) })}</span>
         </div>
         <TimerBar elapsed={elapsed} stopped={!!answer} />
-        <h1 id="quiz-q" className="mb-5 mt-4 font-display text-xl font-bold leading-snug sm:text-2xl">{q.prompt}</h1>
+        <h1 id="quiz-q" className="mb-5 mt-4 font-display text-xl font-bold leading-snug sm:text-2xl">
+          <Prompt text={q.prompt} term={q.term} open={termOpen} onToggle={() => setTermOpen((o) => !o)} label={tr(L, 'term_aria')} />
+        </h1>
+        {q.term && termOpen && (
+          <p className="-mt-2 mb-5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm text-surface-700 dark:border-brand-800 dark:bg-brand-950/40 dark:text-surface-200">
+            {q.term.text}
+          </p>
+        )}
         {q.kind === 'slider' ? (
           <Slider L={L} q={q} answer={answer} value={answer?.given ?? slider} onChange={(v) => { setSlider(v); setTouched(true); }} onLock={() => commit(slider)} />
         ) : (

@@ -95,6 +95,12 @@ export interface MapPoint {
   label: string;
 }
 
+export interface Term {
+  /** The stem as it appears in the prompt; the word containing it becomes the button. */
+  word: string;
+  text: string;
+}
+
 interface QuestionBase {
   id: string;
   category: Category;
@@ -104,6 +110,8 @@ interface QuestionBase {
   mapAfter: boolean;
   explain: string;
   source: string;
+  /** A term in the prompt that not everyone knows ("pientalo"): tapping it explains it. */
+  term?: Term;
   /** Data questions: which figure decides the answer, and which end of it wins (tests read it). */
   check?: { key: string; want: 'max' | 'min' };
 }
@@ -326,6 +334,13 @@ const num = (a: QuizArea, key: string): number | null => {
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
+/** A metric's explained term, where the locale has one (`metric.<key>.term` + `.term_x`). */
+function termOf(L: Loc, m: Metric): Term | undefined {
+  const word = L.s[`metric.${m.key}.term`];
+  const text = L.s[`metric.${m.key}.term_x`];
+  return word && text ? { word, text } : undefined;
+}
+
 // ── the deck ─────────────────────────────────────────────────────────────────
 
 interface Ctx {
@@ -392,6 +407,7 @@ function compareQ(ctx: Ctx, m: Metric): Question | null {
     check: { key: m.key, want: more ? 'max' : 'min' },
     explain: tr(L, 'cmp.x', { noun: capitalize(tr(L, `metric.${m.key}.noun`)), a: labelOf(L, a), va: f(va), b: labelOf(L, b), vb: f(vb) }),
     source: tr(L, m.source),
+    term: termOf(L, m),
   };
 }
 
@@ -419,6 +435,7 @@ function topQ(ctx: Ctx, m: Metric): Question | null {
     check: { key: m.key, want: most ? 'max' : 'min' },
     explain: sorted.map((x) => `${labelOf(L, x)} ${f(num(x, m.key)!)}`).join(' · '),
     source: tr(L, m.source),
+    term: termOf(L, m),
   };
 }
 
@@ -464,6 +481,7 @@ function valueQ(ctx: Ctx, m: Metric): Question | null {
     points: [point(ctx, a)], mapAfter: false,
     explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, truth, m.unit, m.decimals) }),
     source: tr(L, m.source),
+    term: termOf(L, m),
   };
 }
 
@@ -486,6 +504,7 @@ function sliderQ(ctx: Ctx, m: Metric): Question | null {
     points: [point(ctx, a)], mapAfter: false,
     explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, v, m.unit, m.decimals) }),
     source: tr(L, m.source),
+    term: termOf(L, m),
   };
 }
 
