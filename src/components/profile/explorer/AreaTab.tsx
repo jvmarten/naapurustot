@@ -10,12 +10,13 @@ import { SchoolCatchmentCard } from '../../SchoolCatchmentCard';
 import { buildProfileUrl } from '../../../utils/profileUrl';
 import { centreOf, distanceM } from './geo';
 import { CARD, Note, Panel, type TabProps } from './shared';
+import { Compare } from './Compare';
 
-type Props = TabProps & { props: Record<string, unknown>; pointMoved: boolean; intro?: React.ReactNode };
+type Props = TabProps & { props: Record<string, unknown>; pointMoved: boolean; intro?: React.ReactNode; quality?: React.ReactNode; details?: React.ReactNode; national?: Record<string, number> };
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, point, pointMoved, pointLabel, finnish, region, intro }) => {
+export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, point, pointMoved, pointLabel, finnish, region, intro, quality, details, national }) => {
   const lang = getLang();
   const fmt = (v: number, digits = 0) => v.toLocaleString(lang, { maximumFractionDigits: digits });
   const pno = feature.properties?.pno as string;
@@ -40,7 +41,7 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
             <p className="text-xs text-surface-600 dark:text-surface-400 mt-0.5">{[pno, region ? t(`city.${region}`) : ''].filter(Boolean).join(' · ')}</p>
           </div>
         )}
-        {facts.length > 0 && (
+        {!details && facts.length > 0 && (
           <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
             {facts.map(([k, v]) => (
               <div key={k}><dt className="text-[11px] text-surface-600">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>
@@ -49,6 +50,8 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
         )}
         <Note>{t('explorer.point_hint')}</Note>
       </div>
+      {quality}
+      {finnish && national && <Compare props={d} regionFeatures={regionFeatures} region={region} national={national} />}
       {finnish && (
         // The panel's own card, dressed as this sidebar's white cards.
         <div className="[&>div]:rounded-2xl [&>div]:bg-white dark:[&>div]:bg-surface-950 [&>div]:border [&>div]:border-surface-200/80 dark:[&>div]:border-surface-800 [&>div]:shadow-sm [&>div]:p-5">
@@ -56,6 +59,7 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
           address={pointMoved ? { lngLat: point, label: pointLabel } : null} />
         </div>
       )}
+      {details}
       {neighbours.length > 0 && (
         <Panel title={t('explorer.neighbours')} sub={fillTemplate(t('explorer.neighbours_sub'), { place: pointLabel })}>
           <ul className="space-y-1">

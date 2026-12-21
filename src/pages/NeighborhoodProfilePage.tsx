@@ -20,7 +20,7 @@ import { StatCard } from '../components/profile/StatCard';
 import { JsonLd } from '../components/profile/JsonLd';
 import { FitForYouBadge } from '../components/FitForYouBadge';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { readStoredWizardProfile } from '../hooks/useWizardProfile';
+import { readStoredWizardProfile, isCustomWizardAnswers } from '../hooks/useWizardProfile';
 import { readStoredQualityWeights } from '../hooks/useQualityWeights';
 import { useFavorites } from '../hooks/useFavorites';
 import { countryOfId } from '../utils/areaId';
@@ -631,100 +631,11 @@ export const NeighborhoodProfilePage: React.FC = () => {
             </div>
           </div>
   );
-  const explorerShell = (
-    <div className="flex flex-col md:grid md:grid-cols-[minmax(22rem,30rem)_1fr] md:h-[calc(100dvh-4rem)] border-b border-surface-200 dark:border-surface-800">
-      <div className="p-5 md:pt-24">{intro}</div>
-      <div className="order-first md:order-none h-[55vh] md:h-full bg-surface-100 dark:bg-surface-900 animate-pulse" />
-    </div>
-  );
-
-  return (
-    <div className="min-h-screen bg-white dark:bg-surface-950 text-surface-900 dark:text-white" aria-busy={loading}>
-      {/* LP-1: lightweight loading veil over the still-visible previous profile
-          during client-side navigation — replaces the jarring full-page blank. */}
-      {loading && (
-        <div className="fixed inset-0 z-40 bg-white/60 dark:bg-surface-950/60 flex items-center justify-center" role="status">
-          <div className="animate-pulse text-surface-600 dark:text-surface-300">{t('loading')}</div>
-        </div>
-      )}
-      {!isSe && <JsonLd properties={d} center={center} url={canonicalUrl} lang={lang} percentiles={state.percentiles} nationalFeatures={state.allFeatures} regionFeatures={state.regionFeatures} />}
-
-      {/* Header: one slim full-width bar, so the area explorer under it fills the view. */}
-      <header className="border-b border-surface-200 dark:border-surface-800 md:h-16 px-4 md:px-6 py-2 md:py-0 flex items-center justify-between gap-3">
-        <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-3">
-          <Link to="/" className="shrink-0 flex items-center gap-2 text-xl font-extrabold text-brand-700 dark:text-brand-300">
-            <img src="/favicon.svg" alt="" width={32} height={32} className="rounded-lg" />
-            naapurustot.fi
-          </Link>
-          {/* #2: orient the cold organic-search visitor: what the site IS and its breadth. */}
-          <p className="sm:truncate text-[11px] sm:text-xs leading-snug text-surface-600 dark:text-surface-400">
-            {t('profile.site_tagline')}
-          </p>
-        </div>
-        {/* DX-1: the shared three-option picker, not a cycle-button. */}
-        <div className="shrink-0 w-36">
-          <LanguagePicker lang={lang} onLangChange={changeLang} showLabel={false} />
-        </div>
-      </header>
-
-      <main id="main" tabIndex={-1} className="focus:outline-none">
-        {/* The area explorer, app-style: tabs and cards in a sidebar beside a map that fills
-            the view. Its own chunk and budget; the title block rides in its first card, and
-            the placeholder below holds the same shape (and the h1) while the chunk loads or
-            if it fails, so nothing shifts. */}
-        {state.geoFeature ? (
-          <ErrorBoundary fallback={explorerShell}>
-            <Suspense fallback={explorerShell}>
-              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} intro={intro} />
-            </Suspense>
-          </ErrorBoundary>
-        ) : (!mapResolved && d.city != null) && explorerShell}
-      <div className="max-w-5xl mx-auto px-4 py-8">
-        {!state.geoFeature && (mapResolved || d.city == null) && <div className="mb-8">{intro}</div>}
-        {/* Breadcrumb */}
-        <nav className="text-sm text-surface-600 dark:text-surface-400 mb-6">
-          <Link to="/" className="hover:text-brand-600">{t('app.title')}</Link>
-          <span className="mx-2">/</span>
-          <a href={`${cityHubPrefix[lang]}/${d.city ?? 'helsinki_metro'}/`} className="hover:text-brand-600">{cityName}</a>
-          {prerenderedNav?.muni && (
-            <>
-              <span className="mx-2">/</span>
-              <a href={prerenderedNav.muni.href} className="hover:text-brand-600">{prerenderedNav.muni.label}</a>
-            </>
-          )}
-          <span className="mx-2">/</span>
-          <span className="text-surface-900 dark:text-white">{displayName}</span>
-        </nav>
-
-        {/* CF-1: reverse-nav into the ranking / compare / municipality / planning hub mesh.
-            The directory link always shows; the rest render from the prerendered manifest so a
-            crawler (and a returning user) can reach the otherwise-orphaned SEO pages. A <div>,
-            not a second <nav> landmark — the breadcrumb above is the page's only nav landmark
-            (two unlabelled navigation landmarks fail axe's landmark-unique / Lighthouse a11y). */}
-        <div className="text-xs text-surface-600 dark:text-surface-400 mb-6 flex flex-wrap gap-x-4 gap-y-1.5">
-          <a href={DIRECTORY_URL[lang]} className="hover:text-brand-600">{t('profile.nav_all_areas')}</a>
-          {prerenderedNav?.rankings && prerenderedNav.rankings.length > 0 && (
-            <span>{t('profile.nav_rankings')}:{' '}
-              {prerenderedNav.rankings.slice(0, 6).map((r, i) => (
-                <span key={r.href}>{i > 0 && ' · '}<a href={r.href} className="hover:text-brand-600">{r.label}</a></span>
-              ))}
-            </span>
-          )}
-          {prerenderedNav?.compares && prerenderedNav.compares.length > 0 && (
-            <span>{t('profile.nav_compare')}:{' '}
-              {prerenderedNav.compares.slice(0, 4).map((c, i) => (
-                <span key={c.href}>{i > 0 && ' · '}<a href={c.href} className="hover:text-brand-600">{c.label}</a></span>
-              ))}
-            </span>
-          )}
-          {prerenderedNav?.planning && (
-            <a href={prerenderedNav.planning.href} className="hover:text-brand-600">{t('profile.nav_planning')}</a>
-          )}
-        </div>
-
+  const quality = (
+    <>
         {/* Quality Index Banner */}
         {qi != null && qiCat && (
-          <div className="rounded-xl bg-surface-100 dark:bg-surface-900/60 p-6 mb-8">
+          <div className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
             {/* #1 trust: the headline number now carries the same "How is this
                 calculated?" explainer the in-app panel has, so a cold visitor can see
                 what the score means and how it is weighted — not an unexplained figure. */}
@@ -778,42 +689,46 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
         {/* Fit for you — match score against the visitor's saved priority profile, or a
             CTA to set priorities. Opens the Neighborhood Finder on the home page. */}
-        {!isSe && (
-          <div className="mb-8">
+        {!isSe && wizardProfile && isCustomWizardAnswers(wizardProfile) && (
+          <div>
             <FitForYouBadge data={d} profile={wizardProfile} variant="banner" />
           </div>
         )}
 
+    </>
+  );
+  const details = (
+    <div className="space-y-4">
         {isSe ? (
           <>
             <Section title={t('layers.economy')}>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 {seItems(['economic_standard', 'low_economic_standard', 'unemployment', 'employment_rate', 'education', 'job_self_sufficiency'])}
               </div>
             </Section>
             <Section title={t('profile.demographics')}>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 <StatItem label={t('profile.population')} value={formatNumber(d.he_vakiy)} />
                 {seItems(['population_density', 'avg_age', 'foreign_background', 'elderly_ratio', 'gender_ratio', 'sickness_se'])}
               </div>
             </Section>
             <Section title={t('profile.housing')}>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 {seItems(['rent_se', 'house_price_se', 'house_price_change_se', 'ownership', 'rental', 'detached_houses', 'new_buildings_se', 'avg_household_size', 'families_with_children', 'single_parent_hh'])}
               </div>
             </Section>
             <Section title={t('layers.services')}>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 {seItems(['walkability', 'transit_access', 'transit_reachability', 'school_density', 'school_grades_se', 'healthcare_access', 'grocery_access', 'restaurant_density', 'cycling_infra'])}
               </div>
             </Section>
             <Section title={t('layers.voting')}>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 {seItems(['voter_turnout', 'political_lean', 'party_diversity', 'party_se_s', 'party_se_sd', 'party_se_m', 'party_se_v', 'party_se_c', 'party_se_kd', 'party_se_mp', 'party_se_l'])}
               </div>
             </Section>
             <Section title={t('layers.environment')}>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-2 gap-3">
                 {seItems(['air_quality', 'noise_pollution', 'light_pollution', 'water_proximity'])}
               </div>
               <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
@@ -824,7 +739,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
           </>
         ) : (<>
         {/* Key Stats Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-2 gap-3">
           <StatCard
             label={t('layer.median_income')}
             value={formatEuro(d.hr_mtu)}
@@ -891,7 +806,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
         {/* Demographics Section */}
         <Section title={t('profile.demographics')}>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <StatItem label={t('profile.population')} value={formatNumber(d.he_vakiy)} />
             <StatItem label={t('layer.avg_age')} value={d.he_kika != null ? `${formatDecimal(d.he_kika)} ${t('profile.unit_years')}` : '—'} />
             <StatItem label={t('layer.child_ratio')} value={formatPct(d.child_ratio)} />
@@ -905,7 +820,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
         {/* Housing Section */}
         <Section title={t('profile.housing')}>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             <StatItem label={t('layer.ownership')} value={formatPct(d.ownership_rate)} />
             <StatItem label={t('layer.rental')} value={formatPct(d.rental_rate)} />
             <StatItem label={t('layer.apt_size')} value={d.ra_as_kpa != null ? `${formatDecimal(d.ra_as_kpa)} m²` : '—'} />
@@ -943,7 +858,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
               "School Density: 1" and "Healthcare Access: 2" on the page — a
               per-km² label over a plain tally. The (kpl)/(count)/(antal) suffix
               follows the same in-label unit convention as panel.* uses for /km². */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             {d.grocery_count != null && <StatItem label={t('profile.svc_grocery')} value={formatNumber(d.grocery_count)} />}
             {d.restaurant_count != null && <StatItem label={t('profile.svc_restaurant')} value={formatNumber(d.restaurant_count)} />}
             {d.school_count != null && <StatItem label={t('profile.svc_school')} value={formatNumber(d.school_count)} />}
@@ -959,7 +874,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
         {/* Environment Section */}
         <Section title={t('profile.environment')}>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-2 gap-3">
             {/* A modelled index with no physical unit (colorScales gives it unit ''),
                 so it stays a bare number here too. */}
             {d.air_quality_index != null && <StatItem label={t('layer.air_quality')} value={formatDecimal(d.air_quality_index)} />}
@@ -976,9 +891,9 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
         {/* Similar Neighborhoods */}
         {!isSe && similar.length > 0 && (
-          <section className="mb-8">
-            <h2 className="text-lg font-semibold mb-4">{t('profile.similar')}</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <section className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
+            <h2 className="font-serif text-xl font-bold mb-3">{t('profile.similar')}</h2>
+            <div className="grid grid-cols-2 gap-3">
               {similar.map(s => (
                 <Link
                   key={s.properties.pno}
@@ -999,24 +914,105 @@ export const NeighborhoodProfilePage: React.FC = () => {
           </section>
         )}
 
-        {/* CTA: Explore on map */}
-        <div className="text-center py-8 border-t border-surface-200 dark:border-surface-800">
-          <Link
-            to={`/?pno=${d.pno}`}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-colors font-medium"
-          >
-            {t('profile.explore_on_map')}
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-            </svg>
-          </Link>
+    </div>
+  );
+  const explorerShell = (
+    <div className="flex flex-col md:grid md:grid-cols-[minmax(22rem,30rem)_1fr] md:h-[calc(100dvh-4rem)] border-b border-surface-200 dark:border-surface-800">
+      <div className="p-5 md:pt-24">{intro}</div>
+      <div className="order-first md:order-none h-[55vh] md:h-full bg-surface-100 dark:bg-surface-900 animate-pulse" />
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-white dark:bg-surface-950 text-surface-900 dark:text-white" aria-busy={loading}>
+      {/* LP-1: lightweight loading veil over the still-visible previous profile
+          during client-side navigation — replaces the jarring full-page blank. */}
+      {loading && (
+        <div className="fixed inset-0 z-40 bg-white/60 dark:bg-surface-950/60 flex items-center justify-center" role="status">
+          <div className="animate-pulse text-surface-600 dark:text-surface-300">{t('loading')}</div>
         </div>
-      </div>
+      )}
+      {!isSe && <JsonLd properties={d} center={center} url={canonicalUrl} lang={lang} percentiles={state.percentiles} nationalFeatures={state.allFeatures} regionFeatures={state.regionFeatures} />}
+
+      {/* Header: one slim full-width bar, so the area explorer under it fills the view. */}
+      <header className="border-b border-surface-200 dark:border-surface-800 md:h-16 px-4 md:px-6 py-2 md:py-0 flex items-center justify-between gap-3">
+        <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-3">
+          <Link to="/" className="shrink-0 flex items-center gap-2 text-xl font-extrabold text-brand-700 dark:text-brand-300">
+            <img src="/favicon.svg" alt="" width={32} height={32} className="rounded-lg" />
+            naapurustot.fi
+          </Link>
+          {/* #2: orient the cold organic-search visitor: what the site IS and its breadth. */}
+          <p className="sm:truncate text-[11px] sm:text-xs leading-snug text-surface-600 dark:text-surface-400">
+            {t('profile.site_tagline')}
+          </p>
+        </div>
+        {/* DX-1: the shared three-option picker, not a cycle-button. */}
+        <div className="shrink-0 w-36">
+          <LanguagePicker lang={lang} onLangChange={changeLang} showLabel={false} />
+        </div>
+      </header>
+
+      <main id="main" tabIndex={-1} className="focus:outline-none">
+        {/* The area explorer, app-style: tabs and cards in a sidebar beside a map that fills
+            the view. Its own chunk and budget; the title block rides in its first card, and
+            the placeholder below holds the same shape (and the h1) while the chunk loads or
+            if it fails, so nothing shifts. */}
+        {state.geoFeature ? (
+          <ErrorBoundary fallback={explorerShell}>
+            <Suspense fallback={explorerShell}>
+              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} intro={intro} quality={quality} details={details} national={isSe ? undefined : avg} />
+            </Suspense>
+          </ErrorBoundary>
+        ) : (!mapResolved && d.city != null) && explorerShell}
+        {!state.geoFeature && (mapResolved || d.city == null) && (
+          <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">{intro}{quality}{details}</div>
+        )}
       </main>
 
       {/* Footer — extra bottom padding on mobile so its content clears the sticky CTA bar. */}
       <footer className="border-t border-surface-200 dark:border-surface-800 pt-6 pb-24 md:pb-6">
         <div className="max-w-5xl mx-auto px-4 text-center text-xs text-surface-600 dark:text-surface-400">
+          {/* Breadcrumb and the hub-mesh links: kept for crawlers and the curious, out of the way down here. */}
+          <nav className="mb-2">
+            <Link to="/" className="hover:text-brand-600">{t('app.title')}</Link>
+            <span className="mx-2">/</span>
+            <a href={`${cityHubPrefix[lang]}/${d.city ?? 'helsinki_metro'}/`} className="hover:text-brand-600">{cityName}</a>
+            {prerenderedNav?.muni && (
+              <>
+                <span className="mx-2">/</span>
+                <a href={prerenderedNav.muni.href} className="hover:text-brand-600">{prerenderedNav.muni.label}</a>
+              </>
+            )}
+            <span className="mx-2">/</span>
+            <span className="text-surface-900 dark:text-white">{displayName}</span>
+          </nav>
+
+          {/* CF-1: reverse-nav into the ranking / compare / municipality / planning hub mesh.
+              The directory link always shows; the rest render from the prerendered manifest so a
+              crawler (and a returning user) can reach the otherwise-orphaned SEO pages. A <div>,
+              not a second <nav> landmark — the breadcrumb above is the page's only nav landmark
+              (two unlabelled navigation landmarks fail axe's landmark-unique / Lighthouse a11y). */}
+          <div className="mb-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5">
+            <a href={DIRECTORY_URL[lang]} className="hover:text-brand-600">{t('profile.nav_all_areas')}</a>
+            {prerenderedNav?.rankings && prerenderedNav.rankings.length > 0 && (
+              <span>{t('profile.nav_rankings')}:{' '}
+                {prerenderedNav.rankings.slice(0, 6).map((r, i) => (
+                  <span key={r.href}>{i > 0 && ' · '}<a href={r.href} className="hover:text-brand-600">{r.label}</a></span>
+                ))}
+              </span>
+            )}
+            {prerenderedNav?.compares && prerenderedNav.compares.length > 0 && (
+              <span>{t('profile.nav_compare')}:{' '}
+                {prerenderedNav.compares.slice(0, 4).map((c, i) => (
+                  <span key={c.href}>{i > 0 && ' · '}<a href={c.href} className="hover:text-brand-600">{c.label}</a></span>
+                ))}
+              </span>
+            )}
+            {prerenderedNav?.planning && (
+              <a href={prerenderedNav.planning.href} className="hover:text-brand-600">{t('profile.nav_planning')}</a>
+            )}
+          </div>
+
           {/* QW-5: link to the full, per-language sources page instead of a stale
               hardcoded four-source list (the app now ships ~59 layers from many sources). */}
           <p>
@@ -1153,8 +1149,8 @@ const StatItem: React.FC<{ label: string; value: string; estimate?: boolean; est
 const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
   const [open, setOpen] = useState(true);
   return (
-    <section className="mb-8">
-      <h2 className="text-lg font-semibold mb-4">
+    <section className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
+      <h2 className={`font-serif text-xl font-bold ${open ? 'mb-3' : ''}`}>
         <button
           onClick={() => setOpen(!open)}
           aria-expanded={open}
