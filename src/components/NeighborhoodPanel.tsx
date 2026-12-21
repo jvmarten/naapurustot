@@ -5,7 +5,7 @@ import { formatNumber, formatEuro, formatPct, formatDiff, diffColor, formatYtlGr
 import { estimateFor } from '../utils/spatialEstimate';
 import { loadMigrationFlows, type MigrationFlows, type Flow } from '../utils/migrationFlows';
 import { t, getLang, useI18nVersion } from '../utils/i18n';
-import { getQualityCategory, getQualityCategories, getQualityBandPosition, QUALITY_DIMENSIONS, computeQualityCoverage, type QualityWeights } from '../utils/qualityIndex';
+import { getQualityCategory, getQualityCategories, QUALITY_DIMENSIONS, computeQualityCoverage, type QualityWeights } from '../utils/qualityIndex';
 import { usePlanningArea, planningInfo } from '../hooks/usePlanningData';
 import { computeAreaSummary, fillTemplate } from '../utils/areaSummary';
 import { SchoolCatchmentCard } from './SchoolCatchmentCard';
@@ -852,13 +852,14 @@ const QualityBadge: React.FC<{
   // the word says where it ranks, the colour says how far apart the scores actually are.
   const qiLayer = getLayerById('quality_index');
   const bandCats = getQualityCategories();
-  const bandPos = getQualityBandPosition(qi);
-  const bandColor = bandPos == null ? '#94a3b8' : getInterpolatedColor(qiLayer, qi);
-  // The strip below is the fixed red-to-green ramp across the five verdicts, and the
-  // pointer sits at the score's place in them, so it takes the strip's colour there.
+  // Badge, pointer and strip all sit on one axis: the score itself on the map's fixed
+  // ramp. The pointer is AT the number (75 sits at 75 %) in the badge's colour, which
+  // is the colour the map paints that score — no stretching by rank. The verdict word
+  // stays the score's national ranking; its cut points are ticked on the strip.
+  const bandColor = cat == null ? '#94a3b8' : getInterpolatedColor(qiLayer, qi);
   const rampLo = qiLayer.stops[0];
   const rampHi = qiLayer.stops[qiLayer.stops.length - 1];
-  const pointerColor = bandPos == null ? '#94a3b8' : getInterpolatedColor(qiLayer, rampLo + (bandPos / 100) * (rampHi - rampLo));
+  const pct = (v: number) => Math.max(0, Math.min(100, ((v - rampLo) / (rampHi - rampLo)) * 100));
   const lang = getLang();
   // CF-1: "How is this calculated?" explainer popover.
   const [showHow, setShowHow] = useState(false);
@@ -965,27 +966,28 @@ const QualityBadge: React.FC<{
         </span>
       </div>
       <div className="relative">
-        {/* A fixed red-to-green strip, whatever the display scale: the five labels sit
-            under equal fifths (the bands are cohort quintiles, so equal width is equal
-            share of areas) and the pointer marks the score's place among them. The
-            badge above keeps the score's own map colour. */}
+        {/* The map's fixed red-to-green ramp, whatever the display scale. The ticks are
+            the verdict bands' real cut points (cohort quintiles — most areas sit between
+            the middle ones), so the pointer shows both the score and which band it is in. */}
         <div className="h-2 rounded-full" style={{ background: rampGradientCss(qiLayer, rampLo, rampHi) }} />
-        <div className="flex mt-1">
-          {bandCats.map((c) => (
-            <span key={c.label.en} className="flex-1 text-center text-[9px] text-surface-600 dark:text-surface-400">
-              {c.label[lang]}
-            </span>
-          ))}
+        {bandCats.slice(1).map((c) => (
+          <div
+            key={c.label.en}
+            aria-hidden="true"
+            className="absolute top-0 h-2 w-px bg-white/80 dark:bg-surface-900/80"
+            style={{ left: `${pct(c.min)}%` }}
+          />
+        ))}
+        <div className="flex justify-between mt-1 text-[9px] text-surface-600 dark:text-surface-400" aria-hidden="true">
+          <span>{rampLo}</span>
+          <span>{rampHi}</span>
         </div>
-        {/* Positioned on the band axis, not the raw 0–100 value axis — see
-            getQualityBandPosition. At `left: ${qi}%` a 62 sat over "Good" while the
-            label beside it read "Excellent". */}
         <div
           className="absolute top-0 w-4 h-4 -mt-1 rounded-full border-2 border-white dark:border-surface-300 shadow-md"
           style={{
-            left: `${bandPos ?? qi}%`,
+            left: `${pct(qi)}%`,
             transform: 'translateX(-50%)',
-            backgroundColor: pointerColor,
+            backgroundColor: bandColor,
           }}
         />
       </div>
