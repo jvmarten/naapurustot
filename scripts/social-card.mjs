@@ -21,15 +21,26 @@
 const QI_COLORS = ['#991b1b', '#dc2626', '#ea580c', '#f59e0b', '#facc15', '#a3e635', '#22c55e', '#15803d'];
 const QI_STOPS = [0, 14, 28, 43, 57, 71, 86, 100];
 
-/** Pick the score-band colour for a 0–100 quality index (nearest lower stop). */
+/**
+ * The colour the map paints a 0–100 quality index: linear RGB between the two bracketing
+ * stops, as MapLibre's `interpolate ['linear']` and getInterpolatedColor in
+ * src/utils/colorScales.ts do. It used to snap to the nearest lower stop, so a card
+ * drew a 52 a deeper amber than the map, the panel badge and the shortlist card.
+ */
 export function qualityColor(score) {
   if (score == null || !Number.isFinite(Number(score))) return '#64748b';
   const v = Number(score);
-  let color = QI_COLORS[0];
-  for (let i = 0; i < QI_STOPS.length; i++) {
-    if (v >= QI_STOPS[i]) color = QI_COLORS[i];
-  }
-  return color;
+  const last = QI_STOPS.length - 1;
+  if (v <= QI_STOPS[0]) return QI_COLORS[0];
+  if (v >= QI_STOPS[last]) return QI_COLORS[last];
+  let i = 0;
+  while (v > QI_STOPS[i + 1]) i++;
+  const t = (v - QI_STOPS[i]) / (QI_STOPS[i + 1] - QI_STOPS[i]);
+  const rgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16));
+  const a = rgb(QI_COLORS[i]);
+  const b = rgb(QI_COLORS[i + 1]);
+  const [r, g, bl] = a.map((c, k) => Math.round(c + (b[k] - c) * t));
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
 }
 
 /** Escape the five XML-significant characters for safe interpolation into SVG text. */
