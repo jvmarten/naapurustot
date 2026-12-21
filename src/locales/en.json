@@ -1681,7 +1681,7 @@
   "explorer.shadow_failed": "Buildings could not be fetched, so no shadows are shown.",
   "explorer.shadow_coverage": "Shadows: {n} of {total} buildings in view have a height.",
   "explorer.shadow_partial": "Part of the view was not fetched.",
-  "explorer.sun_explain": "The yellow sector shows the directions the sun shines from during the day; the numbers are hours. Shadows come from building heights: Helsinki's 3D city model, elsewhere OpenStreetMap height or floor counts. A building with no height casts none. Trees and terrain are not included. Try the 3D view too.",
+  "explorer.sun_explain": "The sun clock on the map: the yellow line points to the sun, the orange one to sunrise and the red one to sunset. The thin arc is the sun's path through the day – the closer to the centre, the higher the sun. Once the sun has set, its symbol turns dark. Shadows come from building heights: Helsinki's 3D city model, elsewhere OpenStreetMap height or floor counts. A building with no height casts none. Trees and terrain are not included. Try the 3D view too.",
   "explorer.dir_north": "north",
   "explorer.dir_northeast": "northeast",
   "explorer.dir_east": "east",
