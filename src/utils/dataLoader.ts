@@ -14,6 +14,7 @@ import { feature } from 'topojson-client';
 import type { Topology } from 'topojson-specification';
 import { computeMetroAverages, computeChangeMetrics, computeQuickWinMetrics, computeTimeSeriesValues } from './metrics';
 import { computeQualityIndices } from './qualityIndex';
+import { setNationalQualityCohort } from './qualityScale';
 import { getCountryRanges } from './nationalRanges';
 import { filterSmallIslands } from './geometryFilter';
 import type { RegionId } from './regions';
@@ -160,10 +161,21 @@ function processProperties(propsArray: Record<string, unknown>[]): ProcessedData
 }
 
 async function fetchAndProcess(url: string): Promise<ProcessedData> {
-  const res = await fetch(url);
+  // The region's verdict bands are cut at the NATIONAL cohort, which ships in the
+  // few-KB aggregates file (cached; the landing has usually fetched it already). Read
+  // it alongside the region so a cold `?city=…` load scores against the same bands as
+  // the all-Finland view. If it fails the region still loads, on its own cohort.
+  const [res] = await Promise.all([fetch(url), pinNationalCohort()]);
   if (!res.ok) throw new Error(`Failed to load data: ${res.status}`);
   const topo: Topology = await res.json();
   return processTopology(topo);
+}
+
+function pinNationalCohort(): Promise<void> {
+  return Promise.resolve()
+    .then(() => loadAllAggregates())
+    .then((agg) => { if (agg.qualityCohort?.length) setNationalQualityCohort(agg.qualityCohort); })
+    .catch(() => { /* fall back to the loaded region's own cohort */ });
 }
 
 // --- Per-region loading ---

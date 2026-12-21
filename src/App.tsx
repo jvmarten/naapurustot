@@ -2065,7 +2065,7 @@ const App: React.FC = () => {
     // from the qualityVersion rebuild below, which re-runs scaleComposite against this
     // cohort. When no postal set is loaded at all (the aggregate landing),
     // setQualityScaleMode has already re-derived from the shipped cohort.
-    if (data) applyQualityScale(data.features);
+    if (data) applyQualityScale(data.features, { national: comparisonScope !== 'region' && !isCustomWeights(qualityWeights) });
     clearMetroAreaCache({ qualityIndexOnly: true });
     clearRescaleCache();
     setQualityVersion((v) => v + 1);
@@ -2073,7 +2073,7 @@ const App: React.FC = () => {
       const feature = pnoFeatureMap.get(selected.pno);
       if (feature?.properties) select(feature.properties as NeighborhoodProperties);
     }
-  }, [data, selected, pnoFeatureMap, select]);
+  }, [data, selected, pnoFeatureMap, select, comparisonScope, qualityWeights]);
 
   const opacityPersistRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const handleFillOpacityChange = useCallback((v: number) => {
