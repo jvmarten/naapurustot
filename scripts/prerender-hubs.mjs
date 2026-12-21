@@ -527,7 +527,7 @@ const TEXT = {
       `${r} — ${n} postinumeroaluetta ja niiden tilastot naapurustot.fi-palvelussa: tulot, asuminen, palvelut, turvallisuus ja joukkoliikenne.`,
     cityIntro: (r, n, pop) =>
       `${r} on yksi Suomen 69 seutukunnasta. naapurustot.fi kattaa tällä alueella ${n} postinumeroaluetta, ` +
-      `joiden yhteenlaskettu väkiluku on noin ${pop}. Vertaile asuinalueita yli 50 mittarilla — ` +
+      `joiden yhteenlaskettu väkiluku on noin ${pop}. Vertaile asuinalueita yli 80 mittarilla — ` +
       `tulot, asuminen, palvelut, turvallisuus ja ympäristö.`,
     citySummary: (n, pop) => `${n} postinumeroaluetta · noin ${pop} asukasta`,
     cityAreasHeading: 'Postinumeroalueet',
@@ -589,7 +589,7 @@ const TEXT = {
       `${r} — ${n} postnummerområden och deras statistik på naapurustot.fi: inkomst, boende, tjänster, säkerhet och kollektivtrafik.`,
     cityIntro: (r, n, pop) =>
       `${r} är en av Finlands 69 regioner. naapurustot.fi täcker ${n} postnummerområden i denna region, ` +
-      `med en sammanlagd befolkning på cirka ${pop}. Jämför bostadsområden med över 50 mätare — ` +
+      `med en sammanlagd befolkning på cirka ${pop}. Jämför bostadsområden med över 80 mätare — ` +
       `inkomst, boende, tjänster, säkerhet och miljö.`,
     citySummary: (n, pop) => `${n} postnummerområden · cirka ${pop} invånare`,
     cityAreasHeading: 'Postnummerområden',
@@ -1657,7 +1657,7 @@ const MUNI_TEXT = {
     desc: (m, n) => `${m}: ${n} postinumeroaluetta ja niiden tilastot naapurustot.fi-palvelussa — tulot, asuminen, palvelut, turvallisuus ja joukkoliikenne.`,
     intro: (m, n, pop) =>
       `${m} on suomalainen kunta. naapurustot.fi kattaa kunnassa ${n} postinumeroaluetta, ` +
-      `joiden yhteenlaskettu väkiluku on noin ${pop}. Vertaile kunnan asuinalueita yli 50 mittarilla — ` +
+      `joiden yhteenlaskettu väkiluku on noin ${pop}. Vertaile kunnan asuinalueita yli 80 mittarilla — ` +
       `tulot, asuminen, palvelut, turvallisuus ja ympäristö.`,
     tableCaption: (m) => `${m} — postinumeroalueet`,
     mapCta: (m) => `Avaa ${m} kartalla`,
@@ -1681,7 +1681,7 @@ const MUNI_TEXT = {
     desc: (m, n) => `${m}: ${n} postnummerområden och deras statistik på naapurustot.fi — inkomst, boende, tjänster, säkerhet och kollektivtrafik.`,
     intro: (m, n, pop) =>
       `${m} är en finländsk kommun. naapurustot.fi täcker ${n} postnummerområden i ${m}, ` +
-      `med en sammanlagd befolkning på cirka ${pop}. Jämför kommunens bostadsområden med över 50 mätare — ` +
+      `med en sammanlagd befolkning på cirka ${pop}. Jämför kommunens bostadsområden med över 80 mätare — ` +
       `inkomst, boende, tjänster, säkerhet och miljö.`,
     tableCaption: (m) => `${m} — postnummerområden`,
     mapCta: (m) => `Öppna ${m} på kartan`,
@@ -1810,7 +1810,7 @@ const LANDING_TEXT = {
   },
   sv: {
     title: 'naapurustot.fi — jämför finländska bostadsområden och stadsdelar på en karta',
-    description: 'Ett gratis kartverktyg för att jämföra och utforska Finlands bostadsområden, stadsdelar och förorter med över 50 mätare — inkomst, boende, tjänster, säkerhet, kollektivtrafik och miljö.',
+    description: 'Ett gratis kartverktyg för att jämföra och utforska Finlands bostadsområden, stadsdelar och förorter med över 80 mätare — inkomst, boende, tjänster, säkerhet, kollektivtrafik och miljö.',
     h1: 'Jämför finländska bostadsområden på en karta',
     intro: (areas, regions, pop) =>
       `naapurustot.fi täcker ${areas} postnummerområden i alla ${regions} finländska regioner, med en sammanlagd befolkning på cirka ${pop}. Utforska varje områdes statistik — inkomst, boende, tjänster, säkerhet och miljö.`,

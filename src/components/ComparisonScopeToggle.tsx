@@ -31,7 +31,7 @@ export const ComparisonScopeToggle: React.FC<ComparisonScopeToggleProps> = React
     <button
       onClick={() => onChange(isRegion ? 'all' : 'region')}
       disabled={disabled}
-      className={`text-sm font-medium rounded-lg md:rounded-xl px-2.5 py-1.5 md:px-3 md:py-3 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400
+      className={`text-sm font-medium rounded-lg md:rounded-xl px-2.5 py-1.5 md:px-3 md:py-0 md:h-11 transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400
         ${disabled
           ? 'bg-surface-300/60 text-surface-400 cursor-not-allowed dark:bg-surface-700/40 dark:text-surface-500'
           : isRegion

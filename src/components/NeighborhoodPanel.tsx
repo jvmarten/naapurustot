@@ -29,6 +29,7 @@ import { useAnimatedValue } from '../hooks/useAnimatedValue';
 import { useBottomSheet } from '../hooks/useBottomSheet';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useResizableWidth, RESIZE_HANDLE_CLASS } from '../hooks/useResizableWidth';
 import { trackEvent } from '../utils/analytics';
 import { generateScoreCard } from '../utils/scoreCard';
 import { useNotes } from '../hooks/useNotes';
@@ -49,6 +50,9 @@ function profileHref(pno: string, name: string): string {
 /** The "explore postal code areas" button's light sweep (`.explore-cue`, index.css) plays
  *  on the first EXPLORE_CUE_MAX region panels and never again once the button is used.
  *  (The key is versioned so each redesign of the cue is shown afresh: -v3 is the longer sweep.) */
+/** The desktop panel may grow to 60 % of the window, never past 720 px: the map stays the page. */
+const panelMaxWidth = (w: number) => Math.min(720, w * 0.6);
+
 const EXPLORE_CUE_KEY = 'naapurustot-explore-cue-v3';
 const EXPLORE_CUE_MAX = 4;
 function takeExploreCue(): boolean {
@@ -1312,6 +1316,13 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   // Escape-to-close handler. Runs once per open (the component instance is reused
   // across neighborhood changes, so this fires on mount/unmount only).
   const desktopPanelRef = useRef<HTMLDivElement>(null);
+  // The desktop panel's width is the reader's: dragged at its right edge, remembered.
+  const panelResize = useResizableWidth('naapurustot-panel-width', 380, 320, panelMaxWidth);
+  // The comparison table centres on the map beside the panel, so it reads the width.
+  useEffect(() => {
+    if (variant === 'profile') return;
+    document.documentElement.style.setProperty('--area-panel-w', `${panelResize.width}px`);
+  }, [variant, panelResize.width]);
 
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
@@ -2517,7 +2528,8 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         tabIndex={-1}
         role="complementary"
         aria-label={t('aria.panel_label').replace('{name}', name ?? d.pno)}
-        className="hidden md:block absolute top-0 left-0 z-20 h-full w-[380px] max-w-[90vw] overflow-y-auto outline-none
+        style={{ width: panelResize.width }}
+        className="hidden md:block absolute top-0 left-0 z-20 h-full max-w-[90vw] overflow-y-auto outline-none
                       bg-white/95 dark:bg-surface-950/95 backdrop-blur-xl border-r border-surface-200 dark:border-surface-800/50 shadow-2xl">
         {/* Header — backdrop-blur-sm (not -xl): this sticky bar re-rasterizes its
             backdrop on every scroll frame as opaque panel content scrolls under it.
@@ -2559,6 +2571,8 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         </div>
         {panelContent}
       </div>
+      <div {...panelResize.handleProps} aria-label={t('aria.resize_panel')} title={t('aria.resize_panel')}
+        className={RESIZE_HANDLE_CLASS} style={{ left: panelResize.width - 6 }} />
 
       {/* Mobile: bottom sheet — role=dialog with aria-modal flipped on only at the
           full snap, where the sheet covers the screen and reads as modal. Escape-to-
