@@ -1,28 +1,32 @@
 /**
- * /peli/ — Naapurustovisa, a nine-question local-knowledge quiz about Finland.
+ * /visa/ (/en/quiz/, /sv/fragesport/) — Naapurustovisa, a nine-question local-knowledge
+ * quiz about Finland. The old /peli/ address redirects here (a prerendered page, prerender.mjs).
  *
  * No account needed. Questions come from the map's own measured data (questions.ts) plus
- * hand-checked history and fun facts (facts.ts). Three styles: four options, a slider
+ * hand-checked history and miscellany (facts.ts). Three styles: four options, a slider
  * estimate, and which-of-two. Each question has QUESTION_MS on the clock: a few seconds
  * to read, then THINK_MS to think, and answering early earns a time bonus.
  *
  * The daily quiz deals the same nine questions to everybody on a Finnish calendar day, so
- * a shared result means something; free play deals a fresh game every time.
+ * a shared result means something; free play deals a fresh game every time, optionally
+ * from one region. A game is its seed and region, so its share link deals a friend the
+ * same questions (share.ts) — in any of the three languages, because the generator decides
+ * everything on Finnish names and only words the result per language.
  *
- * Finnish only for now (Finland's data, Finnish copy), so its strings live here rather
- * than in the locale files, and it is its own lazy chunk with its own bundle budget
- * (QUIZ_BUDGET in scripts/check-bundle-size.mjs).
+ * Its words are three JSON assets (src/quiz/locales), not bundled text, and the page is
+ * its own lazy chunk with its own bundle budget (QUIZ_BUDGET in scripts/check-bundle-size.mjs).
  */
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useTheme } from '../hooks/useTheme';
 import { trackEvent } from '../utils/analytics';
-import { loadQuizAreas, loadQuizShapes, type QuizArea, type ShapeTable } from './quizData';
-import { shareText, fiDate, GRADE_EMOJI, type Mode } from './share';
+import { setLang as setSiteLang } from '../utils/i18n';
+import { loadQuizAreas, loadQuizShapes, loadQuizStrings, type QuizTable, type ShapeTable } from './quizData';
+import { shareText, gameQuery, parseGameQuery, GRADE_EMOJI, QUIZ_PATH, type GameRef, type Mode } from './share';
 import {
-  buildGame, dailyKey, hashSeed, scoreChoice, scoreSlider, formatValue, formatNumber,
-  CATEGORY_LABEL, MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME,
-  type Grade, type Outcome, type Question, type SliderQuestion,
+  buildGame, dailyKey, dailySeed, regionChoices, scoreChoice, scoreSlider, formatValue, formatNumber, formatDay, tr,
+  MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME,
+  type Dict, type Grade, type Loc, type Outcome, type Question, type QuizLang, type SliderQuestion,
 } from './questions';
 
 const QuizMap = lazy(() => import('./QuizMap'));
@@ -37,7 +41,17 @@ interface DailyRecord {
   grades: Grade[];
 }
 
+/** One game: everything needed to deal it again. */
+interface Game {
+  mode: Mode;
+  seed: number;
+  region: string | null;
+  /** A daily quiz's day — today's, or an earlier one opened from a shared link. */
+  day?: string;
+}
+
 const LETTERS = ['A', 'B', 'C', 'D'];
+const REGION_KEY = 'quiz-region';
 
 const dailyStoreKey = (day: string) => `quiz-daily-${day}`;
 
@@ -54,6 +68,10 @@ function readDaily(day: string): DailyRecord | null {
 
 function writeDaily(day: string, rec: DailyRecord) {
   try { localStorage.setItem(dailyStoreKey(day), JSON.stringify(rec)); } catch { /* private mode */ }
+}
+
+function readRegion(): string {
+  try { return localStorage.getItem(REGION_KEY) ?? ''; } catch { return ''; }
 }
 
 // ── small parts ──────────────────────────────────────────────────────────────
@@ -114,14 +132,15 @@ const Choices: React.FC<{
 };
 
 const Slider: React.FC<{
+  L: Loc;
   q: SliderQuestion;
   answer: Answer | null;
   value: number;
   onChange: (v: number) => void;
   onLock: () => void;
-}> = ({ q, answer, value, onChange, onLock }) => {
+}> = ({ L, q, answer, value, onChange, onLock }) => {
   const done = answer !== null;
-  const f = (v: number) => formatValue(v, q.unit, q.decimals, q.yearStep);
+  const f = (v: number) => formatValue(L, v, q.unit, q.decimals, q.yearStep);
   const pos = (v: number) => `${((v - q.min) / (q.max - q.min)) * 100}%`;
   return (
     <div>
@@ -132,7 +151,7 @@ const Slider: React.FC<{
         <input
           type="range" min={q.min} max={q.max} step={q.step} value={value} disabled={done}
           onChange={(e) => onChange(Number(e.target.value))}
-          aria-label="Arvio"
+          aria-label={tr(L, 'guess_aria')}
           className="w-full accent-brand-600"
         />
         {done && answer.given !== null && (
@@ -148,12 +167,12 @@ const Slider: React.FC<{
       </div>
       {!done ? (
         <button type="button" onClick={onLock} className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white hover:bg-brand-700">
-          Lukitse vastaus
+          {tr(L, 'lock')}
         </button>
       ) : (
         <p className="mt-3 text-center text-sm">
-          Oikea vastaus: <strong className="text-emerald-700 dark:text-emerald-400">{f(q.answer)}</strong>
-          {answer.given !== null && <> · sinun arviosi <strong className="text-amber-600 dark:text-amber-400">{f(answer.given)}</strong></>}
+          {tr(L, 'correct_answer')} <strong className="text-emerald-700 dark:text-emerald-400">{f(q.answer)}</strong>
+          {answer.given !== null && <> · {tr(L, 'your_guess')} <strong className="text-amber-600 dark:text-amber-400">{f(answer.given)}</strong></>}
         </p>
       )}
     </div>
@@ -164,29 +183,54 @@ const Slider: React.FC<{
 
 export const QuizPage: React.FC = () => {
   const { theme } = useTheme();
-  const [areas, setAreas] = useState<QuizArea[] | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  // The language is the route's (/visa, /en/quiz, /sv/fragesport): read here rather than
+  // passed as a prop, which keeps the three routes in main.tsx byte-identical and cheap.
+  const lang: QuizLang = location.pathname.startsWith('/en/') ? 'en' : location.pathname.startsWith('/sv/') ? 'sv' : 'fi';
+  const [table, setTable] = useState<QuizTable | null>(null);
+  const [strings, setStrings] = useState<Partial<Record<QuizLang, Dict>>>({});
   const [loadError, setLoadError] = useState(false);
-  const [mode, setMode] = useState<Mode>('daily');
-  const [game, setGame] = useState<Question[] | null>(null);
+  const [game, setGame] = useState<Game | null>(null);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const [slider, setSlider] = useState(0);
   const [touched, setTouched] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [region, setRegion] = useState(readRegion);
   const startRef = useRef(0);
   const today = useMemo(() => dailyKey(), []);
   const [dailyDone, setDailyDone] = useState<DailyRecord | null>(() => readDaily(today));
+  // A link someone shared: read once, from the address the page was opened at.
+  const [challenge] = useState(() => parseGameQuery(location.search));
+
+  const fetchAll = useCallback(() => {
+    setLoadError(false);
+    loadQuizAreas().then(setTable, () => setLoadError(true));
+  }, []);
+  useEffect(fetchAll, [fetchAll]);
 
   useEffect(() => {
-    document.title = 'Naapurustovisa – paikallistietopeli | naapurustot.fi';
-  }, []);
+    if (strings[lang]) return;
+    let live = true;
+    loadQuizStrings(lang).then((s) => { if (live) setStrings((p) => ({ ...p, [lang]: s })); }, () => setLoadError(true));
+    return () => { live = false; };
+  }, [lang, strings]);
 
-  const fetchAreas = useCallback(() => {
-    setLoadError(false);
-    loadQuizAreas().then(setAreas, () => setLoadError(true));
-  }, []);
-  useEffect(fetchAreas, [fetchAreas]);
+  // The words on screen: this route's language once it has loaded, the last one until then.
+  const L: Loc | null = useMemo(() => {
+    const s = strings[lang];
+    if (s) return { lang, s };
+    const other = (Object.keys(strings) as QuizLang[])[0];
+    return other ? { lang: other, s: strings[other]! } : null;
+  }, [strings, lang]);
+
+  useEffect(() => {
+    if (!L) return;
+    document.title = tr(L, 'doc_title');
+    document.documentElement.lang = L.lang;
+  }, [L]);
 
   // Outlines for the map, fetched once a game starts (the intro screen has no map).
   const [shapes, setShapes] = useState<ShapeTable | null>(null);
@@ -198,33 +242,73 @@ export const QuizPage: React.FC = () => {
     return () => { live = false; };
   }, [wantShapes]);
 
-  const q = game?.[index] ?? null;
+  // The questions, dealt again when the language changes: same seed, same game, new words.
+  const questions = useMemo(
+    () => (game && table && L ? buildGame(table.areas, game.seed, L, { region: game.region }) : null),
+    [game, table, L],
+  );
+  const q = questions?.[index] ?? null;
   const answer = answers[index] ?? null;
   const [showResults, setShowResults] = useState(false);
+  const qKey = game && q ? `${game.seed}:${game.region}:${index}` : '';
 
-  const start = useCallback((m: Mode) => {
-    if (!areas) return;
-    const seed = m === 'daily' ? hashSeed(`naapurustovisa:${today}`) : (Math.random() * 2 ** 32) >>> 0;
-    setMode(m);
-    setGame(buildGame(areas, seed));
+  const regions = useMemo(() => (table && L ? regionChoices(L, table.areas, table.regions) : []), [table, L]);
+  const regionName = useCallback((id: string | null) => {
+    if (!L) return '';
+    if (!id || !table?.regions[id]) return tr(L, 'region_all');
+    return table.regions[id][{ fi: 0, en: 1, sv: 2 }[L.lang]];
+  }, [L, table]);
+
+  const ref: GameRef | null = game ? (game.day ? { day: game.day } : { seed: game.seed, region: game.region }) : null;
+
+  const start = useCallback((g: Game) => {
+    setGame(g);
     setIndex(0);
     setAnswers([]);
     setShowResults(false);
     setCopied(false);
-    trackEvent('quiz_start', { mode: m });
-  }, [areas, today]);
+    // The address names the game, so it can be reloaded or copied straight from the bar.
+    const r: GameRef = g.day ? { day: g.day } : { seed: g.seed, region: g.region };
+    navigate({ pathname: location.pathname, search: g.mode === 'daily' ? '' : gameQuery(r) }, { replace: true });
+    trackEvent('quiz_start', { mode: g.mode, region: g.region ?? 'all', lang });
+  }, [navigate, location.pathname, lang]);
 
-  // Each question: reset the clock and the slider.
+  const startDaily = () => start({ mode: 'daily', seed: dailySeed(today), region: null, day: today });
+  const startFree = () => {
+    const r = region && regions.some(([id]) => id === region) ? region : null;
+    start({ mode: 'free', seed: (Math.random() * 2 ** 32) >>> 0, region: r });
+  };
+  const startChallenge = () => {
+    if (!challenge) return;
+    if (challenge.day) {
+      if (challenge.day === today && !dailyDone) startDaily();
+      else start({ mode: 'free', seed: dailySeed(challenge.day), region: null, day: challenge.day });
+      return;
+    }
+    start({ mode: 'free', seed: challenge.seed!, region: challenge.region ?? null });
+  };
+
+  const changeLang = useCallback((l: QuizLang) => {
+    navigate({ pathname: QUIZ_PATH[l], search: location.search }, { replace: true });
+    void setSiteLang(l);
+  }, [navigate, location.search]);
+
+  // Each question: reset the clock and the slider. Keyed on the question's place in the
+  // game, not the object, so a language switch does not restart the clock.
+  // The slider's range is the same in every language, so these do not change on a switch.
+  const sMin = q?.kind === 'slider' ? q.min : null;
+  const sMax = q?.kind === 'slider' ? q.max : null;
+  const sStep = q?.kind === 'slider' ? q.step : null;
   useEffect(() => {
-    if (!q) return;
+    if (!qKey) return;
     startRef.current = performance.now();
     setElapsed(0);
     setTouched(false);
-    if (q.kind === 'slider') {
-      const mid = q.min + (q.max - q.min) / 2;
-      setSlider(Math.round(mid / q.step) * q.step);
+    if (sMin !== null && sMax !== null && sStep !== null) {
+      const mid = sMin + (sMax - sMin) / 2;
+      setSlider(Math.round(mid / sStep) * sStep);
     }
-  }, [q]);
+  }, [qKey, sMin, sMax, sStep]);
 
   const commit = useCallback((given: number | null) => {
     if (!q || answers[index]) return;
@@ -256,26 +340,26 @@ export const QuizPage: React.FC = () => {
   const grades = answers.map((a) => a.grade);
 
   const next = useCallback(() => {
-    if (!game) return;
-    if (index < game.length - 1) {
+    if (!questions || !game) return;
+    if (index < questions.length - 1) {
       setIndex(index + 1);
       return;
     }
     setShowResults(true);
-    trackEvent('quiz_finish', { mode, points: total });
-    if (mode === 'daily') {
+    trackEvent('quiz_finish', { mode: game.mode, points: total });
+    if (game.mode === 'daily') {
       const rec = { points: total, grades };
       writeDaily(today, rec);
       setDailyDone(rec);
     }
-  }, [game, index, mode, total, grades, today]);
+  }, [questions, game, index, total, grades, today]);
 
   // Keyboard: 1–4 / A–D answer, Enter moves on.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!q || showResults || e.metaKey || e.ctrlKey || e.altKey) return;
-      // A focused button answers Enter itself; handling it here too would skip a question.
-      if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement) return;
+      // A focused control answers keys itself; handling them here too would skip a question.
+      if (e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement || e.target instanceof HTMLSelectElement) return;
       if (answer) {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); next(); }
         return;
@@ -292,9 +376,10 @@ export const QuizPage: React.FC = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, [q, answer, showResults, next, commit, slider]);
 
-  const share = async (points: number, g: Grade[], m: Mode) => {
-    const text = shareText(m, today, points, g);
-    trackEvent('quiz_share', { mode: m });
+  const share = async (points: number, g: Grade[], mode: Mode, r: GameRef) => {
+    if (!L) return;
+    const text = shareText(L, mode, r, points, g);
+    trackEvent('quiz_share', { mode });
     try {
       if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
         await navigator.share({ text });
@@ -311,13 +396,30 @@ export const QuizPage: React.FC = () => {
   const mapPoints = useMemo(() => (!q ? [] : q.mapAfter && !answer ? [] : q.points), [q, answer]);
   const correctTag = answer && q && q.kind !== 'slider' && (q.kind === 'compare' || q.tagged) ? LETTERS[q.correct] : undefined;
   const mapHidden = !!q && q.mapAfter && !answer;
+  const home = lang === 'fi' ? '/' : `/${lang}/`;
 
   // ── screens ────────────────────────────────────────────────────────────────
 
   const header = (
     <header className="flex items-center justify-between gap-3 border-b border-surface-200 px-4 py-3 dark:border-surface-800">
-      <Link to="/" className="font-display text-lg font-bold">naapurustot<span className="text-brand-600">.fi</span></Link>
-      <span className="font-display font-semibold">Naapurustovisa</span>
+      <Link to={home} className="font-display text-lg font-bold">naapurustot<span className="text-brand-600">.fi</span></Link>
+      <div className="flex items-center gap-3">
+        <span className="hidden font-display font-semibold sm:inline">{L ? tr(L, 'title') : ''}</span>
+        {/* The site's FI/EN/SV toggle, drawn here: importing the shared component split it
+            into a chunk of its own on the map's budget. */}
+        <div className="flex overflow-hidden rounded-lg border border-surface-200 dark:border-surface-700/40" role="group" aria-label={L ? tr(L, 'language') : undefined}>
+          {(['fi', 'en', 'sv'] as const).map((l) => (
+            <button
+              key={l} type="button" aria-pressed={lang === l} onClick={() => { if (l !== lang) changeLang(l); }}
+              className={`px-3 py-1.5 text-xs font-semibold uppercase transition-colors ${lang === l
+                ? 'bg-brand-500/15 text-brand-700 dark:bg-brand-600/20 dark:text-brand-300'
+                : 'text-surface-500 hover:bg-surface-100 dark:text-surface-400 dark:hover:bg-surface-800'}`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
     </header>
   );
 
@@ -328,72 +430,111 @@ export const QuizPage: React.FC = () => {
     </div>
   );
 
-  if (!game || !q) {
+  if (!L) {
     return shell(
       <main className="mx-auto max-w-xl px-4 py-10">
-        <h1 className="font-display text-3xl font-bold">Naapurustovisa</h1>
-        <p className="mt-3 text-surface-600 dark:text-surface-300">
-          Yhdeksän kysymystä Suomen kaupunginosista, kunnista ja historiasta. Kuinka hyvin tunnet naapurustosi?
-        </p>
-        <ul className="mt-5 space-y-1.5 text-sm text-surface-600 dark:text-surface-300">
-          <li>⏱️ {Math.round(QUESTION_MS / 1000)} sekuntia per kysymys – nopea vastaus tuo lisäpisteitä</li>
-          <li>🔤 Neljä vaihtoehtoa, liukusäädinarvio tai kumpi kahdesta</li>
-          <li>📊 Vastaukset tulevat Tilastokeskuksen ja muiden avointen lähteiden mitatusta datasta</li>
-        </ul>
-        {loadError && (
-          <p className="mt-6 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
-            Kysymysten lataus epäonnistui. <button type="button" className="underline" onClick={fetchAreas}>Yritä uudelleen</button>
-          </p>
-        )}
-        <div className="mt-8 space-y-3">
-          {dailyDone ? (
-            <div className="rounded-xl bg-white p-4 dark:bg-surface-900">
-              <p className="font-semibold">Päivän visa pelattu ({fiDate(today)})</p>
-              <p className="mt-1 text-2xl">{dailyDone.grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
-              <p className="mt-1 text-sm text-surface-600 dark:text-surface-300">{formatNumber(dailyDone.points)} / {formatNumber(MAX_POINTS)} pistettä · uusi visa huomenna</p>
-              <button type="button" onClick={() => void share(dailyDone.points, dailyDone.grades, 'daily')} className="mt-3 rounded-lg border border-surface-300 px-3 py-1.5 text-sm font-semibold dark:border-surface-700">
-                {copied ? 'Kopioitu leikepöydälle ✓' : 'Jaa tulos kavereille'}
-              </button>
-            </div>
-          ) : (
-            <button type="button" disabled={!areas} onClick={() => start('daily')} className="w-full rounded-xl bg-brand-600 px-5 py-4 text-lg font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
-              {areas ? `Pelaa päivän visa (${fiDate(today)})` : 'Ladataan kysymyksiä…'}
-            </button>
-          )}
-          <button type="button" disabled={!areas} onClick={() => start('free')} className="w-full rounded-xl border-2 border-brand-600 px-5 py-3 font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60 dark:text-brand-300 dark:hover:bg-surface-900">
-            Vapaa peli – uudet kysymykset joka kerta
-          </button>
-        </div>
-        <p className="mt-6 text-xs text-surface-500">Ei kirjautumista. Päivän visa on kaikille sama, joten tuloksia voi verrata kavereiden kanssa.</p>
+        {loadError
+          ? <button type="button" className="underline" onClick={() => window.location.reload()}>↻</button>
+          : <div className="h-8 w-48 animate-pulse rounded bg-surface-200 dark:bg-surface-800" />}
       </main>,
     );
   }
 
-  if (showResults) {
+  const day = (d: string) => formatDay(L, d);
+  const pts = (p: number) => formatNumber(L, p);
+
+  if (!game || !q || !questions) {
+    const showChallenge = challenge && !(challenge.day === today && dailyDone);
+    return shell(
+      <main className="mx-auto max-w-xl px-4 py-10">
+        <h1 className="font-display text-3xl font-bold">{tr(L, 'title')}</h1>
+        <p className="mt-3 text-surface-600 dark:text-surface-300">{tr(L, 'intro')}</p>
+        <ul className="mt-5 space-y-1.5 text-sm text-surface-600 dark:text-surface-300">
+          <li>{tr(L, 'intro_time', { s: Math.round(QUESTION_MS / 1000) })}</li>
+          <li>{tr(L, 'intro_kinds')}</li>
+          <li>{tr(L, 'intro_data')}</li>
+        </ul>
+        {loadError && (
+          <p className="mt-6 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
+            {tr(L, 'load_error')} <button type="button" className="underline" onClick={fetchAll}>{tr(L, 'retry')}</button>
+          </p>
+        )}
+        {showChallenge && (
+          <div className="mt-8 rounded-xl border-2 border-brand-600 bg-white p-4 dark:bg-surface-900">
+            <p className="font-semibold">{tr(L, 'challenge')}</p>
+            <p className="mt-1 text-sm text-surface-600 dark:text-surface-300">
+              {challenge.day ? tr(L, 'challenge_daily', { date: day(challenge.day) }) : tr(L, 'challenge_free', { region: regionName(challenge.region ?? null) })}
+            </p>
+            <button type="button" disabled={!table} onClick={startChallenge} className="mt-3 w-full rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+              {table ? tr(L, 'challenge_play') : tr(L, 'loading')}
+            </button>
+          </div>
+        )}
+        <div className="mt-8 space-y-3">
+          {dailyDone ? (
+            <div className="rounded-xl bg-white p-4 dark:bg-surface-900">
+              <p className="font-semibold">{tr(L, 'daily_done', { date: day(today) })}</p>
+              <p className="mt-1 text-2xl">{dailyDone.grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
+              <p className="mt-1 text-sm text-surface-600 dark:text-surface-300">{tr(L, 'daily_done_score', { p: pts(dailyDone.points), max: pts(MAX_POINTS) })}</p>
+              <button type="button" onClick={() => void share(dailyDone.points, dailyDone.grades, 'daily', { day: today })} className="mt-3 rounded-lg border border-surface-300 px-3 py-1.5 text-sm font-semibold dark:border-surface-700">
+                {copied ? tr(L, 'copied') : tr(L, 'share')}
+              </button>
+            </div>
+          ) : (
+            <button type="button" disabled={!table} onClick={startDaily} className="w-full rounded-xl bg-brand-600 px-5 py-4 text-lg font-semibold text-white hover:bg-brand-700 disabled:opacity-60">
+              {table ? tr(L, 'play_daily', { date: day(today) }) : tr(L, 'loading')}
+            </button>
+          )}
+          <div className="rounded-xl border-2 border-brand-600 p-3">
+            <label className="block text-sm font-medium text-surface-600 dark:text-surface-300" htmlFor="quiz-region">{tr(L, 'region_label')}</label>
+            <select
+              id="quiz-region" value={region}
+              onChange={(e) => {
+                setRegion(e.target.value);
+                try { localStorage.setItem(REGION_KEY, e.target.value); } catch { /* private mode */ }
+              }}
+              className="mt-1 w-full rounded-lg border border-surface-300 bg-white px-3 py-2 dark:border-surface-700 dark:bg-surface-900"
+            >
+              <option value="">{tr(L, 'region_all')}</option>
+              {regions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <button type="button" disabled={!table} onClick={startFree} className="mt-3 w-full rounded-xl px-5 py-3 font-semibold text-brand-700 hover:bg-brand-50 disabled:opacity-60 dark:text-brand-300 dark:hover:bg-surface-900">
+              {tr(L, 'play_free')}
+            </button>
+          </div>
+        </div>
+        <p className="mt-6 text-xs text-surface-500">{tr(L, 'footnote')}</p>
+      </main>,
+    );
+  }
+
+  if (showResults && ref) {
     const hits = grades.filter((g) => g === 'hit').length;
     return shell(
       <main className="mx-auto max-w-2xl px-4 py-8">
-        <h1 className="font-display text-3xl font-bold">{mode === 'daily' ? `Päivän visa ${fiDate(today)}` : 'Peli päättyi'}</h1>
+        <h1 className="font-display text-3xl font-bold">{game.day ? tr(L, 'results_daily', { date: day(game.day) }) : tr(L, 'results_free')}</h1>
+        {!game.day && <p className="mt-1 text-surface-600 dark:text-surface-300">{regionName(game.region)}</p>}
         <p className="mt-4 text-3xl tracking-tight sm:text-4xl">{grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
-        <p className="mt-3 text-xl font-semibold">{hits}/{game.length} oikein · {formatNumber(total)} / {formatNumber(MAX_POINTS)} pistettä</p>
+        <p className="mt-3 text-xl font-semibold">{tr(L, 'results_line', { hits, n: questions.length, p: pts(total), max: pts(MAX_POINTS) })}</p>
         <div className="mt-5 flex flex-wrap gap-3">
-          <button type="button" onClick={() => void share(total, grades, mode)} className="rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700">
-            {copied ? 'Kopioitu leikepöydälle ✓' : 'Jaa tulos kavereille'}
+          <button type="button" onClick={() => void share(total, grades, game.day ? 'daily' : 'free', ref)} className="rounded-xl bg-brand-600 px-5 py-3 font-semibold text-white hover:bg-brand-700">
+            {copied ? tr(L, 'copied') : tr(L, 'share')}
           </button>
-          <button type="button" onClick={() => start('free')} className="rounded-xl border-2 border-brand-600 px-5 py-3 font-semibold text-brand-700 dark:text-brand-300">
-            Uusi peli
+          <button type="button" onClick={startFree} className="rounded-xl border-2 border-brand-600 px-5 py-3 font-semibold text-brand-700 dark:text-brand-300">
+            {tr(L, 'new_game')}
           </button>
-          <Link to="/" className="rounded-xl px-5 py-3 font-semibold text-surface-600 hover:underline dark:text-surface-300">Tutki karttaa</Link>
+          <Link to={home} className="rounded-xl px-5 py-3 font-semibold text-surface-600 hover:underline dark:text-surface-300">{tr(L, 'explore')}</Link>
         </div>
+        <p className="mt-2 text-sm text-surface-500">{tr(L, 'share_hint')}</p>
         <ol className="mt-8 space-y-3">
-          {game.map((gq, i) => (
+          {questions.map((gq, i) => (
             <li key={gq.id} className="rounded-xl bg-white p-4 text-sm dark:bg-surface-900">
               <div className="flex items-start gap-2">
                 <span aria-hidden="true">{GRADE_EMOJI[answers[i]?.grade ?? 'miss']}</span>
                 <div>
                   <p className="font-semibold">{gq.prompt}</p>
                   <p className="mt-1 text-surface-600 dark:text-surface-300">{gq.explain}</p>
-                  <p className="mt-1 text-xs text-surface-500">Lähde: {gq.source} · {answers[i]?.points ?? 0} p</p>
+                  <p className="mt-1 text-xs text-surface-500">{tr(L, 'source', { s: gq.source })} · {tr(L, 'points', { p: answers[i]?.points ?? 0 })}</p>
                 </div>
               </div>
             </li>
@@ -407,38 +548,38 @@ export const QuizPage: React.FC = () => {
     <main className="mx-auto grid max-w-6xl gap-4 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-8 lg:py-8">
       <section aria-labelledby="quiz-q" className="order-2 lg:order-1">
         <div className="mb-3 flex items-center justify-between text-sm text-surface-500">
-          <span>Kysymys {index + 1}/{QUESTIONS_PER_GAME} · {CATEGORY_LABEL[q.category]}</span>
-          <span className="font-semibold tabular-nums">{formatNumber(total)} p</span>
+          <span>{tr(L, 'question_n', { i: index + 1, n: QUESTIONS_PER_GAME })} · {tr(L, `cat.${q.category}`)}</span>
+          <span className="font-semibold tabular-nums">{tr(L, 'points', { p: pts(total) })}</span>
         </div>
         <TimerBar elapsed={elapsed} stopped={!!answer} />
         <h1 id="quiz-q" className="mb-5 mt-4 font-display text-xl font-bold leading-snug sm:text-2xl">{q.prompt}</h1>
         {q.kind === 'slider' ? (
-          <Slider q={q} answer={answer} value={answer?.given ?? slider} onChange={(v) => { setSlider(v); setTouched(true); }} onLock={() => commit(slider)} />
+          <Slider L={L} q={q} answer={answer} value={answer?.given ?? slider} onChange={(v) => { setSlider(v); setTouched(true); }} onLock={() => commit(slider)} />
         ) : (
           <Choices q={q} answer={answer} onPick={commit} />
         )}
         {answer && (
           <div className="mt-5 rounded-xl bg-white p-4 text-sm dark:bg-surface-900" role="status">
             <p className="font-semibold">
-              {answer.given === null && q.kind !== 'slider' ? '⏰ Aika loppui!' : answer.grade === 'hit' ? '✅ Oikein!' : answer.grade === 'near' ? '🟨 Lähellä!' : answer.given === null ? '⏰ Aika loppui!' : '❌ Väärin'}
-              <span className="ml-2 font-normal text-surface-500">+{answer.points} p</span>
+              {answer.given === null ? tr(L, 'time_up') : answer.grade === 'hit' ? tr(L, 'right') : answer.grade === 'near' ? tr(L, 'near') : tr(L, 'wrong')}
+              <span className="ml-2 font-normal text-surface-500">+{tr(L, 'points', { p: answer.points })}</span>
             </p>
             <p className="mt-1 text-surface-700 dark:text-surface-200">{q.explain}</p>
-            <p className="mt-1 text-xs text-surface-500">Lähde: {q.source}</p>
+            <p className="mt-1 text-xs text-surface-500">{tr(L, 'source', { s: q.source })}</p>
             <button type="button" onClick={next} autoFocus className="mt-4 w-full rounded-xl bg-brand-600 px-4 py-3 font-semibold text-white hover:bg-brand-700">
-              {index < game.length - 1 ? 'Seuraava kysymys →' : 'Katso tulos'}
+              {index < questions.length - 1 ? tr(L, 'next') : tr(L, 'see_result')}
             </button>
           </div>
         )}
       </section>
-      <aside className="order-1 lg:order-2" aria-label="Kysymyksen alue kartalla">
-        <div className="relative h-36 overflow-hidden rounded-xl bg-surface-200 sm:h-56 lg:sticky lg:top-6 lg:h-[min(70vh,560px)] dark:bg-surface-800">
+      <aside className="order-1 lg:order-2" aria-label={tr(L, 'map_label')}>
+        <div className="relative h-44 overflow-hidden rounded-xl bg-surface-200 sm:h-56 lg:sticky lg:top-6 lg:h-[min(70vh,560px)] dark:bg-surface-800">
           <Suspense fallback={null}>
             <QuizMap points={mapPoints} shapes={shapes} theme={theme} correctTag={correctTag} />
           </Suspense>
           {mapHidden && (
             <div className="absolute inset-0 flex items-center justify-center bg-surface-200/80 p-4 text-center text-sm text-surface-600 dark:bg-surface-800/80 dark:text-surface-300">
-              Kartta paljastuu, kun olet vastannut.
+              {tr(L, 'map_hidden')}
             </div>
           )}
         </div>

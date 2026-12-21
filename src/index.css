@@ -276,6 +276,10 @@ html[data-pointer="touch"] .tooltip-desktop {
   .maplibregl-ctrl-group {
     display: none !important;
   }
+  /* Except the quiz's small map: its two-finger gestures make the buttons the easy zoom. */
+  .quiz-map .maplibregl-ctrl-group {
+    display: block !important;
+  }
 
   /* Keep the basemap/data attribution visible on mobile — OSM/OpenFreeMap/OpenMapTiles
      require visible credit. The control is created with `compact: true`, so it

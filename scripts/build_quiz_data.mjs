@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Build the neighbourhood quiz's two data assets (/peli/, src/quiz/).
+ * Build the neighbourhood quiz's two data assets (/visa/, src/quiz/).
  *
  *  - src/data/quiz_areas.json  — Finnish postal areas with ≥ MIN_POP residents and the
  *    handful of measured figures the question generator asks about, columnar.
@@ -23,6 +23,13 @@ const rootDir = resolve(import.meta.dirname, '..');
 const geojsonPath = resolve(rootDir, 'public', 'data', 'metro_neighborhoods.geojson');
 const areasOut = resolve(rootDir, 'src', 'data', 'quiz_areas.json');
 const shapesOut = resolve(rootDir, 'src', 'data', 'quiz_shapes.json');
+const muniSvPath = resolve(rootDir, 'scripts', 'fi_municipality_names_sv.json');
+const localePath = (lang) => resolve(rootDir, 'src', 'locales', `${lang}.json`);
+
+/** Statistics Finland's Swedish municipality names (scripts/fetch_fi_municipality_names.mjs). */
+const muniSv = JSON.parse(readFileSync(muniSvPath, 'utf-8')).names;
+/** Region names in the site's three languages, from the map's own locale files. */
+const locales = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [l, JSON.parse(readFileSync(localePath(l), 'utf-8'))]));
 
 /** Areas this small are mostly Paavo-suppressed and nobody has heard of them. */
 const MIN_POP = 300;
@@ -162,7 +169,9 @@ for (const f of geojson.features) {
   const row = {
     pno,
     name: p.nimi,
+    name_sv: p.namn && p.namn !== p.nimi ? p.namn : null,
     muni: p.municipality,
+    muni_sv: (p.kunta != null && muniSv[String(p.kunta).padStart(3, '0')]) || null,
     region: p.city ?? null,
     lon: round(p.lon, 4),
     lat: round(p.lat, 4),
@@ -178,6 +187,16 @@ for (const f of geojson.features) {
 rows.sort((a, b) => (a.pno < b.pno ? -1 : a.pno > b.pno ? 1 : 0));
 const sortedShapes = Object.fromEntries(Object.keys(shapes).sort().map((k) => [k, shapes[k]]));
 
-writeFileSync(areasOut, JSON.stringify(encodeColumnar(rows)) + '\n');
+for (const r of rows) if (r.muni_sv === r.muni) r.muni_sv = null;
+
+// region id → [fi, en, sv] — the quiz's region filter names regions the way the map does.
+const regions = {};
+for (const id of [...new Set(rows.map((r) => r.region).filter(Boolean))].sort()) {
+  const names = ['fi', 'en', 'sv'].map((l) => locales[l][`city.${id}`]);
+  if (names.some((n) => !n)) throw new Error(`quiz: region ${id} has no city.${id} name in every locale`);
+  regions[id] = names;
+}
+
+writeFileSync(areasOut, JSON.stringify({ ...encodeColumnar(rows), regions }) + '\n');
 writeFileSync(shapesOut, JSON.stringify(sortedShapes) + '\n');
 console.log(`quiz: ${rows.length} areas, ${Object.keys(sortedShapes).length} shapes`);

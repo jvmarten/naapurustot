@@ -2,8 +2,10 @@
  * The quiz's little map: where the current question is.
  *
  * Its own lazy chunk (maplibre comes with it), so the question card paints before the
- * renderer has loaded. Not interactive — on a phone a map that takes the finger would
- * fight the answer buttons — and it re-frames itself on every question. Areas are drawn
+ * renderer has loaded. Zoomable with its +/− buttons, the wheel or a drag; on a touch
+ * screen it takes two fingers (cooperative gestures), so a thumb scrolling past it to
+ * the answer buttons scrolls the page and not the map. It re-frames itself on every
+ * question. Areas are drawn
  * from quiz_shapes.json once the page has it; until then (or if it fails) a dot marks each.
  * Imports nothing at runtime from the rest of the quiz, so no shared chunk splits off.
  */
@@ -92,14 +94,22 @@ const QuizMap: React.FC<Props> = ({ points, shapes, theme, correctTag }) => {
         container: box.current,
         style: basemapStyleUrl(theme),
         bounds: FINLAND,
-        interactive: false,
         attributionControl: false,
+        cooperativeGestures: window.matchMedia?.('(pointer: coarse)').matches ?? false,
+        dragRotate: false,
+        pitchWithRotate: false,
+        touchPitch: false,
+        minZoom: 3,
+        maxZoom: 15,
       });
+      map.touchZoomRotate.disableRotation();
+      map.keyboard.disable(); // 1–4 / A–D answer the question; the map must not take them
     } catch {
       setFailed(true);
       return;
     }
     addBasemapAttribution(map, maplibregl.AttributionControl, 'bottom-right');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     const dark = theme === 'dark';
     map.on('load', () => {
       map.addSource('q-poly', { type: 'geojson', data: EMPTY });
@@ -141,13 +151,14 @@ const QuizMap: React.FC<Props> = ({ points, shapes, theme, correctTag }) => {
       return;
     }
     const b = boundsOf(points, shapes);
-    // One small area: keep the town around it in frame, so the place reads as a place.
+    // One area: frame the region around it, so the place reads as a place on the map of
+    // Finland rather than as a shape floating in streets. Zooming in is the player's call.
     const single = points.length === 1;
-    map.fitBounds(b, { padding: 48, maxZoom: single ? 11.5 : 12, duration: 900 });
+    map.fitBounds(b, { padding: 48, maxZoom: single ? 9 : 12, duration: 900 });
   }, [points, shapes, correctTag, ready]);
 
   if (failed) return null;
-  return <div ref={box} className="h-full w-full" aria-hidden="true" />;
+  return <div ref={box} className="quiz-map h-full w-full" />;
 };
 
 export default QuizMap;

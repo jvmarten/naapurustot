@@ -4,7 +4,11 @@
 export interface QuizArea {
   pno: string;
   name: string;
+  /** Swedish name, where it differs (Paavo's `namn`). */
+  name_sv: string | null;
   muni: string;
+  /** Swedish municipality name, where it differs (Statistics Finland's classification). */
+  muni_sv: string | null;
   region: string | null;
   lon: number;
   lat: number;
@@ -13,7 +17,7 @@ export interface QuizArea {
   [metric: string]: string | number | null;
 }
 
-export interface Columnar { keys: string[]; cols: unknown[][] }
+export interface Columnar { keys: string[]; cols: unknown[][]; regions?: Record<string, [string, string, string]> }
 
 /** Rehydrate the columnar payload (scripts/lib/columnar.mjs). */
 export function decodeAreas(payload: Columnar): QuizArea[] {
