@@ -597,7 +597,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
       {/* Header: one slim full-width bar, so the area explorer under it fills the view. */}
       <header className="border-b border-surface-200 dark:border-surface-800 md:h-16 px-4 md:px-6 py-2 md:py-0 flex items-center justify-between gap-3">
-        <Link to="/" className="shrink-0 flex items-center gap-2 text-xl font-display font-extrabold text-brand-700 dark:text-brand-300">
+        <Link to="/" aria-label="naapurustot.fi" className="shrink-0 flex items-center gap-2 text-xl font-display font-extrabold text-brand-700 dark:text-brand-300">
           <img src="/favicon.svg" alt="" width={32} height={32} className="rounded-lg" />
           <span className="hidden sm:inline">naapurustot.fi</span>
         </Link>

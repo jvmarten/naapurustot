@@ -98,7 +98,7 @@ export const Compare: React.FC<Props> = ({ props: d, regionFeatures, region, nat
                   className={`rounded-lg border px-2.5 py-1.5 text-left transition-colors duration-200 ${on
                     ? 'border-blue-600 bg-blue-50 dark:bg-blue-950/40 ring-1 ring-blue-600'
                     : 'border-surface-200 dark:border-surface-700 hover:border-blue-400 hover:bg-surface-50 dark:hover:bg-surface-800/60'}`}>
-                  <span className="block text-[10px] font-bold tracking-wider text-surface-500">{id}</span>
+                  <span className="block text-[10px] font-bold tracking-wider text-surface-600 dark:text-surface-400">{id}</span>
                   <span className="block truncate text-xs font-semibold">{(f.properties?.nimi as string) || id}</span>
                   <span className="block text-[10px] text-surface-600 dark:text-surface-400">{km(m)}</span>
                 </button>

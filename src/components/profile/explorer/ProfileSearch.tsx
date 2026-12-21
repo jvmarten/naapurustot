@@ -106,7 +106,7 @@ export const ProfileSearch: React.FC<Props> = ({ pno, regionFeatures, onPoint })
       <input type="search" value={q} placeholder={t('explorer.search_placeholder')} aria-label={t('explorer.search_placeholder')}
         role="combobox" aria-expanded={show} aria-controls="profile-search-list" aria-autocomplete="list"
         onFocus={() => { load(); setOpen(true); }} onChange={(e) => { setQ(e.target.value); setActive(0); setOpen(true); load(); }} onKeyDown={onKey}
-        className="w-full rounded-full border border-surface-300 dark:border-surface-700 bg-white dark:bg-surface-900 py-2 pl-10 pr-4 text-sm placeholder:text-surface-500 focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        className="w-full rounded-full border border-surface-300 dark:border-surface-700 bg-white dark:bg-surface-900 py-2 pl-10 pr-4 text-sm placeholder:text-surface-600 focus:outline-none focus:ring-2 focus:ring-brand-500" />
       {show && (
         <ul id="profile-search-list" role="listbox" className="absolute left-0 right-0 top-full z-50 mt-1.5 max-h-96 overflow-y-auto rounded-2xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-900 p-1.5 shadow-xl">
           {hits.map((h, i) => (
