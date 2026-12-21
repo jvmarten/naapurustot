@@ -81,3 +81,36 @@ describe('noiseTileUrl', () => {
     expect(noiseTileUrl('night')).toContain('melu_yo_maankad_22,ratatiedot:melu_yo_rautatiet_22');
   });
 });
+
+describe('AreaExplorer — Alue tab with the page\'s content', () => {
+  beforeEach(() => { env.load.length = 0; env.mode = 'throw'; });
+
+  it('shows intro, quality and details, and compares the area with its region and Finland', () => {
+    const area = { ...square, properties: { ...square.properties, he_vakiy: 1000, hr_mtu: 30000 } };
+    const other = { ...square, properties: { pno: '00170', nimi: 'Other', he_vakiy: 3000, hr_mtu: 20000 } };
+    render(
+      <MemoryRouter>
+        <AreaExplorer feature={area} regionFeatures={[area, other]} finnish region="helsinki_metro"
+          props={{ pno: '00160', nimi: 'Test Area', he_vakiy: 1000, hr_mtu: 30000 }}
+          intro={<h1>Intro here</h1>} quality={<div>QI here</div>} details={<div>Details here</div>}
+          national={{ hr_mtu: 26000 }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('heading', { name: 'Intro here' })).toBeInTheDocument();
+    expect(screen.getByText('QI here')).toBeInTheDocument();
+    expect(screen.getByText('Details here')).toBeInTheDocument();
+    // The page's stat cards carry the figures, so the intro card drops its own.
+    expect(screen.queryByText('explorer.fact_population')).toBeNull();
+    expect(screen.getByText('explorer.cmp_title')).toBeInTheDocument();
+    expect(screen.getByText('layer.median_income')).toBeInTheDocument();
+    // Rows without a value for the area are left out.
+    expect(screen.queryByText('layer.unemployment')).toBeNull();
+    expect(screen.getByText('explorer.cmp_finland')).toBeInTheDocument();
+  });
+
+  it('leaves the page content behind on other tabs', () => {
+    render(<MemoryRouter><AreaExplorer feature={square} regionFeatures={[square]} finnish props={{ pno: '00160' }} details={<div>Details here</div>} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_sun' }));
+    expect(screen.queryByText('Details here')).toBeNull();
+  });
+});

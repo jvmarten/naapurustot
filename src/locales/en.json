@@ -1617,6 +1617,8 @@
   "explorer.point_picked": "Selected point",
   "explorer.point_reset": "← Back to the area centre ({name})",
   "explorer.point_hint": "Tip: click the map to pick another point – services, noise, sun and routes are measured from it.",
+  "explorer.cmp_title": "Comparison",
+  "explorer.cmp_finland": "All of Finland",
   "explorer.hide_panel": "Hide side panel",
   "explorer.show_panel": "Show side panel",
   "explorer.within_radius": "Within 1.5 km of: {place}",

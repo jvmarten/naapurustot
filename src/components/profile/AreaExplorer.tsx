@@ -45,9 +45,15 @@ interface Props {
   props: Record<string, unknown>;
   /** The page's title block (h1, code, actions), shown at the top of the Alue tab's card. */
   intro?: React.ReactNode;
+  /** The page's quality-index card, shown right under the intro on Alue. */
+  quality?: React.ReactNode;
+  /** The page's figures (stat cards and sections), the body of the Alue tab. */
+  details?: React.ReactNode;
+  /** National (Finland) averages, for the comparison card. */
+  national?: Record<string, number>;
 }
 
-export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region, finnish, props, intro }) => {
+export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region, finnish, props, intro, quality, details, national }) => {
   useI18nVersion();
   const { theme } = useTheme();
   const dark = theme === 'dark';
@@ -99,7 +105,17 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     }
     guardRepeatedContextLoss(m);
     addBasemapAttribution(m, maplibregl.AttributionControl, 'bottom-right');
-    m.addControl(new View3dControl(() => dark), 'top-right');
+    // 3D tilts, turns and comes down to where the buildings stand; 2D levels the camera
+    // and goes back to the whole area, not staying at street level.
+    const v3 = new View3dControl(() => dark);
+    const set3d = v3.set.bind(v3);
+    v3.set = (three) => {
+      set3d(three);
+      m.easeTo(three
+        ? { pitch: 60, bearing: -25, zoom: Math.max(m.getZoom(), 16), duration: 1600 }
+        : { ...m.cameraForBounds(bboxOf(geom), { padding: 48 }), pitch: 0, bearing: 0, duration: 1200 });
+    };
+    m.addControl(v3, 'top-right');
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     m.on('load', () => {
       try {
@@ -167,7 +183,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
             </button>
           )}
           <div role="tabpanel" aria-label={label[tab]}>
-            {tab === 'area' && <AreaTab {...tp} props={props} pointMoved={!!picked} intro={intro} />}
+            {tab === 'area' && <AreaTab {...tp} props={props} pointMoved={!!picked} intro={intro} quality={quality} details={details} national={national} />}
             {tab === 'services' && <ServicesTab {...tp} />}
             {tab === 'coming' && <ComingTab {...tp} />}
             {tab === 'env' && <EnvTab {...tp} />}

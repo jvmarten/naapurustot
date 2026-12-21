@@ -1617,6 +1617,8 @@
   "explorer.point_picked": "Vald punkt",
   "explorer.point_reset": "← Tillbaka till områdets mitt ({name})",
   "explorer.point_hint": "Tips: klicka på kartan för att välja en annan punkt – service, buller, sol och rutter räknas från den.",
+  "explorer.cmp_title": "Jämförelse",
+  "explorer.cmp_finland": "Hela Finland",
   "explorer.hide_panel": "Dölj sidopanelen",
   "explorer.show_panel": "Visa sidopanelen",
   "explorer.within_radius": "Inom 1,5 km från: {place}",
