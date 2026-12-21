@@ -10,6 +10,8 @@
  * documents its sources; every value shown is the publisher's own (explorer/*.ts[x]).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, Geometry, Polygon, MultiPolygon } from 'geojson';
@@ -28,6 +30,14 @@ import { ComingTab } from './explorer/ComingTab';
 import { EnvTab } from './explorer/EnvTab';
 import { RouteTab } from './explorer/RouteTab';
 import { SunTab } from './explorer/SunTab';
+import { ProfileSearch } from './explorer/ProfileSearch';
+
+/** `?p=lon,lat&osoite=…`: the header search sends an address in another area here. */
+function pointFromUrl(search: string): { p: LngLat; label?: string } | null {
+  const q = new URLSearchParams(search);
+  const [lon, lat] = (q.get('p') ?? '').split(',').map(Number);
+  return Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lat) <= 90 ? { p: [lon, lat], label: q.get('osoite') ?? undefined } : null;
+}
 
 function isPolygonal(g: Geometry | null | undefined): g is Polygon | MultiPolygon {
   return g?.type === 'Polygon' || g?.type === 'MultiPolygon';
@@ -69,13 +79,19 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const sidebar = useResizableWidth('naapurustot-profile-sidebar-width', 480, 352, sidebarMaxWidth);
   const geom = isPolygonal(feature.geometry) ? feature.geometry : null;
   const centre = useMemo<LngLat | null>(() => (geom ? centreOf(geom) : null), [geom]);
-  const [picked, setPicked] = useState<LngLat | null>(null);
+  const location = useLocation();
+  const [pick, setPick] = useState<{ p: LngLat; label?: string } | null>(() => pointFromUrl(location.search));
+  const picked = pick?.p ?? null;
+  const setPicked = (p: LngLat | null) => setPick(p && { p });
   const point = picked ?? centre;
   const clickRef = useRef<((p: LngLat) => void) | null>(null);
   const name = (feature.properties?.nimi as string) || (feature.properties?.pno as string);
-  const pointLabel = picked ? t('explorer.point_picked') : fillTemplate(t('explorer.point_centre'), { name });
+  const pointLabel = pick ? pick.label ?? t('explorer.point_picked') : fillTemplate(t('explorer.point_centre'), { name });
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSlot(document.getElementById('profile-search')), []);
 
-  useEffect(() => { setPicked(null); }, [feature]);
+  // A new area, or the header search landing an address here.
+  useEffect(() => { setPick(pointFromUrl(location.search)); }, [feature, location.search]);
 
   const neighbours = useMemo<FeatureCollection>(
     () => ({ type: 'FeatureCollection', features: regionFeatures.filter((f) => f.properties?.pno !== feature.properties?.pno && f.geometry) }),
@@ -166,12 +182,19 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     env: t('explorer.tab_env'), route: t('explorer.tab_route'), sun: t('explorer.tab_sun'),
   };
 
+  const search = slot && createPortal(
+    <ProfileSearch pno={feature.properties?.pno as string} regionFeatures={regionFeatures}
+      onPoint={(p, label) => { setPick({ p, label }); map?.easeTo({ center: p, zoom: Math.max(map.getZoom(), 15), duration: 800 }); }} />,
+    slot,
+  );
+
   return (
     <section aria-labelledby="explorer-title"
       // The column template only takes effect on md+, where the section is a grid.
       style={{ gridTemplateColumns: open ? `${sidebar.width}px 1fr` : '0 1fr' }}
       className="relative flex flex-col md:grid md:h-[calc(100dvh-4rem)] md:min-h-[32rem] border-b border-surface-200 dark:border-surface-800">
       <h2 id="explorer-title" className="sr-only">{t('explorer.title')}</h2>
+      {search}
       <div className={`min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
         <div className="p-4 md:p-5 space-y-4">
           <div role="tablist" aria-label={t('explorer.title')} className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-200/70 dark:bg-surface-800/70 p-1.5">

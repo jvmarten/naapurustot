@@ -1,8 +1,8 @@
 /**
  * Tulossa: building permits within 1.5 km of the point (Syke's Ryhti register, permits.ts)
  * — what is being built, what is planned, what is coming down — and the zoning plans and
- * infrastructure projects for the area's region (the kaavat & hankkeet shards the main
- * map's planning overlay uses).
+ * infrastructure projects that lie in or cross the area (from the region's kaavat & hankkeet
+ * shards the main map's planning overlay uses).
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import maplibregl from 'maplibre-gl';
@@ -10,7 +10,7 @@ import { t, fillTemplate } from './i18nBits';
 import { getLang } from '../../../utils/i18n';
 import { permitsNear, PERMIT_COLOR, PERMIT_YEARS, type Permit, type PermitKind } from './permits';
 import { RADIUS } from './services';
-import { circle } from './geo';
+import { circle, touchesArea } from './geo';
 import { usePlanningArea, usePlanningOverlay, regionHasPlanningGeometry } from '../../../hooks/usePlanningData';
 import { drop, esc, setGeo } from './mapUtil';
 import { Note, Panel, type TabProps } from './shared';
@@ -124,9 +124,11 @@ export const ComingTab: React.FC<TabProps> = (tp) => (
   </div>
 );
 
-const PlansPanel: React.FC<TabProps> = ({ map, region, finnish, feature }) => {
+const PlansPanel: React.FC<TabProps> = ({ map, region, finnish, feature, geom }) => {
   const has = finnish && regionHasPlanningGeometry(region);
-  const { features, loading, error } = usePlanningOverlay(region, has);
+  const { features: all, loading, error } = usePlanningOverlay(region, has);
+  // The region's shard holds every plan and project in it; the map shows this area's own.
+  const features = useMemo(() => all && { ...all, features: all.features.filter((f) => touchesArea(f.geometry, geom)) }, [all, geom]);
   const { entries } = usePlanningArea(finnish ? region : undefined, feature.properties?.pno as string);
 
   useEffect(() => {
@@ -171,6 +173,7 @@ const PlansPanel: React.FC<TabProps> = ({ map, region, finnish, feature }) => {
           </div>
           {loading && <p className="text-xs text-surface-600">…</p>}
           {error && <p className="text-xs text-red-600 dark:text-red-400">{t('explorer.env_failed')}</p>}
+          {features && !features.features.length && <p className="text-xs">{t('explorer.plans_none_area')}</p>}
           {entries && entries.length > 0 && (
             <ul className="space-y-1.5">
               {entries.slice(0, 8).map((e) => (

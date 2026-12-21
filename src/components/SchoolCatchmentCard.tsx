@@ -14,7 +14,9 @@ export const SchoolCatchmentCard: React.FC<{
   kunta: string | null | undefined;
   pno: string;
   address?: { lngLat: [number, number]; label: string } | null;
-}> = React.memo(({ kunta, pno, address }) => {
+  /** Shown under the rows, handed each row's main district (the explorer's "show on map"). */
+  mapButton?: (districts: number[], data: CatchmentData) => React.ReactNode;
+}> = React.memo(({ kunta, pno, address, mapButton }) => {
   useI18nVersion();
   const city = kunta ? CATCHMENT_KUNTA[kunta] : undefined;
   const [data, setData] = useState<CatchmentData | null>(null);
@@ -75,6 +77,7 @@ export const SchoolCatchmentCard: React.FC<{
       </div>
       <p className={`text-[11px] ${dim}`}>{address ? address.label : t(split ? 'note.school_split' : 'note.school_area')}</p>
       <div>{lines}</div>
+      {mapButton?.(rows.map((r) => r.cur[0]), data)}
       <p className={`text-[10px] leading-snug ${dim}`}>
         {t('note.school_source')} {data.sources[city]}, {data.fetched.split('-').reverse().join('.')}.
       </p>

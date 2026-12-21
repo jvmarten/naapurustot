@@ -337,7 +337,10 @@ const LIVE_BUDGET = 51_500;
 // the /live/ chunks into chunks of their own; they are counted HERE, once, because the
 // explorer is what split them, which keeps the /live/ budget's headroom for its next feed.
 // If either is renamed it falls to the map budget, which fails loudly.)
-const EXPLORER_BUDGET = 20_000;
+// → 24,000 B (2026-12-21: 22,978 measured after the header search — areas, postal codes,
+// addresses — the school catchment on the map, the nearby-area comparison and the
+// switchable, cheaper shadow redraw; only a profile visitor downloads any of it.)
+const EXPLORER_BUDGET = 24_000;
 const EXPLORER_SHARED = ['sun-', 'buildingShards-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 

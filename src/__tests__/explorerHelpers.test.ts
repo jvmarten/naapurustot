@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Polygon } from 'geojson';
-import { centreOf, distanceM, circle, toMercator } from '../components/profile/explorer/geo';
+import { centreOf, distanceM, circle, toMercator, touchesArea } from '../components/profile/explorer/geo';
 import { bandLower, floodClass, NOISE_BANDS } from '../components/profile/explorer/env';
 import { decodePolyline, nextWeekdayMorning, buildQuery, isoLocal } from '../components/profile/explorer/route';
 import { helsinkiInstant } from '../components/profile/explorer/time';
@@ -79,5 +79,26 @@ describe('countWithin', () => {
       { c: 'shop' as const, lon: 24.9, lat: 60.22, name: '' }, // ~2.2 km
     ];
     expect(countWithin(pts, [24.9, 60.2])).toEqual({ shop: 2 });
+  });
+});
+
+describe("touchesArea (Tulossa shows the area's own plans)", () => {
+  const area: Polygon = { type: 'Polygon', coordinates: [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]] };
+  const sq = (x0: number, y0: number, x1: number, y1: number): Polygon =>
+    ({ type: 'Polygon', coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
+  it('keeps a plan inside, overlapping or containing the area', () => {
+    expect(touchesArea(sq(2, 2, 3, 3), area)).toBe(true);
+    expect(touchesArea(sq(8, 8, 12, 12), area)).toBe(true);
+    expect(touchesArea(sq(-5, -5, 15, 15), area)).toBe(true); // the area's vertices lie inside the plan
+  });
+  it('keeps a line that only passes through, with no vertex inside', () => {
+    expect(touchesArea({ type: 'LineString', coordinates: [[-5, 5], [15, 5]] }, area)).toBe(true);
+    expect(touchesArea(sq(4, -5, 6, 15), area)).toBe(true); // a strip crossing it, corners all outside
+  });
+  it('drops what is elsewhere in the region', () => {
+    expect(touchesArea(sq(20, 20, 30, 30), area)).toBe(false);
+    expect(touchesArea({ type: 'LineString', coordinates: [[-5, 12], [15, 12]] }, area)).toBe(false);
+    expect(touchesArea(sq(-5, -5, -1, 15), area)).toBe(false); // in the bbox's reach, outside the area
+    expect(touchesArea(null, area)).toBe(false);
   });
 });

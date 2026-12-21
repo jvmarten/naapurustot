@@ -12,7 +12,9 @@
  *    fill and composited at one opacity, so where two shadows overlap the ground is not
  *    darker — one occluder behind another changes nothing (/live/ invariant 13). The canvas
  *    covers the whole view plus a margin past every edge and is redrawn when the camera
- *    rests, so shadows follow any zoom from street level out to SHADOW_MIN_ZOOM.
+ *    rests, so shadows follow any zoom from street level out to SHADOW_MIN_ZOOM. They are
+ *    off until switched on (nothing is fetched before), and a redraw is cheap: footprints
+ *    are projected once per camera rest, a scrub draws at most once a frame, at SHADE_RES.
  *  - In 3D, MapLibre's light is placed at the sun, so extruded walls are lit as they are.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -37,6 +39,13 @@ const MAX_SHADOW_M = 1500;
  */
 const DRAW_PAD = 0.3;
 const FETCH_PAD = 0.45;
+/**
+ * Shadow canvas pixels per screen pixel. The raster is resampled linearly on the map, so a
+ * shadow's edge stays smooth at this resolution while each redraw fills ~2.8× fewer pixels.
+ */
+const SHADE_RES = 0.6;
+/** A footprint smaller than this on the canvas (px) is swept as its bounding box. */
+const TINY_PX = 3;
 /** The sun clock's radius on screen. */
 const CLOCK_PX = 120;
 
@@ -84,11 +93,44 @@ function toCasters(r: ResolvedBuildings): Caster[] {
   return out;
 }
 
+/** The casters projected onto one view's canvas, rebuilt only when the camera rests. */
+interface Projected { E: Bbox; W: number; H: number; items: Array<{ xs: Float64Array; ys: Float64Array; n: number; h: number; kx: number; ky: number; x0: number; y0: number; x1: number; y1: number }> }
+
+function project(map: maplibregl.Map, casters: Caster[]): Projected {
+  const E = pad(viewBox(map), DRAW_PAD);
+  const [x0, y0] = lonLatToMercator(E.west, E.north);
+  const [x1, y1] = lonLatToMercator(E.east, E.south);
+  const el = map.getCanvas();
+  const W = Math.max(64, Math.min(2048, Math.round((el.clientWidth || 1024) * (1 + 2 * DRAW_PAD) * SHADE_RES)));
+  const H = Math.max(64, Math.min(2048, Math.round((W * (y1 - y0)) / (x1 - x0))));
+  const sx = W / (x1 - x0), sy = H / (y1 - y0);
+  // Anything whose longest possible shadow still misses the canvas is dropped here, once.
+  const reach = MAX_SHADOW_M / (40075016.686 * Math.cos((E.south * Math.PI) / 180));
+  const items: Projected['items'] = [];
+  for (const cs of casters) {
+    if (cs.x1 < x0 - reach || cs.x0 > x1 + reach || cs.y1 < y0 - reach || cs.y0 > y1 + reach) continue;
+    const bx0 = (cs.x0 - x0) * sx, by0 = (cs.y0 - y0) * sy, bx1 = (cs.x1 - x0) * sx, by1 = (cs.y1 - y0) * sy;
+    let xs: Float64Array, ys: Float64Array;
+    if (bx1 - bx0 < TINY_PX && by1 - by0 < TINY_PX) {
+      // Wound like every other ring (positive), as the emitter needs (/live/ invariant 2).
+      xs = Float64Array.of(bx0, bx1, bx1, bx0, bx0); ys = Float64Array.of(by0, by0, by1, by1, by0);
+    } else {
+      xs = new Float64Array(cs.n); ys = new Float64Array(cs.n);
+      for (let i = 0; i < cs.n; i++) { xs[i] = (cs.xs[i] - x0) * sx; ys[i] = (cs.ys[i] - y0) * sy; }
+    }
+    items.push({ xs, ys, n: xs.length, h: cs.h, kx: cs.k * sx, ky: cs.k * sy, x0: bx0, y0: by0, x1: bx1, y1: by1 });
+  }
+  return { E, W, H, items };
+}
+
 export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
+  // Off until asked for: sweeping every building in view is the heaviest thing on the page.
+  const [shadows, setShadows] = useState(false);
   const [day, setDay] = useState(helsinkiToday);
   const [minute, setMinute] = useState(nowMinutes);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(() => map?.getZoom() ?? 14);
+  const [tilted, setTilted] = useState(() => (map?.getPitch?.() ?? 0) > 0);
   /** Bumped on every camera rest, so the shadow canvas is redrawn over the new view. */
   const [viewTick, setViewTick] = useState(0);
   const [blds, setBlds] = useState<ResolvedBuildings | null | undefined>(undefined);
@@ -119,9 +161,11 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
     if (map.getZoom() < 16) map.easeTo({ center: point, zoom: 16, duration: 800 });
     const z = () => setZoom(map.getZoom());
     const m = () => setViewTick((n) => n + 1);
+    const p = () => setTilted(map.getPitch() > 0);
     map.on('zoomend', z);
     map.on('moveend', m);
-    return () => { map.off('zoomend', z); map.off('moveend', m); };
+    map.on('pitchend', p);
+    return () => { map.off('zoomend', z); map.off('moveend', m); map.off('pitchend', p); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, [map]);
 
@@ -173,16 +217,17 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
     }
   }, [map, sunGeo]);
 
-  // 3D: light the extrusions from where the sun actually is.
+  // 3D: light the extrusions from where the sun actually is. Flat, nothing is lit, and a
+  // light change costs the whole map a repaint on every step of a scrub, so it waits.
   useEffect(() => {
-    if (!map) return;
+    if (!map || !tilted) return;
     try { map.setLight({ anchor: 'map', position: [1.5, pos.azimuth, Math.max(0, Math.min(90, 90 - pos.altitude))], intensity: pos.altitude > 0 ? 0.5 : 0.15 }); } catch { /* style mid-swap */ }
-  }, [map, pos.azimuth, pos.altitude]);
+  }, [map, tilted, pos.azimuth, pos.altitude]);
 
   // Buildings around the view, refetched only when the drawn margin leaves what was loaded.
   // What is on the map stays drawn while the next lot loads.
   useEffect(() => {
-    if (!map) return;
+    if (!map || !shadows) return;
     let ac: AbortController | null = null;
     const load = () => {
       if (map.getZoom() < SHADOW_MIN_ZOOM) return;
@@ -206,52 +251,51 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
     };
     load();
     map.on('moveend', load);
-    return () => { map.off('moveend', load); ac?.abort(); };
-  }, [map]);
+    return () => { map.off('moveend', load); ac?.abort(); setLoading(false); };
+  }, [map, shadows]);
 
   const casters = useMemo(() => (blds ? toCasters(blds) : []), [blds]);
 
-  // Shadows: one canvas over the view and a margin past every edge, at about one canvas
-  // pixel per screen pixel, redrawn when the camera rests; one fill, one opacity.
+  // Shadows: one canvas over the view and a margin past every edge, redrawn at most once a
+  // frame (a slider drag or play coalesces), from footprints projected once per camera rest;
+  // one fill, one opacity.
+  const proj = useRef<{ key: unknown[]; p: Projected } | null>(null);
   useEffect(() => {
     if (!map) return;
-    if (!casters.length || pos.altitude <= 0 || map.getZoom() < SHADOW_MIN_ZOOM) { drop(map, ['sun-shade'], ['sun-shade']); return; }
-    const E = pad(viewBox(map), DRAW_PAD);
-    const [x0, y0] = lonLatToMercator(E.west, E.north);
-    const [x1, y1] = lonLatToMercator(E.east, E.south);
-    const el = map.getCanvas();
-    const W = Math.max(64, Math.min(4096, Math.round((el.clientWidth || 1024) * (1 + 2 * DRAW_PAD))));
-    const H = Math.max(64, Math.min(4096, Math.round((W * (y1 - y0)) / (x1 - x0))));
-    const c = canvas.current ?? (canvas.current = document.createElement('canvas'));
-    if (c.width !== W) c.width = W;
-    if (c.height !== H) c.height = H;
-    const ctx = c.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#000';
-    ctx.beginPath();
-    const sx = W / (x1 - x0), sy = H / (y1 - y0);
-    const b = ((pos.azimuth + 180) * Math.PI) / 180;
-    const ux = Math.sin(b), uy = -Math.cos(b); // y grows south
-    let xs = new Float64Array(64), ys = new Float64Array(64);
-    for (const cs of casters) {
-      const len = Math.min(shadowLengthMetres(cs.h, pos.altitude), MAX_SHADOW_M) * cs.k;
-      const dx = ux * len, dy = uy * len;
-      // Skip a building whose footprint and shadow both miss the canvas.
-      if (Math.max(cs.x1, cs.x1 + dx) < x0 || Math.min(cs.x0, cs.x0 + dx) > x1 || Math.max(cs.y1, cs.y1 + dy) < y0 || Math.min(cs.y0, cs.y0 + dy) > y1) continue;
-      if (cs.n > xs.length) { xs = new Float64Array(cs.n * 2); ys = new Float64Array(cs.n * 2); }
-      for (let i = 0; i < cs.n; i++) { xs[i] = (cs.xs[i] - x0) * sx; ys[i] = (cs.ys[i] - y0) * sy; }
-      emitSweptFlat(ctx as unknown as Parameters<typeof emitSweptFlat>[0], xs, ys, cs.n, dx * sx, dy * sy);
-    }
-    ctx.fill('nonzero');
-    const coords: [[number, number], [number, number], [number, number], [number, number]] = [[E.west, E.north], [E.east, E.north], [E.east, E.south], [E.west, E.south]];
-    const src = map.getSource('sun-shade') as maplibregl.CanvasSource | undefined;
-    if (src) { src.setCoordinates(coords); src.play(); requestAnimationFrame(() => src.pause()); }
-    else {
-      map.addSource('sun-shade', { type: 'canvas', canvas: c, coordinates: coords, animate: false });
-      map.addLayer({ id: 'sun-shade', type: 'raster', source: 'sun-shade', paint: { 'raster-opacity': 0.32, 'raster-fade-duration': 0 } }, 'nb-fill');
-    }
-  }, [map, casters, pos.azimuth, pos.altitude, viewTick]);
+    if (!shadows || !casters.length || pos.altitude <= 0 || map.getZoom() < SHADOW_MIN_ZOOM) { drop(map, ['sun-shade'], ['sun-shade']); return; }
+    const raf = requestAnimationFrame(() => {
+      const key = [casters, viewTick];
+      if (!proj.current || proj.current.key.some((k, i) => k !== key[i])) proj.current = { key, p: project(map, casters) };
+      const { E, W, H, items } = proj.current.p;
+      const c = canvas.current ?? (canvas.current = document.createElement('canvas'));
+      if (c.width !== W) c.width = W;
+      if (c.height !== H) c.height = H;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      const b = ((pos.azimuth + 180) * Math.PI) / 180;
+      const ux = Math.sin(b), uy = -Math.cos(b); // y grows south
+      const len = shadowLengthMetres(1, pos.altitude);
+      for (const it of items) {
+        const m = Math.min(len * it.h, MAX_SHADOW_M);
+        const dx = ux * m * it.kx, dy = uy * m * it.ky;
+        // Skip a building whose footprint and shadow both miss the canvas.
+        if (Math.max(it.x1, it.x1 + dx) < 0 || Math.min(it.x0, it.x0 + dx) > W || Math.max(it.y1, it.y1 + dy) < 0 || Math.min(it.y0, it.y0 + dy) > H) continue;
+        emitSweptFlat(ctx as unknown as Parameters<typeof emitSweptFlat>[0], it.xs, it.ys, it.n, dx, dy);
+      }
+      ctx.fill('nonzero');
+      const coords: [[number, number], [number, number], [number, number], [number, number]] = [[E.west, E.north], [E.east, E.north], [E.east, E.south], [E.west, E.south]];
+      const src = map.getSource('sun-shade') as maplibregl.CanvasSource | undefined;
+      if (src) { src.setCoordinates(coords); src.play(); requestAnimationFrame(() => src.pause()); }
+      else {
+        map.addSource('sun-shade', { type: 'canvas', canvas: c, coordinates: coords, animate: false });
+        map.addLayer({ id: 'sun-shade', type: 'raster', source: 'sun-shade', paint: { 'raster-opacity': 0.32, 'raster-fade-duration': 0 } }, 'nb-fill');
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [map, shadows, casters, pos.azimuth, pos.altitude, viewTick]);
 
   useEffect(() => () => {
     if (!map) return;
@@ -305,12 +349,19 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
             onChange={(e) => setMinute(Number(e.target.value))} />
         </div>
       </div>
-      <p className="text-xs">
-        {zoom < SHADOW_MIN_ZOOM ? t('explorer.shadow_zoom')
-          : blds === undefined || (loading && !blds) ? '…' : blds === null ? t('explorer.shadow_failed')
-          : fillTemplate(t('explorer.shadow_coverage'), { n: String(blds.buildings.length), total: String(blds.total) })}
-        {blds?.partial && ` ${t('explorer.shadow_partial')}`}
-      </p>
+      <label className="flex items-center justify-between gap-3 rounded-lg border border-surface-200 dark:border-surface-800 px-3 py-2 cursor-pointer">
+        <span className="text-sm font-medium">{t('explorer.shadow_toggle')}</span>
+        <input type="checkbox" role="switch" checked={shadows} onChange={(e) => setShadows(e.target.checked)} className="peer sr-only" />
+        <span aria-hidden="true" className="relative h-5 w-9 shrink-0 rounded-full bg-surface-300 dark:bg-surface-700 transition-colors peer-checked:bg-amber-500 peer-focus-visible:ring-2 peer-focus-visible:ring-amber-400 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4" />
+      </label>
+      {shadows && (
+        <p className="text-xs">
+          {zoom < SHADOW_MIN_ZOOM ? t('explorer.shadow_zoom')
+            : blds === undefined || (loading && !blds) ? '…' : blds === null ? t('explorer.shadow_failed')
+            : fillTemplate(t('explorer.shadow_coverage'), { n: String(blds.buildings.length), total: String(blds.total) })}
+          {blds?.partial && ` ${t('explorer.shadow_partial')}`}
+        </p>
+      )}
       <Note>{t('explorer.sun_explain')}</Note>
     </Panel>
   );

@@ -511,7 +511,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold tracking-[0.2em] text-brand-700 dark:text-brand-300">{d.pno}</p>
-                <h1 className="font-serif text-4xl font-bold">{displayName}</h1>
+                <h1 className="font-display text-4xl font-bold">{displayName}</h1>
               </div>
               {/* #2: one-tap Save (favorite) — closes the profile→app return loop. */}
               <button
@@ -597,16 +597,12 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
       {/* Header: one slim full-width bar, so the area explorer under it fills the view. */}
       <header className="border-b border-surface-200 dark:border-surface-800 md:h-16 px-4 md:px-6 py-2 md:py-0 flex items-center justify-between gap-3">
-        <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-3">
-          <Link to="/" className="shrink-0 flex items-center gap-2 text-xl font-extrabold text-brand-700 dark:text-brand-300">
-            <img src="/favicon.svg" alt="" width={32} height={32} className="rounded-lg" />
-            naapurustot.fi
-          </Link>
-          {/* #2: orient the cold organic-search visitor: what the site IS and its breadth. */}
-          <p className="sm:truncate text-[11px] sm:text-xs leading-snug text-surface-600 dark:text-surface-400">
-            {t('profile.site_tagline')}
-          </p>
-        </div>
+        <Link to="/" className="shrink-0 flex items-center gap-2 text-xl font-display font-extrabold text-brand-700 dark:text-brand-300">
+          <img src="/favicon.svg" alt="" width={32} height={32} className="rounded-lg" />
+          <span className="hidden sm:inline">naapurustot.fi</span>
+        </Link>
+        {/* The explorer portals its address / postal code / area search in here (its own chunk). */}
+        <div id="profile-search" className="min-w-0 flex-1 max-w-md" />
         {/* DX-1: the shared three-option picker, not a cycle-button. */}
         <div className="shrink-0 w-36">
           <LanguagePicker lang={lang} onLangChange={changeLang} showLabel={false} />

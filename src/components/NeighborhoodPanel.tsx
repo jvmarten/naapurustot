@@ -5,7 +5,7 @@ import { formatNumber, formatEuro, formatPct, formatDiff, diffColor, formatYtlGr
 import { estimateFor } from '../utils/spatialEstimate';
 import { loadMigrationFlows, type MigrationFlows, type Flow } from '../utils/migrationFlows';
 import { t, getLang, useI18nVersion } from '../utils/i18n';
-import { getQualityCategory, getQualityCategories, QUALITY_DIMENSIONS, computeQualityCoverage, type QualityWeights } from '../utils/qualityIndex';
+import { getQualityCategory, QUALITY_DIMENSIONS, computeQualityCoverage, type QualityWeights } from '../utils/qualityIndex';
 import { usePlanningArea, planningInfo } from '../hooks/usePlanningData';
 import { computeAreaSummary, fillTemplate } from '../utils/areaSummary';
 import { SchoolCatchmentCard } from './SchoolCatchmentCard';
@@ -851,11 +851,10 @@ const QualityBadge: React.FC<{
   // The verdict word stays cohort-relative, so a 52 can read "Hyvä" on an amber badge:
   // the word says where it ranks, the colour says how far apart the scores actually are.
   const qiLayer = getLayerById('quality_index');
-  const bandCats = getQualityCategories();
   // Badge, pointer and strip all sit on one axis: the score itself on the map's fixed
   // ramp. The pointer is AT the number (75 sits at 75 %) in the badge's colour, which
   // is the colour the map paints that score — no stretching by rank. The verdict word
-  // stays the score's national ranking; its cut points are ticked on the strip.
+  // stays the score's national ranking.
   const bandColor = cat == null ? '#94a3b8' : getInterpolatedColor(qiLayer, qi);
   const rampLo = qiLayer.stops[0];
   const rampHi = qiLayer.stops[qiLayer.stops.length - 1];
@@ -966,18 +965,9 @@ const QualityBadge: React.FC<{
         </span>
       </div>
       <div className="relative">
-        {/* The map's fixed red-to-green ramp, whatever the display scale. The ticks are
-            the verdict bands' real cut points (cohort quintiles — most areas sit between
-            the middle ones), so the pointer shows both the score and which band it is in. */}
+        {/* The map's fixed red-to-green ramp, whatever the display scale; the pointer sits
+            at the score. No band ticks across it: they read as stray white lines. */}
         <div className="h-2 rounded-full" style={{ background: rampGradientCss(qiLayer, rampLo, rampHi) }} />
-        {bandCats.slice(1).map((c) => (
-          <div
-            key={c.label.en}
-            aria-hidden="true"
-            className="absolute top-0 h-2 w-px bg-white/80 dark:bg-surface-900/80"
-            style={{ left: `${pct(c.min)}%` }}
-          />
-        ))}
         <div className="flex justify-between mt-1 text-[9px] text-surface-600 dark:text-surface-400" aria-hidden="true">
           <span>{rampLo}</span>
           <span>{rampHi}</span>
