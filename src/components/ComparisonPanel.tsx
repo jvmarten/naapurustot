@@ -22,7 +22,8 @@ interface ComparisonPanelProps {
   geometryFor?: (pno: string) => GeoJSON.Geometry | null;
   /** An area panel (NeighborhoodPanel) is open. MO7: hides the MOBILE sheet (both
    *  anchor bottom-0 z-20). DT-2: shifts the DESKTOP table right so it centers on
-   *  the map area beside the 380 px panel instead of painting over its bottom. */
+   *  the map area beside the panel (its width, which the reader can drag, is
+   *  the --area-panel-w CSS variable) instead of painting over its bottom. */
   areaPanelOpen?: boolean;
   /** "Fit for you": the saved priority profile. When custom, each pinned area shows a
    *  match score row so the comparison ranks by personal fit. */
@@ -288,14 +289,14 @@ export const ComparisonPanel: React.FC<ComparisonPanelProps> = React.memo(({ pin
 
   return (
     <>
-      {/* Desktop: horizontal table. DT-2: with the 380 px NeighborhoodPanel open,
-          center on the remaining map area (50% + 190px) and cap the width so the
+      {/* Desktop: horizontal table. DT-2: with the NeighborhoodPanel open,
+          center on the remaining map area (50% + half the panel) and cap the width so the
           table doesn't paint over the panel's bottom section mid-pin-flow. */}
       <div className={`hidden md:block absolute bottom-4 -translate-x-1/2 z-20 w-[95vw]
                       bg-white/95 dark:bg-surface-950/95 backdrop-blur-xl rounded-2xl
                       border border-surface-200 dark:border-surface-800/50 shadow-2xl
                       overflow-hidden ${areaPanelOpen
-                        ? 'left-[calc(50%+190px)] max-w-[min(800px,calc(100vw-420px))]'
+                        ? 'left-[calc(50%+var(--area-panel-w,380px)/2)] max-w-[min(800px,calc(100vw-var(--area-panel-w,380px)-40px))]'
                         : 'left-1/2 max-w-[800px]'}`}>
         {/* Header with tab toggle */}
         <div className="flex items-center justify-between px-5 py-3 border-b border-surface-200 dark:border-surface-800/50">

@@ -155,16 +155,30 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
       {/* Mobile: icon button + scrollable dropdown (addOnly: the desktop "add to map" list) */}
       <div data-tour-id={addOnly ? undefined : 'cities'} ref={ref} className={addOnly ? 'relative pointer-events-auto' : 'relative md:hidden'}>
         {addOnly ? (
+          // Just a "+", as tall as its neighbours in the row; the words show on hover
+          // and focus, and are the button's accessible name.
+          <>
           <button
             ref={triggerRef}
             onClick={() => setOpen((prev) => !prev)}
             aria-haspopup="listbox"
             aria-expanded={open}
-            className="px-3 py-2 rounded-xl text-xs font-semibold shadow-2xl bg-white/90 dark:bg-surface-900/90 backdrop-blur-md
-                       border border-surface-200 dark:border-surface-700/40 text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800"
+            aria-label={t('region_switch.add')}
+            className="peer w-[46px] h-[46px] flex items-center justify-center rounded-xl shadow-2xl bg-white/90 dark:bg-surface-900/90 backdrop-blur-md
+                       border border-surface-200 dark:border-surface-700/40 text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800
+                       focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
           >
-            + {t('region_switch.add')}
+            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.25} aria-hidden="true">
+              <path strokeLinecap="round" d="M12 5v14M5 12h14" />
+            </svg>
           </button>
+          {!open && (
+            <span aria-hidden="true" className="pointer-events-none absolute right-0 top-full mt-2 whitespace-nowrap rounded-lg bg-surface-900 dark:bg-surface-700 px-2.5 py-1.5
+                             text-xs font-medium text-white shadow-lg opacity-0 transition-opacity peer-hover:opacity-100 peer-focus-visible:opacity-100">
+              {t('region_switch.add')}
+            </span>
+          )}
+          </>
         ) : (
         <button
           ref={triggerRef}

@@ -465,7 +465,7 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
           <button
             onClick={() => (areaOpen ? setExpandedOverArea((prev) => !prev) : setMinimized((prev) => !prev))}
             aria-expanded={!folded}
-            className="w-full px-4 py-3 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-100/50 dark:hover:bg-surface-800/30 transition-colors"
+            className="w-full h-11 px-4 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-100/50 dark:hover:bg-surface-800/30 transition-colors"
           >
             <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400">
               {t('layers.title')}
