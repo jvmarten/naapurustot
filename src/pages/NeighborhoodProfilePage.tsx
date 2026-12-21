@@ -577,6 +577,67 @@ export const NeighborhoodProfilePage: React.FC = () => {
     return `${t('profile.avg')}: ${formatter(a)} (${diff})`;
   };
 
+  const intro = (
+          <div className="space-y-2">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold tracking-[0.2em] text-brand-700 dark:text-brand-300">{d.pno}</p>
+                <h1 className="font-serif text-4xl font-bold">{displayName}</h1>
+              </div>
+              {/* #2: one-tap Save (favorite) — closes the profile→app return loop. */}
+              <button
+                onClick={() => toggleFavorite(d.pno)}
+                aria-pressed={saved}
+                aria-label={saved ? t('favorites.remove') : t('favorites.add')}
+                title={saved ? t('favorites.remove') : t('favorites.add')}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                  saved
+                    ? 'bg-amber-400/15 text-amber-700 dark:text-amber-400 border-amber-400/40 hover:bg-amber-400/25'
+                    : 'border-surface-300 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800'
+                }`}
+              >
+                <svg className="w-4 h-4" fill={saved ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                </svg>
+                <span className="hidden sm:inline">{saved ? t('favorites.remove') : t('favorites.add')}</span>
+              </button>
+            </div>
+            <p className="text-base text-surface-700 dark:text-surface-300">
+              {altName ? `${altName} · ` : ''}{cityName}
+            </p>
+            {/* #1 conversion: primary app entry points, above the fold on DESKTOP — the
+                mobile sticky bar (bottom of the tree) already covers small screens, but
+                desktop's only CTA was the very last element in <main>. Main CTA opens the
+                live map for THIS area (/?pno=); secondary opens the "Fit for you" finder. */}
+            <div className="hidden md:flex flex-wrap mt-4 gap-2">
+              <Link
+                to={`/?pno=${d.pno}`}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-brand-700 text-white rounded-full hover:bg-brand-800 transition-colors font-medium"
+              >
+                {t('profile.explore_on_map')}
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </Link>
+              {/* The finder ranks Finland's areas only. */}
+              {!isSe && (
+              <Link
+                to="/?finder=1"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-surface-300 dark:border-surface-700 text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors font-medium"
+              >
+                {t('fit.cta')}
+              </Link>
+              )}
+            </div>
+          </div>
+  );
+  const explorerShell = (
+    <div className="flex flex-col md:grid md:grid-cols-[minmax(22rem,30rem)_1fr] md:h-[calc(100dvh-4rem)] border-b border-surface-200 dark:border-surface-800">
+      <div className="p-5 md:pt-24">{intro}</div>
+      <div className="order-first md:order-none h-[55vh] md:h-full bg-surface-100 dark:bg-surface-900 animate-pulse" />
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-white dark:bg-surface-950 text-surface-900 dark:text-white" aria-busy={loading}>
       {/* LP-1: lightweight loading veil over the still-visible previous profile
@@ -588,32 +649,38 @@ export const NeighborhoodProfilePage: React.FC = () => {
       )}
       {!isSe && <JsonLd properties={d} center={center} url={canonicalUrl} lang={lang} percentiles={state.percentiles} nationalFeatures={state.allFeatures} regionFeatures={state.regionFeatures} />}
 
-      {/* Header */}
-      <header className="border-b border-surface-200 dark:border-surface-800">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-start justify-between gap-3">
-          <div>
-            <Link to="/" className="text-lg font-bold text-brand-600 hover:text-brand-600 transition-colors">
-              naapurustot.fi
-            </Link>
-            {/* #2: orient the cold organic-search visitor. The ~9,000 prerendered profile
-                pages are the app's dominant first impression, yet nothing here framed what
-                the site IS or its breadth — the value prop lived only in the home onboarding
-                modal a profile visitor never sees. */}
-            <p className="text-[11px] sm:text-xs text-surface-600 dark:text-surface-400 mt-0.5 max-w-md leading-snug">
-              {t('profile.site_tagline')}
-            </p>
-          </div>
-          {/* DX-1: the shared three-option picker instead of an ambiguous single
-              cycle-button showing only the NEXT language's code — a cold visitor
-              couldn't tell current from target, and reaching SV from FI took two
-              undiscoverable taps on the app's highest-traffic surface. */}
-          <div className="shrink-0 w-36">
-            <LanguagePicker lang={lang} onLangChange={changeLang} showLabel={false} />
-          </div>
+      {/* Header: one slim full-width bar, so the area explorer under it fills the view. */}
+      <header className="border-b border-surface-200 dark:border-surface-800 md:h-16 px-4 md:px-6 py-2 md:py-0 flex items-center justify-between gap-3">
+        <div className="min-w-0 flex flex-col sm:flex-row sm:items-center sm:gap-3">
+          <Link to="/" className="shrink-0 flex items-center gap-2 text-xl font-extrabold text-brand-700 dark:text-brand-300">
+            <img src="/favicon.svg" alt="" width={32} height={32} className="rounded-lg" />
+            naapurustot.fi
+          </Link>
+          {/* #2: orient the cold organic-search visitor: what the site IS and its breadth. */}
+          <p className="sm:truncate text-[11px] sm:text-xs leading-snug text-surface-600 dark:text-surface-400">
+            {t('profile.site_tagline')}
+          </p>
+        </div>
+        {/* DX-1: the shared three-option picker, not a cycle-button. */}
+        <div className="shrink-0 w-36">
+          <LanguagePicker lang={lang} onLangChange={changeLang} showLabel={false} />
         </div>
       </header>
 
-      <main id="main" tabIndex={-1} className="max-w-5xl mx-auto px-4 py-8 focus:outline-none">
+      <main id="main" tabIndex={-1} className="focus:outline-none">
+        {/* The area explorer, app-style: tabs and cards in a sidebar beside a map that fills
+            the view. Its own chunk and budget; the title block rides in its first card, and
+            the placeholder below holds the same shape (and the h1) while the chunk loads or
+            if it fails, so nothing shifts. */}
+        {state.geoFeature ? (
+          <ErrorBoundary fallback={explorerShell}>
+            <Suspense fallback={explorerShell}>
+              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} intro={intro} />
+            </Suspense>
+          </ErrorBoundary>
+        ) : (!mapResolved && d.city != null) && explorerShell}
+      <div className="max-w-5xl mx-auto px-4 py-8">
+        {!state.geoFeature && (mapResolved || d.city == null) && <div className="mb-8">{intro}</div>}
         {/* Breadcrumb */}
         <nav className="text-sm text-surface-600 dark:text-surface-400 mb-6">
           <Link to="/" className="hover:text-brand-600">{t('app.title')}</Link>
@@ -654,73 +721,6 @@ export const NeighborhoodProfilePage: React.FC = () => {
             <a href={prerenderedNav.planning.href} className="hover:text-brand-600">{t('profile.nav_planning')}</a>
           )}
         </div>
-
-        {/* Title + Mini Map */}
-        <div className="mb-8 md:flex md:gap-8 md:items-start">
-          <div className="md:flex-1">
-            <div className="flex items-start justify-between gap-3">
-              <h1 className="text-3xl font-bold mb-2">{displayName}</h1>
-              {/* #2: one-tap Save (favorite) — closes the profile→app return loop. */}
-              <button
-                onClick={() => toggleFavorite(d.pno)}
-                aria-pressed={saved}
-                aria-label={saved ? t('favorites.remove') : t('favorites.add')}
-                title={saved ? t('favorites.remove') : t('favorites.add')}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
-                  saved
-                    ? 'bg-amber-400/15 text-amber-700 dark:text-amber-400 border-amber-400/40 hover:bg-amber-400/25'
-                    : 'border-surface-300 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800'
-                }`}
-              >
-                <svg className="w-4 h-4" fill={saved ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                </svg>
-                <span className="hidden sm:inline">{saved ? t('favorites.remove') : t('favorites.add')}</span>
-              </button>
-            </div>
-            <p className="text-surface-600 dark:text-surface-400 mb-4 md:mb-0">
-              {altName ? `${altName} · ` : ''}{t(isSe ? 'profile.deso_code' : 'profile.postal_code')} {d.pno} · {cityName}
-            </p>
-            {/* #1 conversion: primary app entry points, above the fold on DESKTOP — the
-                mobile sticky bar (bottom of the tree) already covers small screens, but
-                desktop's only CTA was the very last element in <main>. Main CTA opens the
-                live map for THIS area (/?pno=); secondary opens the "Fit for you" finder. */}
-            <div className="hidden md:flex mt-4 gap-2">
-              <Link
-                to={`/?pno=${d.pno}`}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand-700 text-white rounded-lg hover:bg-brand-800 transition-colors font-medium"
-              >
-                {t('profile.explore_on_map')}
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </Link>
-              {/* The finder ranks Finland's areas only. */}
-              {!isSe && (
-              <Link
-                to="/?finder=1"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg border border-surface-300 dark:border-surface-700 text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors font-medium"
-              >
-                {t('fit.cta')}
-              </Link>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* The area explorer: a big map with layers to switch on and off. Its own chunk
-            and budget; if that chunk fails to load the slot stays a still placeholder
-            rather than the route's boundary replacing the whole profile. */}
-        {state.geoFeature ? (
-          <ErrorBoundary fallback={<div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60" />}>
-            <Suspense fallback={<div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60 animate-pulse" />}>
-              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} />
-            </Suspense>
-          </ErrorBoundary>
-        ) : (!mapResolved && d.city != null) ? (
-          // Reserve the explorer's slot while its geometry loads (no layout shift).
-          <div className="mb-8 h-80 md:h-[34rem] rounded-xl bg-surface-100 dark:bg-surface-900/60 animate-pulse" />
-        ) : null}
 
         {/* Quality Index Banner */}
         {qi != null && qiCat && (
@@ -1011,6 +1011,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
             </svg>
           </Link>
         </div>
+      </div>
       </main>
 
       {/* Footer — extra bottom padding on mobile so its content clears the sticky CTA bar. */}
