@@ -24,6 +24,8 @@ const CACHE = new Map<string, GeocodeResult[]>();
 export interface GeocodeResult {
   label: string;
   coordinates: [number, number]; // [lng, lat]
+  /** The address's postal code, when the geocoder gives one. */
+  postalcode?: string;
 }
 
 /**
@@ -103,7 +105,8 @@ export async function geocodeAddressDetailed(query: string, signal?: AbortSignal
       const lng = coords[0];
       const lat = coords[1];
       if (typeof lng !== 'number' || typeof lat !== 'number' || !isFinite(lng) || !isFinite(lat)) continue;
-      results.push({ label, coordinates: [lng, lat] });
+      const pc = (props as { postalcode?: unknown }).postalcode;
+      results.push({ label, coordinates: [lng, lat], ...(typeof pc === 'string' && { postalcode: pc }) });
     }
 
     if (CACHE.size >= MAX_CACHE_SIZE) {

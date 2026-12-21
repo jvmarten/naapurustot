@@ -38,6 +38,7 @@ import { ComingTab } from '../components/profile/explorer/ComingTab';
 import { RouteTab } from '../components/profile/explorer/RouteTab';
 import { SunTab } from '../components/profile/explorer/SunTab';
 import { drop, setGeo, esc } from '../components/profile/explorer/mapUtil';
+import { Compare } from '../components/profile/explorer/Compare';
 
 /** Enough of maplibregl.Map for the tabs: sources, layers, handlers, camera. */
 function fakeMap() {
@@ -57,6 +58,7 @@ function fakeMap() {
     off: vi.fn(),
     getCanvas: () => ({ style: {} as Record<string, string> }),
     getZoom: () => 16,
+    getPitch: () => 0,
     easeTo: vi.fn(),
     fitBounds: vi.fn(),
     setLight: vi.fn(),
@@ -238,7 +240,12 @@ describe('SunTab', () => {
   it('draws the sun clock and reports building coverage, and plays the day', async () => {
     shard.resolve.mockResolvedValue({ buildings: [{ ring: [[24.874, 60.161], [24.875, 60.161], [24.875, 60.162], [24.874, 60.161]], height: 20, estimated: false }], total: 3, source: 'osm', measured: 0, osmWithHeight: 1, osmTotal: 3, partial: false });
     const map = fakeMap();
+    map.getPitch = () => 45; // the sun lights the extrusions only in 3D
     const { unmount } = render(<MemoryRouter><SunTab {...props(map)} /></MemoryRouter>);
+    // Shadows are off until switched on, and nothing is fetched before.
+    expect(shard.resolve).not.toHaveBeenCalled();
+    expect(screen.queryByText('explorer.shadow_coverage')).toBeNull();
+    fireEvent.click(screen.getByRole('switch', { name: 'explorer.shadow_toggle' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_summer' }));
     for (const l of ['sun-ring', 'sun-path', 'sun-rise', 'sun-set', 'sun-ray', 'sun-dot']) expect(map.layers.has(l)).toBe(true);
     expect([...map.layers.keys()].some((l) => /label|tick/.test(l))).toBe(false); // no hour numbers on the map
@@ -266,6 +273,7 @@ describe('SunTab', () => {
     shard.resolve.mockRejectedValue(new Error('Overpass 429'));
     shard.fromShard.mockResolvedValue([{ ring: [[24.874, 60.161], [24.875, 60.161], [24.875, 60.162], [24.874, 60.161]], height: 12, estimated: false }]);
     render(<MemoryRouter><SunTab {...props(fakeMap())} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('switch', { name: 'explorer.shadow_toggle' }));
     expect(await screen.findByText(/explorer.shadow_partial/)).toBeInTheDocument();
   });
 
@@ -273,7 +281,27 @@ describe('SunTab', () => {
     shard.resolve.mockRejectedValue(new Error('Overpass 429'));
     shard.fromShard.mockResolvedValue(null);
     render(<MemoryRouter><SunTab {...props(fakeMap())} /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('switch', { name: 'explorer.shadow_toggle' }));
     expect(await screen.findByText('explorer.shadow_failed')).toBeInTheDocument();
+  });
+});
+
+describe('Compare', () => {
+  it('puts a picked nearby area beside this one, on the map and in every row', () => {
+    const map = fakeMap();
+    const own = { ...area, properties: { ...area.properties, hr_mtu: 30000, he_vakiy: 100 } };
+    const nb = { ...neighbour, properties: { ...neighbour.properties, hr_mtu: 25000, he_vakiy: 100 } };
+    const { unmount } = render(<MemoryRouter><Compare props={own.properties} regionFeatures={[own, nb]} region="helsinki_metro" national={{ hr_mtu: 28000 }} map={map as never} geom={area.geometry} /></MemoryRouter>);
+    expect(screen.queryByText(/25.?000 €/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Vattuniemi/ }));
+    expect(screen.getByRole('button', { name: /Vattuniemi/ })).toHaveAttribute('aria-pressed', 'true');
+    expect(map.layers.has('cmp-fill')).toBe(true);
+    expect(map.fitBounds).toHaveBeenCalled();
+    expect(screen.getByText(/25.?000 €/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.cmp_clear' }));
+    expect(map.layers.has('cmp-fill')).toBe(false);
+    expect(screen.queryByText(/25.?000 €/)).toBeNull();
+    unmount();
   });
 });
 

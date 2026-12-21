@@ -1,5 +1,5 @@
 /** Small geometry helpers for the area explorer (lon/lat, metres). Pure and unit-tested. */
-import type { Polygon, MultiPolygon, Position } from 'geojson';
+import type { Geometry, Polygon, MultiPolygon, Position } from 'geojson';
 import { inArea } from '../../../utils/servicePoints';
 
 export type LngLat = [number, number];
@@ -79,4 +79,39 @@ export function centreOf(g: Polygon | MultiPolygon): LngLat {
 /** Web Mercator metres, for the WFS/WMS point queries. */
 export function toMercator([lon, lat]: LngLat): [number, number] {
   return [(lon * Math.PI * R) / 180 * (6378137 / R), 6378137 * Math.log(Math.tan(Math.PI / 4 + rad(lat) / 2))];
+}
+
+const segsCross = (a: Position, b: Position, c: Position, d: Position) => {
+  const o = (p: Position, q: Position, r: Position) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b);
+};
+
+/** Every line (outer rings and holes, or the line itself) of a polygon or line geometry. */
+function linesOf(g: Geometry): Position[][] {
+  switch (g.type) {
+    case 'LineString': return [g.coordinates];
+    case 'MultiLineString': case 'Polygon': return g.coordinates;
+    case 'MultiPolygon': return g.coordinates.flat();
+    case 'GeometryCollection': return g.geometries.flatMap(linesOf);
+    default: return [];
+  }
+}
+
+/**
+ * Whether a plan or project geometry lies in or crosses the area: a vertex inside it, the
+ * area's own vertex inside a plan polygon, or two edges crossing. Bbox-gated, so a region's
+ * worth of planning features is checked in a few milliseconds.
+ */
+export function touchesArea(g: Geometry | null | undefined, area: Polygon | MultiPolygon, box = bboxOf(area)): boolean {
+  if (!g) return false;
+  const lines = linesOf(g);
+  let w = 180, s = 90, e = -180, n = -90;
+  for (const l of lines) for (const [x, y] of l) { if (x < w) w = x; if (x > e) e = x; if (y < s) s = y; if (y > n) n = y; }
+  if (w > box[2] || e < box[0] || s > box[3] || n < box[1]) return false;
+  if (lines.some((l) => l.some(([x, y]) => inArea(x, y, area)))) return true;
+  const own = linesOf(area);
+  if ((g.type === 'Polygon' || g.type === 'MultiPolygon') && own.some((l) => inArea(l[0][0], l[0][1], g))) return true;
+  for (const l of lines) for (let i = 1; i < l.length; i++)
+    for (const r of own) for (let j = 1; j < r.length; j++) if (segsCross(l[i - 1], l[i], r[j - 1], r[j])) return true;
+  return false;
 }

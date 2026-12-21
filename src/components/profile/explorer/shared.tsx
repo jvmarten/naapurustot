@@ -30,7 +30,7 @@ export const INSET = 'rounded-xl bg-surface-100 dark:bg-surface-900/60 p-4 text-
 export const Panel: React.FC<{ title: string; sub?: string; children: React.ReactNode; box?: string }> = ({ title, sub, children, box = CARD }) => (
   <div className={box}>
     <div>
-      <h3 className="font-serif text-xl font-bold">{title}</h3>
+      <h3 className="font-display text-xl font-bold">{title}</h3>
       {sub && <p className="text-xs text-surface-600 dark:text-surface-400 mt-0.5">{sub}</p>}
     </div>
     {children}
