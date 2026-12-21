@@ -28,6 +28,7 @@
   "results_free": "Peli päättyi",
   "results_line": "{hits}/{n} oikein · {p} / {max} pistettä",
   "new_game": "Uusi peli",
+  "change_area": "Vaihda aluetta",
   "explore": "Tutki karttaa",
   "source": "Lähde: {s}",
   "points": "{p} p",

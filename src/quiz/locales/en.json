@@ -28,6 +28,7 @@
   "results_free": "Game over",
   "results_line": "{hits}/{n} right · {p} / {max} points",
   "new_game": "New game",
+  "change_area": "Change area",
   "explore": "Explore the map",
   "source": "Source: {s}",
   "points": "{p} pts",
