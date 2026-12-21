@@ -725,7 +725,6 @@
   "profile.nav_planning": "Kaavoitus",
   "profile.nav_rankings": "Parhaat alueet",
   "profile.population": "Väkiluku",
-  "profile.postal_code": "Postinumero",
   "profile.quality_short": "indeksi",
   "profile.services": "Palvelut",
   "profile.services_source": "Koulut ja päiväkodit perustuvat Opetushallituksen rekistereihin (Opintopolku, Varda) ja liikuntapaikat LIPAS-rekisteriin. Kaupat, ravintolat ja terveyspalvelut perustuvat OpenStreetMapiin: luku kertoo, montako kohdetta alueelle on kartalle merkitty.",
@@ -1038,6 +1037,5 @@
   "layer.foreign_background": "Ulkomaalaistausta (Ruotsi)",
   "panel.se_no_trends": "Tämän alueen raja muuttui SCB:n vuoden 2025 aluejaossa, joten sen aiemmat luvut kuvaavat eri aluetta eikä niitä näytetä.",
   "scope.all_se": "Koko Ruotsi",
-  "scope.national_hint_se": "Verrataan koko Ruotsiin — napauta vertaillaksesi alueen sisällä",
-  "profile.deso_code": "DeSO-alue"
+  "scope.national_hint_se": "Verrataan koko Ruotsiin — napauta vertaillaksesi alueen sisällä"
 }
