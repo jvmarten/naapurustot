@@ -22,7 +22,7 @@ const ROWS: Array<[key: string, label: string, unit: string, digits: number]> = 
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-export const Compare: React.FC<{ props: Record<string, unknown>; regionFeatures: Feature[]; region?: string; national: Record<string, number> }> = ({ props: d, regionFeatures, region, national }) => {
+export const Compare: React.FC<{ props: Record<string, unknown>; regionFeatures: Feature[]; region?: string; national: Record<string, number>; box?: string }> = ({ props: d, regionFeatures, region, national, box }) => {
   const lang = getLang();
   const regional = useMemo(() => computeMetroAverages(regionFeatures), [regionFeatures]);
   const cols: Array<[string, Record<string, unknown>, string]> = [
@@ -36,7 +36,7 @@ export const Compare: React.FC<{ props: Record<string, unknown>; regionFeatures:
   }).filter((r) => r.v[0] != null && r.max > 0);
   if (!rows.length) return null;
   return (
-    <Panel title={t('explorer.cmp_title')} sub={cols.map((c) => c[0]).filter(Boolean).join(' · ')}>
+    <Panel box={box} title={t('explorer.cmp_title')} sub={cols.map((c) => c[0]).filter(Boolean).join(' · ')}>
       <div className="space-y-4">
         {rows.map((r) => (
           <div key={r.k}>
@@ -44,7 +44,7 @@ export const Compare: React.FC<{ props: Record<string, unknown>; regionFeatures:
             {r.v.map((x, i) => x != null && cols[i][0] && (
               <div key={i} className="grid grid-cols-[7rem_1fr_5.5rem] items-center gap-2 text-xs py-0.5">
                 <span className="truncate text-surface-600 dark:text-surface-400">{cols[i][0]}</span>
-                <span className="h-2 rounded-full bg-surface-100 dark:bg-surface-800">
+                <span className="h-2 rounded-full bg-surface-200/70 dark:bg-surface-800">
                   <span className={`block h-2 rounded-full ${cols[i][2]}`} style={{ width: `${(x / r.max) * 100}%` }} />
                 </span>
                 <span className={`text-right tabular-nums ${i ? '' : 'font-semibold'}`}>{x.toLocaleString(lang, { maximumFractionDigits: r.digits })}{r.unit}</span>

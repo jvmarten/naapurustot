@@ -124,6 +124,13 @@ interface PanelProps {
   wizardProfile?: WizardAnswers | null;
   /** Open the Neighborhood Finder (from the Fit-for-you badge/CTA). */
   onOpenWizard?: () => void;
+  /** 'map' (default): the map's panel, which on desktop shows only the essentials and
+   *  sends the rest to the profile page. 'profile': everything, inline, no panel shell —
+   *  the profile page's Alue tab. */
+  variant?: 'map' | 'profile';
+  /** 'profile' only: the page's own cards (comparison, point-aware school card), shown
+   *  where the map's panel has its school card. */
+  extra?: React.ReactNode;
 }
 
 /** CF-5: the per-row diff baseline label — the custom reference's name when one is
@@ -1180,7 +1187,7 @@ const NotesEditor: React.FC<{ pno: string; userId?: string | null }> = React.mem
 });
 NotesEditor.displayName = 'NotesEditor';
 
-export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, metroAverages: avg, onClose, onPin, onUnpin, isPinned, pinCount = 0, onCustomize, isCustomWeights = false, qualityWeights, allFeatures, activeLayer, timeYear = null, onFlyTo, isFavorite = false, onToggleFavorite, isInShortlist = false, onToggleShortlist, referencePno, referenceName, onSetReference, qualityScope = 'national', qualityScopeMulti = false, onExploreCity, userId, isochroneEnabled = false, isochroneMode = 'walk', isochroneBudget = 20, isochroneLoading = false, isochroneError = false, isochroneActive = false, onIsochroneChange, onIsochroneClear, similarityWeights, onSimilarityWeightChange, onSimilarityToggle, regionName, scopeRegionName, wizardProfile, onOpenWizard, addressPin }) => {
+export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, metroAverages: avg, onClose, onPin, onUnpin, isPinned, pinCount = 0, onCustomize, isCustomWeights = false, qualityWeights, allFeatures, activeLayer, timeYear = null, onFlyTo, isFavorite = false, onToggleFavorite, isInShortlist = false, onToggleShortlist, referencePno, referenceName, onSetReference, qualityScope = 'national', qualityScopeMulti = false, onExploreCity, userId, isochroneEnabled = false, isochroneMode = 'walk', isochroneBudget = 20, isochroneLoading = false, isochroneError = false, isochroneActive = false, onIsochroneChange, onIsochroneClear, similarityWeights, onSimilarityWeightChange, onSimilarityToggle, regionName, scopeRegionName, wizardProfile, onOpenWizard, addressPin, variant, extra }) => {
   // QW-4: capture the i18n version so memos that build translated strings (the
   // MOBILE_SECTIONS tab labels) recompute on a language switch / lazy-dict arrival.
   const i18nVersion = useI18nVersion();
@@ -1760,7 +1767,10 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   );
 
   // PO-3: Shared section content — used by both desktop and mobile
-  const sectionOverview = (
+  const full = variant === 'profile';
+  // slim: the map's desktop panel — the quality index, strengths and weaknesses, a few
+  // key figures and the profile chart; the full profile page carries everything else.
+  const overview = (slim: boolean) => (
     <>
       {/* The map layer the user was looking at when they opened this area. The
           quality index already heads the panel as its own badge. */}
@@ -1793,15 +1803,18 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         />
       )}
 
+{!slim && <>
       {/* CF-8: Quality Index auditability — factor coverage for this area */}
       {d.quality_index != null && <QualityCoverageSection props={d} scope={qualityScope} multi={qualityScopeMulti} qualityWeights={qualityWeights} />}
 
+</>}
       {/* CF-2: auto-composed plain-language strengths & weaknesses from real percentiles,
           each area against its own country's ladders. */}
       {allFeatures && allFeatures.length > 1 && (
         <AreaSummarySection props={d} allFeatures={allFeatures} scope={qualityScope} region={scopeRegionName ?? regionName} isCustomWeights={isCustomWeights} />
       )}
 
+{!slim && <>
       {/* Housing prices, moved up from the collapsed quality-of-life rows. */}
       {!isSe && !d._isMetroArea && (
         <PriceCard d={d} avg={avg} fi={fiAvg} baselineLabel={refActive ? String(referenceName) : (regionName || t('panel.vs_metro'))} estimate={propertyPriceFallback} history={propertyPriceHistory}>
@@ -1817,8 +1830,9 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
 
       {/* Local school: the published catchment for the searched address, or the ones this
           postal area overlaps (Helsinki, Espoo, Turku, Tampere). */}
-      {!d._isMetroArea && !isSe && <SchoolCatchmentCard kunta={d.kunta} pno={d.pno} address={addressPin} />}
+      {full ? extra : !d._isMetroArea && !isSe && <SchoolCatchmentCard kunta={d.kunta} pno={d.pno} address={addressPin} />}
 
+</>}
       {/* CF-5: travel-time isochrone controls (real neighborhoods only; needs a Digitransit key) */}
       {isochroneEnabled && !d._isMetroArea && onIsochroneChange && onIsochroneClear && (
         <IsochroneControls
@@ -1881,6 +1895,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         </div>
       </div>
 
+{!slim && <>
       {/* Education breakdown */}
       <div>
         <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 mb-3">
@@ -1921,10 +1936,12 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         </div>
       </div>
 
+</>}
       {/* CF-4: Radar chart */}
       <RadarChart data={d} metroAverages={avg} />
       </>}
 
+{!slim && <>
       {/* QW-1: distribution + percentile of the active layer's metric across the loaded scope */}
       {activeLayer && allFeatures && allFeatures.length > 1 && (
         <DistributionSection activeLayer={activeLayer} props={d} allFeatures={allFeatures} />
@@ -1978,8 +1995,10 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           </p>
         </div>
       )}
+</>}
     </>
   );
+  const sectionOverview = overview(false);
 
   const sectionStatsSe = (
     <>
@@ -2587,8 +2606,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         navigate(profileHref(d.pno, d.nimi));
       }}
       className="flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-xl
-                 bg-surface-100 dark:bg-surface-900/60 hover:bg-surface-200 dark:hover:bg-surface-800
-                 text-sm font-medium text-surface-600 dark:text-surface-300 transition-colors"
+                 bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition-colors"
     >
       {t('profile.view_full')}
       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -2597,13 +2615,18 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
     </a>
   ) : null;
 
-  const panelContent = d._noData ? noDataContent : (
-    <div className="px-6 py-4 space-y-6">
+  // The map's desktop panel: the essentials, with the way to everything else in its
+  // sticky header, under the name. The profile page: everything.
+  const panelContent = d._noData ? noDataContent : full ? (
+    <div className="space-y-6">
       {sectionOverview}
-      {profileLink}
       {sectionTrends}
       {sectionStats}
       {sectionSimilar}
+    </div>
+  ) : (
+    <div className="px-6 py-4 space-y-6">
+      {overview(true)}
     </div>
   );
 
@@ -2611,7 +2634,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
     <AreaCountryContext.Provider value={countryOfId(d.pno)}>
     <BaselineLabelContext.Provider value={vsLabel}>
     <ActiveMetricContext.Provider value={activeMetricCtx}>
-    <>
+    {full ? panelContent : <>
       {/* Desktop: side panel — role=complementary (NOT dialog): it is non-modal and
           coexists with the map, so it must not trap focus. tabIndex=-1 lets PO-8's
           focus effect move focus here on open without adding it to the tab order. */}
@@ -2658,6 +2681,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           </div>
           {exploreButton}
           {fitBadge && <div className="mt-3">{fitBadge}</div>}
+          {profileLink && <div className="mt-3">{profileLink}</div>}
         </div>
         {panelContent}
       </div>
@@ -2911,7 +2935,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           />
         </div>
       )}
-    </>
+    </>}
     </ActiveMetricContext.Provider>
     </BaselineLabelContext.Provider>
     </AreaCountryContext.Provider>

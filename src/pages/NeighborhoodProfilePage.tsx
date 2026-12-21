@@ -1,31 +1,23 @@
-import React, { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import type { Feature, Polygon, MultiPolygon } from 'geojson';
 import { loadNeighborhoodData, loadRegionData } from '../utils/dataLoader';
 import { parseSlug, toSlug } from '../utils/slug';
-import type { NeighborhoodProperties } from '../utils/metrics';
-import { getMetricSource } from '../utils/metrics';
-import { estimateFor } from '../utils/spatialEstimate';
+import { computeMetroAverages, type NeighborhoodProperties } from '../utils/metrics';
 import type { NeighbourhoodPercentiles } from '../utils/percentileRanks';
 import type { RegionId } from '../utils/regions';
 import { t, getLang, setLang, loadFiExtra, useI18nVersion, type Lang } from '../utils/i18n';
-import { formatNumber, formatEuro, formatPct, formatDiff, formatDecimal, formatDensity, formatFineDensity } from '../utils/formatting';
-import { getQualityCategory, getQualityCategories, QUALITY_DIMENSIONS, isCustomWeights } from '../utils/qualityIndex';
-import { formatNoise, getLayerById, getInterpolatedColor, readableTextColor, type LayerId } from '../utils/colorScales';
-import { findSimilarNeighborhoods } from '../utils/similarity';
 import { getFeatureCenter } from '../utils/geometryFilter';
 import { ContactMenu } from '../components/ContactMenu';
 import { LanguagePicker } from '../components/LanguagePicker';
-import { StatCard } from '../components/profile/StatCard';
 import { JsonLd } from '../components/profile/JsonLd';
-import { FitForYouBadge } from '../components/FitForYouBadge';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { readStoredWizardProfile, isCustomWizardAnswers } from '../hooks/useWizardProfile';
-import { readStoredQualityWeights } from '../hooks/useQualityWeights';
 import { useFavorites } from '../hooks/useFavorites';
 import { countryOfId } from '../utils/areaId';
 
 // Its strings are page-only (fi-extra.json), so the chunk waits for them like the other page routes do.
+const NeighborhoodPanel = lazy(() => import('../components/NeighborhoodPanel').then((m) => ({ default: m.NeighborhoodPanel })));
+const noop = () => {};
 const AreaExplorer = lazy(() => Promise.all([import('../components/profile/AreaExplorer'), loadFiExtra()]).then(([m]) => ({ default: m.AreaExplorer })));
 
 /** Render-ready payload embedded in prerendered profile pages (see prerender.mjs). */
@@ -136,9 +128,6 @@ export const NeighborhoodProfilePage: React.FC = () => {
   // Bumped by the Retry button on a `load_failed` error; included in the load
   // effect's deps so incrementing it cleanly re-runs the fetch.
   const [retryCount, setRetryCount] = useState(0);
-  // "Fit for you": the visitor's saved priority profile, read once from localStorage
-  // (client-only; defaults when none saved → the badge shows a CTA instead).
-  const [wizardProfile] = useState(() => readStoredWizardProfile());
   // #2: one-tap Save on the profile page (the highest-traffic, indexed surface),
   // no account required. Pure-local (no userId) — the value persists to localStorage
   // and is merged up to the user's cloud favorites the next time they sign in inside
@@ -464,20 +453,6 @@ export const NeighborhoodProfilePage: React.FC = () => {
     if (slug) navigate(`${langPathPrefix[next]}/${slug}`, { replace: true });
   };
 
-  // "Similar neighbourhoods" grid — sourced from the region's own features (loaded for
-  // the area explorer), NOT the national set, so the prerendered fast path no longer needs to
-  // fetch the ~2 MB national dataset just to fill a below-the-fold grid. On the
-  // client-side-navigation path the region features load the same way. Appears once the
-  // region geometry has loaded; the cross-region SEO link mesh lives in the prerendered
-  // <noscript> and is unaffected.
-  const similar = useMemo(() => {
-    if (!state) return [];
-    return findSimilarNeighborhoods(
-      state.feature.properties as NeighborhoodProperties,
-      state.regionFeatures,
-      5,
-    );
-  }, [state]);
 
   // LP-1: full-page spinner only when there is nothing to show yet (hard load of a
   // non-prerendered page). During client-side navigation the previous profile stays
@@ -514,37 +489,13 @@ export const NeighborhoodProfilePage: React.FC = () => {
   // Sweden: SCB's metrics, not Paavo's — its own sections below and no fit score. The
   // region link goes to its FA25 hub (scripts/prerender-hubs-se.mjs), as Finland's does.
   const isSe = countryOfId(d.pno) === 'se';
-  const seItems = (ids: LayerId[]) => ids.map((id) => {
-    const layer = getLayerById(id);
-    const v = (d as unknown as Record<string, unknown>)[layer.property];
-    const text = typeof v !== 'number' || !isFinite(v) ? '—' : id === 'noise_pollution' ? formatNoise(v, d.noise_floor_db) : layer.format(v);
-    return <StatItem key={id} label={t(layer.labelKey)} value={text} />;
-  });
   const saved = isFavorite(d.pno);
   const avg = state.metroAverages;
   const center = getFeatureCenter(state.geoFeature ?? state.feature);
-  const qi = (d.quality_display ?? d.quality_index) != null ? Math.round((d.quality_display ?? d.quality_index)!) : null;
-  // computeQualityIndices mutates the shared dataLoader cache in place, so arriving
-  // here from the map or the wizard carries the visitor's own weighting onto a page
-  // that otherwise presents the published four-dimension methodology. Say so rather
-  // than passing a private lens off as the documented score.
-  const qiCustom = !state.defaultWeighted && isCustomWeights(readStoredQualityWeights());
-  const qiCat = getQualityCategory(qi);
-  // T3: match the on-map quality_index fill color (continuous ramp, colorblind-aware).
-  const qiLayer = getLayerById('quality_index');
-  const qiColor = qi != null ? getInterpolatedColor(qiLayer, qi) : '#6b7280';
 
   // Fall back to the same city the breadcrumb href defaults to, so a record
   // missing `city` still renders visible, consistent link text (rather than '').
   const cityName = t(`city.${d.city ?? 'helsinki_metro'}`);
-
-  // Neighbour estimates (spatialEstimate.ts) for an area with no measured price. The
-  // prerendered payload is built from the GeoJSON, which carries none, so they come from
-  // the region file loaded for the area explorer — the static HTML and JSON-LD keep showing
-  // only measured data.
-  const estimateSource = (state.geoFeature?.properties ?? d) as unknown as Record<string, unknown>;
-  const propertyPriceFallback = d.property_price_sqm == null ? estimateFor(estimateSource, 'property_price_sqm') : null;
-  const rentalPriceFallback = d.rental_price_sqm == null ? estimateFor(estimateSource, 'rental_price_sqm') : null;
 
   // SearchBar/NeighborhoodProfilePage display Swedish name when on the Swedish route.
   const displayName = lang === 'sv' && d.namn ? d.namn : d.nimi;
@@ -554,28 +505,6 @@ export const NeighborhoodProfilePage: React.FC = () => {
 
   const profileSlug = toSlug(d.pno, d.nimi);
   const canonicalUrl = `https://naapurustot.fi${langPathPrefix[lang]}/${profileSlug}/`;
-
-  // #1 trust: language-aware full-sources page + the distinct publishers behind the
-  // headline stats, surfaced as a compact provenance line under the Quality Index so a
-  // cold Google visitor sees "these numbers come from official sources" above the fold,
-  // not only via a small footer link. Publisher names are proper nouns (Tilastokeskus,
-  // Poliisi, HSY, …), so listing them needs no new translatable strings.
-  const sourcesPath = lang === 'en' ? '/en/data-sources' : lang === 'sv' ? '/sv/datakallor' : '/tietolahteet';
-  const provenancePublishers = Array.from(
-    new Set(
-      ['crime_index', 'hr_mtu', 'unemployment_rate', 'air_quality_index', 'transit_stop_density', 'property_price_sqm']
-        .map((k) => getMetricSource(k)?.publisherName)
-        .filter((n): n is string => !!n),
-    ),
-  );
-
-  /** Format a comparison string: "avg: X" with color. */
-  const avgStr = (val: number | null, key: string, formatter: (v: number | null) => string) => {
-    const a = avg[key];
-    if (val == null || a == null) return '';
-    const diff = formatDiff(val, a);
-    return `${t('profile.avg')}: ${formatter(a)} (${diff})`;
-  };
 
   const intro = (
           <div className="space-y-2">
@@ -631,291 +560,21 @@ export const NeighborhoodProfilePage: React.FC = () => {
             </div>
           </div>
   );
-  const quality = (
-    <>
-        {/* Quality Index Banner */}
-        {qi != null && qiCat && (
-          <div className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
-            {/* #1 trust: the headline number now carries the same "How is this
-                calculated?" explainer the in-app panel has, so a cold visitor can see
-                what the score means and how it is weighted — not an unexplained figure. */}
-            <div className="flex items-center gap-1 mb-4">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400">
-                {t('panel.quality_index')}
-              </h2>
-              {qiCustom && (
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full
-                                 bg-brand-500/15 dark:bg-brand-600/20 text-brand-700 dark:text-brand-300">
-                  {t('custom_quality.custom_label')}
-                </span>
-              )}
-              <QualityExplainer lang={lang} />
-            </div>
-            <div className="flex items-center gap-4 mb-4">
-              <div
-                className="w-14 h-14 rounded-xl flex items-center justify-center font-bold text-xl"
-                style={{ backgroundColor: qiColor, color: readableTextColor(qiColor) }}
-              >
-                {qi}
-              </div>
-              <div>
-                <span className="text-xl font-semibold">{qiCat.label[lang]}</span>
-                <span className="text-surface-600 dark:text-surface-400 text-sm ml-2">
-                  ({qiCat.min}–{qiCat.max})
-                </span>
-              </div>
-            </div>
-            <div className="flex gap-0.5">
-              {getQualityCategories().map((c) => (
-                <div key={c.label.en} className="flex-1 flex flex-col items-center gap-1">
-                  <div className="w-full h-2 rounded-full" style={{ backgroundColor: getInterpolatedColor(qiLayer, (c.min + c.max) / 2) }} />
-                  <span className="text-[9px] text-surface-600 dark:text-surface-400">{c.label[lang]}</span>
-                </div>
-              ))}
-            </div>
-            {/* #1 trust: compact provenance for the score — real, official publishers
-                behind the data + a link to the full per-source page, right under the
-                headline instead of only in the footer. */}
-            <div className="mt-4 pt-3 border-t border-surface-200/70 dark:border-surface-700/40 text-[11px] leading-snug text-surface-600 dark:text-surface-400">
-              <Link to={sourcesPath} className="hover:text-brand-600 underline decoration-dotted underline-offset-2">
-                {t('profile.data_sources')}
-              </Link>
-              {provenancePublishers.length > 0 && (
-                <span className="text-surface-600 dark:text-surface-400"> · {provenancePublishers.join(' · ')}</span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Fit for you — match score against the visitor's saved priority profile, or a
-            CTA to set priorities. Opens the Neighborhood Finder on the home page. */}
-        {!isSe && wizardProfile && isCustomWizardAnswers(wizardProfile) && (
-          <div>
-            <FitForYouBadge data={d} profile={wizardProfile} variant="banner" />
-          </div>
-        )}
-
-    </>
-  );
-  const details = (
-    <div className="space-y-4">
-        {isSe ? (
-          <>
-            <Section title={t('layers.economy')}>
-              <div className="grid grid-cols-2 gap-3">
-                {seItems(['economic_standard', 'low_economic_standard', 'unemployment', 'employment_rate', 'education', 'job_self_sufficiency'])}
-              </div>
-            </Section>
-            <Section title={t('profile.demographics')}>
-              <div className="grid grid-cols-2 gap-3">
-                <StatItem label={t('profile.population')} value={formatNumber(d.he_vakiy)} />
-                {seItems(['population_density', 'avg_age', 'foreign_background', 'elderly_ratio', 'gender_ratio', 'sickness_se'])}
-              </div>
-            </Section>
-            <Section title={t('profile.housing')}>
-              <div className="grid grid-cols-2 gap-3">
-                {seItems(['rent_se', 'house_price_se', 'house_price_change_se', 'ownership', 'rental', 'detached_houses', 'new_buildings_se', 'avg_household_size', 'families_with_children', 'single_parent_hh'])}
-              </div>
-            </Section>
-            <Section title={t('layers.services')}>
-              <div className="grid grid-cols-2 gap-3">
-                {seItems(['walkability', 'transit_access', 'transit_reachability', 'school_density', 'school_grades_se', 'healthcare_access', 'grocery_access', 'restaurant_density', 'cycling_infra'])}
-              </div>
-            </Section>
-            <Section title={t('layers.voting')}>
-              <div className="grid grid-cols-2 gap-3">
-                {seItems(['voter_turnout', 'political_lean', 'party_diversity', 'party_se_s', 'party_se_sd', 'party_se_m', 'party_se_v', 'party_se_c', 'party_se_kd', 'party_se_mp', 'party_se_l'])}
-              </div>
-            </Section>
-            <Section title={t('layers.environment')}>
-              <div className="grid grid-cols-2 gap-3">
-                {seItems(['air_quality', 'noise_pollution', 'light_pollution', 'water_proximity'])}
-              </div>
-              <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-                <Link to={sourcesPath} className="hover:text-brand-600 underline decoration-dotted underline-offset-2">{t('profile.data_sources')}</Link>
-                {' · Statistiska centralbyrån (SCB), DeSO 2025 · Skolverket · © OpenStreetMap'}
-              </p>
-            </Section>
-          </>
-        ) : (<>
-        {/* Key Stats Grid */}
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard
-            label={t('layer.median_income')}
-            value={formatEuro(d.hr_mtu)}
-            rawValue={d.hr_mtu}
-            average={avg.hr_mtu}
-            avgLabel={avgStr(d.hr_mtu, 'hr_mtu', formatEuro)}
-            propertyKey="hr_mtu"
-          />
-          <StatCard
-            label={t('layer.unemployment')}
-            value={formatPct(d.unemployment_rate)}
-            rawValue={d.unemployment_rate}
-            average={avg.unemployment_rate}
-            avgLabel={avgStr(d.unemployment_rate, 'unemployment_rate', v => formatPct(v))}
-            propertyKey="unemployment_rate"
-            higherIsBetter={false}
-          />
-          <StatCard
-            label={t('layer.property_price')}
-            value={d.property_price_sqm != null
-              ? `${formatNumber(d.property_price_sqm)} €/m²`
-              : (propertyPriceFallback != null ? `${formatNumber(propertyPriceFallback)} €/m²` : '—')}
-            rawValue={d.property_price_sqm}
-            average={avg.property_price_sqm}
-            avgLabel={avgStr(d.property_price_sqm, 'property_price_sqm', v => `${formatNumber(v)} €/m²`)}
-            propertyKey="property_price_sqm"
-            subregionEstimate={d.property_price_sqm == null && propertyPriceFallback != null}
-            subregionBadge={t('data.neighbour_estimate')}
-            subregionNote={t('data.neighbour_estimate_desc')}
-          />
-          {/* Densities carry their /km² unit in the VALUE (as the map and the in-app
-              panel do). Without it these read as bare counts — "11" next to "Avg: 16"
-              says nothing about what is being counted, or over what area. */}
-          <StatCard
-            label={t('layer.population_density')}
-            value={formatDensity(d.population_density)}
-            rawValue={d.population_density}
-            average={avg.population_density}
-            avgLabel={avgStr(d.population_density, 'population_density', formatDensity)}
-            propertyKey="population_density"
-          />
-          <StatCard
-            label={t('layer.education')}
-            value={formatPct(d.higher_education_rate)}
-            rawValue={d.higher_education_rate}
-            average={avg.higher_education_rate}
-            avgLabel={avgStr(d.higher_education_rate, 'higher_education_rate', v => formatPct(v))}
-            propertyKey="higher_education_rate"
-          />
-          {/* Stop density is not a whole number: Math.round() turned a real
-              0.4 stops/km² into "0" on 1,379 of the 3,018 profile pages, and the
-              rounded value also disagreed with the unrounded diff beside it
-              ("14" vs "Avg: 6 (+7.2)"). formatFineDensity keeps the decimal and
-              adds the unit, so value, average and diff finally reconcile. */}
-          <StatCard
-            label={t('layer.transit_access')}
-            value={formatFineDensity(d.transit_stop_density)}
-            rawValue={d.transit_stop_density}
-            average={avg.transit_stop_density}
-            avgLabel={avgStr(d.transit_stop_density, 'transit_stop_density', formatFineDensity)}
-            propertyKey="transit_stop_density"
-          />
-        </div>
-
-        {/* Demographics Section */}
-        <Section title={t('profile.demographics')}>
-          <div className="grid grid-cols-2 gap-3">
-            <StatItem label={t('profile.population')} value={formatNumber(d.he_vakiy)} />
-            <StatItem label={t('layer.avg_age')} value={d.he_kika != null ? `${formatDecimal(d.he_kika)} ${t('profile.unit_years')}` : '—'} />
-            <StatItem label={t('layer.child_ratio')} value={formatPct(d.child_ratio)} />
-            {/* Latest year (derived 2025 estimate), matching the panel and the map
-                layer — postal-code language data itself stops at 2020. */}
-            <StatItem label={t('layer.foreign_lang')} value={formatPct(d.foreign_language_est_pct ?? d.foreign_language_pct)} />
-            <StatItem label={t('layer.pensioners')} value={formatPct(d.pensioner_share)} />
-            <StatItem label={t('layer.student_share')} value={formatPct(d.student_share)} />
-          </div>
-        </Section>
-
-        {/* Housing Section */}
-        <Section title={t('profile.housing')}>
-          <div className="grid grid-cols-2 gap-3">
-            <StatItem label={t('layer.ownership')} value={formatPct(d.ownership_rate)} />
-            <StatItem label={t('layer.rental')} value={formatPct(d.rental_rate)} />
-            <StatItem label={t('layer.apt_size')} value={d.ra_as_kpa != null ? `${formatDecimal(d.ra_as_kpa)} m²` : '—'} />
-            <StatItem label={t('layer.detached_houses')} value={formatPct(d.detached_house_share)} />
-            {(d.rental_price_sqm != null || rentalPriceFallback != null) && (
-              <StatItem
-                label={t('layer.rental_price')}
-                // "/kk" was hardcoded here, so an English or Swedish reader got a
-                // Finnish month abbreviation on the unit. The prerendered copy of
-                // this same page always localized it — both now read the suffix
-                // from profile.unit_per_month, so they cannot disagree again.
-                value={`${formatDecimal(d.rental_price_sqm ?? rentalPriceFallback, 2)} €/m²${t('profile.unit_per_month')}`}
-                estimate={d.rental_price_sqm == null}
-                estimateBadge={t('data.neighbour_estimate')}
-                estimateNote={t('data.neighbour_estimate_desc')}
-              />
-            )}
-            {d.avg_construction_year != null && (
-              <StatItem label={t('layer.building_age')} value={String(Math.round(d.avg_construction_year))} />
-            )}
-          </div>
-        </Section>
-
-        {/* Services Section */}
-        <Section title={t('profile.services')}>
-          {/* Counts, not densities. This block used to render
-              Math.round(<density per km²>) under a label with no unit, so 2,798
-              of the 3,018 profile pages stated "0 grocery stores" — including
-              84100 Ylivieska Keskus, which has six. The count is the quantity a
-              reader wants and the one we can actually stand behind; the density
-              stays on the map, where it is comparable across areas.
-
-              These therefore need their own `profile.svc_*` labels: the map's
-              layer names describe the DENSITY layer, so reusing them here put
-              "School Density: 1" and "Healthcare Access: 2" on the page — a
-              per-km² label over a plain tally. The (kpl)/(count)/(antal) suffix
-              follows the same in-label unit convention as panel.* uses for /km². */}
-          <div className="grid grid-cols-2 gap-3">
-            {d.grocery_count != null && <StatItem label={t('profile.svc_grocery')} value={formatNumber(d.grocery_count)} />}
-            {d.restaurant_count != null && <StatItem label={t('profile.svc_restaurant')} value={formatNumber(d.restaurant_count)} />}
-            {d.school_count != null && <StatItem label={t('profile.svc_school')} value={formatNumber(d.school_count)} />}
-            {d.daycare_count != null && <StatItem label={t('profile.svc_daycare')} value={formatNumber(d.daycare_count)} />}
-            {d.healthcare_count != null && <StatItem label={t('profile.svc_healthcare')} value={formatNumber(d.healthcare_count)} />}
-            {/* LIPAS ships a density, not a count (see colorScales), so this one
-                carries /km² in the value — like the two density stat cards above —
-                rather than pretending to be a tally. */}
-            {d.sports_facility_density != null && <StatItem label={t('layer.sports_facilities')} value={formatFineDensity(d.sports_facility_density)} />}
-          </div>
-          <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">{t('profile.services_source')}</p>
-        </Section>
-
-        {/* Environment Section */}
-        <Section title={t('profile.environment')}>
-          <div className="grid grid-cols-2 gap-3">
-            {/* A modelled index with no physical unit (colorScales gives it unit ''),
-                so it stays a bare number here too. */}
-            {d.air_quality_index != null && <StatItem label={t('layer.air_quality')} value={formatDecimal(d.air_quality_index)} />}
-            {d.tree_canopy_pct != null && <StatItem label={t('layer.tree_canopy')} value={formatPct(d.tree_canopy_pct)} />}
-            {d.water_proximity_m != null && <StatItem label={t('layer.water_proximity')} value={`${formatNumber(Math.round(d.water_proximity_m))} m`} />}
-            {d.noise_pollution != null && <StatItem label={t('layer.noise_pollution')} value={d.noise_floor_db != null ? formatNoise(d.noise_pollution, d.noise_floor_db) : `${formatDecimal(d.noise_pollution)} dB`} />}
-            {/* 0–100 index — the map legend already writes it "68/100"; a bare
-                "68.0" here left the reader guessing at the scale. */}
-            {d.walkability_index != null && <StatItem label={t('layer.walkability')} value={`${formatDecimal(d.walkability_index, 0)}/100`} />}
-          </div>
-        </Section>
-
-        </>)}
-
-        {/* Similar Neighborhoods */}
-        {!isSe && similar.length > 0 && (
-          <section className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
-            <h2 className="font-serif text-xl font-bold mb-3">{t('profile.similar')}</h2>
-            <div className="grid grid-cols-2 gap-3">
-              {similar.map(s => (
-                <Link
-                  key={s.properties.pno}
-                  to={`${langPathPrefix[lang]}/${toSlug(s.properties.pno, s.properties.nimi)}`}
-                  className="rounded-xl bg-surface-100 dark:bg-surface-900/60 p-4 hover:bg-surface-200 dark:hover:bg-surface-800 transition-colors"
-                >
-                  <div className="font-medium text-sm mb-1">{lang === 'sv' && s.properties.namn ? s.properties.namn : s.properties.nimi}</div>
-                  <div className="text-xs text-surface-600 dark:text-surface-400">{s.properties.pno}</div>
-                  {s.properties.quality_index != null && (
-                    <div className="text-xs mt-2">
-                      <span className="font-semibold">{Math.round(s.properties.quality_index)}</span>
-                      <span className="text-surface-600 dark:text-surface-400 ml-1">{t('profile.quality_short')}</span>
-                    </div>
-                  )}
-                </Link>
-              ))}
-            </div>
-          </section>
-        )}
-
+  // The area's whole profile: the map panel's full variant (quality index, strengths and
+  // weaknesses, prices, trends, every section, similar areas), its own lazy chunk shared
+  // with the map. The region file's copy adds the neighbour estimates the payload lacks.
+  const regionAvg = state.regionFeatures.length ? computeMetroAverages(state.regionFeatures) : avg;
+  const details = (extra: React.ReactNode) => (
+    <div className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
+      <Suspense fallback={<div className="h-96 animate-pulse" />}>
+        <NeighborhoodPanel variant="profile" onClose={noop} extra={extra}
+          data={{ ...(state.geoFeature?.properties as NeighborhoodProperties | undefined), ...d }}
+          metroAverages={regionAvg} regionName={cityName}
+          allFeatures={state.allFeatures.length ? state.allFeatures : state.regionFeatures} />
+      </Suspense>
     </div>
   );
+
   const explorerShell = (
     <div className="flex flex-col md:grid md:grid-cols-[minmax(22rem,30rem)_1fr] md:h-[calc(100dvh-4rem)] border-b border-surface-200 dark:border-surface-800">
       <div className="p-5 md:pt-24">{intro}</div>
@@ -960,12 +619,12 @@ export const NeighborhoodProfilePage: React.FC = () => {
         {state.geoFeature ? (
           <ErrorBoundary fallback={explorerShell}>
             <Suspense fallback={explorerShell}>
-              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} intro={intro} quality={quality} details={details} national={isSe ? undefined : avg} />
+              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} intro={intro} details={details} national={isSe ? undefined : avg} />
             </Suspense>
           </ErrorBoundary>
         ) : (!mapResolved && d.city != null) && explorerShell}
         {!state.geoFeature && (mapResolved || d.city == null) && (
-          <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">{intro}{quality}{details}</div>
+          <div className="max-w-3xl mx-auto px-4 py-8 space-y-4">{intro}{details(null)}</div>
         )}
       </main>
 
@@ -1059,117 +718,3 @@ export const NeighborhoodProfilePage: React.FC = () => {
   );
 };
 
-/**
- * #1 trust: "How is this calculated?" popover for the Quality Index, mirroring the
- * in-app NeighborhoodPanel's explainer (reuses the shared quality.* strings and the
- * QUALITY_DIMENSIONS weights) so the flagship number is auditable on the prerendered
- * profile page too. Self-contained popover state + outside-click/Escape dismissal.
- */
-const QualityExplainer: React.FC<{ lang: Lang }> = ({ lang }) => {
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef<HTMLButtonElement>(null);
-  const popRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    const onDown = (e: MouseEvent) => {
-      const n = e.target as Node;
-      if (!popRef.current?.contains(n) && !btnRef.current?.contains(n)) setOpen(false);
-    };
-    document.addEventListener('keydown', onKey, true);
-    document.addEventListener('mousedown', onDown);
-    return () => {
-      document.removeEventListener('keydown', onKey, true);
-      document.removeEventListener('mousedown', onDown);
-    };
-  }, [open]);
-  const evaluativeDims = QUALITY_DIMENSIONS.filter((d) => d.defaultWeight > 0);
-  return (
-    <div className="relative inline-flex normal-case tracking-normal">
-      <button
-        ref={btnRef}
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={t('quality.how_calculated')}
-        aria-expanded={open}
-        className="w-4 h-4 flex items-center justify-center rounded-full text-surface-400 hover:text-brand-600 transition-colors"
-      >
-        <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-      </button>
-      {open && (
-        <div
-          ref={popRef}
-          role="tooltip"
-          className="absolute left-0 top-6 z-30 w-72 rounded-xl bg-white dark:bg-surface-800
-                     border border-surface-200 dark:border-surface-700/50 shadow-2xl p-3 text-left"
-        >
-          <p className="text-[11px] font-normal text-surface-600 dark:text-surface-300 mb-2">
-            {t('quality.explainer')}
-          </p>
-          <ul className="space-y-0.5">
-            {evaluativeDims.map((dm) => (
-              <li key={dm.id} className="flex items-center justify-between text-[11px] font-normal text-surface-700 dark:text-surface-200">
-                <span>{dm.label[lang]}</span>
-                <span className="tabular-nums text-surface-600 dark:text-surface-400">{dm.defaultWeight}%</span>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-[10px] font-normal text-surface-600 dark:text-surface-400">
-            {t('quality.methodology_note')}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-};
-
-/** Simple stat display for section grids. */
-const StatItem: React.FC<{ label: string; value: string; estimate?: boolean; estimateBadge?: string; estimateNote?: string }> = ({ label, value, estimate, estimateBadge, estimateNote }) => (
-  <div>
-    <div className="text-xs text-surface-600 dark:text-surface-400 mb-1">{label}</div>
-    <div className="text-lg font-semibold flex items-center gap-2 flex-wrap">
-      {value}
-      {estimate && estimateBadge && (
-        <span className="inline-flex items-center rounded px-1 py-px text-[9px] font-semibold uppercase tracking-wide
-                         bg-amber-400/15 text-amber-700 dark:text-amber-400 border border-amber-400/30"
-              title={estimateNote}>
-          {estimateBadge}
-        </span>
-      )}
-    </div>
-  </div>
-);
-
-/** Collapsible section wrapper. AY-3: the toggle lives INSIDE a real <h2> (ARIA
- *  disclosure pattern) with aria-expanded — as a bare <button> these four stat
- *  sections were invisible to screen-reader heading navigation (the sibling
- *  Quality Index / Similar blocks already use <h2>s) and never announced state. */
-const Section: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => {
-  const [open, setOpen] = useState(true);
-  return (
-    <section className="rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5">
-      <h2 className={`font-serif text-xl font-bold ${open ? 'mb-3' : ''}`}>
-        <button
-          onClick={() => setOpen(!open)}
-          aria-expanded={open}
-          className="flex items-center gap-2 w-full text-left"
-        >
-          <svg
-            className={`w-4 h-4 transition-transform ${open ? 'rotate-90' : ''}`}
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            strokeWidth={2}
-            aria-hidden="true"
-          >
-            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-          </svg>
-          {title}
-        </button>
-      </h2>
-      {open && children}
-    </section>
-  );
-};

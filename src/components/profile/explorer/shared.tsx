@@ -23,9 +23,12 @@ export interface TabProps {
 
 export const CARD = 'rounded-2xl bg-white dark:bg-surface-950 border border-surface-200/80 dark:border-surface-800 shadow-sm p-5 text-sm space-y-3';
 
+/** Inside the full profile (the map panel's look): a grey box rather than a card. */
+export const INSET = 'rounded-xl bg-surface-100 dark:bg-surface-900/60 p-4 text-sm space-y-3';
+
 /** Section card in the side panel. */
-export const Panel: React.FC<{ title: string; sub?: string; children: React.ReactNode }> = ({ title, sub, children }) => (
-  <div className={CARD}>
+export const Panel: React.FC<{ title: string; sub?: string; children: React.ReactNode; box?: string }> = ({ title, sub, children, box = CARD }) => (
+  <div className={box}>
     <div>
       <h3 className="font-serif text-xl font-bold">{title}</h3>
       {sub && <p className="text-xs text-surface-600 dark:text-surface-400 mt-0.5">{sub}</p>}
