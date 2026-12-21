@@ -13,7 +13,7 @@
  * works across languages, and switching language mid-game keeps the answers given.
  */
 import { areaLabel, type QuizArea } from './quizArea';
-import { FACTS, type Fact, type YearFact } from './facts';
+import type { Fact, YearFact } from './facts';
 
 // ── language ─────────────────────────────────────────────────────────────────
 
@@ -108,6 +108,8 @@ interface QuestionBase {
   points: MapPoint[];
   /** The map would give the answer away: draw it only once the question is answered. */
   mapAfter: boolean;
+  /** Frame the area close up (an outline to recognise), not the region around it. */
+  frame?: 'close';
   explain: string;
   source: string;
   /** A term in the prompt that not everyone knows ("pientalo"): tapping it explains it. */
@@ -215,6 +217,7 @@ export function formatValue(L: Loc, v: number, unit: string, decimals: number, y
   const n = formatNumber(L, v, decimals);
   if (!unit) return n;
   if (unit === '%') return L.lang === 'en' ? `${n}%` : `${n} %`;
+  if (unit.startsWith('/')) return `${n}${unit}`;
   return `${n} ${unit === 'years' ? tr(L, 'unit.years') : unit}`;
 }
 
@@ -245,6 +248,8 @@ interface Metric {
   /** Distractor spacing for value questions: ratio (×) or absolute units. */
   spread: { mode: 'ratio' | 'abs'; step: number };
   slider?: { min: number; max: number; step: number; scoring: 'ratio' | 'abs'; tolerance: number };
+  /** A figure nobody can name outright (a density, a change): asked only as which-of. */
+  noValue?: boolean;
   lo?: number;
   hi?: number;
 }
@@ -316,12 +321,49 @@ export const METRICS: Metric[] = [
     gap: 1500, spread: { mode: 'ratio', step: 0.5 },
   },
   {
-    key: 'restaurants', category: 'sekalainen', unit: '', decimals: 0, source: 'src.osm',
+    key: 'restaurants', category: 'palvelut', unit: '', decimals: 0, source: 'src.osm',
     gap: 10, spread: { mode: 'ratio', step: 0.5 },
   },
   {
     key: 'groceries', category: 'palvelut', unit: '', decimals: 0, source: 'src.osm',
     gap: 3, spread: { mode: 'ratio', step: 0.5 },
+  },
+  {
+    key: 'schools', category: 'palvelut', unit: '', decimals: 0, source: 'src.oph',
+    gap: 2, spread: { mode: 'abs', step: 1 }, lo: 0,
+  },
+  {
+    key: 'daycares', category: 'palvelut', unit: '', decimals: 0, source: 'src.varda',
+    gap: 3, spread: { mode: 'abs', step: 2 }, lo: 0,
+  },
+  {
+    key: 'health', category: 'palvelut', unit: '', decimals: 0, source: 'src.osm',
+    gap: 2, spread: { mode: 'abs', step: 1 }, lo: 0, noValue: true,
+  },
+  {
+    key: 'transit', category: 'palvelut', unit: '/km²', decimals: 1, source: 'src.digiroad',
+    gap: 3, spread: { mode: 'ratio', step: 0.5 }, noValue: true,
+  },
+  {
+    key: 'hhsize', category: 'asuminen', unit: '', decimals: 2, source: 'src.paavo',
+    gap: 0.35, spread: { mode: 'abs', step: 0.3 }, lo: 1, hi: 5,
+  },
+  {
+    key: 'students', category: 'ihmiset', unit: '%', decimals: 1, source: 'src.paavo',
+    gap: 6, spread: { mode: 'abs', step: 6 }, lo: 0, hi: 100,
+  },
+  {
+    key: 'growth', category: 'ihmiset', unit: '%', decimals: 1, source: 'src.paavo',
+    gap: 8, spread: { mode: 'abs', step: 8 }, noValue: true,
+  },
+  {
+    key: 'density', category: 'maantieto', unit: '/km²', decimals: 0, source: 'src.paavo',
+    gap: 300, spread: { mode: 'ratio', step: 0.6 }, noValue: true,
+  },
+  {
+    key: 'water', category: 'luonto', unit: 'm', decimals: 0, source: 'src.water',
+    gap: 500, spread: { mode: 'ratio', step: 0.5 },
+    slider: { min: 0, max: 5000, step: 50, scoring: 'abs', tolerance: 1500 },
   },
 ];
 
@@ -357,6 +399,7 @@ interface Ctx {
   progress: number;
   usedAreas: Set<string>;
   nameCount: Map<string, number>;
+  diff: DifficultySpec;
 }
 
 function point(ctx: Ctx, a: QuizArea, tag?: string): MapPoint {
@@ -384,7 +427,7 @@ function drawPartner(ctx: Ctx, first: QuizArea, ok: (a: QuizArea) => boolean): Q
 }
 
 /** Required gap, generous early in the game and tighter later. */
-const gapFor = (m: Metric, ctx: Ctx) => m.gap * (1.8 - 0.8 * ctx.progress);
+const gapFor = (m: Metric, ctx: Ctx) => m.gap * (1.8 - 0.8 * ctx.progress) * ctx.diff.gap;
 
 function compareQ(ctx: Ctx, m: Metric): Question | null {
   const { L } = ctx;
@@ -417,10 +460,21 @@ function topQ(ctx: Ctx, m: Metric): Question | null {
   const first = draw(ctx, has);
   if (!first) return null;
   const chosen = [first];
-  for (let i = 0; i < 3; i++) {
-    const next = drawPartner(ctx, first, (x) => has(x) && !chosen.some((c) => c.pno === x.pno || areaLabel(c) === areaLabel(x)));
-    if (!next) return null;
-    chosen.push(next);
+  const fresh = (x: QuizArea) => has(x) && !ctx.usedAreas.has(x.pno) && !chosen.some((c) => c.pno === x.pno || areaLabel(c) === areaLabel(x));
+  // A third of the time all four are from one municipality: "which of these Espoo areas".
+  const local = (ctx.byMuni.get(first.muni) ?? []).filter((x) => x.pno !== first.pno && has(x));
+  if (local.length >= 6 && ctx.rng() < 0.35) {
+    for (const x of shuffle(ctx.rng, local)) {
+      if (chosen.length === 4) break;
+      if (fresh(x)) chosen.push(x);
+    }
+    if (chosen.length < 4) return null;
+  } else {
+    for (let i = 0; i < 3; i++) {
+      const next = drawPartner(ctx, first, fresh);
+      if (!next) return null;
+      chosen.push(next);
+    }
   }
   const most = ctx.rng() < 0.5;
   const sorted = chosen.slice().sort((p, q) => (num(q, m.key)! - num(p, m.key)!) * (most ? 1 : -1));
@@ -500,7 +554,7 @@ function sliderQ(ctx: Ctx, m: Metric): Question | null {
     kind: 'slider', id: `sld-${m.key}-${a.pno}`, category: m.category,
     prompt: tr(L, `metric.${m.key}.value`, { area: label }),
     min: s.min, max: s.max, step: s.step, answer: v, unit: m.unit, decimals: m.decimals,
-    scoring: s.scoring, tolerance: s.tolerance,
+    scoring: s.scoring, tolerance: s.scoring === 'ratio' ? s.tolerance * ctx.diff.tol : Math.round(s.tolerance * ctx.diff.tol * 100) / 100,
     points: [point(ctx, a)], mapAfter: false,
     explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, v, m.unit, m.decimals) }),
     source: tr(L, m.source),
@@ -682,6 +736,72 @@ function oddQ(ctx: Ctx): Question | null {
   };
 }
 
+/** Distinct in Finnish and in Swedish: options are bare names, in either language. */
+function distinctNames(list: QuizArea[]): boolean {
+  const fi = new Set(list.map((x) => x.name));
+  const sv = new Set(list.map((x) => x.name_sv ?? x.name));
+  return fi.size === list.length && sv.size === list.length;
+}
+
+/**
+ * "Mikä Espoon alue on merkitty karttaan?" — the map shows one area's outline; the
+ * options are four areas of the same municipality, by name.
+ */
+function shapeQ(ctx: Ctx): Question | null {
+  const { L } = ctx;
+  const a = draw(ctx, (x) => !namesMuni(x) && (ctx.byMuni.get(x.muni)?.length ?? 0) >= 5);
+  if (!a) return null;
+  const others = shuffle(ctx.rng, (ctx.byMuni.get(a.muni) ?? []).filter((x) => x.pno !== a.pno && !namesMuni(x)));
+  const chosen = [a];
+  for (const x of others) {
+    if (chosen.length === 4) break;
+    if (distinctNames([...chosen, x])) chosen.push(x);
+  }
+  if (chosen.length < 4) return null;
+  const order = shuffle(ctx.rng, chosen);
+  return {
+    kind: 'choice', id: `shape-${a.pno}`, category: 'maantieto',
+    prompt: tr(L, 'geo.shape.q', { muni: muniOf(L, a) }),
+    options: order.map((x) => nameOf(L, x)), correct: order.indexOf(a), tagged: false,
+    points: [point(ctx, a)], mapAfter: false, frame: 'close',
+    explain: tr(L, 'geo.shape.x', { area: labelOf(L, a), pno: a.pno }),
+    source: tr(L, 'src.postal'),
+  };
+}
+
+/** Kilometres between two centroids, near enough for a quiz (equirectangular). */
+export const kmBetween = (p: { lon: number; lat: number }, q: { lon: number; lat: number }) => Math.sqrt(dist2(p, q)) * 111.2;
+
+/** "Mikä näistä alueista on lähimpänä Tapanilaa?" — four areas from its surroundings. */
+function closestQ(ctx: Ctx): Question | null {
+  const { L } = ctx;
+  const a = draw(ctx, (x) => ctx.nameCount.get(x.name) === 1);
+  if (!a) return null;
+  const around = ctx.areas
+    .filter((x) => x.pno !== a.pno && !ctx.usedAreas.has(x.pno) && areaLabel(x) !== areaLabel(a))
+    .sort((p, q) => dist2(a, p) - dist2(a, q))
+    .slice(0, 40);
+  const chosen: QuizArea[] = [];
+  for (const x of shuffle(ctx.rng, around)) {
+    if (chosen.length === 4) break;
+    if (!chosen.some((c) => areaLabel(c) === areaLabel(x))) chosen.push(x);
+  }
+  if (chosen.length < 4) return null;
+  const sorted = chosen.slice().sort((p, q) => dist2(a, p) - dist2(a, q));
+  // The nearest must be clearly nearest, by centroid.
+  if (kmBetween(a, sorted[0]) > kmBetween(a, sorted[1]) * 0.7) return null;
+  return {
+    kind: 'choice', id: `near-${a.pno}-${chosen.map((x) => x.pno).join('-')}`, category: 'maantieto',
+    prompt: tr(L, 'geo.near.q', { area: labelOf(L, a) }),
+    options: chosen.map((x) => labelOf(L, x)), correct: chosen.indexOf(sorted[0]), tagged: true,
+    points: [point(ctx, a), ...chosen.map((x, i) => point(ctx, x, LETTERS[i]))], mapAfter: true,
+    explain: tr(L, 'geo.near.x', {
+      list: sorted.map((x) => `${labelOf(L, x)} ${formatNumber(L, kmBetween(a, x), 0)} km`).join(' · '),
+    }),
+    source: tr(L, 'src.postal'),
+  };
+}
+
 const YEAR_STEP = { year: 1, decade: 10, century: 100 } as const;
 
 /**
@@ -705,7 +825,8 @@ function factQ(ctx: Ctx, fact: Fact): Question {
       kind: 'slider', id: `fact-${fact.id}`, category: fact.category, prompt: tr(L, `fact.${fact.id}.q`),
       min: fact.min, max: fact.max, step, answer: Math.floor(fact.year / step) * step,
       unit: '', decimals: 0, yearStep: step,
-      scoring: 'abs', tolerance: yearTolerance(fact),
+      // A period question is answered on its own grid; only a plain year bends with difficulty.
+      scoring: 'abs', tolerance: step === 1 ? Math.max(3, Math.round(yearTolerance(fact) * ctx.diff.tol)) : yearTolerance(fact),
       points, mapAfter: true, explain: tr(L, `fact.${fact.id}.x`), source: tr(L, `fact.${fact.id}.src`),
     };
   }
@@ -726,12 +847,53 @@ function factQ(ctx: Ctx, fact: Fact): Question {
 
 type Slot = 'compare' | 'top' | 'value' | 'slider' | 'geo' | 'fact' | 'extra';
 
+/** What a game asks about. `all` is the daily quiz's mix. */
+export type Theme = 'all' | 'numbers' | 'places' | 'history';
+export const THEMES: Theme[] = ['all', 'numbers', 'places', 'history'];
+
+export type Difficulty = 'easy' | 'normal' | 'hard';
+export const DIFFICULTIES: Difficulty[] = ['easy', 'normal', 'hard'];
+
+interface DifficultySpec {
+  /** Multiplies every "worth asking" gap: wider is easier. */
+  gap: number;
+  /** Multiplies a slider's tolerance: wider is easier. */
+  tol: number;
+  /** Areas are drawn weighted by population^exp: higher favours places people know. */
+  weightExp: number;
+}
+
+const DIFFICULTY: Record<Difficulty, DifficultySpec> = {
+  easy: { gap: 1.6, tol: 1.35, weightExp: 0.9 },
+  normal: { gap: 1, tol: 1, weightExp: 0.5 },
+  hard: { gap: 0.6, tol: 0.75, weightExp: 0.2 },
+};
+
 /**
  * Nine slots, so a game always mixes the three question styles and reaches beyond the
  * map's numbers: two comparisons, two pick-of-four, a value, two sliders, a geography
  * question and a history/miscellany fact. The order is shuffled, but never opens on a slider.
+ * A theme swaps the deck for one of its own.
  */
-const SLOTS: Slot[] = ['compare', 'top', 'slider', 'geo', 'compare', 'fact', 'value', 'slider', 'extra'];
+const SLOTS: Record<Theme, Slot[]> = {
+  all: ['compare', 'top', 'slider', 'geo', 'compare', 'fact', 'value', 'slider', 'extra'],
+  numbers: ['compare', 'top', 'slider', 'compare', 'value', 'slider', 'top', 'compare', 'value'],
+  places: ['geo', 'geo', 'geo', 'geo', 'geo', 'fact', 'fact', 'geo', 'extra'],
+  history: ['fact', 'fact', 'fact', 'fact', 'fact', 'fact', 'fact', 'fact', 'fact'],
+};
+
+/** The fact categories a theme draws from (`all` takes any). */
+const THEME_FACTS: Record<Theme, Category[] | null> = {
+  all: null,
+  numbers: [],
+  places: ['maantieto', 'luonto'],
+  history: ['historia', 'sekalainen'],
+};
+
+/** No category more than this many times in a mixed game. */
+const CATEGORY_CAP = 2;
+/** Sliders are the slowest to answer: at most this many, year questions included. */
+const SLIDER_CAP = 3;
 
 /** A region needs this many areas to fill a game of its own. */
 export const MIN_REGION_AREAS = 12;
@@ -742,6 +904,8 @@ const FACT_RADIUS_DEG = 0.2;
 export interface GameOptions {
   /** Draw every area question from one region (`QuizArea.region`); facts must be near it. */
   region?: string | null;
+  theme?: Theme;
+  difficulty?: Difficulty;
 }
 
 /** Regions with enough areas for a game, as `[id, name]` in the quiz's language, by name. */
@@ -755,12 +919,23 @@ export function regionChoices(L: Loc, areas: QuizArea[], names: Record<string, [
     .sort((p, q) => p[1].localeCompare(q[1], NUMBER_LOCALE[L.lang]));
 }
 
-export function buildGame(areas: QuizArea[], seed: number, L: Loc, opts: GameOptions = {}): Question[] {
+const GEO: ((ctx: Ctx) => Question | null)[] = [muniQ, postalQ, compassQ, sizeQ, taxQ, oddQ, shapeQ, closestQ];
+const PLACE_GEO = GEO.filter((g) => g !== taxQ);
+
+/** What a game is dealt from: the area table and the hand-written facts (quizData.ts loads both). */
+export interface Deck {
+  areas: QuizArea[];
+  facts: Fact[];
+}
+
+export function buildGame({ areas, facts: FACTS }: Deck, seed: number, L: Loc, opts: GameOptions = {}): Question[] {
   const rng = makeRng(seed);
+  const theme = opts.theme ?? 'all';
+  const diff = DIFFICULTY[opts.difficulty ?? 'normal'];
   const all = areas.filter((a) => a.pop >= MIN_POP);
   const region = opts.region ?? null;
   const pool = region ? all.filter((a) => a.region === region) : all;
-  const weights = pool.map((a) => Math.sqrt(a.pop));
+  const weights = pool.map((a) => a.pop ** diff.weightExp);
   const byMuni = new Map<string, QuizArea[]>();
   for (const a of pool) {
     const list = byMuni.get(a.muni);
@@ -770,36 +945,64 @@ export function buildGame(areas: QuizArea[], seed: number, L: Loc, opts: GameOpt
   const nameCount = new Map<string, number>();
   for (const a of areas) nameCount.set(a.name, (nameCount.get(a.name) ?? 0) + 1);
   const ctx: Ctx = {
-    L, rng, areas: pool, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount,
+    L, rng, areas: pool, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount, diff,
   };
 
-  const slots = shuffle(rng, SLOTS);
+  const slots = shuffle(rng, SLOTS[theme]);
   const usedMetrics = new Set<string>();
   const near = (at: [number, number]) => pool.some((a) => dist2({ lon: at[0], lat: at[1] }, a) < FACT_RADIUS_DEG ** 2);
-  const facts = shuffle(rng, region ? FACTS.filter((f) => f.at && near(f.at)) : FACTS);
+  const themeFacts = THEME_FACTS[theme];
+  const ofTheme = (f: Fact) => !themeFacts || themeFacts.includes(f.category);
+  // A region's game takes the facts near it first; a history game tops up with the rest of Finland's.
+  const local = region ? FACTS.filter((f) => ofTheme(f) && f.at && near(f.at)) : FACTS.filter(ofTheme);
+  const rest = region && theme === 'history' ? FACTS.filter((f) => ofTheme(f) && !local.includes(f)) : [];
+  const facts = [...shuffle(rng, rest), ...shuffle(rng, local)];
   const out: Question[] = [];
+  const catCount = new Map<Category, number>();
+  const capped = (c: Category) => theme === 'all' && (catCount.get(c) ?? 0) >= CATEGORY_CAP;
+  const sliders = () => out.filter((q) => q.kind === 'slider').length;
+
+  /** The next fact (from the end of the shuffled deck) a game can still take, or null. */
+  const nextFact = (): Fact | null => {
+    for (let i = facts.length - 1; i >= 0; i--) {
+      const f = facts[i];
+      if (capped(f.category)) continue;
+      if (f.kind === 'year' && sliders() >= SLIDER_CAP) continue;
+      facts.splice(i, 1);
+      return f;
+    }
+    return null;
+  };
 
   const metricFor = (ok: (m: Metric) => boolean) => {
-    const choices = METRICS.filter((m) => !usedMetrics.has(m.key) && ok(m));
-    return choices.length ? pick(rng, choices) : null;
+    const choices = METRICS.filter((m) => !usedMetrics.has(m.key) && !capped(m.category) && ok(m));
+    if (!choices.length) return null;
+    // Prefer a category the game has not touched yet, so a game spans more of them.
+    const unseen = choices.filter((m) => !catCount.has(m.category));
+    return unseen.length && rng() < 0.75 ? pick(rng, unseen) : pick(rng, choices);
   };
+
+  const geoList = theme === 'places' ? PLACE_GEO : GEO;
 
   const fill = (slot: Slot): Question | null => {
     let q: Question | null = null;
     for (let attempt = 0; attempt < 30 && !q; attempt++) {
       if (slot === 'fact' || (slot === 'extra' && rng() < 0.5)) {
-        const f = facts.pop();
+        const f = nextFact();
         if (f) q = factQ(ctx, f);
         // A region with no facts left asks about its places instead.
-        else if (slot === 'fact') slot = 'geo';
+        else if (slot === 'fact') slot = theme === 'history' ? 'fact' : 'geo';
+        if (!f && theme === 'history') break;
         continue;
       }
       if (slot === 'geo' || slot === 'extra') {
-        const t = pick(rng, [muniQ, postalQ, compassQ, sizeQ, taxQ, oddQ]);
+        const t = pick(rng, geoList);
         q = t(ctx);
+        if (q && capped(q.category)) q = null;
         continue;
       }
-      const m = metricFor((x) => slot !== 'slider' || !!x.slider);
+      if (slot === 'slider' && sliders() >= SLIDER_CAP) slot = 'value';
+      const m = metricFor((x) => (slot === 'slider' ? !!x.slider : slot === 'value' ? !x.noValue : true));
       if (!m) break;
       q = slot === 'compare' ? compareQ(ctx, m)
         : slot === 'top' ? topQ(ctx, m)
@@ -813,6 +1016,7 @@ export function buildGame(areas: QuizArea[], seed: number, L: Loc, opts: GameOpt
   const take = (q: Question | null) => {
     if (!q || out.some((o) => o.id === q.id)) return;
     for (const p of q.points) if (p.pno) ctx.usedAreas.add(p.pno);
+    catCount.set(q.category, (catCount.get(q.category) ?? 0) + 1);
     out.push(q);
   };
 
@@ -823,15 +1027,24 @@ export function buildGame(areas: QuizArea[], seed: number, L: Loc, opts: GameOpt
   // A small region can starve a slot: top the deck up with whatever it can still ask —
   // after a first round, letting an area turn up in a second question (never the same
   // question twice) — then, nationally, where it never happens, with facts.
+  const spare: Slot[] = theme === 'numbers' ? ['compare', 'top', 'value']
+    : theme === 'places' ? ['geo'] : theme === 'history' ? ['fact'] : ['compare', 'top', 'value', 'slider', 'geo'];
   for (let i = 0; out.length < QUESTIONS_PER_GAME && i < 24; i++) {
     if (i === 8) ctx.usedAreas.clear();
-    if (i === 16) usedMetrics.clear();
-    take(fill(pick(rng, ['compare', 'top', 'value', 'slider', 'geo'] as Slot[])));
+    if (i === 16) { usedMetrics.clear(); catCount.clear(); }
+    take(fill(pick(rng, spare)));
   }
   while (out.length < QUESTIONS_PER_GAME) {
-    const f = facts.pop();
+    const f = facts.pop() ?? null;
     if (!f) break;
-    out.push(factQ(ctx, f));
+    take(factQ(ctx, f));
+  }
+  // A small region's themed game can run out of both: the theme's facts from elsewhere in Finland.
+  if (out.length < QUESTIONS_PER_GAME) {
+    for (const f of shuffle(rng, FACTS.filter((x) => ofTheme(x) && !out.some((q) => q.id === `fact-${x.id}`)))) {
+      if (out.length >= QUESTIONS_PER_GAME) break;
+      take(factQ(ctx, f));
+    }
   }
   // Never open on a slider: the first question should be the quickest to understand.
   const firstChoice = out.findIndex((q) => q.kind !== 'slider');

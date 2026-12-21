@@ -59,6 +59,16 @@ const FIELDS = [
   ['groceries', 'grocery_count', 0],
   ['jobs', 'tp_tyopy', 0],
   ['tax', 'municipal_tax_rate', 2],
+  ['schools', 'school_count', 0],
+  ['daycares', 'daycare_count', 0],
+  ['health', 'healthcare_count', 0],
+  ['transit', 'transit_stop_density', 1],
+  ['rental', 'rental_rate', 1],
+  ['hhsize', 'avg_household_size', 2],
+  ['students', 'student_share', 1],
+  ['growth', 'population_change_pct', 1],
+  ['density', 'population_density', 0],
+  ['water', 'water_proximity_m', 0],
 ];
 
 const round = (v, d) => {

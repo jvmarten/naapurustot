@@ -7,17 +7,21 @@
  */
 import areasUrl from '../data/quiz_areas.json?url';
 import shapesUrl from '../data/quiz_shapes.json?url';
+import factsUrl from './facts.json?url';
 import fiUrl from './locales/fi.json?url';
 import enUrl from './locales/en.json?url';
 import svUrl from './locales/sv.json?url';
 import type { Dict, QuizLang } from './questions';
 
 import { decodeAreas, type Columnar, type QuizArea } from './quizArea';
+import { decodeFacts, type Fact } from './facts';
 
 export { areaLabel, decodeAreas, type QuizArea } from './quizArea';
 
 export interface QuizTable {
   areas: QuizArea[];
+  /** The hand-written questions (facts.ts), fetched with the areas. */
+  facts: Fact[];
   /** region id → its name in fi, en, sv. */
   regions: Record<string, [string, string, string]>;
 }
@@ -26,12 +30,15 @@ let areasPromise: Promise<QuizTable> | null = null;
 
 export function loadQuizAreas(): Promise<QuizTable> {
   if (!areasPromise) {
-    areasPromise = fetch(areasUrl)
-      .then((r) => {
-        if (!r.ok) throw new Error(`quiz areas: HTTP ${r.status}`);
-        return r.json() as Promise<Columnar>;
+    const json = (url: string, what: string) => fetch(url).then((r) => {
+      if (!r.ok) throw new Error(`quiz ${what}: HTTP ${r.status}`);
+      return r.json() as Promise<unknown>;
+    });
+    areasPromise = Promise.all([json(areasUrl, 'areas'), json(factsUrl, 'facts')])
+      .then(([raw, facts]) => {
+        const c = raw as Columnar;
+        return { areas: decodeAreas(c), facts: decodeFacts(facts), regions: c.regions ?? {} };
       })
-      .then((c) => ({ areas: decodeAreas(c), regions: c.regions ?? {} }))
       .catch((e) => {
         areasPromise = null; // let a retry fetch again
         throw e;

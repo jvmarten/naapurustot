@@ -10,10 +10,13 @@ import { decodeAreas, areaLabel, quizSlug, type Columnar } from '../quiz/quizAre
 import { toSlug } from '../utils/slug';
 import {
   buildGame, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
-  METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS,
+  METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS, THEMES, DIFFICULTIES, kmBetween,
   type Loc, type Question, type SliderQuestion,
 } from '../quiz/questions';
-import { FACTS } from '../quiz/facts';
+import { dailyStreak, previousDay, type DailyRecord } from '../quiz/progress';
+import { betterThan } from '../quiz/stats';
+import { decodeFacts } from '../quiz/facts';
+import factRows from '../quiz/facts.json';
 import { shareText, gameQuery, parseGameQuery, shareUrl } from '../quiz/share';
 import fiStrings from '../quiz/locales/fi.json';
 import enStrings from '../quiz/locales/en.json';
@@ -22,6 +25,8 @@ import svStrings from '../quiz/locales/sv.json';
 const payload = rawAreas as unknown as Columnar;
 const areas = decodeAreas(payload);
 const byPno = new Map(areas.map((a) => [a.pno, a]));
+const FACTS = decodeFacts(factRows);
+const DECK = { areas, facts: FACTS };
 const FI: Loc = { lang: 'fi', s: fiStrings };
 const EN: Loc = { lang: 'en', s: enStrings };
 const SV: Loc = { lang: 'sv', s: svStrings };
@@ -59,12 +64,12 @@ describe('buildGame', () => {
   const seeds = Array.from({ length: 60 }, (_, i) => i * 7919 + 1);
 
   it('is deterministic for a seed', () => {
-    expect(buildGame(areas, 42, FI).map((q) => q.id)).toEqual(buildGame(areas, 42, FI).map((q) => q.id));
+    expect(buildGame(DECK, 42, FI).map((q) => q.id)).toEqual(buildGame(DECK, 42, FI).map((q) => q.id));
   });
 
   it('deals nine questions mixing all three styles, without repeats', () => {
     for (const seed of seeds) {
-      const g = buildGame(areas, seed, FI);
+      const g = buildGame(DECK, seed, FI);
       expect(g).toHaveLength(QUESTIONS_PER_GAME);
       expect(new Set(g.map((q) => q.id)).size).toBe(g.length);
       const kinds = new Set(g.map((q) => q.kind));
@@ -76,7 +81,7 @@ describe('buildGame', () => {
 
   it('every answer key is right according to the data', () => {
     for (const seed of seeds) {
-      for (const q of buildGame(areas, seed, FI)) {
+      for (const q of buildGame(DECK, seed, FI)) {
         if (q.kind === 'slider') {
           expect(q.answer).toBeGreaterThanOrEqual(q.min);
           expect(q.answer).toBeLessThanOrEqual(q.max);
@@ -95,7 +100,7 @@ describe('buildGame', () => {
 
   it('hides the map until answered when it would give the answer away', () => {
     for (const seed of seeds) {
-      for (const q of buildGame(areas, seed, FI)) {
+      for (const q of buildGame(DECK, seed, FI)) {
         if (/^(muni|pno|dir|km2|odd|fact)-/.test(q.id)) expect(q.mapAfter, q.id).toBe(true);
       }
     }
@@ -103,7 +108,7 @@ describe('buildGame', () => {
 
   it('deals the same game in every language, worded in each', () => {
     for (const seed of seeds.slice(0, 25)) {
-      const [fi, en, sv] = LOCS.map((L) => buildGame(areas, seed, L));
+      const [fi, en, sv] = LOCS.map((L) => buildGame(DECK, seed, L));
       for (const g of [en, sv]) {
         expect(g.map((q) => q.id)).toEqual(fi.map((q) => q.id));
         expect(g.map((q) => (q.kind === 'slider' ? q.answer : q.correct))).toEqual(fi.map((q) => (q.kind === 'slider' ? q.answer : q.correct)));
@@ -125,7 +130,7 @@ describe('buildGame', () => {
   it('asks "which is not in the municipality" with one real outsider', () => {
     let seen = 0;
     for (let seed = 1; seed < 600 && seen < 25; seed++) {
-      for (const q of buildGame(areas, seed * 104729, FI)) {
+      for (const q of buildGame(DECK, seed * 104729, FI)) {
         if (!q.id.startsWith('odd-') || q.kind !== 'choice') continue;
         seen++;
         const opts = q.points.map((p) => byPno.get(p.pno!)!);
@@ -147,7 +152,7 @@ describe('buildGame', () => {
     expect(offered.length).toBeGreaterThan(30);
     for (const [region] of offered) {
       for (const seed of [1, 99991]) {
-        const g = buildGame(areas, seed, FI, { region });
+        const g = buildGame(DECK, seed, FI, { region });
         expect(g, `${region} ${seed}`).toHaveLength(QUESTIONS_PER_GAME);
         for (const q of g) {
           if (q.id.startsWith('odd-')) continue; // its outsider is a neighbour, maybe across the line
@@ -229,6 +234,8 @@ describe('facts', () => {
         const step = f.precision === 'century' ? 100 : f.precision === 'decade' ? 10 : 1;
         expect(f.min % step, f.id).toBe(0);
         expect(f.max % step, f.id).toBe(0);
+        // The knob starts mid-track: an answer there would be given away by not moving it.
+        if (step === 1) expect(Math.abs(f.year - (f.min + f.max) / 2), f.id).toBeGreaterThan(yearTolerance(f));
       } else if (f.template) {
         expect(f.template.options).toHaveLength(4);
         expect(new Set(f.template.options).size).toBe(4);
@@ -295,8 +302,146 @@ describe('share', () => {
     expect(parseGameQuery('')).toBeNull();
     expect(parseGameQuery('?s=../../x')).toBeNull();
     expect(parseGameQuery('?s=zzzzzzz')).toBeNull(); // over 2^32
-    expect(parseGameQuery('?s=1&r=<script>')).toEqual({ seed: 1, region: null });
+    expect(parseGameQuery('?s=1&r=<script>')).toEqual({ seed: 1, region: null, theme: 'all', difficulty: 'normal' });
+    expect(parseGameQuery('?s=1&t=../x&d=impossible')).toEqual({ seed: 1, region: null, theme: 'all', difficulty: 'normal' });
     expect(shareUrl('sv', { day: '2026-12-21' })).toBe('https://naapurustot.fi/sv/fragesport/?pv=2026-12-21');
+  });
+});
+
+describe('themes and difficulty', () => {
+  const seeds = Array.from({ length: 40 }, (_, i) => i * 104729 + 3);
+  const factOf = (q: Question) => FACTS.find((f) => `fact-${f.id}` === q.id);
+
+  it('fill every theme at every difficulty', () => {
+    for (const theme of THEMES) {
+      for (const difficulty of DIFFICULTIES) {
+        for (const seed of seeds.slice(0, 10)) {
+          const g = buildGame(DECK, seed, FI, { theme, difficulty });
+          expect(g, `${theme} ${difficulty} ${seed}`).toHaveLength(QUESTIONS_PER_GAME);
+          expect(new Set(g.map((q) => q.id)).size).toBe(g.length);
+          expect(g[0].kind).not.toBe('slider');
+        }
+      }
+    }
+  });
+
+  it('ask each theme only about its own subject', () => {
+    for (const seed of seeds) {
+      for (const q of buildGame(DECK, seed, FI, { theme: 'history' })) {
+        expect(factOf(q), q.id).toBeTruthy();
+        expect(['historia', 'sekalainen']).toContain(q.category);
+      }
+      for (const q of buildGame(DECK, seed, FI, { theme: 'numbers' })) expect(q.id).toMatch(/^(cmp|top|val|sld)-/);
+      for (const q of buildGame(DECK, seed, FI, { theme: 'places' })) {
+        expect(['maantieto', 'luonto'], q.id).toContain(q.category);
+        expect(q.id).not.toMatch(/^tax-/);
+      }
+    }
+  });
+
+  it('spread a mixed game over the categories, with few sliders', () => {
+    let distinct = 0;
+    for (const seed of seeds) {
+      const g = buildGame(DECK, seed, FI);
+      const count = new Map<string, number>();
+      for (const q of g) count.set(q.category, (count.get(q.category) ?? 0) + 1);
+      expect(Math.max(...count.values()), `seed ${seed}`).toBeLessThanOrEqual(2);
+      expect(g.filter((q) => q.kind === 'slider').length, `seed ${seed}`).toBeLessThanOrEqual(3);
+      distinct += count.size;
+    }
+    expect(distinct / seeds.length).toBeGreaterThan(6);
+  });
+
+  it('never asks a which-of-only figure as a value', () => {
+    const noValue = new Set(METRICS.filter((m) => m.noValue).map((m) => m.key));
+    for (const seed of seeds) {
+      for (const q of buildGame(DECK, seed, FI)) {
+        const m = /^(val|sld)-([a-z]+)-/.exec(q.id);
+        if (m) expect(noValue.has(m[2]), q.id).toBe(false);
+      }
+    }
+  });
+
+  it('draws better-known places on easy than on hard', () => {
+    const meanPop = (difficulty: 'easy' | 'hard') => {
+      const pops: number[] = [];
+      for (const seed of seeds) {
+        for (const q of buildGame(DECK, seed, FI, { theme: 'numbers', difficulty })) {
+          for (const p of q.points) if (p.pno) pops.push(byPno.get(p.pno)!.pop);
+        }
+      }
+      return pops.reduce((s, v) => s + v, 0) / pops.length;
+    };
+    expect(meanPop('easy')).toBeGreaterThan(meanPop('hard') * 1.5);
+  });
+
+  it('carries theme and difficulty in a free game\'s link, defaults left out', () => {
+    const ref = { seed: 12345, region: null, theme: 'history' as const, difficulty: 'hard' as const };
+    expect(parseGameQuery(gameQuery(ref))).toEqual(ref);
+    expect(gameQuery({ seed: 1, theme: 'all', difficulty: 'normal' })).toBe('?s=1');
+    expect(gameQuery({ day: '2026-12-21', theme: 'places' })).toBe('?pv=2026-12-21');
+  });
+});
+
+describe('new question types', () => {
+  const found = (prefix: string, n: number) => {
+    const out: Question[] = [];
+    for (let seed = 1; seed < 3000 && out.length < n; seed++) {
+      for (const q of buildGame(DECK, seed * 7907, FI, { theme: 'places' })) if (q.id.startsWith(prefix)) out.push(q);
+    }
+    return out;
+  };
+
+  it('outline: four areas of one municipality, the outlined one right', () => {
+    const qs = found('shape-', 20);
+    expect(qs.length).toBeGreaterThan(10);
+    for (const q of qs) {
+      if (q.kind !== 'choice') throw new Error(q.id);
+      const a = byPno.get(q.points[0].pno!)!;
+      expect(q.points).toHaveLength(1);
+      expect(q.options[q.correct]).toBe(a.name);
+      expect(q.frame).toBe('close');
+      expect(q.mapAfter).toBe(false); // the outline IS the question
+      const muniNames = new Set(areas.filter((x) => x.muni === a.muni).map((x) => x.name));
+      for (const o of q.options) expect(muniNames.has(o), `${q.id}: ${o}`).toBe(true);
+    }
+  });
+
+  it('nearest: the right option is clearly the nearest by centroid', () => {
+    const qs = found('near-', 20);
+    expect(qs.length).toBeGreaterThan(10);
+    for (const q of qs) {
+      if (q.kind !== 'choice') throw new Error(q.id);
+      const [target, ...opts] = q.points.map((p) => byPno.get(p.pno!)!);
+      const d = opts.map((o) => kmBetween(target, o));
+      const best = Math.min(...d);
+      expect(d[q.correct]).toBe(best);
+      for (let i = 0; i < d.length; i++) if (i !== q.correct) expect(best).toBeLessThanOrEqual(d[i] * 0.7);
+      expect(q.mapAfter).toBe(true);
+    }
+  });
+});
+
+describe('progress and statistics', () => {
+  it('steps back across month and year boundaries', () => {
+    expect(previousDay('2026-03-01')).toBe('2026-02-28');
+    expect(previousDay('2027-01-01')).toBe('2026-12-31');
+  });
+
+  it('counts a streak ending today, or yesterday before today is played', () => {
+    const rec: DailyRecord = { points: 1, grades: [] };
+    const played = (days: string[]) => (d: string) => (days.includes(d) ? rec : null);
+    expect(dailyStreak('2026-12-21', played(['2026-12-21', '2026-12-20', '2026-12-19', '2026-12-17']))).toBe(3);
+    expect(dailyStreak('2026-12-21', played(['2026-12-20', '2026-12-19']))).toBe(2);
+    expect(dailyStreak('2026-12-21', played(['2026-12-19']))).toBe(0);
+    expect(dailyStreak('2027-01-01', played(['2027-01-01', '2026-12-31']))).toBe(2);
+  });
+
+  it('gives a percentage only once enough have played, beating the others', () => {
+    expect(betterThan({ n: 3, below: 2 })).toBeNull();
+    expect(betterThan({ n: 11, below: 5 })).toBe(50);
+    expect(betterThan({ n: 11, below: 10 })).toBe(100);
+    expect(betterThan({ n: 11, below: 0 })).toBe(0);
   });
 });
 
@@ -311,7 +456,7 @@ describe('explained terms', () => {
     for (const s of [fiStrings, enStrings, svStrings]) {
       const L = { lang: 'fi' as const, s: s as Record<string, string> };
       for (let seed = 1; seed <= 60; seed++) {
-        for (const q of buildGame(areas, seed, L)) {
+        for (const q of buildGame(DECK, seed, L)) {
           if (q.term) expect(q.prompt.toLowerCase()).toContain(q.term.word.toLowerCase());
         }
       }
