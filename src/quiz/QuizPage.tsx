@@ -1,6 +1,6 @@
 /**
  * /visa/ (/en/quiz/, /sv/fragesport/) — Naapurustovisa, a nine-question local-knowledge
- * quiz about Finland. The old /peli/ address redirects here.
+ * quiz about Finland. The old /peli/ address redirects here (a prerendered page, prerender.mjs).
  *
  * No account needed. Questions come from the map's own measured data (questions.ts) plus
  * hand-checked history and miscellany (facts.ts). Three styles: four options, a slider
@@ -181,10 +181,13 @@ const Slider: React.FC<{
 
 // ── the page ─────────────────────────────────────────────────────────────────
 
-export const QuizPage: React.FC<{ lang: QuizLang }> = ({ lang }) => {
+export const QuizPage: React.FC = () => {
   const { theme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
+  // The language is the route's (/visa, /en/quiz, /sv/fragesport): read here rather than
+  // passed as a prop, which keeps the three routes in main.tsx byte-identical and cheap.
+  const lang: QuizLang = location.pathname.startsWith('/en/') ? 'en' : location.pathname.startsWith('/sv/') ? 'sv' : 'fi';
   const [table, setTable] = useState<QuizTable | null>(null);
   const [strings, setStrings] = useState<Partial<Record<QuizLang, Dict>>>({});
   const [loadError, setLoadError] = useState(false);
@@ -284,11 +287,6 @@ export const QuizPage: React.FC<{ lang: QuizLang }> = ({ lang }) => {
     }
     start({ mode: 'free', seed: challenge.seed!, region: challenge.region ?? null });
   };
-
-  // /peli/ was the quiz's first address: move it to /visa/, a shared game's query included.
-  useEffect(() => {
-    if (location.pathname.startsWith('/peli')) navigate({ pathname: QUIZ_PATH.fi, search: location.search }, { replace: true });
-  }, [location.pathname, location.search, navigate]);
 
   const changeLang = useCallback((l: QuizLang) => {
     navigate({ pathname: QUIZ_PATH[l], search: location.search }, { replace: true });

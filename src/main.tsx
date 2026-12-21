@@ -300,10 +300,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/live/uv" element={<UvPage lang="fi" />} />
               <Route path="/en/live/uv" element={<UvPage lang="en" />} />
               <Route path="/sv/live/uv" element={<UvPage lang="sv" />} />
-              {/* /peli is the quiz's first address; the page itself moves it to /visa. */}
-              {(['/visa', '/en/quiz', '/sv/fragesport', '/peli'] as const).map((p) => (
-                <Route key={p} path={p} element={<RouteErrorBoundary><QuizPage lang={p === '/en/quiz' ? 'en' : p === '/sv/fragesport' ? 'sv' : 'fi'} /></RouteErrorBoundary>} />
-              ))}
+              {/* One element for all three: the page reads its language from the path. */}
+              <Route path="/visa" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
+              <Route path="/en/quiz" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
+              <Route path="/sv/fragesport" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
               <Route path="/tietosuoja" element={<PrivacyPage lang="fi" />} />
               <Route path="/en/privacy" element={<PrivacyPage lang="en" />} />
               <Route path="/sv/integritet" element={<PrivacyPage lang="sv" />} />

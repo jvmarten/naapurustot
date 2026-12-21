@@ -218,7 +218,8 @@ html.theme-transition *::after {
   border-left: 1px solid rgba(148, 163, 184, 0.3) !important;
 }
 
-.view3d button[aria-pressed='true'] {
+.view3d button[aria-pressed='true'],
+.view3d button[aria-pressed='true']:hover {
   background-color: #4f46e5 !important;
   color: #fff;
 }

@@ -2149,7 +2149,7 @@ console.log('Prerendered 3 live UV pages (/live/uv, /en/live/uv, /sv/live/uv).')
 // languages with hreflang between them. Prerendered for the same 200-not-404 reason as
 // /live/: the SPA fallback answers with the homepage's title and canonical. Its words are
 // the quiz's own locale files (src/quiz/locales), not the site's. The old /peli/ gets the
-// Finnish page too — a 200 that the SPA then redirects, canonical pointing at /visa/.
+// Finnish page too, with a meta refresh to /visa/ and its canonical pointing there.
 const QUIZ_ROUTES = {
   fi: { path: 'visa', url: 'https://naapurustot.fi/visa/' },
   en: { path: 'en/quiz', url: 'https://naapurustot.fi/en/quiz/' },
@@ -2187,7 +2187,13 @@ function generateQuizPage(lang) {
 }
 {
   for (const [lang, route] of [...Object.entries(QUIZ_ROUTES), ['fi', { path: 'peli' }]]) {
-    const html = generateQuizPage(lang);
+    let html = generateQuizPage(lang);
+    // /peli/ is the quiz's first address. The app has no route for it (each route costs the
+    // map's bundle budget), so the page sends the browser on before the app boots. Its
+    // share links never carried a query, so none is lost.
+    if (route.path === 'peli') {
+      html = html.replace(/<link rel="canonical"[^>]*>/, (m) => `${m}\n    <meta http-equiv="refresh" content="0; url=/visa/" />`);
+    }
     assertHeadIntegrity(html, { context: route.path, expectThemeGuard: true });
     const dir = join(DIST, ...route.path.split('/'));
     mkdirSync(dir, { recursive: true });
