@@ -9,14 +9,14 @@ import { getLang } from '../../../utils/i18n';
 import { SchoolCatchmentCard } from '../../SchoolCatchmentCard';
 import { buildProfileUrl } from '../../../utils/profileUrl';
 import { centreOf, distanceM } from './geo';
-import { CARD, Note, Panel, type TabProps } from './shared';
+import { CARD, INSET, Note, Panel, type TabProps } from './shared';
 import { Compare } from './Compare';
 
-type Props = TabProps & { props: Record<string, unknown>; pointMoved: boolean; intro?: React.ReactNode; quality?: React.ReactNode; details?: React.ReactNode; national?: Record<string, number> };
+type Props = TabProps & { props: Record<string, unknown>; pointMoved: boolean; intro?: React.ReactNode; details?: (extra: React.ReactNode) => React.ReactNode; national?: Record<string, number> };
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 
-export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, point, pointMoved, pointLabel, finnish, region, intro, quality, details, national }) => {
+export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, point, pointMoved, pointLabel, finnish, region, intro, details, national }) => {
   const lang = getLang();
   const fmt = (v: number, digits = 0) => v.toLocaleString(lang, { maximumFractionDigits: digits });
   const pno = feature.properties?.pno as string;
@@ -31,6 +31,20 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
     .filter((f) => f.properties?.pno !== pno && f.geometry && (f.geometry.type === 'Polygon' || f.geometry.type === 'MultiPolygon'))
     .map((f) => ({ pno: f.properties!.pno as string, name: (f.properties!.nimi as string) || '', d: distanceM(point, centreOf(f.geometry as GeoJSON.Polygon)) }))
     .sort((a, b) => a.d - b.d).slice(0, 8), [regionFeatures, pno, point]);
+
+  // This tab's own cards: on a full profile they go among its sections (`details`).
+  const cards = (
+    <>
+      {finnish && national && <Compare props={d} regionFeatures={regionFeatures} region={region} national={national} box={details && INSET} />}
+      {finnish && (
+        // The panel's own card, dressed as this sidebar's white cards (as is, inside the full profile).
+        <div className={details ? '' : "[&>div]:rounded-2xl [&>div]:bg-white dark:[&>div]:bg-surface-950 [&>div]:border [&>div]:border-surface-200/80 dark:[&>div]:border-surface-800 [&>div]:shadow-sm [&>div]:p-5"}>
+        <SchoolCatchmentCard kunta={d.kunta as string | null} pno={pno}
+          address={pointMoved ? { lngLat: point, label: pointLabel } : null} />
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-3">
@@ -50,16 +64,7 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
         )}
         <Note>{t('explorer.point_hint')}</Note>
       </div>
-      {quality}
-      {finnish && national && <Compare props={d} regionFeatures={regionFeatures} region={region} national={national} />}
-      {finnish && (
-        // The panel's own card, dressed as this sidebar's white cards.
-        <div className="[&>div]:rounded-2xl [&>div]:bg-white dark:[&>div]:bg-surface-950 [&>div]:border [&>div]:border-surface-200/80 dark:[&>div]:border-surface-800 [&>div]:shadow-sm [&>div]:p-5">
-        <SchoolCatchmentCard kunta={d.kunta as string | null} pno={pno}
-          address={pointMoved ? { lngLat: point, label: pointLabel } : null} />
-        </div>
-      )}
-      {details}
+      {details ? details(cards) : <>{cards}
       {neighbours.length > 0 && (
         <Panel title={t('explorer.neighbours')} sub={fillTemplate(t('explorer.neighbours_sub'), { place: pointLabel })}>
           <ul className="space-y-1">
@@ -72,6 +77,7 @@ export const AreaTab: React.FC<Props> = ({ props: d, feature, regionFeatures, po
           </ul>
         </Panel>
       )}
+      </>}
     </div>
   );
 };

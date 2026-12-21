@@ -45,15 +45,14 @@ interface Props {
   props: Record<string, unknown>;
   /** The page's title block (h1, code, actions), shown at the top of the Alue tab's card. */
   intro?: React.ReactNode;
-  /** The page's quality-index card, shown right under the intro on Alue. */
-  quality?: React.ReactNode;
-  /** The page's figures (stat cards and sections), the body of the Alue tab. */
-  details?: React.ReactNode;
+  /** The area's full profile, the body of the Alue tab; handed this tab's own cards
+   *  (comparison, point-aware school card) to place among its sections. */
+  details?: (extra: React.ReactNode) => React.ReactNode;
   /** National (Finland) averages, for the comparison card. */
   national?: Record<string, number>;
 }
 
-export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region, finnish, props, intro, quality, details, national }) => {
+export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region, finnish, props, intro, details, national }) => {
   useI18nVersion();
   const { theme } = useTheme();
   const dark = theme === 'dark';
@@ -183,7 +182,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
             </button>
           )}
           <div role="tabpanel" aria-label={label[tab]}>
-            {tab === 'area' && <AreaTab {...tp} props={props} pointMoved={!!picked} intro={intro} quality={quality} details={details} national={national} />}
+            {tab === 'area' && <AreaTab {...tp} props={props} pointMoved={!!picked} intro={intro} details={details} national={national} />}
             {tab === 'services' && <ServicesTab {...tp} />}
             {tab === 'coming' && <ComingTab {...tp} />}
             {tab === 'env' && <EnvTab {...tp} />}

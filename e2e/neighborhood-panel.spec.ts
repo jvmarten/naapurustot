@@ -57,20 +57,21 @@ test.describe('neighborhood panel flow', () => {
     await expect(page.locator('text=Mediaanitulo').first()).toBeVisible();
   });
 
-  test('panel shows housing section with stats', async ({ page }) => {
+  test('map panel keeps to the essentials and leads to the full profile', async ({ page }) => {
     await page.goto('/#pno=00100');
     await waitForDataLoaded(page);
 
-    // Wait for the panel to load
-    const panelHeading = page.locator('.hidden.md\\:block.absolute h2').first();
-    await expect(panelHeading).toBeVisible({ timeout: 10000 });
+    const panel = page.locator('.hidden.md\\:block.absolute');
+    await expect(panel.locator('h2').first()).toBeVisible({ timeout: 10000 });
 
-    // Housing section should be visible (it defaults to open)
-    // "Asuminen" is Finnish for "Housing"
-    await expect(page.locator('text=Asuminen').first()).toBeVisible();
+    // The desktop panel shows the essentials only; the housing rows live on the profile.
+    await expect(panel.locator('text=Laatuindeksi').first()).toBeVisible();
+    await expect(panel.locator('text=Omistusaste')).toHaveCount(0);
 
-    // Verify housing stat rows exist
-    // "Omistusaste" = Ownership Rate
-    await expect(page.locator('text=Omistusaste').first()).toBeVisible();
+    // "Näytä alueen koko profiili" heads the panel and opens the full profile,
+    // whose Alue tab carries the housing section (default open).
+    await panel.locator('a:has-text("Näytä alueen koko profiili")').first().click();
+    await expect(page).toHaveURL(/\/alue\/00100/);
+    await expect(page.locator('text=Omistusaste').first()).toBeVisible({ timeout: 30000 });
   });
 });

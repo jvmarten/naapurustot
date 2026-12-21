@@ -88,7 +88,7 @@ export const TrendChart: React.FC<TrendChartProps> = React.memo(({ title, data, 
       <div className="flex items-center justify-between mb-1">
         <span className="text-xs font-medium text-surface-600 dark:text-surface-300">{title}</span>
         {changePct != null && (
-        <span className={`text-xs font-semibold ${good ? 'text-emerald-500' : 'text-rose-500'}`}>
+        <span className={`text-xs font-semibold ${good ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
           {changeSign}{changePct.toFixed(1)}%
           <span className="ml-0.5 text-[10px]">
             {changePct >= 0 ? '\u2197' : '\u2198'}
@@ -185,7 +185,7 @@ export const TrendChart: React.FC<TrendChartProps> = React.memo(({ title, data, 
         ))}
       </svg>
       {unit && (
-        <div className="text-[10px] text-surface-500 dark:text-surface-400 text-right -mt-0.5">
+        <div className="text-[10px] text-surface-600 dark:text-surface-400 text-right -mt-0.5">
           {unit}
         </div>
       )}
@@ -243,7 +243,7 @@ export const TrendSection: React.FC<TrendSectionProps> = React.memo(({
 
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 mb-3">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-surface-600 dark:text-surface-400 mb-3">
         {t('panel.trends')}
       </h3>
       <div className="space-y-4 bg-surface-50 dark:bg-surface-900/40 rounded-xl p-3">
