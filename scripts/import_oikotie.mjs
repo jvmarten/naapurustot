@@ -16,8 +16,12 @@
  * API's .env), and optionally LISTINGS_USER_AGENT, API_URL and CHROMIUM_PATH.
  */
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { feature } from 'topojson-client';
+import { decodeColumnar } from './lib/columnar.mjs';
 
+const REGIONS = resolve(dirname(fileURLToPath(import.meta.url)), '../src/data/regions');
 const PNO = '00530';
 const SEARCH = 'https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/kallio';
 const PAUSE_MS = 5000;
@@ -75,6 +79,15 @@ function inRing(x, y, ring) {
 }
 export const inArea = ([x, y], g) =>
   (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).some((p) => inRing(x, y, p[0]) && !p.slice(1).some((h) => inRing(x, y, h)));
+
+/** An area's polygon from its region file, whose shapes hold only a row index into the property table. */
+export function areaShape(pno, region = 'helsinki_metro') {
+  const topo = JSON.parse(readFileSync(resolve(REGIONS, `${region}.topojson`), 'utf8'));
+  const rows = decodeColumnar(topo.propertiesColumnar);
+  const shape = feature(topo, Object.values(topo.objects)[0]).features.find((f) => rows[f.properties.i]?.pno === pno)?.geometry;
+  if (!shape) throw new Error(`No boundary for ${pno}`);
+  return shape;
+}
 
 /**
  * The geocoder's point for exactly this street and number, or null. It answers a number it
@@ -136,6 +149,7 @@ async function main() {
   const { VITE_DIGITRANSIT_API_KEY: key, LISTINGS_IMPORT_TOKEN: token, API_URL = 'https://api.naapurustot.fi' } = process.env;
   if (!dry && (!key || !token)) throw new Error('VITE_DIGITRANSIT_API_KEY and LISTINGS_IMPORT_TOKEN are required');
 
+  const area = areaShape(PNO); // before Oikotie is read, so a fault here costs it no requests
   const { total, cards } = await readPages();
   const parsed = cards.map(parseCard);
   const homes = parsed.filter(Boolean);
@@ -147,17 +161,14 @@ async function main() {
     return;
   }
 
-  const { feature } = await import('topojson-client');
-  const topo = JSON.parse(readFileSync(new URL('../src/data/regions/helsinki_metro.topojson', import.meta.url), 'utf8'));
-  const area = Object.values(topo.objects).flatMap((o) => feature(topo, o).features ?? []).find((f) => f.properties?.pno === PNO)?.geometry;
-  if (!area) throw new Error(`No boundary for ${PNO}`);
-
   const points = new Map();
   for (const want of new Set(homes.map((h) => streetAndNumber(h.address)).filter(Boolean))) {
     points.set(want, await geocode(want, key));
     await sleep(120);
   }
   const located = homes.map((h) => ({ ...h, p: points.get(streetAndNumber(h.address)) })).filter((h) => h.p);
+  const missing = [...points].filter(([, p]) => !p).map(([want]) => want);
+  if (missing.length) console.log(`Not located (${missing.length} addresses): ${missing.slice(0, 15).join('; ')}`);
   if (located.length < homes.length * MIN_LOCATED) throw new Error(`Located only ${located.length} of ${homes.length} homes; nothing sent`);
   const listings = located.filter((h) => inArea(h.p, area)).map(({ p, ...h }) => ({ ...h, lon: p[0], lat: p[1] }));
   console.log(`Located ${located.length}; ${listings.length} are in ${PNO}`);
