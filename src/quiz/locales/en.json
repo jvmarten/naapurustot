@@ -834,5 +834,9 @@
   "daily_resume": "Continue the daily quiz (question {i}/{n})",
   "daily_review": "See the answers",
   "crowd_right": "{pct}% got this right",
-  "crowd_median": "Middle estimate of all players: {v}"
+  "crowd_median": "Middle estimate of all players: {v}",
+  "geo.tax.more": "Which municipality has the higher municipal income tax rate in 2026?",
+  "geo.tax.less": "Which municipality has the lower municipal income tax rate in 2026?",
+  "geo.tax.x": "{a} {ta}, {b} {tb}.",
+  "src.tax": "Finnish Tax Administration, municipal income tax rates 2026"
 }

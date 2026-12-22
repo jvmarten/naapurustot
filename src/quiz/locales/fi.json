@@ -834,5 +834,9 @@
   "daily_resume": "Jatka päivän visaa (kysymys {i}/{n})",
   "daily_review": "Katso vastaukset",
   "crowd_right": "{pct} % vastasi oikein",
-  "crowd_median": "Kaikkien pelaajien arvioiden keskikohta: {v}"
+  "crowd_median": "Kaikkien pelaajien arvioiden keskikohta: {v}",
+  "geo.tax.more": "Kummassa kunnassa kunnallisvero on vuonna 2026 korkeampi?",
+  "geo.tax.less": "Kummassa kunnassa kunnallisvero on vuonna 2026 matalampi?",
+  "geo.tax.x": "{a} {ta}, {b} {tb}.",
+  "src.tax": "Verohallinto, kuntien tuloveroprosentit 2026"
 }

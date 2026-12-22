@@ -834,5 +834,9 @@
   "daily_resume": "Fortsätt dagens frågesport (fråga {i}/{n})",
   "daily_review": "Se svaren",
   "crowd_right": "{pct} % svarade rätt",
-  "crowd_median": "Mitten av alla spelares gissningar: {v}"
+  "crowd_median": "Mitten av alla spelares gissningar: {v}",
+  "geo.tax.more": "Vilken kommun har den högre kommunalskatten år 2026?",
+  "geo.tax.less": "Vilken kommun har den lägre kommunalskatten år 2026?",
+  "geo.tax.x": "{a} {ta}, {b} {tb}.",
+  "src.tax": "Skatteförvaltningen, kommunernas inkomstskattesatser 2026"
 }

@@ -605,6 +605,27 @@ describe('options worth choosing between', () => {
   });
 });
 
+describe('municipal tax comparisons', () => {
+  it('may name any municipality, a clear percentage point apart, with the right answer', () => {
+    const taxOf = new Map(areas.map((a) => [a.muni, a.tax as number]));
+    const muniPop = new Map<string, number>();
+    for (const a of areas) muniPop.set(a.muni, (muniPop.get(a.muni) ?? 0) + a.pop);
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 900; seed++) {
+      for (const q of buildGame(DECK, seed * 7919, FI)) {
+        if (!q.id.startsWith('tax-') || q.kind !== 'compare') continue;
+        const [a, b] = q.options.map((o) => taxOf.get(o)!);
+        expect(Math.abs(a - b), q.id).toBeGreaterThan(0.99);
+        const more = q.prompt === fiStrings['geo.tax.more'];
+        expect(q.correct, q.id).toBe((a > b) === more ? 0 : 1);
+        for (const o of q.options) seen.add(o);
+      }
+    }
+    expect([...seen].some((m) => muniPop.get(m)! < 5000)).toBe(true);
+    expect([...seen].some((m) => muniPop.get(m)! > 100000)).toBe(true);
+  });
+});
+
 describe('frozen daily quizzes', () => {
   // Vite-native reads: node:fs is not in this tsconfig's types.
   const raw = import.meta.glob<string>('../../public/data/quiz_daily/*.json', { query: '?raw', import: 'default', eager: true });
@@ -651,6 +672,12 @@ describe('frozen daily quizzes', () => {
         last.set(id, i);
       }
     });
+  });
+
+  it('ask about municipal tax now and then, never twice in three weeks', () => {
+    const at = files.flatMap(({ day }, i) => day.questions.filter(({ q }) => (q.id as string).startsWith('tax-')).map(() => i));
+    expect(at.length).toBeGreaterThan(2);
+    at.forEach((d, k) => { if (k) expect(d - at[k - 1]).toBeGreaterThan(21); });
   });
 
   it('deals the longest-unasked facts first', () => {
