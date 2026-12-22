@@ -17,11 +17,12 @@ jobs:
         env:
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
           SENTRY_RELEASE: ${{ github.sha }}
+          LISTINGS_IMPORT_TOKEN: ${{ secrets.LISTINGS_IMPORT_TOKEN }}
         with:
           host: ${{ secrets.DEPLOY_SERVER_IP }}
           username: root
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          envs: SENTRY_DSN,SENTRY_RELEASE
+          envs: SENTRY_DSN,SENTRY_RELEASE,LISTINGS_IMPORT_TOKEN
           script: |
             # Stop on the first real failure (e.g. a failed image build) instead of
             # silently carrying on. The one command allowed to fail (seed-umami) is
@@ -30,6 +31,20 @@ jobs:
             cd /opt/naapurustot
             git pull origin main
             cd server
+            # The listings import token has one home, the repository secret. It is written to
+            # .env rather than exported, so a manual `docker compose up` keeps it. With no
+            # secret set, .env is left alone. The unset matters: compose prefers a shell
+            # variable, even an empty one, over .env.
+            if [ -n "${LISTINGS_IMPORT_TOKEN:-}" ]; then
+              if ! printf '%s' "$LISTINGS_IMPORT_TOKEN" | grep -qxE '[A-Za-z0-9_-]{32,}'; then
+                echo "LISTINGS_IMPORT_TOKEN must be at least 32 letters and digits (openssl rand -hex 32)"
+                exit 1
+              fi
+              sed -i '/^LISTINGS_IMPORT_TOKEN=/d' .env
+              [ -z "$(tail -c1 .env)" ] || echo >> .env
+              echo "LISTINGS_IMPORT_TOKEN=$LISTINGS_IMPORT_TOKEN" >> .env
+            fi
+            unset LISTINGS_IMPORT_TOKEN
             export SENTRY_DSN SENTRY_RELEASE
             docker compose build api
             docker compose up -d
