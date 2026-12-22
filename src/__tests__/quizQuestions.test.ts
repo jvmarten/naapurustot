@@ -464,8 +464,8 @@ describe('seutukunnat and all of Finland', () => {
       const truth = wide[id][key]!;
       if (q.kind === 'slider') {
         expect(q.answer, q.id).toBe(truth);
-        // Leaving the knob where it starts must not score.
-        expect(closeness(q, (q.min + q.max) / 2), q.id).toBeLessThan(0.4);
+        // The answer is never right where the knob starts.
+        expect(closeness(q, (q.min + q.max) / 2), q.id).toBeLessThan(0.95);
       } else if (q.kind === 'choice') {
         const shown = q.options.map((o) => Number(o.replace(/[^\d,−-]/g, '').replace(',', '.')));
         const off = shown.map((v) => Math.abs(v - truth));
@@ -494,6 +494,37 @@ describe('seutukunnat and all of Finland', () => {
       expect(q.options[q.correct]).toBe(regionNames[home][0]);
       expect(q.options[q.correct].toLowerCase()).not.toContain(muni.toLowerCase().slice(0, 4));
     }
+  });
+});
+
+describe('where the answer sits', () => {
+  const games = Array.from({ length: 700 }, (_, i) => buildGame(DECK, i * 7907 + 11, FI, { theme: i % 2 ? 'numbers' : 'all' })).flat();
+
+  it('is as often the lowest or highest figure as a middle one', () => {
+    const rank = [0, 0, 0, 0];
+    for (const q of games) if (/^[rn]?val-/.test(q.id) && q.kind === 'choice') rank[q.correct]++;
+    const n = rank.reduce((s, v) => s + v, 0);
+    expect(n).toBeGreaterThan(500);
+    for (const v of rank) {
+      expect(v / n, String(rank)).toBeGreaterThan(0.15);
+      expect(v / n, String(rank)).toBeLessThan(0.4);
+    }
+  });
+
+  it('is spread over the slider, and rarely where the knob starts', () => {
+    const fifth = [0, 0, 0, 0, 0];
+    let untouched = 0;
+    for (const q of games) {
+      if (q.kind !== 'slider') continue;
+      fifth[Math.min(4, Math.floor(((q.answer - q.min) / (q.max - q.min)) * 5))]++;
+      if (closeness(q, (q.min + q.max) / 2) >= 0.9) untouched++;
+    }
+    const n = fifth.reduce((s, v) => s + v, 0);
+    for (const v of fifth) {
+      expect(v / n, String(fifth)).toBeGreaterThan(0.08);
+      expect(v / n, String(fifth)).toBeLessThan(0.4);
+    }
+    expect(untouched / n).toBeLessThan(0.02);
   });
 });
 

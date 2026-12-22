@@ -510,23 +510,62 @@ function roundNice(v: number, m: Metric): number {
   return Math.round(v / mag) * mag;
 }
 
-/** Four figures to choose from, ascending: the true one (as shown) and three spread around it. */
+/**
+ * Four figures to choose from, ascending: the true one (as shown) and three around it.
+ * How many of them are smaller is drawn first, so the answer is as likely to be the
+ * lowest or highest option as a middle one. Near a limit (0 %, 100 %) the spacing tightens
+ * to half at most to make room; past that the options go on the side that has it.
+ */
 function optionValues(ctx: Ctx, m: Metric, truth: number, shown: number): number[] | null {
-  const offsets = shuffle(ctx.rng, [-3, -2, -1, 1, 2, 3]);
+  const { mode } = m.spread;
+  let { step } = m.spread;
+  const below = Math.floor(ctx.rng() * 4);
+  if (mode === 'abs') {
+    const room = Math.min(
+      below && m.lo !== undefined ? (truth - m.lo) / (below + 0.2) : step,
+      below < 3 && m.hi !== undefined ? (m.hi - truth) / (3.2 - below) : step,
+    );
+    step = Math.max(step / 2, Math.min(step, room));
+  }
   const values: number[] = [shown];
   // Distinctness is decided on the rounded figure, so it does not depend on the language.
   const key = (v: number) => v.toFixed(m.decimals);
-  for (const o of offsets) {
-    if (values.length === 4) break;
-    const raw = m.spread.mode === 'ratio' ? truth * (1 + m.spread.step) ** o : truth + o * m.spread.step;
-    const v = roundNice(raw, m);
-    if (m.lo !== undefined && v < m.lo) continue;
-    if (m.hi !== undefined && v > m.hi) continue;
-    if (v <= 0 && m.spread.mode === 'ratio') continue;
-    if (values.some((x) => key(x) === key(v))) continue;
-    values.push(v);
-  }
+  /** Add up to `n` figures on one side of the truth, nearest first. */
+  const add = (sign: 1 | -1, n: number) => {
+    for (let o = 1; n > 0 && o <= 4 && values.length < 4; o++) {
+      const v = roundNice(mode === 'ratio' ? truth * (1 + step) ** (sign * o) : truth + sign * o * step, m);
+      if ((m.lo !== undefined && v < m.lo) || (m.hi !== undefined && v > m.hi) || (v <= 0 && mode === 'ratio')) continue;
+      if (values.some((x) => key(x) === key(v))) continue;
+      values.push(v);
+      n--;
+    }
+  };
+  add(-1, below);
+  add(1, 3);
+  add(-1, 3);
   return values.length < 4 ? null : values.sort((p, q) => p - q);
+}
+
+/**
+ * Where a slider starts and ends: a stretch of the metric's scale placed so the answer
+ * lands anywhere on the track. A fixed scale put every average age in the middle and
+ * every income in the same fifth. Only a placement with the answer right under the
+ * untouched knob is dealt again: ruling out more would make "never the middle" the hint.
+ */
+function placeSlider(ctx: Ctx, q: SliderQuestion, lo: number, hi: number): SliderQuestion {
+  const span = q.max - q.min;
+  let out = q;
+  for (let i = 0; i < 12; i++) {
+    let width = span * (0.5 + ctx.rng() / 2);
+    if (q.scoring === 'abs') width = Math.min(hi - lo, Math.max(width, q.tolerance * 2.5));
+    width = Math.ceil(width / q.step) * q.step;
+    const at = q.answer - (0.05 + 0.9 * ctx.rng()) * width;
+    const min = Math.max(lo, Math.min(hi - width, Math.round(at / q.step) * q.step));
+    if (min > q.answer || min + width < q.answer) continue;
+    out = { ...q, min, max: min + width };
+    if (closeness(out, min + width / 2) < 0.9) break;
+  }
+  return out;
 }
 
 function valueQ(ctx: Ctx, m: Metric): Question | null {
@@ -561,7 +600,7 @@ function sliderQ(ctx: Ctx, m: Metric): Question | null {
   if (!a) return null;
   const v = num(a, m.key)!;
   const label = labelOf(L, a);
-  return {
+  return placeSlider(ctx, {
     kind: 'slider', id: `sld-${m.key}-${a.pno}`, category: m.category,
     prompt: tr(L, `metric.${m.key}.value`, { area: label }),
     min: s.min, max: s.max, step: s.step, answer: v, unit: m.unit, decimals: m.decimals,
@@ -570,7 +609,7 @@ function sliderQ(ctx: Ctx, m: Metric): Question | null {
     explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, v, m.unit, m.decimals) }),
     source: tr(L, m.source),
     term: termOf(L, m),
-  };
+  }, 0, m.hi ?? Infinity);
 }
 
 const dist2 = (p: { lon: number; lat: number }, q: { lon: number; lat: number }) => {
@@ -926,13 +965,11 @@ function wideValueQ(ctx: Ctx, m: Metric, nation: boolean, slider: boolean): Ques
   const s = m.slider;
   if (slider && s && truth >= s.min && truth <= s.max) {
     // Averages of whole regions vary less than areas do, so a guess has to be closer.
-    const q: SliderQuestion = {
+    return placeSlider(ctx, {
       ...base, kind: 'slider', id: `${nation ? 'n' : 'r'}sld-${m.key}-${x.id}`,
       min: s.min, max: s.max, step: s.step, answer: truth, unit: m.unit, decimals: m.decimals,
       scoring: s.scoring, tolerance: Math.round(s.tolerance * 0.6 * ctx.diff.tol * 100) / 100,
-    };
-    // The knob starts mid-track: never where leaving it alone would score.
-    if (closeness(q, (s.min + s.max) / 2) < 0.4) return q;
+    }, 0, m.hi ?? Infinity);
   }
   const values = optionValues(ctx, m, truth, shown);
   if (!values) return null;
@@ -999,6 +1036,8 @@ function regionOfQ(ctx: Ctx): Question | null {
   };
 }
 
+/** The latest year a year slider reaches: the facts' own upper bound. */
+const THIS_YEAR = 2026;
 const YEAR_STEP = { year: 1, decade: 10, century: 100 } as const;
 
 /**
@@ -1018,14 +1057,14 @@ function factQ(ctx: Ctx, fact: Fact): Question {
   const points: MapPoint[] = fact.at ? [{ lon: fact.at[0], lat: fact.at[1], label: '' }] : [];
   if (fact.kind === 'year') {
     const step = YEAR_STEP[fact.precision ?? 'year'];
-    return {
+    return placeSlider(ctx, {
       kind: 'slider', id: `fact-${fact.id}`, category: fact.category, prompt: tr(L, `fact.${fact.id}.q`),
       min: fact.min, max: fact.max, step, answer: Math.floor(fact.year / step) * step,
       unit: '', decimals: 0, yearStep: step,
       // A period question is answered on its own grid; only a plain year bends with difficulty.
       scoring: 'abs', tolerance: step === 1 ? Math.max(3, Math.round(yearTolerance(fact) * ctx.diff.tol)) : yearTolerance(fact),
       points, mapAfter: true, explain: tr(L, `fact.${fact.id}.x`), source: tr(L, `fact.${fact.id}.src`),
-    };
+    }, 1000, Math.ceil(THIS_YEAR / step) * step);
   }
   const tpl = fact.template;
   const base = tpl ? tpl.key : `fact.${fact.id}`;
