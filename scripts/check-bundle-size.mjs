@@ -348,10 +348,10 @@ const LIVE_BUDGET = 51_500;
 // building, tree and hill in. `shadeWorker-` (7,468 B) is its web worker, which carries its
 // own vector-tile reader and starts only when shadows are switched on.
 // `buildingShards-` folded back into /live/, its only user again. The changeable radius is ~0.4 kB of it. Measured 36,154.)
-// → 42,500 B (2026-12-22: the shadow layer draws the buildings too, walls and roofs that take
+// → 44,000 B (2026-12-22: the shadow layer draws the buildings too, walls and roofs that take
 // shade, in 2D and 3D: their shaders, and earcut in the worker to cut roofs into triangles.
-// Measured 40,736.)
-const EXPLORER_BUDGET = 42_500;
+// Measured 42,185, with the homes tab's filters and photo card.)
+const EXPLORER_BUDGET = 44_000;
 const EXPLORER_SHARED = ['sun-', 'shadeWorker-', 'ListingsTab-', 'listings-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 

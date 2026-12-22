@@ -21,6 +21,7 @@ const cookie = (userId: string) => `token=${jwt.sign({ userId }, JWT_SECRET, { e
 const home = (n: number) => ({
   url: `https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/${n}`, address: `Testikatu ${n}`,
   price: 250000 + n, size: 38.5, rooms: 1, lon: 24.95, lat: 60.184,
+  photo: `https://cdn.asunnot.oikotie.fi/a-_=/full-fit-in/708x444/filters:background_color(white):quality(60)/source/${n}` as string | null,
 });
 
 let app: ReturnType<typeof import('./app.js').createApp>;
@@ -71,6 +72,22 @@ test('an import replaces the whole list', async () => {
   assert.deepEqual((await list()).body.listings.map((l: { address: string }) => l.address), ['Testikatu 2', 'Testikatu 3']);
 });
 
+test('rentals go in beside homes for sale, and a photo is optional', async () => {
+  const rental = { ...home(5), url: 'https://asunnot.oikotie.fi/vuokra-asunnot/helsinki/5', price: 678, photo: null };
+  assert.deepEqual((await put([home(1), rental])).body, { saved: 2 });
+  const [first] = (await list()).body.listings;
+  assert.equal(first.url, rental.url);
+  assert.equal(first.photo, null);
+});
+
+test('a rent is no sale price, and only a photo of Oikotie\'s passes', async () => {
+  const { parseListing } = await import('./listings.js');
+  assert.ok(parseListing(home(2)));
+  for (const d of [{ price: 678 }, { photo: 1 }, { photo: 'https://example.com/1.jpg' }, { photo: 'https://cdn.asunnot.oikotie.fi/" onerror=' }]) {
+    assert.equal(parseListing({ ...home(2), ...d }), null, JSON.stringify(d));
+  }
+});
+
 test('a bad import is refused and leaves the list alone', async () => {
   await put([home(1)]);
   const bad: unknown[] = [
@@ -83,5 +100,5 @@ test('a bad import is refused and leaves the list alone', async () => {
 });
 
 test('a full-size import fits the body limit', async () => {
-  assert.deepEqual((await put(Array.from({ length: 300 }, (_, n) => home(n)))).body, { saved: 300 });
+  assert.deepEqual((await put(Array.from({ length: 700 }, (_, n) => home(n)))).body, { saved: 700 });
 });
