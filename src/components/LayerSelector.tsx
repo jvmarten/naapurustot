@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { LAYER_MAP, layerInCountry, countryLabelKey, type LayerId } from '../utils/colorScales';
 import type { CountryId } from '../utils/areaId';
 import {
@@ -68,6 +68,18 @@ const LAYER_GROUPS: LayerGroup[] = [
   { labelKey: 'layers.voting', ids: ['voter_turnout', 'party_diversity', 'political_lean', 'party_kok', 'party_sdp', 'party_ps', 'party_kesk', 'party_vihr', 'party_vas', 'party_rkp', 'party_se_s', 'party_se_m', 'party_se_sd', 'party_se_v', 'party_se_c', 'party_se_kd', 'party_se_mp', 'party_se_l'] },
   { labelKey: 'layers.connectivity', ids: ['broadband_coverage'] },
 ];
+
+/** Starred layers, in the order they were starred; on this device only. */
+const FAVORITES_KEY = 'naapurustot-layer-favorites';
+const FAVORITES_GROUP = 'favorites.title';
+function readFavorites(): LayerId[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((id): id is LayerId => LAYER_MAP.has(id)) : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * PO-2/PO-3: pre-click honesty signals on a layer row — surfaces sparse coverage,
@@ -141,6 +153,13 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(LAYER_GROUPS.map((g) => [g.labelKey, !g.ids.includes(activeLayer)]))
   );
+  const [favorites, setFavorites] = useState(readFavorites);
+  const toggleFavorite = useCallback((id: LayerId) => {
+    setFavorites((prev) => (prev.includes(id) ? prev.filter((f) => f !== id) : [...prev, id]));
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); } catch { /* quota exceeded or unavailable */ }
+  }, [favorites]);
   // PO-3: Layer search filter
   const [layerSearch, setLayerSearch] = useState('');
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -185,22 +204,30 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
   const qualityIndexMatches = !!qualityIndexLabelKey && labelMatches(qualityIndexLabelKey, searchQuery)
     && layerInCountry('quality_index', country);
 
+  // Starred layers head the list, and stay in their own group below too. A search lists
+  // every match once, so it goes without them.
+  const groups = useMemo(
+    () => (searchQuery || !favorites.length ? LAYER_GROUPS : [{ labelKey: FAVORITES_GROUP, ids: favorites }, ...LAYER_GROUPS]),
+    [searchQuery, favorites],
+  );
+
   // Build flat list of visible layer IDs for keyboard navigation. Mirrors the
   // render path exactly: groups force-expand while searching, and each id must
   // pass the same label-substring filter — otherwise arrow keys/Enter would walk
   // rows that aren't rendered (or skip rows that are) during an active search.
-  const visibleLayers = useMemo(
+  const visibleRows = useMemo(
     () =>
-      LAYER_GROUPS.flatMap((group) => {
+      groups.flatMap((group) => {
         const isCollapsed = searchQuery ? false : !!collapsed[group.labelKey];
         if (isCollapsed) return [];
         return group.ids.filter((id) => {
           const layer = LAYER_MAP.get(id);
           return layer ? labelMatches(countryLabelKey(layer, country), searchQuery) && layerInCountry(id, country) : false;
-        });
+        }).map((id): [string, LayerId] => [group.labelKey, id]);
       }),
-    [collapsed, searchQuery, country],
+    [groups, collapsed, searchQuery, country],
   );
+  const visibleLayers = useMemo(() => visibleRows.map(([, id]) => id), [visibleRows]);
 
   // Read frequently-changing values from refs to avoid re-registering
   // the keydown listener on every arrow key press or group expand/collapse.
@@ -352,11 +379,11 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
           </div>
         );
       })()}
-      {LAYER_GROUPS.map((group) => {
+      {groups.map((group) => {
         const groupLayers = group.ids
           .map((id) => LAYER_MAP.get(id))
           .filter(Boolean)
-          .filter((layer) => labelMatches(layer!.labelKey, searchQuery) && layerInCountry(layer!.id, country));
+          .filter((layer) => labelMatches(countryLabelKey(layer!, country), searchQuery) && layerInCountry(layer!.id, country));
         if (groupLayers.length === 0) return null;
         // PO-3: Auto-expand groups when searching
         const isCollapsed = searchQuery ? false : !!collapsed[group.labelKey];
@@ -390,10 +417,12 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
             {!isCollapsed && groupLayers.map((layer) => {
               if (!layer) return null;
               const isActive = layer.id === activeLayer;
-              const flatIndex = visibleLayers.indexOf(layer.id);
+              const flatIndex = visibleRows.findIndex(([g, id]) => g === group.labelKey && id === layer.id);
+              const starred = favorites.includes(layer.id);
+              const name = t(countryLabelKey(layer, country));
               const isFocused = flatIndex === focusedIndex;
               return (
-                <div key={layer.id} className="flex items-center gap-0.5" data-layer-index={flatIndex}>
+                <div key={layer.id} className="group/row flex items-center gap-0.5" data-layer-index={flatIndex}>
                   <button
                     onClick={() => {
                       onLayerChange(layer.id);
@@ -403,7 +432,7 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
                     // AY-1: roving tabindex — the keyboard-focused row (or the active
                     // layer when nothing is roving) is the single Tab stop.
                     tabIndex={flatIndex === focusedIndex || (focusedIndex < 0 && isActive) ? 0 : -1}
-                    className={`flex-1 text-left px-3 py-2.5 md:py-1.5 rounded-lg text-sm transition-all duration-150 min-h-[44px] md:min-h-0 ${
+                    className={`flex-1 min-w-0 text-left px-3 py-2.5 md:py-1.5 rounded-lg text-sm transition-all duration-150 min-h-[44px] md:min-h-0 ${
                       isActive
                         ? 'bg-brand-500/15 dark:bg-brand-600/20 text-brand-700 dark:text-brand-300 font-medium'
                         : isFocused
@@ -418,9 +447,25 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
                           backgroundColor: isActive ? layer.colors[5] || layer.colors[3] : '#94a3b8',
                         }}
                       />
-                      <span className="truncate min-w-0">{t(countryLabelKey(layer, country))}</span>
+                      <span className="truncate min-w-0">{name}</span>
                       <LayerSignals property={layer.property} country={country ?? 'fi'} />
                     </div>
+                  </button>
+                  {/* With a mouse an empty star shows on the row pointed at; on touch, always. */}
+                  <button
+                    onClick={() => toggleFavorite(layer.id)}
+                    // Reached by Tab from its own row, so the list keeps one stop per row.
+                    tabIndex={flatIndex === focusedIndex || (focusedIndex < 0 && isActive) ? 0 : -1}
+                    aria-pressed={starred}
+                    aria-label={`${t(starred ? 'favorites.remove' : 'favorites.add')}: ${name}`}
+                    title={t(starred ? 'favorites.remove' : 'favorites.add')}
+                    className={`shrink-0 flex items-center justify-center min-h-[44px] min-w-[44px] md:min-h-0 md:min-w-0 md:p-1.5 rounded-lg transition-opacity hover:text-amber-500 focus-visible:opacity-100 ${
+                      starred ? 'text-amber-500' : 'text-surface-400 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100'
+                    }`}
+                  >
+                    <svg className="w-4 h-4 md:w-3.5 md:h-3.5" aria-hidden="true" fill={starred ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z" />
+                    </svg>
                   </button>
                 </div>
               );

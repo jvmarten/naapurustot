@@ -1,6 +1,6 @@
 /**
- * Palvelut: named service points within 1.5 km of the point, counted per category, with
- * a nearby area's centre to compare against. Points come from scripts/fetch_services.py
+ * Palvelut: named service points within a chosen radius of the point (1.5 km until
+ * changed), counted per category, with a nearby area's centre to compare against. Points come from scripts/fetch_services.py
  * (OpenStreetMap + LIPAS) as grid shards; only the cells a radius touches are fetched.
  */
 import React, { useEffect, useMemo, useState } from 'react';
@@ -8,9 +8,10 @@ import maplibregl from 'maplibre-gl';
 import { t, fillTemplate } from './i18nBits';
 import { SERVICE_CATEGORIES, SERVICE_COLORS, type ServiceCategory, type ServicePoint } from '../../../utils/servicePoints';
 import { centreOf, circle, distanceM } from './geo';
-import { RADIUS, pointsAround, countWithin } from './services';
+import { pointsAround, countWithin } from './services';
 import { drop, esc, setGeo } from './mapUtil';
-import { Note, Panel, type TabProps } from './shared';
+import { Note, Panel, RadiusSlider, type TabProps } from './shared';
+import { kmText, useRadius } from './radius';
 
 export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, regionFeatures, feature }) => {
   const [cats, setCats] = useState<ServiceCategory[]>([]);
@@ -18,6 +19,7 @@ export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, region
   // undefined = loading, null = failed (said so, never shown as "none here").
   const [pts, setPts] = useState<ServicePoint[] | null | undefined>(undefined);
   const pno = feature.properties?.pno as string;
+  const { radius, reach, set: setRadius } = useRadius(map, point);
 
   // The nearest areas to compare with, by distance from their centre to the point.
   const nearby = useMemo(() => regionFeatures
@@ -31,20 +33,20 @@ export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, region
 
   useEffect(() => {
     let alive = true;
-    setPts(undefined);
-    pointsAround(other ? [point, other.c] : [point]).then((p) => alive && setPts(p), () => alive && setPts(null));
+    pointsAround(other ? [point, other.c] : [point], reach).then((p) => alive && setPts(p), () => alive && setPts(null));
     return () => { alive = false; };
-  }, [point, other]);
+  }, [point, other, reach]);
+  useEffect(() => setPts(undefined), [point, other]);
 
-  const counts = useMemo(() => (pts ? countWithin(pts, point) : {}), [pts, point]);
-  const cmpCounts = useMemo(() => (pts && other ? countWithin(pts, other.c) : null), [pts, other]);
+  const counts = useMemo(() => (pts ? countWithin(pts, point, radius) : {}), [pts, point, radius]);
+  const cmpCounts = useMemo(() => (pts && other ? countWithin(pts, other.c, radius) : null), [pts, other, radius]);
 
   // Map: the radius, and the chosen categories' points inside it.
   useEffect(() => {
     if (!map) return;
-    setGeo(map, 'svc-r', circle(point, RADIUS));
+    setGeo(map, 'svc-r', circle(point, radius));
     if (!map.getLayer('svc-r')) map.addLayer({ id: 'svc-r', type: 'line', source: 'svc-r', paint: { 'line-color': '#6366f1', 'line-width': 1.5, 'line-dasharray': [3, 2] } }, 'pt');
-    const inside = (pts ?? []).filter((p) => cats.includes(p.c) && distanceM(point, [p.lon, p.lat]) <= RADIUS);
+    const inside = (pts ?? []).filter((p) => cats.includes(p.c) && distanceM(point, [p.lon, p.lat]) <= radius);
     setGeo(map, 'svc', { type: 'FeatureCollection', features: inside.map((p) => ({ type: 'Feature', properties: { c: p.c, name: p.name }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
     if (!map.getLayer('svc')) {
       map.addLayer({
@@ -56,7 +58,7 @@ export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, region
         },
       }, 'pt');
     }
-  }, [map, pts, cats, point]);
+  }, [map, pts, cats, point, radius]);
 
   useEffect(() => {
     if (!map) return;
@@ -78,7 +80,8 @@ export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, region
   }, [map]);
 
   return (
-    <Panel title={t('explorer.services')} sub={fillTemplate(t('explorer.within_radius'), { place: pointLabel })}>
+    <Panel title={t('explorer.services')} sub={fillTemplate(t('explorer.within_radius'), { place: pointLabel, r: kmText(radius) })}>
+      <RadiusSlider value={radius} onChange={setRadius} />
       {nearby.length > 0 && (
         <label className="flex items-center gap-2 text-xs">
           <span className="shrink-0 text-surface-600 dark:text-surface-400">{t('explorer.compare')}</span>
@@ -109,7 +112,7 @@ export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, region
           })}
         </div>
       )}
-      {cmpCounts && other && <Note>{fillTemplate(t('explorer.compare_note'), { area: other.name })}</Note>}
+      {cmpCounts && other && <Note>{fillTemplate(t('explorer.compare_note'), { area: other.name, r: kmText(radius) })}</Note>}
       {cats.length === 0 && pts && <p className="text-sm text-surface-700 dark:text-surface-300">{t('explorer.services_pick')}</p>}
       <Note>{t('explorer.services_source')}</Note>
     </Panel>

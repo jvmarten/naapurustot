@@ -3,6 +3,8 @@ import React from 'react';
 import type maplibregl from 'maplibre-gl';
 import type { Feature, Polygon, MultiPolygon } from 'geojson';
 import type { LngLat } from './geo';
+import { kmText, MAX_RADIUS, MIN_RADIUS } from './radius';
+import { t } from './i18nBits';
 
 export interface TabProps {
   /** The map once its base layers are in; null before (and after a failure). */
@@ -39,6 +41,15 @@ export const Panel: React.FC<{ title: string; sub?: string; children: React.Reac
 
 export const Note: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">{children}</p>
+);
+
+export const RadiusSlider: React.FC<{ value: number; onChange: (m: number) => void }> = ({ value, onChange }) => (
+  <label className="flex items-center gap-3 text-xs">
+    <span className="shrink-0 text-surface-600 dark:text-surface-400">{t('explorer.radius')}</span>
+    <input type="range" min={MIN_RADIUS} max={MAX_RADIUS} step={100} value={value} aria-valuetext={kmText(value)}
+      onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 accent-brand-600" />
+    <span className="w-12 shrink-0 text-right font-semibold tabular-nums">{kmText(value)}</span>
+  </label>
 );
 
 /** A row of mutually exclusive pill buttons. */

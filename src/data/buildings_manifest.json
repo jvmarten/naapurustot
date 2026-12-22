@@ -9,6 +9,7 @@
     ],
     "count": 9146,
     "bytes": 1577607,
+    "heights": "data/building_heights_helsinki.json",
     "canopy": {
       "path": "data/canopy_helsinki.topojson",
       "count": 33746,

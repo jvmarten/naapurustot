@@ -1,5 +1,5 @@
 /**
- * Tulossa: building permits within 1.5 km of the point (Syke's Ryhti register, permits.ts)
+ * Tulossa: building permits within a chosen radius of the point (1.5 km until changed; Syke's Ryhti register, permits.ts)
  * — what is being built, what is planned, what is coming down — and the zoning plans and
  * infrastructure projects that lie in or cross the area (from the region's kaavat & hankkeet
  * shards the main map's planning overlay uses).
@@ -9,11 +9,11 @@ import maplibregl from 'maplibre-gl';
 import { t, fillTemplate } from './i18nBits';
 import { getLang } from '../../../utils/i18n';
 import { permitsNear, PERMIT_COLOR, PERMIT_YEARS, type Permit, type PermitKind } from './permits';
-import { RADIUS } from './services';
-import { circle, touchesArea } from './geo';
+import { circle, distanceM, touchesArea } from './geo';
 import { usePlanningArea, usePlanningOverlay, regionHasPlanningGeometry } from '../../../hooks/usePlanningData';
 import { drop, esc, setGeo } from './mapUtil';
-import { Note, Panel, type TabProps } from './shared';
+import { Note, Panel, RadiusSlider, type TabProps } from './shared';
+import { kmText, useRadius } from './radius';
 
 // Plan polygons by Ryhti status, projects by type — the main map's planning palette.
 const PLAN_HEX: Record<string, string> = {
@@ -29,22 +29,24 @@ const PermitsPanel: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) =
   const [kinds, setKinds] = useState<PermitKind[]>(KINDS);
   const [minor, setMinor] = useState(false);
   const [all, setAll] = useState<Permit[] | null | undefined>(undefined);
+  const { radius, reach, set: setRadius } = useRadius(map, point);
+
+  useEffect(() => setAll(undefined), [point]);
 
   useEffect(() => {
     if (!finnish) return;
     const ac = new AbortController();
-    setAll(undefined);
-    permitsNear(point, RADIUS, new Date(), ac.signal).then(setAll, () => !ac.signal.aborted && setAll(null));
+    permitsNear(point, reach, new Date(), ac.signal).then(setAll, () => !ac.signal.aborted && setAll(null));
     return () => ac.abort();
-  }, [point, finnish]);
+  }, [point, finnish, reach]);
 
   // Saunas (04) and outbuildings (03) only when asked for.
-  const pool = useMemo(() => (all ?? []).filter((p) => minor || (p.purpose !== '03' && p.purpose !== '04')), [all, minor]);
+  const pool = useMemo(() => (all ?? []).filter((p) => distanceM(point, [p.lon, p.lat]) <= radius && (minor || (p.purpose !== '03' && p.purpose !== '04'))), [all, minor, point, radius]);
   const shown = pool.filter((p) => kinds.includes(p.kind));
 
   useEffect(() => {
     if (!map) return;
-    setGeo(map, 'pmt-r', circle(point, RADIUS));
+    setGeo(map, 'pmt-r', circle(point, radius));
     if (!map.getLayer('pmt-r')) map.addLayer({ id: 'pmt-r', type: 'line', source: 'pmt-r', paint: { 'line-color': '#6366f1', 'line-width': 1.5, 'line-dasharray': [3, 2] } }, 'pt');
     setGeo(map, 'pmt', { type: 'FeatureCollection', features: shown.map((p) => ({ type: 'Feature', properties: { k: p.kind, pu: p.purpose, a: p.action, d: p.decided, f: p.flats ?? 0 }, geometry: { type: 'Point', coordinates: [p.lon, p.lat] } })) });
     if (!map.getLayer('pmt')) {
@@ -56,7 +58,7 @@ const PermitsPanel: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) =
         },
       }, 'pt');
     }
-  }, [map, point, shown]);
+  }, [map, point, shown, radius]);
 
   useEffect(() => {
     if (!map) return;
@@ -74,7 +76,8 @@ const PermitsPanel: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) =
   if (!finnish) return null;
   const lang = getLang();
   return (
-    <Panel title={t('explorer.permits_title')} sub={fillTemplate(t('explorer.permits_sub'), { place: pointLabel })}>
+    <Panel title={t('explorer.permits_title')} sub={fillTemplate(t('explorer.permits_sub'), { place: pointLabel, r: kmText(radius) })}>
+      <RadiusSlider value={radius} onChange={setRadius} />
       {all === null ? <p className="text-xs text-red-600 dark:text-red-400">{t('explorer.env_failed')}</p> : (
         <>
           <div className="flex flex-wrap gap-1.5">

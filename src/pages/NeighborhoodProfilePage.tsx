@@ -524,16 +524,15 @@ export const NeighborhoodProfilePage: React.FC = () => {
                 aria-pressed={saved}
                 aria-label={saved ? t('favorites.remove') : t('favorites.add')}
                 title={saved ? t('favorites.remove') : t('favorites.add')}
-                className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-colors ${
+                className={`shrink-0 inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
                   saved
                     ? 'bg-amber-400/15 text-amber-700 dark:text-amber-400 border-amber-400/40 hover:bg-amber-400/25'
                     : 'border-surface-300 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800'
                 }`}
               >
-                <svg className="w-4 h-4" fill={saved ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <svg className="w-5 h-5" aria-hidden="true" fill={saved ? 'currentColor' : 'none'} viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                   <path strokeLinecap="round" strokeLinejoin="round" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                 </svg>
-                <span className="hidden sm:inline">{saved ? t('favorites.remove') : t('favorites.add')}</span>
               </button>
             </div>
             <p className="text-base text-surface-700 dark:text-surface-300">

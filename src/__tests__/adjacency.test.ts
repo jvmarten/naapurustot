@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { neighborsFromGraph } from '../utils/adjacency';
+import graphData from '../data/adjacency.json';
 import type { Feature } from 'geojson';
 
 function feat(pno: string): Feature {
@@ -38,5 +39,19 @@ describe('CF-12 neighborsFromGraph (adjacency lookup)', () => {
 
   it('returns an empty array for an island whose graph entry is empty', () => {
     expect(neighborsFromGraph({ '00100': [] }, '00100', [feat('00100')])).toEqual([]);
+  });
+});
+
+// An island touches nothing, yet people think of the shore across the strait as next door.
+describe('adjacency.json across water', () => {
+  const graph = graphData as unknown as Record<string, string[]>;
+  it('gives Kulosaari the shores and islands across its straits', () => {
+    expect(graph['00570']).toEqual(['00540', '00590', '00810', '00840']);
+  });
+  it('is symmetric and leaves no area without a neighbour', () => {
+    for (const [pno, ns] of Object.entries(graph)) {
+      expect(ns.length, pno).toBeGreaterThan(0);
+      for (const n of ns) expect(graph[n], `${n} -> ${pno}`).toContain(pno);
+    }
   });
 });

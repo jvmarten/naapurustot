@@ -81,17 +81,21 @@ const MiB = 1024 * 1024;
 // 2026-11-04, Swedish kommun pages (265 × 3 = 795 pages, ~10 MB; SWEDEN_EXPANSION.md §19):
 // pages profile measured 960.6 MB / 59,952 files, just over the 960 MB budget the region
 // hubs had left it at (950.7 MB). Raised to 1,060 MB, ~10 % over the measured mesh.
+//
+// 2026-12-22, static data shards: the service shards (~4,300 files with their .gz) had brought
+// the mesh to ~65,700 files, and the Aurinko tab's 921 tree-height tiles (22 MB) took it to a
+// measured 66,622. File budgets raised 66,000 → 73,000, ~10 % over, as above: ~2 s more sync.
 const PROFILES = {
   pages: {
     hard: true,
     budget: 1060 * MiB,
-    fileBudget: 66_000,
+    fileBudget: 73_000,
     label: 'Prerendered page mesh (pre-rasterize)',
   },
   deploy: {
     hard: true,
     budget: 1450 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
-    fileBudget: 66_000, // same file count as `pages` — sync time tracks this more than bytes
+    fileBudget: 73_000, // same file count as `pages` — sync time tracks this more than bytes
     label: 'Full published site (post-rasterize)',
   },
 };
