@@ -392,6 +392,8 @@ interface Ctx {
   rng: Rng;
   /** The areas questions are drawn from (one region's, when the game is filtered). */
   areas: QuizArea[];
+  /** The same before the game's small places were left out. */
+  local: QuizArea[];
   /** Every area of the country, for the names and neighbours a question checks against. */
   all: QuizArea[];
   weights: number[];
@@ -717,6 +719,52 @@ function sizeQ(ctx: Ctx): Question | null {
     points: chosen.map((x, i) => point(ctx, x, LETTERS[i])), mapAfter: true,
     explain: sorted.map((x) => `${labelOf(L, x)} ${formatNumber(L, x.km2 ?? 0, 1)} km²`).join(' · '),
     source: tr(L, 'src.postal'),
+  };
+}
+
+/** Percentage points between two tax rates worth asking about. */
+const TAX_GAP = 1;
+
+/**
+ * Municipal income tax is a municipality's own figure, so this asks about municipalities:
+ * any of them, the small ones a normal game's areas leave out included. The populous ones
+ * come up more often, as with areas. The daily quiz spaces these out (build_quiz_daily.mjs).
+ */
+function taxQ(ctx: Ctx): Question | null {
+  const { L } = ctx;
+  // Each municipality once, standing at its most populous area.
+  const munis = new Map<string, { at: QuizArea; pop: number }>();
+  for (const x of ctx.local) {
+    if (num(x, 'tax') === null) continue;
+    const m = munis.get(x.muni);
+    if (!m) munis.set(x.muni, { at: x, pop: x.pop });
+    else {
+      m.pop += x.pop;
+      if (x.pop > m.at.pop) m.at = x;
+    }
+  }
+  const dealt = [...munis.values()]
+    .map(({ at, pop }) => ({ at, k: ctx.rng() ** (1 / pop ** ctx.diff.weightExp) }))
+    .sort((p, q) => q.k - p.k)
+    .map((p) => p.at);
+  const a = dealt[0];
+  if (!a) return null;
+  const ta = num(a, 'tax')!;
+  const gap = TAX_GAP * Math.max(1, ctx.diff.gap);
+  const b = dealt.find((x) => Math.abs(num(x, 'tax')! - ta) >= gap - 1e-9);
+  if (!b) return null;
+  const tb = num(b, 'tax')!;
+  const more = ctx.rng() < 0.5;
+  const correct: 0 | 1 = (more ? ta > tb : ta < tb) ? 0 : 1;
+  const f = (v: number) => formatValue(L, v, '%', 2);
+  return {
+    kind: 'compare', id: `tax-${a.muni}-${b.muni}`, category: 'talous',
+    prompt: tr(L, more ? 'geo.tax.more' : 'geo.tax.less'),
+    options: [muniOf(L, a), muniOf(L, b)], correct,
+    points: [{ lon: a.lon, lat: a.lat, label: muniOf(L, a), tag: 'A' }, { lon: b.lon, lat: b.lat, label: muniOf(L, b), tag: 'B' }],
+    mapAfter: false,
+    explain: tr(L, 'geo.tax.x', { a: muniOf(L, a), ta: f(ta), b: muniOf(L, b), tb: f(tb) }),
+    source: tr(L, 'src.tax'),
   };
 }
 
@@ -1146,7 +1194,8 @@ export function regionChoices(L: Loc, areas: QuizArea[], names: RegionNames): [s
     .sort((p, q) => p[1].localeCompare(q[1], NUMBER_LOCALE[L.lang]));
 }
 
-const GEO: ((ctx: Ctx) => Question | null)[] = [muniQ, postalQ, compassQ, sizeQ, oddQ, shapeQ, closestQ, regionOfQ];
+const GEO: ((ctx: Ctx) => Question | null)[] = [muniQ, postalQ, compassQ, sizeQ, taxQ, oddQ, shapeQ, closestQ, regionOfQ];
+const PLACE_GEO = GEO.filter((g) => g !== taxQ);
 
 /** What a game is dealt from: the area and region tables and the hand-written facts (quizData.ts loads them). */
 export interface Deck {
@@ -1175,7 +1224,7 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
   const nameCount = new Map<string, number>();
   for (const a of areas) nameCount.set(a.name, (nameCount.get(a.name) ?? 0) + 1);
   const ctx: Ctx = {
-    L, rng, areas: pool, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount, diff, minPop: pool === known ? diff.minPop : MIN_POP,
+    L, rng, areas: pool, local, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount, diff, minPop: pool === known ? diff.minPop : MIN_POP,
     names, nation: wide[NATION],
     regions: Object.keys(names).filter((id) => wide[id] && (!region || id === region)).map((id) => ({ id, r: wide[id] })),
   };
@@ -1229,7 +1278,7 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
         continue;
       }
       if (slot === 'geo' || slot === 'extra') {
-        const t = pick(rng, GEO);
+        const t = pick(rng, theme === 'places' ? PLACE_GEO : GEO);
         q = t(ctx);
         if (q && capped(q.category)) q = null;
         continue;

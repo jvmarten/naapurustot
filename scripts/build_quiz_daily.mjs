@@ -32,6 +32,8 @@ const HORIZON_DAYS = 200;
 /** A question asked within this many days counts as a repeat; an area within AREA_DAYS. */
 const REPEAT_DAYS = 90;
 const AREA_DAYS = 10;
+/** A municipal tax comparison comes up at most this often. */
+const TAX_DAYS = 21;
 const DEALS = 40;
 
 const DIR = join(ROOT, 'public', 'data', 'quiz_daily');
@@ -68,7 +70,7 @@ const refresh = args.includes('--refresh');
 const open = addDays(today, 2);
 
 /** What a repeat is judged on: "how many schools in Finland" is one question however it is asked. */
-const topicOf = (id) => id.replace(/^(n)(val|sld)-/, '$1-').replace(/^(val|sld)-/, 'v-');
+const topicOf = (id) => id.startsWith('tax-') ? 'tax' : id.replace(/^(n)(val|sld)-/, '$1-').replace(/^(val|sld)-/, 'v-');
 const lastAsked = new Map();
 const lastFact = new Map();
 const lastArea = new Map();
@@ -94,7 +96,7 @@ for (let day = today; day <= until; day = addDays(day, 1)) {
   }
   const n = dayNo(day);
   const penalty = (g) => g.reduce((s, q) => s
-    + (n - (lastAsked.get(topicOf(q.id)) ?? -Infinity) <= REPEAT_DAYS ? 10 : 0)
+    + (n - (lastAsked.get(topicOf(q.id)) ?? -Infinity) <= (q.id.startsWith('tax-') ? TAX_DAYS : REPEAT_DAYS) ? (q.id.startsWith('tax-') ? 1000 : 10) : 0)
     + q.points.filter((p) => p.pno && n - (lastArea.get(p.pno) ?? -Infinity) <= AREA_DAYS).length, 0);
   let best = null;
   for (let k = 0; k < DEALS && best?.cost !== 0; k++) {

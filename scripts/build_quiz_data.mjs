@@ -42,7 +42,8 @@ const MIN_POP = 300;
  * quiz key ← GeoJSON property, with the decimals kept. Only figures measured for the
  * area itself: layers that spread a municipal value over its postal codes (`is_proxy`
  * in data_sources.json — rent, building age, election results) would make a "which
- * area" question answer with a municipality's number.
+ * area" question answer with a municipality's number. The tax rate IS a municipal
+ * figure, and the generator only ever asks it about municipalities.
  */
 const FIELDS = [
   ['pop', 'he_vakiy', 0],
@@ -61,6 +62,7 @@ const FIELDS = [
   ['restaurants', 'restaurant_count', 0],
   ['groceries', 'grocery_count', 0],
   ['jobs', 'tp_tyopy', 0],
+  ['tax', 'municipal_tax_rate', 2],
   ['schools', 'school_count', 0],
   ['daycares', 'daycare_count', 0],
   ['health', 'healthcare_count', 0],
