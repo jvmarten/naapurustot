@@ -210,7 +210,7 @@ html.theme-transition *::after {
   width: 36px !important;
   font-size: 12px;
   font-weight: 600;
-  color: inherit;
+  color: #1e293b; /* the control is white in both themes */
 }
 
 .view3d button + button {

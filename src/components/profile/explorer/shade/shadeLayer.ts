@@ -24,7 +24,7 @@
  * tile number modulo 8 (GL_REPEAT), so a pan uploads only the tiles that are new.
  */
 import type { CustomLayerInterface, CustomRenderMethodInput, Map as MaplibreMap } from 'maplibre-gl';
-import { NO_COUNTS, WALL_FLOATS, type HeightCounts } from './heights';
+import { NO_COUNTS, ROOF_FLOATS, WALL_FLOATS, type HeightCounts } from './heights';
 import type { Kind, TileMsg, WantMsg } from './shadeWorker';
 
 const Z = 14, N = 2 ** Z;
@@ -38,6 +38,8 @@ const TERRAIN_PX = 128, CANOPY_PX = 512;
 export const WINDOW = 8;
 /** Casters this far outside the view are still drawn into it (m). */
 const PAD_M = 700;
+/** The offscreen pictures reach this much past the screen: a leaning wall's foot can be outside it. */
+const OVER = 1.12;
 /** Longest shadow drawn (m). */
 const MAX_LEN_M = 4000;
 /** Under this altitude shadows grow without end; the ground fades to all shade instead. */
@@ -81,6 +83,14 @@ export function tileMatrix(m: ArrayLike<number>, x0: number, y0: number): Float3
   }
   return out;
 }
+
+/** The same view, OVER times wider. */
+function wider(m: Float32Array): Float32Array {
+  return m.map((v, i) => (i % 4 < 2 ? v / OVER : v));
+}
+
+/** Attribute sizes of the two buffers: x0 y0 x1 y1 / anchor / height, and x y / anchor / height. */
+const WALLS_IN = [4, 2, 1], ROOFS_IN = [2, 2, 1];
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -185,17 +195,22 @@ void main() {
   }
   o = vec4(smoothstep(0.0, 1.0, over));
 }`;
-const DRAW_FS = `${AREA_FS}
+// What the ground pass and the buildings share: reading the offscreen pictures at a place.
+const LOOK = `
+uniform mat4 uGround; // the offscreen pictures' own matrix
 uniform sampler2D uRelief;
 uniform vec2 uPx;
 uniform float uAll;   // 1 = the sun is down: all shade
 uniform vec4 uTone;   // premultiplied by nothing: rgb, opacity
+vec2 look(vec2 p) { vec4 c = uGround * vec4(p, 0.0, 1.0); return c.xy / c.w * 0.5 + 0.5; }
+`;
+const DRAW_FS = `${AREA_FS}${LOOK}
 float at(vec2 uv, float g) {
   vec4 m = texture(uMask, uv);
   return smoothstep(0.05, 0.6, m.r - surface(m, g));
 }
 void main() {
-  vec2 uv = gl_FragCoord.xy * uPx;
+  vec2 uv = look(vP);
   float g = ground(vP);
   // Four taps inside the pixel: the mask's own edges are hard.
   vec2 d = uPx * 0.35;
@@ -204,9 +219,77 @@ void main() {
   o = vec4(uTone.rgb * s, s);
 }`;
 
+// The buildings themselves, at the heights that cast: walls (instanced quads) and roofs.
+const SOLID = `
+out vec3 vAt;         // where its foot is, and metres above it
+out vec3 vN;          // outward normal, y south; z 1 = a roof
+out float vBase;
+flat out vec2 vTile;
+void put(vec2 q, vec2 anchor, float h, vec3 n) {
+  vTile = uTile;
+  vAt = vec3(uTile + q, h);
+  vN = n;
+  vBase = ground(uTile + anchor);
+  gl_Position = uMat * vec4(uTile + q, h * uPerM / ${N}.0, 1.0);
+}`;
+const WALL_VS = `${HEAD}${WALL_IN}${SOLID}
+void main() {
+  int i = gl_VertexID;
+  bool end = i == 1 || i == 2 || i == 4, up = i == 2 || i == 4 || i == 5;
+  vec2 d = aWall.zw - aWall.xy;
+  put(end ? aWall.zw : aWall.xy, aAnchor, up ? aHeight : 0.0, vec3(normalize(vec2(d.y, -d.x) + 1e-9), 0.0));
+}`;
+const TOP_VS = `${HEAD}
+layout(location=0) in vec2 aAt;
+layout(location=1) in vec2 aAnchor;
+layout(location=2) in float aHeight;
+uniform vec2 uTile;${SOLID}
+void main() { put(aAt, aAnchor, aHeight, vec3(0.0, 0.0, 1.0)); }`;
+const SOLID_FS = `${HEAD}${LOOK}
+uniform sampler2D uMask;
+uniform vec3 uRoof;
+uniform vec3 uWall;
+in vec3 vAt;
+in vec3 vN;
+in float vBase;
+flat in vec2 vTile;
+out vec4 o;
+void main() {
+  // Tiles repeat a strip of their neighbours, and cut buildings there: each draws its own part.
+  vec2 q = vAt.xy - vTile;
+  if (q.x < 0.0 || q.y < 0.0 || q.x >= 1.0 || q.y >= 1.0) discard;
+  bool roof = vN.z > 0.5;
+  // A wall is read from the ground a step in front of it, clear of its own footprint: two of
+  // the picture's pixels, which far off in 3D are metres apart.
+  vec2 uv = look(vAt.xy), m = vN.xy * uPerM;
+  if (!roof) uv = look(vAt.xy + m * clamp(2.0 / max(length((look(vAt.xy + m) - uv) / uPx), 0.01), 0.8, 8.0));
+  vec2 d = uPx * 0.35;
+  float z = vBase + vAt.z, s = 0.0;
+  for (int i = 0; i < 4; i++) {
+    vec2 k = vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0);
+    s += 0.25 * smoothstep(0.05, 0.6, texture(uMask, uv + d * k).r - z);
+  }
+  float relief = texture(uRelief, uv).r;
+  float facing = dot(vN.xy, uSun);
+  if (roof) s = max(s, relief);
+  else {
+    // Trees and hills are known at the ground only: their shade fades out up the wall.
+    s = max(s, relief * (1.0 - smoothstep(3.0, 9.0, vAt.z)));
+    s = max(s, 1.0 - smoothstep(0.0, 0.12, facing));
+  }
+  s = mix(s, 1.0, uAll);
+  // Corners stay readable in the shade too: each side has its own tone, a lit one brightens to the sun.
+  vec3 c = roof ? uRoof : uWall * (0.93 + 0.07 * dot(vN.xy, vec2(-0.6, 0.8)) + 0.12 * max(facing, 0.0) * (1.0 - s));
+  o = vec4(mix(c, uTone.rgb, s * uTone.a), 1.0);
+}`;
+const COLORS = {
+  light: { roof: [0.965, 0.955, 0.935], wall: [0.83, 0.805, 0.77] },
+  dark: { roof: [0.33, 0.36, 0.42], wall: [0.23, 0.25, 0.3] },
+};
+
 interface Tile {
   x: number; y: number;
-  walls?: WebGLBuffer; n: number; counts: HeightCounts;
+  walls?: WebGLBuffer; n: number; roofs?: WebGLBuffer; corners: number; counts: HeightCounts;
   terrain?: Float32Array; low?: number; canopy?: Uint8Array;
   /** What has arrived (or failed): the register's walls replace the first ones. */
   got: Partial<Record<Kind, 'ok' | 'failed'>>;
@@ -217,11 +300,12 @@ type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 export class ShadeLayer implements CustomLayerInterface {
   readonly id = 'sun-shade';
   readonly type = 'custom' as const;
-  readonly renderingMode = '2d' as const;
+  /** The buildings are drawn into the map's own depth buffer. */
+  readonly renderingMode = '3d' as const;
   private map?: MaplibreMap;
   private gl?: WebGL2RenderingContext;
   private worker?: Worker;
-  private progs?: { cast: Prog; roof: Prog; relief: Prog; draw: Prog };
+  private progs?: { cast: Prog; roof: Prog; relief: Prog; draw: Prog; wall: Prog; top: Prog };
   private tex?: { terrain: WebGLTexture; canopy: WebGLTexture; mask: WebGLTexture; relief: WebGLTexture };
   private fbo?: { mask: WebGLFramebuffer; relief: WebGLFramebuffer };
   private empty?: WebGLVertexArrayObject;
@@ -241,9 +325,11 @@ export class ShadeLayer implements CustomLayerInterface {
   private timer: ReturnType<typeof setTimeout> | undefined;
   private template = '';
   private finnish: boolean;
+  private colors: (typeof COLORS)['light'];
   private onState: (s: ShadeState) => void;
 
-  constructor(finnish: boolean, onState: (s: ShadeState) => void) {
+  constructor(finnish: boolean, dark: boolean, onState: (s: ShadeState) => void) {
+    this.colors = COLORS[dark ? 'dark' : 'light'];
     this.finnish = finnish;
     this.onState = onState;
   }
@@ -260,7 +346,7 @@ export class ShadeLayer implements CustomLayerInterface {
     if (!gl2 || !(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'))) return this.giveUp();
     this.gl = gl;
     try {
-      this.progs = { cast: program(gl, CAST_VS, CAST_FS), roof: program(gl, ROOF_VS, ROOF_FS), relief: program(gl, AREA_VS, RELIEF_FS), draw: program(gl, AREA_VS, DRAW_FS) };
+      this.progs = { cast: program(gl, CAST_VS, CAST_FS), roof: program(gl, ROOF_VS, ROOF_FS), relief: program(gl, AREA_VS, RELIEF_FS), draw: program(gl, AREA_VS, DRAW_FS), wall: program(gl, WALL_VS, SOLID_FS), top: program(gl, TOP_VS, SOLID_FS) };
     } catch (e) {
       console.warn('Shadows: shader', e);
       return this.giveUp();
@@ -292,7 +378,7 @@ export class ShadeLayer implements CustomLayerInterface {
     this.worker?.terminate();
     this.map = undefined;
     if (!gl) return;
-    for (const t of this.tiles.values()) if (t.walls) gl.deleteBuffer(t.walls);
+    for (const t of this.tiles.values()) { gl.deleteBuffer(t.walls ?? null); gl.deleteBuffer(t.roofs ?? null); }
     this.tiles.clear();
     if (this.progs) for (const p of Object.values(this.progs)) gl.deleteProgram(p.p);
     if (this.tex) for (const t of Object.values(this.tex)) gl.deleteTexture(t);
@@ -340,10 +426,11 @@ export class ShadeLayer implements CustomLayerInterface {
     const key = `${x}/${y}`;
     let t = this.tiles.get(key);
     if (!t) {
-      this.tiles.set(key, t = { x, y, n: 0, counts: NO_COUNTS, got: {}, used: ++this.clock });
+      this.tiles.set(key, t = { x, y, n: 0, corners: 0, counts: NO_COUNTS, got: {}, used: ++this.clock });
       if (this.tiles.size > KEEP) {
         const [old, o] = [...this.tiles].reduce((a, e) => (e[1].used < a[1].used ? e : a));
-        if (o.walls) this.gl?.deleteBuffer(o.walls);
+        this.gl?.deleteBuffer(o.walls ?? null);
+        this.gl?.deleteBuffer(o.roofs ?? null);
         this.tiles.delete(old);
       }
     }
@@ -360,6 +447,9 @@ export class ShadeLayer implements CustomLayerInterface {
         gl.bindVertexArray(null);
         gl.bindBuffer(gl.ARRAY_BUFFER, t.walls);
         gl.bufferData(gl.ARRAY_BUFFER, m.walls, gl.STATIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, t.roofs ??= gl.createBuffer()!);
+        gl.bufferData(gl.ARRAY_BUFFER, m.roofs!, gl.STATIC_DRAW);
+        t.corners = m.roofs!.length / ROOF_FLOATS;
         gl.bindBuffer(gl.ARRAY_BUFFER, null);
         t.n = m.walls.length / WALL_FLOATS;
         t.counts = m.counts ?? NO_COUNTS;
@@ -439,7 +529,7 @@ export class ShadeLayer implements CustomLayerInterface {
     gl.uniform1f(u.uFlat, this.flat ? 1 : 0);
     gl.uniform1f(u.uZmin, this.zmin);
     ['uTerrain', 'uCanopy', 'uMask', 'uRelief'].forEach((name, i) => gl.uniform1i(u[name], i));
-    [this.tex!.terrain, this.tex!.canopy, prog === this.progs!.draw || prog === this.progs!.relief ? this.tex!.mask : null, prog === this.progs!.draw ? this.tex!.relief : null].forEach((t, i) => {
+    [this.tex!.terrain, this.tex!.canopy, prog.u.uMask ? this.tex!.mask : null, prog.u.uRelief ? this.tex!.relief : null].forEach((t, i) => {
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, t);
     });
@@ -453,7 +543,7 @@ export class ShadeLayer implements CustomLayerInterface {
     const k = Math.min(w / css < 1.5 ? 1.6 : 1, 3000 / Math.max(w, h));
     // The march over trees and hills costs by the pixel and its edges are soft: a big screen gets it scaled up.
     const l = Math.min(1, css / w, 1400 / Math.max(w, h));
-    const s = [w * k, h * k, w * l, h * l].map((v) => Math.max(1, Math.round(v)));
+    const s = [w * k, h * k, w * l, h * l].map((v) => Math.max(1, Math.round(v * OVER)));
     if (s.every((v, i) => v === this.size[i])) return;
     this.size = s;
     const target = (t: WebGLTexture, f: WebGLFramebuffer, tw: number, th: number, a: [number, number, number]) => {
@@ -473,7 +563,7 @@ export class ShadeLayer implements CustomLayerInterface {
     if (!gl || !this.progs || !this.rect || this.sun.altitude <= 0) return;
     this.targets();
     const r = this.rect;
-    const matrix = tileMatrix(args.defaultProjectionData.mainMatrix, r[0], r[1]);
+    const matrix = wider(tileMatrix(args.defaultProjectionData.mainMatrix, r[0], r[1]));
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
     gl.disable(gl.SCISSOR_TEST);
@@ -495,12 +585,7 @@ export class ShadeLayer implements CustomLayerInterface {
       this.each(r, (t) => {
         if (!t.walls || !t.n) return;
         gl.uniform2f(u.uTile, t.x - r[0], t.y - r[1]);
-        gl.bindBuffer(gl.ARRAY_BUFFER, t.walls);
-        [[4, 0], [2, 16], [1, 24]].forEach(([size, at], i) => {
-          gl.enableVertexAttribArray(i);
-          gl.vertexAttribPointer(i, size, gl.FLOAT, false, WALL_FLOATS * 4, at);
-          gl.vertexAttribDivisor(i, 1);
-        });
+        this.feed(t.walls, WALLS_IN, 1);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, verts, t.n);
       });
     }
@@ -525,12 +610,20 @@ export class ShadeLayer implements CustomLayerInterface {
     if (!gl || !this.progs || !this.rect) return;
     // Below the horizon nothing was drawn offscreen, and nothing in it is read (uAll = 1).
     if (!this.size[0]) this.targetsOnly();
-    const u = this.use(this.progs.draw, tileMatrix(args.defaultProjectionData.mainMatrix, this.rect[0], this.rect[1]));
+    const r = this.rect, matrix = tileMatrix(args.defaultProjectionData.mainMatrix, r[0], r[1]), offscreen = wider(matrix);
     const { altitude } = this.sun;
-    gl.uniform2f(u.uPx, 1 / gl.drawingBufferWidth, 1 / gl.drawingBufferHeight);
-    gl.uniform1f(u.uAll, Math.min(1, Math.max(0, 1 - altitude / LOW_SUN)));
-    // Dusk deepens to full night 6° below the horizon.
-    gl.uniform4f(u.uTone, 0.03, 0.07, 0.2, 0.45 + 0.15 * Math.min(1, Math.max(0, -altitude / 6)));
+    const look = (prog: Prog) => {
+      const u = this.use(prog, matrix);
+      gl.uniformMatrix4fv(u.uGround, false, offscreen);
+      gl.uniform2f(u.uPx, 1 / (gl.drawingBufferWidth * OVER), 1 / (gl.drawingBufferHeight * OVER));
+      gl.uniform1f(u.uAll, Math.min(1, Math.max(0, 1 - altitude / LOW_SUN)));
+      // Dusk deepens to full night 6° below the horizon.
+      gl.uniform4f(u.uTone, 0.03, 0.07, 0.2, 0.45 + 0.15 * Math.min(1, Math.max(0, -altitude / 6)));
+      gl.uniform3fv(u.uRoof, this.colors.roof);
+      gl.uniform3fv(u.uWall, this.colors.wall);
+      return u;
+    };
+    look(this.progs.draw);
     gl.disable(gl.DEPTH_TEST);
     gl.disable(gl.STENCIL_TEST);
     gl.disable(gl.CULL_FACE);
@@ -539,8 +632,40 @@ export class ShadeLayer implements CustomLayerInterface {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(this.empty!);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // The buildings on top, solid; the depth range is the one MapLibre set for 3D layers.
+    gl.disable(gl.BLEND);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.bindVertexArray(this.vao!);
+    for (const prog of [this.progs.wall, this.progs.top]) {
+      const walls = prog === this.progs.wall;
+      const u = look(prog);
+      this.each(r, (t) => {
+        if (!t.walls || !t.roofs || !t.n) return;
+        gl.uniform2f(u.uTile, t.x - r[0], t.y - r[1]);
+        this.feed(walls ? t.walls : t.roofs, walls ? WALLS_IN : ROOFS_IN, walls ? 1 : 0);
+        if (walls) gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, t.n);
+        else gl.drawArrays(gl.TRIANGLES, 0, t.corners);
+      });
+    }
     gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
     gl.activeTexture(gl.TEXTURE0);
+  }
+
+  /** Point the three attributes at a buffer. */
+  private feed(buffer: WebGLBuffer, sizes: readonly number[], divisor: number) {
+    const gl = this.gl!, stride = sizes.reduce((a, b) => a + b, 0) * 4;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    let at = 0;
+    sizes.forEach((size, i) => {
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i, size, gl.FLOAT, false, stride, at);
+      gl.vertexAttribDivisor(i, divisor);
+      at += size * 4;
+    });
   }
 
   /** Opened at night: the draw pass still needs complete textures bound. */

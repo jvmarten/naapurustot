@@ -29,7 +29,7 @@ vi.mock('../components/profile/explorer/shade/shadeLayer', () => ({
     id = 'sun-shade';
     sun: number[][] = [];
     report: (s: unknown) => void;
-    constructor(_finnish: boolean, report: (s: unknown) => void) { this.report = report; shade.made.push(this); }
+    constructor(_finnish: boolean, _dark: boolean, report: (s: unknown) => void) { this.report = report; shade.made.push(this); }
     setSun(...a: number[]) { this.sun.push(a); }
   },
 }));
@@ -66,6 +66,7 @@ function fakeMap() {
     getCanvas: () => ({ style: {} as Record<string, string> }),
     getZoom: () => 16,
     getPitch: () => 0,
+    getStyle: () => ({ layers: [] }),
     easeTo: vi.fn(),
     fitBounds: vi.fn(),
     setLight: vi.fn(),
@@ -256,7 +257,6 @@ describe('SunTab', () => {
   const counts = (o = {}) => ({ measured: 0, tagged: 0, register: 0, assumed: 0, ...o });
   it('draws the sun clock, hands the shadow layer the sun, and plays the day', async () => {
     const map = fakeMap();
-    map.getPitch = () => 45; // the sun lights the extrusions only in 3D
     const { unmount } = render(<MemoryRouter><SunTab {...props(map)} /></MemoryRouter>);
     // Shadows are off until switched on, and nothing is fetched before.
     expect(shade.made).toHaveLength(0);
