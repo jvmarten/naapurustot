@@ -590,11 +590,6 @@ export const QuizPage: React.FC = () => {
       <main className="mx-auto max-w-xl px-4 py-8 sm:py-10">
         <h1 className="font-display text-3xl font-bold sm:text-4xl">{tr(L, 'title')}</h1>
         <p className="mt-3 text-surface-600 dark:text-surface-300">{tr(L, 'intro')}</p>
-        <ul className="mt-4 space-y-1.5 text-sm text-surface-600 dark:text-surface-300">
-          <li>{tr(L, 'intro_time', { s: Math.round(QUESTION_MS / 1000) })}</li>
-          <li>{tr(L, 'intro_kinds')}</li>
-          <li>{tr(L, 'intro_data')}</li>
-        </ul>
         {loadError && (
           <p className="mt-6 rounded-lg bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/50 dark:text-rose-200">
             {tr(L, 'load_error')} <button type="button" className="underline" onClick={fetchAll}>{tr(L, 'retry')}</button>
