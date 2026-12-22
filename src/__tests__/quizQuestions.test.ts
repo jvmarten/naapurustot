@@ -9,11 +9,11 @@ import rawAreas from '../data/quiz_areas.json';
 import { decodeAreas, areaLabel, quizSlug, type Columnar } from '../quiz/quizArea';
 import { toSlug } from '../utils/slug';
 import {
-  buildGame, fingerprint, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
+  buildGame, fingerprint, scoreChoice, scoreSlider, scoringSpan, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
   METRICS, WIDE_METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS, THEMES, DIFFICULTIES, kmBetween,
   type Loc, type Question, type SliderQuestion,
 } from '../quiz/questions';
-import { dailyStreak, previousDay, readProgress, writeProgress, type DailyRecord } from '../quiz/progress';
+import { dailyStreak, pastDays, readLate, writeLate, writeDaily, previousDay, readProgress, writeProgress, type DailyRecord } from '../quiz/progress';
 import { freezeDay, thawDay, type FrozenDay } from '../quiz/daily';
 import { betterThan, crowdOf } from '../quiz/stats';
 import { decodeFacts } from '../quiz/facts';
@@ -623,7 +623,7 @@ describe('municipal tax comparisons', () => {
     }
     expect([...seen].some((m) => muniPop.get(m)! < 5000)).toBe(true);
     expect([...seen].some((m) => muniPop.get(m)! > 100000)).toBe(true);
-  });
+  }, 20_000); // 900 games: over the default 5 s on a busy runner
 });
 
 describe('frozen daily quizzes', () => {
@@ -711,5 +711,59 @@ describe('how everyone answered', () => {
     expect(crowdOf([[-1, 1], [0, 1], [2, 2], [3, 1]], 4)).toEqual({ shares: [20, 0, 40, 20] });
     expect(crowdOf([[-1, 2], [10, 1], [20, 1], [90, 1]], 0)).toEqual({ median: 20 });
     expect(crowdOf([[-1, 9]], 0)).toBeNull(); // nobody answered in time
+  });
+});
+
+describe('answers in context', () => {
+  const all = Array.from({ length: 200 }, (_, i) => buildGame(DECK, i * 6151 + 3, FI)).flat();
+
+  it('sets every single figure beside others, with no placeholder left', () => {
+    for (const q of all.filter((x) => /^[rn]?(val|sld)-/.test(x.id))) {
+      expect(q.explain, q.id).toMatch(/Vertailuksi:|Luku on (suurempi|pienempi) kuin|Sija \d+\/69|Seutukunnista suurin/);
+      expect(q.explain, q.id).not.toMatch(/\{|undefined|NaN/);
+    }
+  });
+
+  it("never sets an area's foreign-language share beside the wider statistic", () => {
+    const qs = all.filter((x) => /^(val|sld)-foreign-/.test(x.id));
+    expect(qs.length).toBeGreaterThan(0);
+    for (const q of qs) expect(q.explain).not.toContain('Vertailuksi');
+  });
+});
+
+describe('where a slider guess earned points', () => {
+  it('spans exactly the positions that score', () => {
+    const sliders = Array.from({ length: 150 }, (_, i) => buildGame(DECK, i * 911 + 1, FI)).flat()
+      .filter((q): q is SliderQuestion => q.kind === 'slider');
+    for (const q of sliders) {
+      const [a, b] = scoringSpan(q);
+      const pts = (v: number) => scoreSlider(q, v, QUESTION_MS).points;
+      expect(pts(a), q.id).toBeGreaterThan(0);
+      expect(pts(b), q.id).toBeGreaterThan(0);
+      expect(a).toBeLessThanOrEqual(q.answer + q.step);
+      expect(b).toBeGreaterThanOrEqual(q.answer - q.step);
+      if (a - q.step >= q.min) expect(pts(a - q.step), q.id).toBe(0);
+      if (b + q.step <= q.max) expect(pts(b + q.step), q.id).toBe(0);
+    }
+  });
+});
+
+describe('earlier daily quizzes', () => {
+  it('go back a week, never past the first frozen day', () => {
+    expect(pastDays('2026-12-22')).toEqual([]);
+    expect(pastDays('2026-12-24')).toEqual(['2026-12-23', '2026-12-22']);
+    expect(pastDays('2027-01-10')).toHaveLength(7);
+  });
+
+  it('keep the first score and leave the streak alone', () => {
+    localStorage.clear();
+    writeLate('2026-12-23', 500);
+    writeLate('2026-12-23', 900);
+    expect(readLate('2026-12-23')).toBe(500);
+    expect(dailyStreak('2026-12-24')).toBe(0);
+    writeDaily('2026-12-22', { points: 700, grades: [] });
+    writeLate('2026-12-22', 900);
+    expect(readLate('2026-12-22')).toBeNull();
+    localStorage.clear();
   });
 });

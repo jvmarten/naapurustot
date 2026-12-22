@@ -360,7 +360,9 @@ const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some(
 // and all of Finland. Only a quiz player downloads it; the words are in the locale files.)
 // (Raised from 19,500 on 2026-12-22, measured 20,169 B: frozen daily games, a daily that
 // survives a reload, a friend's score to beat, how others answered, reopening the answers.)
-const QUIZ_BUDGET = 21_000;
+// (Raised from 21,000 on 2026-12-22, measured 21,629 B: answers set beside the region's and
+// Finland's figures, the slider's points hill, earlier daily quizzes, your-own-region game.)
+const QUIZ_BUDGET = 22_500;
 const isQuiz = (f) => f.startsWith('QuizPage-') || f.startsWith('QuizMap-');
 
 const fmtKB = (b) => (b / 1024).toFixed(2);
