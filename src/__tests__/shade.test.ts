@@ -1,6 +1,6 @@
 /** The Aurinko tab's shadows: which height each building gets, and which tiles a view needs. */
 import { describe, it, expect } from 'vitest';
-import { buildWalls, heightOf, parseRegister, registerHeight, DEFAULT_M, SHED_M, WALL_FLOATS, type Footprint } from '../components/profile/explorer/shade/heights';
+import { ROOF_FLOATS, buildWalls, heightOf, parseRegister, registerHeight, DEFAULT_M, SHED_M, WALL_FLOATS, type Footprint } from '../components/profile/explorer/shade/heights';
 import { tileMatrix, tileRect, WINDOW } from '../components/profile/explorer/shade/shadeLayer';
 
 const box = (x: number, y: number, s: number, o: Partial<Footprint> = {}): Footprint => ({
@@ -36,10 +36,38 @@ describe('building heights', () => {
   it('gives the GPU every wall, courtyards included, and counts a building in one tile only', () => {
     const yard = box(0.2, 0.2, 0.2, { tile: 10 });
     yard.rings.push(Float32Array.of(0.25, 0.25, 0.25, 0.3, 0.3, 0.3, 0.3, 0.25, 0.25, 0.25));
-    const { walls, counts } = buildWalls([yard, box(-0.02, 0.5, 0.01)], [], []);
+    const { walls, roofs, counts } = buildWalls([yard, box(-0.02, 0.5, 0.01)], [], []);
     expect(walls).toHaveLength(12 * WALL_FLOATS);
     expect([...walls.slice(0, 7)].map((v) => +v.toFixed(3))).toEqual([0.2, 0.2, 0.4, 0.2, 0.3, 0.3, 10]);
+    // The roof leaves the courtyard open: 0.2² less 0.05² in triangles.
+    let area = 0;
+    for (let i = 0; i < roofs.length; i += 3 * ROOF_FLOATS) {
+      const [ax, ay, bx, by, cx, cy] = [0, 1, 5, 6, 10, 11].map((k) => roofs[i + k]);
+      area += Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2;
+    }
+    // (the second building adds 0.01²)
+    expect(area).toBeCloseTo(0.04 - 0.0025 + 0.0001, 5);
     expect(counts).toEqual({ measured: 0, tagged: 1, register: 0, assumed: 0 });
+  });
+});
+
+describe('which way a wall faces', () => {
+  // Outside is (dy, -dx) of the wall's own direction, whichever way the source wound the ring.
+  const outward = (ring: Float32Array, hole?: Float32Array) => {
+    const { walls } = buildWalls([{ rings: hole ? [ring, hole] : [ring], box: [0.2, 0.2, 0.6, 0.6], area: 200, tile: 9 }], [], []);
+    const out: number[] = [];
+    for (let i = 0; i < walls.length; i += WALL_FLOATS) {
+      const [x0, y0, x1, y1] = walls.slice(i, i + 4);
+      out.push(Math.sign((y1 - y0) * ((x0 + x1) / 2 - 0.4) - (x1 - x0) * ((y0 + y1) / 2 - 0.4)));
+    }
+    return out;
+  };
+  const sq = (a: number, b: number) => [a, a, b, a, b, b, a, b, a, a];
+  const back = (r: number[]) => [0, 1, 2, 3, 4].flatMap((i) => [r[8 - 2 * i], r[9 - 2 * i]]);
+  it('is away from the building, and into a courtyard', () => {
+    for (const w of [sq(0.2, 0.6), back(sq(0.2, 0.6))]) for (const h of [sq(0.3, 0.5), back(sq(0.3, 0.5))]) {
+      expect(outward(Float32Array.from(w), Float32Array.from(h))).toEqual([1, 1, 1, 1, -1, -1, -1, -1]);
+    }
   });
 });
 

@@ -21,7 +21,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { useI18nVersion } from '../../utils/i18n';
 import { t, fillTemplate } from './explorer/i18nBits';
 import { basemapStyleUrl, BASEMAP_STYLE_LIGHT, baseInsertBeforeId, addBasemapAttribution } from '../../utils/basemap';
-import { View3dControl } from '../../utils/map3d';
+import { SOFT_LIGHT, View3dControl } from '../../utils/map3d';
 import { guardRepeatedContextLoss } from '../../utils/contextLossGuard';
 import { useResizableWidth, RESIZE_HANDLE_CLASS } from '../../hooks/useResizableWidth';
 import { bboxOf, centreOf, type LngLat } from './explorer/geo';
@@ -165,6 +165,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
         bounds: bboxOf(geom),
         fitBoundsOptions: { padding: 48 },
         attributionControl: false,
+        // Building edges need it on an ordinary screen; a dense one hides the steps itself.
+        canvasContextAttributes: { antialias: window.devicePixelRatio < 2 },
         // On a phone the page scrolls past this map, so one finger must keep scrolling it.
         // On a desktop the map fills the view beside its own scrolling sidebar, as an app.
         cooperativeGestures: !window.matchMedia?.('(min-width: 768px)').matches,
@@ -182,7 +184,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     addBasemapAttribution(m, maplibregl.AttributionControl, 'bottom-right');
     // 3D tilts, turns and comes down to where the buildings stand; 2D levels the camera
     // and goes back to the whole area, not staying at street level.
-    const v3 = new View3dControl(() => dark);
+    const v3 = new View3dControl(() => dark, true);
     const set3d = v3.set.bind(v3);
     v3.set = (three) => {
       set3d(three);
@@ -195,6 +197,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     m.on('load', () => {
       try {
         const before = baseInsertBeforeId(m);
+        m.setLight(SOFT_LIGHT);
         const blue = dark ? '#36adf6' : '#0074c5'; // brand-400 / brand-600
         m.addSource('nb', { type: 'geojson', data: neighbours });
         m.addLayer({ id: 'nb-fill', type: 'fill', source: 'nb', paint: { 'fill-color': dark ? '#475569' : '#94a3b8', 'fill-opacity': 0.06 } }, before);

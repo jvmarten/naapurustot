@@ -13,6 +13,8 @@
  *
  * OpenMapTiles writes `render_height` 5 where OSM has neither tag, so a 5 is read as unknown.
  */
+import earcut from 'earcut';
+
 export type HeightKind = 'measured' | 'tagged' | 'register' | 'assumed';
 export type HeightCounts = Record<HeightKind, number>;
 export const NO_COUNTS: HeightCounts = { measured: 0, tagged: 0, register: 0, assumed: 0 };
@@ -86,23 +88,41 @@ export function heightOf(f: Footprint, measured: HeightPoint[], register: Height
 /** Floats per wall: x0, y0, x1, y1 (tile units), the footprint's anchor x, y, and its height. */
 export const WALL_FLOATS = 7;
 
-/** Every wall of every footprint for the GPU, and how the heights are known (for footprints centred in this tile). */
-export function buildWalls(fs: Footprint[], measured: HeightPoint[], register: HeightPoint[]): { walls: Float32Array; counts: HeightCounts } {
+/** Floats per roof corner: x, y, the footprint's anchor x, y, and its height. */
+export const ROOF_FLOATS = 5;
+
+/** Twice the signed area of a closed ring; positive runs clockwise on the map (y south). */
+function turn(r: Float32Array): number {
+  let a = 0;
+  for (let i = 2; i < r.length; i += 2) a += r[i - 2] * r[i + 1] - r[i] * r[i - 1];
+  return a;
+}
+
+/** Every wall and roof triangle of every footprint for the GPU, and how the heights are known (for footprints centred in this tile). */
+export function buildWalls(fs: Footprint[], measured: HeightPoint[], register: HeightPoint[]): { walls: Float32Array; roofs: Float32Array; counts: HeightCounts } {
   let n = 0;
   for (const f of fs) for (const r of f.rings) n += r.length / 2 - 1;
   const walls = new Float32Array(n * WALL_FLOATS);
+  const roofs: number[] = [];
   const counts = { ...NO_COUNTS };
   let o = 0;
   for (const f of fs) {
     const [h, kind] = heightOf(f, measured, register);
     const ax = (f.box[0] + f.box[2]) / 2, ay = (f.box[1] + f.box[3]) / 2;
     if (ax >= 0 && ax < 1 && ay >= 0 && ay < 1) counts[kind]++;
-    for (const r of f.rings) {
+    const flat: number[] = [], holes: number[] = [];
+    f.rings.forEach((r, k) => {
+      // Outer rings clockwise, courtyards the other way: a wall's outside is then always on its left.
+      const swap = turn(r) > 0 === k > 0;
       for (let i = 0; i + 3 < r.length; i += 2) {
-        walls.set([r[i], r[i + 1], r[i + 2], r[i + 3], ax, ay, h], o);
+        const a = swap ? i + 2 : i, b = swap ? i : i + 2;
+        walls.set([r[a], r[a + 1], r[b], r[b + 1], ax, ay, h], o);
         o += WALL_FLOATS;
       }
-    }
+      if (k) holes.push(flat.length / 2);
+      for (let i = 0; i < r.length - 2; i++) flat.push(r[i]);
+    });
+    for (const i of earcut(flat, holes)) roofs.push(flat[2 * i], flat[2 * i + 1], ax, ay, h);
   }
-  return { walls, counts };
+  return { walls, roofs: new Float32Array(roofs), counts };
 }

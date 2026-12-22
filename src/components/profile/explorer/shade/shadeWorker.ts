@@ -33,7 +33,7 @@ export const CANOPY_PER_M = 5;
 export type Kind = 'b' | 't' | 'c' | 'r';
 export interface WantMsg { tiles: Array<[x: number, y: number, kinds: Kind[]]>; template: string; finnish: boolean }
 export type TileMsg = { x: number; y: number; failed?: boolean } & (
-  | { kind: 'b' | 'r'; walls?: Float32Array; counts?: HeightCounts }
+  | { kind: 'b' | 'r'; walls?: Float32Array; roofs?: Float32Array; counts?: HeightCounts }
   | { kind: 't'; data?: Float32Array }
   | { kind: 'c'; data?: Uint8Array }
 );
@@ -177,8 +177,8 @@ async function run(x: number, y: number, kind: Kind, finnish: boolean): Promise<
         const m = 0.05;
         register = parseRegister(await (await get(`${RYHTI}${latOf(y + 1 + m)},${lonOf(x - m)},${latOf(y - m)},${lonOf(x + 1 + m)},urn:ogc:def:crs:EPSG::4326`)).text(), toTile(x, y));
       }
-      const { walls, counts } = buildWalls(fs, measured, register);
-      post({ x, y, kind, walls, counts }, [walls.buffer]);
+      const { walls, roofs, counts } = buildWalls(fs, measured, register);
+      post({ x, y, kind, walls, roofs, counts }, [walls.buffer, roofs.buffer]);
     } else if (kind === 't') {
       const img = await terrain(`${x >> 2}/${y >> 2}`);
       const k = img.width / 4 / TERRAIN_PX;

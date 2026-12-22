@@ -14,8 +14,20 @@
 import type { IControl, Map as MaplibreMap } from 'maplibre-gl';
 import { baseInsertBeforeId } from './basemap';
 
-const ID = 'bld-3d';
+export const BUILDINGS_ID = 'bld-3d';
+const ID = BUILDINGS_ID;
 const PITCH = 55;
+
+/** Softer than MapLibre's own light, which turns the far side of a pale building near black. */
+export const SOFT_LIGHT = { anchor: 'viewport' as const, position: [1.15, 210, 30] as [number, number, number], intensity: 0.25 };
+
+/** Over every road but under every street and place name: a building must not cut a label in half. */
+export function aboveRoadsId(map: MaplibreMap): string | undefined {
+  const layers = map.getStyle().layers;
+  let last = -1;
+  layers.forEach((l, i) => { if (l.type === 'line' && l['source-layer'] === 'transportation') last = i; });
+  return layers.slice(last + 1).find((l) => l.type === 'symbol')?.id;
+}
 
 export function buildingLayer(dark: boolean) {
   return {
@@ -40,7 +52,9 @@ export class View3dControl implements IControl {
   private el = document.createElement('div');
   private on = false;
   private isDark: () => boolean;
-  constructor(isDark: () => boolean) { this.isDark = isDark; }
+  private always: boolean;
+  /** `always`: the buildings stand in 2D too, where the camera's perspective shows their sides. */
+  constructor(isDark: () => boolean, always = false) { this.isDark = isDark; this.always = always; }
 
   onAdd(map: MaplibreMap): HTMLElement {
     this.map = map;
@@ -53,6 +67,7 @@ export class View3dControl implements IControl {
       this.el.appendChild(b);
     }
     map.on('styledata', this.sync);
+    this.sync();
     this.paint();
     return this.el;
   }
@@ -72,8 +87,9 @@ export class View3dControl implements IControl {
     if (!m) return;
     try {
       const has = !!m.getLayer(ID);
-      if (this.on && !has && m.getSource('openmaptiles')) m.addLayer(buildingLayer(this.isDark()), baseInsertBeforeId(m));
-      else if (!this.on && has) m.removeLayer(ID);
+      const want = this.on || this.always;
+      if (want && !has && m.getSource('openmaptiles')) m.addLayer(buildingLayer(this.isDark()), this.always ? aboveRoadsId(m) : baseInsertBeforeId(m));
+      else if (!want && has) m.removeLayer(ID);
     } catch { /* style mid-swap: the next styledata retries */ }
   };
 

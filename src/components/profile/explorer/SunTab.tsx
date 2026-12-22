@@ -10,13 +10,15 @@
  *    knows the height of is given an assumed one, and the panel says how many those are.
  *    They are off until switched on (nothing is fetched before). Moving the clock only
  *    changes the sun's direction, so a scrub and Play run at the screen's own rate.
- *  - In 3D, MapLibre's light is placed at the sun, so extruded walls are lit as they are.
+ *  - That layer also draws the buildings, walls and roofs at the heights that cast, so shade
+ *    falls on them too. With shadows off the map's own extrusions are lit from the sun.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type maplibregl from 'maplibre-gl';
 import { t, fillTemplate } from './i18nBits';
 import { getLang } from '../../../utils/i18n';
 import { sunPosition, sunTimes } from '../../../utils/sun';
+import { BUILDINGS_ID, SOFT_LIGHT, aboveRoadsId } from '../../../utils/map3d';
 import { ShadeLayer, type ShadeState } from './shade/shadeLayer';
 import { drop, setGeo } from './mapUtil';
 import { Note, Panel, type TabProps } from './shared';
@@ -43,14 +45,13 @@ function along(c: LngLat, b: number, m: number): LngLat {
 
 const f = (k: string, geometry: GeoJSON.Geometry, up?: number): GeoJSON.Feature<GeoJSON.Geometry, { k: string; up?: number }> => ({ type: 'Feature', properties: { k, up }, geometry });
 
-export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) => {
+export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, dark }) => {
   // Off until asked for: nothing is fetched before.
   const [shadows, setShadows] = useState(false);
   const [day, setDay] = useState(helsinkiToday);
   const [minute, setMinute] = useState(nowMinutes);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(() => map?.getZoom() ?? 14);
-  const [tilted, setTilted] = useState(() => (map?.getPitch?.() ?? 0) > 0);
   const [shade, setShade] = useState<ShadeState | null>(null);
   const layer = useRef<ShadeLayer | null>(null);
 
@@ -83,10 +84,8 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) 
     if (!map) return;
     if (map.getZoom() < 16) map.easeTo({ center: point, zoom: 16, duration: 800 });
     const z = () => setZoom(map.getZoom());
-    const p = () => setTilted(map.getPitch() > 0);
     map.on('zoomend', z);
-    map.on('pitchend', p);
-    return () => { map.off('zoomend', z); map.off('pitchend', p); };
+    return () => { map.off('zoomend', z); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, [map]);
 
@@ -139,34 +138,43 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) 
     }
   }, [map, dial, hand]);
 
-  // 3D: light the extrusions from where the sun actually is. Flat, nothing is lit, and a
-  // light change costs the whole map a repaint on every step of a scrub, so it waits.
-  // Whole degrees: a finer step cannot be seen on a wall.
+  // With shadows on, their layer draws the buildings itself, lit and shaded; the map's own
+  // plain ones step aside once it has some.
+  const near = zoom >= SHADOW_MIN_ZOOM;
+  const built = shade ? Object.values(shade.counts).reduce((a, n) => a + n, 0) : 0;
+  const own = built > 0;
+  useEffect(() => {
+    if (!map || !own) return;
+    const show = (v: 'none' | 'visible') => { try { if (map.getLayer(BUILDINGS_ID)) map.setLayoutProperty(BUILDINGS_ID, 'visibility', v); } catch { /* gone */ } };
+    show('none');
+    return () => show('visible');
+  }, [map, own]);
+  // Until then the map's are lit from where the sun is. Whole degrees: a finer step cannot
+  // be seen on a wall, and each costs the map a repaint. Never lower than 45°: this light has
+  // no shadows to show, and a flat roof under a low one would only go dark.
   const lightAz = Math.round(pos.azimuth), lightAlt = Math.round(pos.altitude);
   useEffect(() => {
-    if (!map || !tilted) return;
-    try { map.setLight({ anchor: 'map', position: [1.5, lightAz, Math.max(0, Math.min(90, 90 - lightAlt))], intensity: lightAlt > 0 ? 0.5 : 0.15 }); } catch { /* style mid-swap */ }
-  }, [map, tilted, lightAz, lightAlt]);
+    if (!map || own) return;
+    try { map.setLight({ anchor: 'map', position: [1.5, lightAz, Math.max(0, Math.min(45, 90 - lightAlt))], intensity: lightAlt > 0 ? 0.3 : 0.1 }); } catch { /* style mid-swap */ }
+  }, [map, own, lightAz, lightAlt]);
 
   // Shadows: one GPU layer, there while switched on and close enough.
-  const near = zoom >= SHADOW_MIN_ZOOM;
   useEffect(() => {
     if (!map || !shadows || !near) return;
-    const l = new ShadeLayer(finnish, (n) => setShade((p) => (JSON.stringify(p) === JSON.stringify(n) ? p : n)));
+    const l = new ShadeLayer(finnish, dark, (n) => setShade((p) => (JSON.stringify(p) === JSON.stringify(n) ? p : n)));
     layer.current = l;
-    map.addLayer(l, 'nb-fill');
+    map.addLayer(l, aboveRoadsId(map));
     return () => { layer.current = null; drop(map, ['sun-shade']); setShade(null); };
-  }, [map, shadows, near, finnish]);
+  }, [map, shadows, near, finnish, dark]);
   useEffect(() => { layer.current?.setSun(pos.azimuth, pos.altitude); }, [map, shadows, near, finnish, pos.azimuth, pos.altitude]);
 
   useEffect(() => () => {
     if (!map) return;
     drop(map, ['sun-dot', 'sun-ray-down', 'sun-ray', 'sun-set', 'sun-rise', 'sun-path', 'sun-ring'], ['sun', 'sun-now']);
-    try { map.setLight({ anchor: 'viewport', position: [1.15, 210, 30], intensity: 0.5 }); } catch { /* gone */ }
+    try { map.setLight(SOFT_LIGHT); } catch { /* gone */ }
   }, [map]);
 
   const hh = String(Math.floor(minute / 60)).padStart(2, '0'), mm = String(Math.floor(minute) % 60).padStart(2, '0');
-  const built = shade ? Object.values(shade.counts).reduce((a, n) => a + n, 0) : 0;
   const daylight = times.sunrise && times.sunset ? Math.round((times.sunset.getTime() - times.sunrise.getTime()) / 60000) : null;
   const sameDay = (a: Date, b2: Date) => a.toISOString().slice(0, 10) === b2.toISOString().slice(0, 10);
   const chip = (on: boolean) => `rounded-full border px-3 py-1 text-xs ${on ? 'border-amber-500 bg-amber-50 dark:bg-amber-900/30' : 'border-surface-300 dark:border-surface-700 hover:bg-surface-100 dark:hover:bg-surface-800'}`;

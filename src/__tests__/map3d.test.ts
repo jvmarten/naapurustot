@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { View3dControl, buildingLayer } from '../utils/map3d';
+import { View3dControl, aboveRoadsId, buildingLayer } from '../utils/map3d';
 
 function fakeMap() {
   const layers = new Set<string>();
@@ -39,6 +39,22 @@ describe('View3dControl', () => {
     b2.click();
     expect(m.layers.has('bld-3d')).toBe(false);
     expect(m.easeTo).toHaveBeenLastCalledWith({ pitch: 0, bearing: 0 });
+  });
+
+  it('keeps the buildings standing in 2D when asked, under every label', () => {
+    const m = fakeMap();
+    const road = { type: 'line', 'source-layer': 'transportation' };
+    m.getStyle = () => ({ layers: [
+      { id: 'water_name', type: 'symbol' }, { id: 'road', ...road }, { id: 'rail', ...road }, { id: 'border', type: 'line', 'source-layer': 'boundary' },
+      { id: 'street-name', type: 'symbol' }, { id: 'place', type: 'symbol', 'source-layer': 'place' },
+    ] }) as never;
+    const el = new View3dControl(() => false, true).onAdd(m as never);
+    expect(m.addLayer).toHaveBeenCalledWith(expect.objectContaining({ id: 'bld-3d' }), 'street-name');
+    const [b2, b3] = Array.from(el.querySelectorAll('button'));
+    b3.click();
+    b2.click();
+    expect(m.layers.has('bld-3d')).toBe(true);
+    expect(aboveRoadsId({ getStyle: () => ({ layers: [] }) } as never)).toBeUndefined();
   });
 
   it('reads heights from the OpenMapTiles building layer', () => {
