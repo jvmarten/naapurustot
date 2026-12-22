@@ -1,15 +1,24 @@
 /**
  * The player's own record, kept on this device only: each daily quiz played, the daily
  * streak, and the free-play best. No account, nothing sent anywhere — the one thing that
- * leaves the device is a daily score, anonymously, for the "better than N %" line (stats.ts).
+ * leaves the device is a daily score and its answers, anonymously, for the comparison with
+ * other players (stats.ts).
  */
-import type { Grade } from './questions';
+import type { Grade, Outcome } from './questions';
+
+export interface Answer extends Outcome {
+  /** Option index, slider value, or null when the clock ran out. */
+  given: number | null;
+}
 
 export interface DailyRecord {
   points: number;
   grades: Grade[];
   /** The score has been counted in the day's anonymous statistics. */
   sent?: boolean;
+  /** What was answered, and the fingerprint of the questions it answers. */
+  answers?: Answer[];
+  h?: string;
 }
 
 const DAILY_PREFIX = 'quiz-daily-';
@@ -32,6 +41,22 @@ export function readDaily(day: string): DailyRecord | null {
 
 export function writeDaily(day: string, rec: DailyRecord) {
   try { storage()?.setItem(DAILY_PREFIX + day, JSON.stringify(rec)); } catch { /* private mode */ }
+}
+
+const PROGRESS_KEY = 'quiz-progress';
+
+/** Today's unfinished quiz, saved after every answer so that a reload is not a second try. */
+export function readProgress(day: string, h: string): Answer[] {
+  try {
+    const p = JSON.parse(storage()?.getItem(PROGRESS_KEY) ?? 'null') as { day: string; h: string; answers: Answer[] } | null;
+    return p?.day === day && p.h === h && Array.isArray(p.answers) ? p.answers : [];
+  } catch {
+    return [];
+  }
+}
+
+export function writeProgress(day: string, h: string, answers: Answer[]) {
+  try { storage()?.setItem(PROGRESS_KEY, JSON.stringify({ day, h, answers })); } catch { /* private mode */ }
 }
 
 /** The calendar day before `day` (YYYY-MM-DD), by the calendar, not by 24 hours. */

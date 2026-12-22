@@ -199,7 +199,8 @@ export default defineConfig({
         // Same reasoning as the .topojson exclusion: a viewport needs about a
         // dozen of these tiles, chosen by where the camera is, so they are
         // runtime-cached on first fetch like every other data file.
-        globIgnores: ['**/data/terrain/**'],
+        // The quiz's social cards are only ever fetched by link previews.
+        globIgnores: ['**/data/terrain/**', 'og-quiz-*.png'],
         navigateFallback: null,
         runtimeCaching: [
           {

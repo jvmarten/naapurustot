@@ -137,6 +137,12 @@ jobs:
       - name: Rebuild app data artifacts
         run: npm run build:data
 
+      # The quiz's daily games are dealt ahead of time and frozen (src/quiz/daily.ts):
+      # re-deal the days to come from the new figures and extend them ~200 days ahead,
+      # which is what keeps this quarterly run ahead of the calendar.
+      - name: Deal the daily quizzes ahead
+        run: npm run build:quiz-daily -- --refresh
+
       # IN-8: presence guard (fail if a city that had plans now returns nothing,
       # or the national Väylä feed collapsed) + append a freshness entry to the
       # Atom feed. The committed planning_baseline.json is the regression baseline.

@@ -354,7 +354,9 @@ const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some(
 // itself is two ?url JSON assets (quiz_areas / quiz_shapes), outside every JS budget.
 // (Raised from 18,000 on 2026-12-22, measured 18,697 B: questions about whole seutukunnat
 // and all of Finland. Only a quiz player downloads it; the words are in the locale files.)
-const QUIZ_BUDGET = 19_500;
+// (Raised from 19,500 on 2026-12-22, measured 20,169 B: frozen daily games, a daily that
+// survives a reload, a friend's score to beat, how others answered, reopening the answers.)
+const QUIZ_BUDGET = 21_000;
 const isQuiz = (f) => f.startsWith('QuizPage-') || f.startsWith('QuizMap-');
 
 const fmtKB = (b) => (b / 1024).toFixed(2);

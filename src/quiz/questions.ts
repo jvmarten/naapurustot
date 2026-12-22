@@ -402,6 +402,8 @@ interface Ctx {
   usedAreas: Set<string>;
   nameCount: Map<string, number>;
   diff: DifficultySpec;
+  /** The smallest place this game names. */
+  minPop: number;
   names: RegionNames;
   /** The seutukunnat in play: all of them, or the one the game is about. */
   regions: Region[];
@@ -519,6 +521,9 @@ function roundNice(v: number, m: Metric): number {
 function optionValues(ctx: Ctx, m: Metric, truth: number, shown: number): number[] | null {
   const { mode } = m.spread;
   let { step } = m.spread;
+  // A count has no upper limit, so its spacing grows with it: one school apart is a fair
+  // question about three schools and an impossible one about thirty.
+  if (mode === 'abs' && m.hi === undefined) step = Math.max(step, Math.round(truth * 0.25));
   const below = Math.floor(ctx.rng() * 4);
   if (mode === 'abs') {
     const room = Math.min(
@@ -715,29 +720,6 @@ function sizeQ(ctx: Ctx): Question | null {
   };
 }
 
-/** Municipal income tax is a municipality's own figure, so this asks about municipalities. */
-function taxQ(ctx: Ctx): Question | null {
-  const { L } = ctx;
-  const a = draw(ctx, (x) => num(x, 'tax') !== null);
-  if (!a) return null;
-  const b = draw(ctx, (x) => x.muni !== a.muni && num(x, 'tax') !== null && Math.abs(num(x, 'tax')! - num(a, 'tax')!) >= 0.75);
-  if (!b) return null;
-  const ta = num(a, 'tax')!;
-  const tb = num(b, 'tax')!;
-  const more = ctx.rng() < 0.5;
-  const correct: 0 | 1 = (more ? ta > tb : ta < tb) ? 0 : 1;
-  const f = (v: number) => formatValue(L, v, '%', 2);
-  return {
-    kind: 'compare', id: `tax-${a.muni}-${b.muni}`, category: 'talous',
-    prompt: tr(L, more ? 'geo.tax.more' : 'geo.tax.less'),
-    options: [muniOf(L, a), muniOf(L, b)], correct,
-    points: [{ lon: a.lon, lat: a.lat, label: muniOf(L, a), tag: 'A' }, { lon: b.lon, lat: b.lat, label: muniOf(L, b), tag: 'B' }],
-    mapAfter: false,
-    explain: tr(L, 'geo.tax.x', { a: muniOf(L, a), ta: f(ta), b: muniOf(L, b), tb: f(tb) }),
-    source: tr(L, 'src.tax'),
-  };
-}
-
 /**
  * "Mikä näistä alueista ei sijaitse kunnassa Espoo?" — three of the municipality's own
  * areas and one from a neighbouring municipality, named without their municipality (the
@@ -765,7 +747,7 @@ function oddQ(ctx: Ctx): Question | null {
     lat: chosen.reduce((s, x) => s + x.lat, 0) / 3,
   };
   const strangers = ctx.all
-    .filter((x) => x.pop >= 300 && x.muni !== muni && plain(x) && !namesMuni(x, muni) && !ctx.usedAreas.has(x.pno)
+    .filter((x) => x.pop >= ctx.minPop && x.muni !== muni && plain(x) && !namesMuni(x, muni) && !ctx.usedAreas.has(x.pno)
       && ctx.nameCount.get(x.name) === 1 // "Kirkonkylä" is in a dozen municipalities
       && !homeNames.has(x.name.toLowerCase()) && !homeNames.has((x.name_sv ?? x.name).toLowerCase()))
     .sort((p, q) => dist2(centre, p) - dist2(centre, q))
@@ -885,7 +867,9 @@ const WIDE: Record<string, { gap: number; rel?: true; nation?: false; vs?: true 
 
 export const WIDE_METRICS: Metric[] = [
   ...METRICS.filter((m) => WIDE[m.key]).map((m) => (m.key === 'age' || m.key === 'density' ? { ...m, decimals: 1 }
-    : m.key === 'foreign' ? { ...m, source: 'src.statfi' } : m)),
+    : m.key === 'foreign' ? { ...m, source: 'src.statfi' }
+      // A region's schools run to dozens and the country's to thousands: spaced by ratio.
+      : m.key === 'schools' ? { ...m, spread: { mode: 'ratio' as const, step: 0.4 } } : m)),
   { key: 'km2', category: 'maantieto', unit: 'km²', decimals: 0, source: 'src.postal', gap: 0, spread: { mode: 'ratio', step: 0.4 } },
 ];
 
@@ -1097,12 +1081,14 @@ interface DifficultySpec {
   tol: number;
   /** Areas are drawn weighted by population^exp: higher favours places people know. */
   weightExp: number;
+  /** Areas with fewer residents are left out (a small region keeps all of its own). */
+  minPop: number;
 }
 
 const DIFFICULTY: Record<Difficulty, DifficultySpec> = {
-  easy: { gap: 1.6, tol: 1.35, weightExp: 0.9 },
-  normal: { gap: 1, tol: 1, weightExp: 0.5 },
-  hard: { gap: 0.6, tol: 0.75, weightExp: 0.2 },
+  easy: { gap: 1.6, tol: 1.35, weightExp: 0.9, minPop: 6000 },
+  normal: { gap: 1, tol: 1, weightExp: 0.7, minPop: 3000 },
+  hard: { gap: 0.6, tol: 0.75, weightExp: 0.2, minPop: 300 },
 };
 
 /**
@@ -1135,6 +1121,8 @@ const SLIDER_CAP = 3;
 /** A region needs this many areas to fill a game of its own. */
 export const MIN_REGION_AREAS = 12;
 const MIN_POP = 300;
+/** Leave the small places out only where this many bigger ones remain to ask about. */
+const MIN_KNOWN_AREAS = 25;
 /** A fact belongs to a region when it sits this close to one of the region's areas. */
 const FACT_RADIUS_DEG = 0.2;
 
@@ -1143,6 +1131,8 @@ export interface GameOptions {
   region?: string | null;
   theme?: Theme;
   difficulty?: Difficulty;
+  /** When each fact was last asked (any rising number): the longest-unasked is dealt first. */
+  factRank?: Map<string, number>;
 }
 
 /** Regions with enough areas for a game, as `[id, name]` in the quiz's language, by name. */
@@ -1156,8 +1146,7 @@ export function regionChoices(L: Loc, areas: QuizArea[], names: RegionNames): [s
     .sort((p, q) => p[1].localeCompare(q[1], NUMBER_LOCALE[L.lang]));
 }
 
-const GEO: ((ctx: Ctx) => Question | null)[] = [muniQ, postalQ, compassQ, sizeQ, taxQ, oddQ, shapeQ, closestQ, regionOfQ];
-const PLACE_GEO = GEO.filter((g) => g !== taxQ);
+const GEO: ((ctx: Ctx) => Question | null)[] = [muniQ, postalQ, compassQ, sizeQ, oddQ, shapeQ, closestQ, regionOfQ];
 
 /** What a game is dealt from: the area and region tables and the hand-written facts (quizData.ts loads them). */
 export interface Deck {
@@ -1173,7 +1162,9 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
   const diff = DIFFICULTY[opts.difficulty ?? 'normal'];
   const all = areas.filter((a) => a.pop >= MIN_POP);
   const region = opts.region ?? null;
-  const pool = region ? all.filter((a) => a.region === region) : all;
+  const local = region ? all.filter((a) => a.region === region) : all;
+  const known = local.filter((a) => a.pop >= diff.minPop);
+  const pool = known.length >= MIN_KNOWN_AREAS ? known : local;
   const weights = pool.map((a) => a.pop ** diff.weightExp);
   const byMuni = new Map<string, QuizArea[]>();
   for (const a of pool) {
@@ -1184,7 +1175,7 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
   const nameCount = new Map<string, number>();
   for (const a of areas) nameCount.set(a.name, (nameCount.get(a.name) ?? 0) + 1);
   const ctx: Ctx = {
-    L, rng, areas: pool, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount, diff,
+    L, rng, areas: pool, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount, diff, minPop: pool === known ? diff.minPop : MIN_POP,
     names, nation: wide[NATION],
     regions: Object.keys(names).filter((id) => wide[id] && (!region || id === region)).map((id) => ({ id, r: wide[id] })),
   };
@@ -1195,9 +1186,12 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
   const themeFacts = THEME_FACTS[theme];
   const ofTheme = (f: Fact) => !themeFacts || themeFacts.includes(f.category);
   // A region's game takes the facts near it first; a history game tops up with the rest of Finland's.
-  const local = region ? FACTS.filter((f) => ofTheme(f) && f.at && near(f.at)) : FACTS.filter(ofTheme);
-  const rest = region && theme === 'history' ? FACTS.filter((f) => ofTheme(f) && !local.includes(f)) : [];
-  const facts = [...shuffle(rng, rest), ...shuffle(rng, local)];
+  const nearby = region ? FACTS.filter((f) => ofTheme(f) && f.at && near(f.at)) : FACTS.filter(ofTheme);
+  const rest = region && theme === 'history' ? FACTS.filter((f) => ofTheme(f) && !nearby.includes(f)) : [];
+  const facts = [...shuffle(rng, rest), ...shuffle(rng, nearby)];
+  const { factRank } = opts;
+  // Dealt from the end; the sort is stable, so never-asked facts keep their shuffle.
+  if (factRank) facts.sort((a, b) => (factRank.get(b.id) ?? -1) - (factRank.get(a.id) ?? -1));
   const out: Question[] = [];
   const catCount = new Map<Category, number>();
   const capped = (c: Category) => theme === 'all' && (catCount.get(c) ?? 0) >= CATEGORY_CAP;
@@ -1223,8 +1217,6 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
     return unseen.length && rng() < 0.75 ? pick(rng, unseen) : pick(rng, choices);
   };
 
-  const geoList = theme === 'places' ? PLACE_GEO : GEO;
-
   const fill = (slot: Slot): Question | null => {
     let q: Question | null = null;
     for (let attempt = 0; attempt < 30 && !q; attempt++) {
@@ -1237,7 +1229,7 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
         continue;
       }
       if (slot === 'geo' || slot === 'extra') {
-        const t = pick(rng, geoList);
+        const t = pick(rng, GEO);
         q = t(ctx);
         if (q && capped(q.category)) q = null;
         continue;
@@ -1302,5 +1294,8 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
   if (firstChoice > 0) [out[0], out[firstChoice]] = [out[firstChoice], out[0]];
   return out.slice(0, QUESTIONS_PER_GAME);
 }
+
+/** A game's identity: two deals with the same fingerprint ask the same questions. */
+export const fingerprint = (g: Question[]) => hashSeed(g.map((q) => q.id).join('|')).toString(36);
 
 export { METRIC_BY_KEY };

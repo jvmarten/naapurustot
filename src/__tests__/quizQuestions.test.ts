@@ -9,12 +9,13 @@ import rawAreas from '../data/quiz_areas.json';
 import { decodeAreas, areaLabel, quizSlug, type Columnar } from '../quiz/quizArea';
 import { toSlug } from '../utils/slug';
 import {
-  buildGame, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
+  buildGame, fingerprint, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
   METRICS, WIDE_METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS, THEMES, DIFFICULTIES, kmBetween,
   type Loc, type Question, type SliderQuestion,
 } from '../quiz/questions';
-import { dailyStreak, previousDay, type DailyRecord } from '../quiz/progress';
-import { betterThan } from '../quiz/stats';
+import { dailyStreak, previousDay, readProgress, writeProgress, type DailyRecord } from '../quiz/progress';
+import { freezeDay, thawDay, type FrozenDay } from '../quiz/daily';
+import { betterThan, crowdOf } from '../quiz/stats';
 import { decodeFacts } from '../quiz/facts';
 import factRows from '../quiz/facts.json';
 import { shareText, gameQuery, parseGameQuery, shareUrl } from '../quiz/share';
@@ -299,10 +300,19 @@ describe('share', () => {
       'Naapurustovisa 20.12.2026 🗺️',
       '🟩🟨⬛',
       `1/3 oikein · ${new Intl.NumberFormat('fi-FI').format(1234)} pistettä`,
-      'https://naapurustot.fi/visa/?pv=2026-12-20',
+      'Pystytkö parempaan?',
+      'https://naapurustot.fi/visa/?pv=2026-12-20&p=1234',
     ]);
-    expect(shareText(EN, 'free', { seed: 42, region: 'tampere' }, 0, []).split('\n')[3])
-      .toBe('https://naapurustot.fi/en/quiz/?s=16&r=tampere');
+    expect(shareText(EN, 'free', { seed: 42, region: 'tampere' }, 0, []).split('\n')[4])
+      .toBe('https://naapurustot.fi/en/quiz/?s=16&r=tampere&p=0');
+  });
+
+  it('carries the score to beat, and a free game\'s fingerprint', () => {
+    const free = { seed: 7, region: null, theme: 'all' as const, difficulty: 'normal' as const, points: 940, h: 'abc12' };
+    expect(parseGameQuery(gameQuery(free))).toEqual(free);
+    expect(parseGameQuery('?pv=2026-12-23&p=0')).toEqual({ day: '2026-12-23', points: 0 });
+    for (const p of ['1351', '-1', '1e3', '9.5', '<b>', '']) expect(parseGameQuery(`?pv=2026-12-23&p=${p}`)).toEqual({ day: '2026-12-23' });
+    expect(parseGameQuery('?s=1&h=<x>')).not.toHaveProperty('h');
   });
 
   it('round-trips a game through its query, and refuses junk', () => {
@@ -567,5 +577,112 @@ describe('explained terms', () => {
         }
       }
     }
+  });
+});
+
+describe('options worth choosing between', () => {
+  it('never sets a figure among near-identical ones', () => {
+    // "How many schools are there in Finland? 2,295 / 2,296 / 2,297 / 2,298" shipped once.
+    const number = (o: string) => parseFloat(o.replace(/[^\d.]/g, ''));
+    let schools = 0;
+    for (let seed = 1; seed < 500; seed++) {
+      for (const q of buildGame(DECK, seed * 7919, EN, { theme: 'numbers' })) {
+        if (q.kind !== 'choice' || !/^[rn]?val-/.test(q.id)) continue;
+        if (q.id.includes('val-schools')) schools++;
+        const v = q.options.map(number);
+        expect((Math.max(...v) - Math.min(...v)) / Math.max(...v), `${q.id}: ${q.options}`).toBeGreaterThan(0.12);
+      }
+    }
+    expect(schools).toBeGreaterThan(5);
+  });
+
+  it('names no small places unless the game is hard', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      for (const q of buildGame(DECK, seed * 104729, FI)) {
+        for (const p of q.points) if (p.pno) expect(byPno.get(p.pno)!.pop, q.id).toBeGreaterThanOrEqual(3000);
+      }
+    }
+  });
+});
+
+describe('frozen daily quizzes', () => {
+  // Vite-native reads: node:fs is not in this tsconfig's types.
+  const raw = import.meta.glob<string>('../../public/data/quiz_daily/*.json', { query: '?raw', import: 'default', eager: true });
+  const files = Object.keys(raw).sort().map((k) => ({ f: k.slice(-15), day: JSON.parse(raw[k]) as FrozenDay }));
+
+  it('come back from the file as they were dealt, in every language', () => {
+    const [fi, en, sv] = LOCS.map((L) => buildGame(DECK, 99, L));
+    const back = JSON.parse(JSON.stringify(freezeDay('2027-01-01', { fi, en, sv }))) as FrozenDay;
+    for (const [L, g] of [[FI, fi], [EN, en], [SV, sv]] as const) {
+      const bare = JSON.parse(JSON.stringify(g)) as Question[];
+      for (const q of bare) delete q.check;
+      expect(thawDay(back, L.lang)).toEqual(bare);
+    }
+  });
+
+  it('cover every day from the first to the last with a whole, playable game', () => {
+    expect(files.length).toBeGreaterThan(100);
+    files.forEach(({ f, day }, i) => {
+      if (i) expect(previousDay(day.day)).toBe(files[i - 1].day.day);
+      expect(`${day.day}.json`).toBe(f);
+      for (const { lang } of LOCS) {
+        const g = thawDay(day, lang);
+        expect(g, f).toHaveLength(QUESTIONS_PER_GAME);
+        expect(new Set(g.map((q) => q.id)).size, f).toBe(g.length);
+        for (const q of g) {
+          for (const t of texts(q)) expect(t.trim(), `${f} ${q.id}`).toBeTruthy();
+          if (q.kind === 'slider') expect(q.answer >= q.min && q.answer <= q.max, `${f} ${q.id}`).toBe(true);
+          else {
+            expect(q.options[q.correct], `${f} ${q.id}`).toBeTruthy();
+            expect(new Set(q.options).size, `${f} ${q.id}`).toBe(q.options.length);
+          }
+        }
+      }
+    });
+  });
+
+  it('do not repeat a fact within two months', () => {
+    const last = new Map<string, number>();
+    files.forEach(({ f, day }, i) => {
+      for (const { q } of day.questions) {
+        const id = q.id as string;
+        if (!id.startsWith('fact-')) continue;
+        if (last.has(id)) expect(i - last.get(id)!, `${f} ${id}`).toBeGreaterThan(60);
+        last.set(id, i);
+      }
+    });
+  });
+
+  it('deals the longest-unasked facts first', () => {
+    const f = FACTS.find((x) => x.category === 'historia')!;
+    const factRank = new Map(FACTS.filter((x) => x !== f).map((x) => [x.id, 100]));
+    for (const seed of [1, 2, 3]) expect(buildGame(DECK, seed, FI, { theme: 'history', factRank }).map((q) => q.id)).toContain(`fact-${f.id}`);
+  });
+});
+
+describe('an unfinished daily', () => {
+  it('is resumed only on its own day and its own questions', () => {
+    const answers = [{ grade: 'hit' as const, points: 120, given: 2 }];
+    writeProgress('2026-12-23', 'abc', answers);
+    expect(readProgress('2026-12-23', 'abc')).toEqual(answers);
+    expect(readProgress('2026-12-24', 'abc')).toEqual([]);
+    expect(readProgress('2026-12-23', 'xyz')).toEqual([]);
+    localStorage.removeItem('quiz-progress');
+    expect(readProgress('2026-12-23', 'abc')).toEqual([]);
+  });
+
+  it('fingerprints a game by its questions, not its language', () => {
+    expect(fingerprint(buildGame(DECK, 5, SV))).toBe(fingerprint(buildGame(DECK, 5, FI)));
+    expect(fingerprint(buildGame(DECK, 5, FI))).not.toBe(fingerprint(buildGame(DECK, 6, FI)));
+  });
+});
+
+describe('how everyone answered', () => {
+  it('waits for five players, then gives shares and the middle estimate', () => {
+    expect(crowdOf(undefined, 4)).toBeNull();
+    expect(crowdOf([[0, 4]], 4)).toBeNull();
+    expect(crowdOf([[-1, 1], [0, 1], [2, 2], [3, 1]], 4)).toEqual({ shares: [20, 0, 40, 20] });
+    expect(crowdOf([[-1, 2], [10, 1], [20, 1], [90, 1]], 0)).toEqual({ median: 20 });
+    expect(crowdOf([[-1, 9]], 0)).toBeNull(); // nobody answered in time
   });
 });

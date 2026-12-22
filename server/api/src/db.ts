@@ -175,6 +175,18 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     id: '012_quiz_daily_scores_day_idx',
     sql: `CREATE INDEX IF NOT EXISTS idx_quiz_daily_scores_day ON quiz_daily_scores (day, points)`,
   },
+  {
+    // How each day's nine questions were answered (quiz.ts): counters only, tied to no
+    // player and to no score. `answer` is an option index or a slider value, -1 = no answer.
+    id: '013_quiz_daily_answers',
+    sql: `CREATE TABLE IF NOT EXISTS quiz_daily_answers (
+      day VARCHAR(10) NOT NULL,
+      question SMALLINT NOT NULL,
+      answer DOUBLE PRECISION NOT NULL,
+      n INTEGER NOT NULL,
+      PRIMARY KEY (day, question, answer)
+    )`,
+  },
 ];
 
 async function runMigrations(): Promise<void> {
