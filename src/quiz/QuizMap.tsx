@@ -54,7 +54,7 @@ function collections(points: MapPoint[], shapes: ShapeTable | null, correctTag?:
   const dots: Feature[] = [];
   for (const p of points) {
     const props = { tag: p.tag ?? '', label: p.tag ? `${p.tag}` : '', right: correctTag !== undefined && p.tag === correctTag ? 1 : 0 };
-    const rings = p.pno && shapes?.[p.pno];
+    const rings = shapes?.[p.pno ?? p.region ?? ''];
     if (rings) {
       polys.push({
         type: 'Feature', properties: props,
@@ -76,7 +76,7 @@ function boundsOf(points: MapPoint[], shapes: ShapeTable | null): [number, numbe
   };
   for (const p of points) {
     add(p.lon, p.lat);
-    const rings = p.pno && shapes?.[p.pno];
+    const rings = shapes?.[p.pno ?? p.region ?? ''];
     if (rings) for (const r of decodeShape(rings)) for (const [x, y] of r) add(x, y);
   }
   return b;

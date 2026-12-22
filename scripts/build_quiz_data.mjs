@@ -4,8 +4,9 @@
  *
  *  - src/data/quiz_areas.json  — Finnish postal areas with ≥ MIN_POP residents and the
  *    handful of measured figures the question generator asks about, columnar.
- *  - src/data/quiz_shapes.json — a simplified outline per area, for the little map that
- *    shows where a question is. Fetched only when that map is on screen.
+ *    Beside them, `wide`: the same figures for the 69 seutukunnat and (`fi`) the country.
+ *  - src/data/quiz_shapes.json — a simplified outline per area and per seutukunta, for the
+ *    little map that shows where a question is. Fetched only when that map is on screen.
  *
  * Both come straight from public/data/metro_neighborhoods.geojson, the same input
  * build_region_data.mjs reads, so every number a question asks about is the measured
@@ -17,12 +18,15 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { feature } from 'topojson-client';
 import { encodeColumnar } from './lib/columnar.mjs';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const geojsonPath = resolve(rootDir, 'public', 'data', 'metro_neighborhoods.geojson');
 const areasOut = resolve(rootDir, 'src', 'data', 'quiz_areas.json');
 const shapesOut = resolve(rootDir, 'src', 'data', 'quiz_shapes.json');
+const aggregatesPath = resolve(rootDir, 'src', 'data', 'region_aggregates.json');
+const outlinesPath = resolve(rootDir, 'src', 'data', 'seutukunnat.topojson');
 const muniSvPath = resolve(rootDir, 'scripts', 'fi_municipality_names_sv.json');
 const localePath = (lang) => resolve(rootDir, 'src', 'locales', `${lang}.json`);
 
@@ -69,6 +73,40 @@ const FIELDS = [
   ['growth', 'population_change_pct', 1],
   ['density', 'population_density', 0],
   ['water', 'water_proximity_m', 0],
+];
+
+/**
+ * Figures asked about whole seutukunnat and all of Finland, read from
+ * region_aggregates.json (built earlier in build:data) so the quiz states the number the
+ * national map shows. Only figures whose aggregate means the same thing as the area's own:
+ *  - price is left out (37 regions have a measured price for under 80 % of residents);
+ *  - household size is left out (its aggregate is weighted by residents, not households);
+ *  - canopy is left out (its aggregate is the average resident's area, not a share of land);
+ *  - foreign-language speakers come from the municipal statistic: the postal figure is
+ *    suppressed in small areas and sums to 7.8 % nationally against the published 11.4 %.
+ *    Seutukunnat are whole municipalities, so here the municipal figure is exact.
+ */
+const WIDE_FIELDS = [
+  ['income', 'hr_mtu'],
+  ['age', 'he_kika'],
+  ['unemp', 'unemployment_rate'],
+  ['edu', 'higher_education_rate'],
+  ['foreign', 'foreign_language_municipal_pct'],
+  ['detached', 'detached_house_share'],
+  ['owner', 'ownership_rate'],
+  ['families', 'families_with_children_pct'],
+  ['single', 'single_person_hh_pct'],
+  ['pension', 'pensioner_share'],
+  ['students', 'student_share'],
+  ['water', 'water_proximity_m'],
+  ['pop', 'he_vakiy'],
+];
+/** Counts, summed over every postal area (the under-300 ones too). */
+const WIDE_COUNTS = [
+  ['jobs', 'tp_tyopy'],
+  ['restaurants', 'restaurant_count'],
+  ['groceries', 'grocery_count'],
+  ['schools', 'school_count'],
 ];
 
 const round = (v, d) => {
@@ -207,6 +245,43 @@ for (const id of [...new Set(rows.map((r) => r.region).filter(Boolean))].sort())
   regions[id] = names;
 }
 
-writeFileSync(areasOut, JSON.stringify({ ...encodeColumnar(rows), regions }) + '\n');
+// ── seutukunnat and the whole country ────────────────────────────────────────
+
+const aggregates = JSON.parse(readFileSync(aggregatesPath, 'utf-8'));
+
+/** One wide record: aggregates as the map shows them, counts summed, a population-weighted centre. */
+function wideRecord(agg, props) {
+  const sum = (key) => {
+    // A single unpublished area would make the sum an undercount stated as a total.
+    if (!props.length || props.some((p) => typeof p[key] !== 'number')) return null;
+    return props.reduce((s, p) => s + p[key], 0);
+  };
+  const rec = {};
+  for (const [key, src] of WIDE_FIELDS) rec[key] = typeof agg?.[src] === 'number' ? agg[src] : null;
+  for (const [key, src] of WIDE_COUNTS) rec[key] = sum(src);
+  const m2 = sum('pinta_ala');
+  rec.km2 = m2 === null ? null : Math.round(m2 / 1e6);
+  rec.density = m2 && rec.pop !== null ? round(rec.pop / (m2 / 1e6), 1) : null;
+  const placed = props.filter((p) => typeof p.lon === 'number' && typeof p.lat === 'number' && p.he_vakiy > 0);
+  const w = placed.reduce((s, p) => s + p.he_vakiy, 0);
+  rec.lon = round(placed.reduce((s, p) => s + p.lon * p.he_vakiy, 0) / w, 4);
+  rec.lat = round(placed.reduce((s, p) => s + p.lat * p.he_vakiy, 0) / w, 4);
+  return rec;
+}
+
+const allProps = geojson.features.map((f) => f.properties ?? {});
+const wide = { fi: wideRecord(aggregates.national, allProps) };
+for (const id of Object.keys(regions)) wide[id] = wideRecord(aggregates.regions[id], allProps.filter((p) => p.city === id));
+
+const outlines = JSON.parse(readFileSync(outlinesPath, 'utf-8'));
+for (const f of feature(outlines, outlines.objects.seutukunnat).features) {
+  const id = f.properties.region;
+  const s = regions[id] && encodeShape(f.geometry);
+  if (s) sortedShapes[id] = s;
+}
+const shapeless = Object.keys(regions).filter((id) => !sortedShapes[id]);
+if (shapeless.length) throw new Error(`quiz: no outline for ${shapeless.join(', ')}`);
+
+writeFileSync(areasOut, JSON.stringify({ ...encodeColumnar(rows), regions, wide }) + '\n');
 writeFileSync(shapesOut, JSON.stringify(sortedShapes) + '\n');
-console.log(`quiz: ${rows.length} areas, ${Object.keys(sortedShapes).length} shapes`);
+console.log(`quiz: ${rows.length} areas, ${Object.keys(regions).length} regions, ${Object.keys(sortedShapes).length} shapes`);
