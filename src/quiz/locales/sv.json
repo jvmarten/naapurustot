@@ -838,5 +838,18 @@
   "geo.tax.more": "Vilken kommun har den högre kommunalskatten år 2026?",
   "geo.tax.less": "Vilken kommun har den lägre kommunalskatten år 2026?",
   "geo.tax.x": "{a} {ta}, {b} {tb}.",
-  "src.tax": "Skatteförvaltningen, kommunernas inkomstskattesatser 2026"
+  "src.tax": "Skatteförvaltningen, kommunernas inkomstskattesatser 2026",
+  "ctx.wide": "Som jämförelse: {list}.",
+  "ctx.above": "Högre än i {pct} % av Finlands postnummerområden med minst 300 invånare.",
+  "ctx.below": "Lägre än i {pct} % av Finlands postnummerområden med minst 300 invånare.",
+  "ctx.rank": "Plats {r} av {n} när de ekonomiska regionerna rangordnas från störst till minst.",
+  "ctx.range": "Högst bland de ekonomiska regionerna: {a}, lägst: {b}.",
+  "points_span": "Gissningar mellan {a} och {b} gav poäng",
+  "past_title": "Tidigare dagens frågesporter",
+  "past_sub": "Missade du en dag? Spela den nu. Det påverkar inte din svit.",
+  "past_play": "Spela",
+  "local_title": "Hur är det med din egen region?",
+  "local_sub": "Nio frågor från en region.",
+  "local_pick": "Välj region…",
+  "local_play": "Spela din regions frågesport"
 }

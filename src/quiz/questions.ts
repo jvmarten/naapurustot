@@ -75,6 +75,20 @@ export function closeness(q: SliderQuestion, guess: number): number {
   return Math.max(0, 1 - Math.abs(guess - q.answer) / q.tolerance);
 }
 
+/**
+ * The first and last position on the slider that score anything, at the slowest: what the
+ * reveal shows as "this close would have earned points".
+ */
+export function scoringSpan(q: SliderQuestion): [number, number] {
+  const n = Math.round((q.max - q.min) / q.step);
+  const ok: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    const v = Number((q.min + i * q.step).toFixed(4));
+    if (scoreSlider(q, v, QUESTION_MS).points > 0) ok.push(v);
+  }
+  return ok.length ? [ok[0], ok[ok.length - 1]] : [q.answer, q.answer];
+}
+
 export function scoreSlider(q: SliderQuestion, guess: number | null, elapsedMs: number): Outcome {
   if (guess === null) return { grade: 'miss', points: 0 };
   const c = closeness(q, guess);
@@ -410,6 +424,8 @@ interface Ctx {
   /** The seutukunnat in play: all of them, or the one the game is about. */
   regions: Region[];
   nation: WideRecord | undefined;
+  /** Every seutukunta's figures and the country's, whatever the game is about. */
+  wide: Record<string, WideRecord>;
 }
 
 function point(ctx: Ctx, a: QuizArea, tag?: string): MapPoint {
@@ -590,7 +606,7 @@ function valueQ(ctx: Ctx, m: Metric): Question | null {
     options: values.map((v) => formatValue(L, v, m.unit, m.decimals)),
     correct: values.indexOf(shown), tagged: false,
     points: [point(ctx, a)], mapAfter: false,
-    explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, truth, m.unit, m.decimals) }),
+    explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, truth, m.unit, m.decimals) }) + besideArea(ctx, m, a),
     source: tr(L, m.source),
     term: termOf(L, m),
   };
@@ -613,7 +629,7 @@ function sliderQ(ctx: Ctx, m: Metric): Question | null {
     min: s.min, max: s.max, step: s.step, answer: v, unit: m.unit, decimals: m.decimals,
     scoring: s.scoring, tolerance: s.scoring === 'ratio' ? s.tolerance * ctx.diff.tol : Math.round(s.tolerance * ctx.diff.tol * 100) / 100,
     points: [point(ctx, a)], mapAfter: false,
-    explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, v, m.unit, m.decimals) }),
+    explain: tr(L, 'val.x', { area: label, noun: tr(L, `metric.${m.key}.noun`), v: formatValue(L, v, m.unit, m.decimals) }) + besideArea(ctx, m, a),
     source: tr(L, m.source),
     term: termOf(L, m),
   }, 0, m.hi ?? Infinity);
@@ -967,7 +983,7 @@ function regionPickQ(ctx: Ctx, m: Metric, n: 2 | 4): Question | null {
     category: m.category, prompt,
     points: chosen.map((x, i) => regionPoint(ctx, x, LETTERS[i])), mapAfter: m.key === 'km2',
     check: { key: m.key, want: most ? 'max' : 'min' } as const,
-    explain: `${capitalize(tr(L, `metric.${m.key}.noun`))}: ${sorted.map((x) => `${regionLabel(ctx, x.id)} ${f(x)}`).join(' · ')}.${wideNote(L, m)}`,
+    explain: `${capitalize(tr(L, `metric.${m.key}.noun`))}: ${sorted.map((x) => `${regionLabel(ctx, x.id)} ${f(x)}`).join(' · ')}.${besideWide(ctx, m.key)}${wideNote(L, m)}`,
     source: tr(L, m.source), term: termOf(L, m, prompt),
   };
   const ids = chosen.map((x) => x.id).join('-');
@@ -991,7 +1007,7 @@ function wideValueQ(ctx: Ctx, m: Metric, nation: boolean, slider: boolean): Ques
     ? tr(L, 'approx', { v: formatValue(L, shown, m.unit, m.decimals) }) : formatValue(L, truth, m.unit, m.decimals);
   const base = {
     category: m.category, prompt, points: nation ? [] : [regionPoint(ctx, x)], mapAfter: false,
-    explain: tr(L, 'val.x', { area, noun: tr(L, `metric.${m.key}.noun`), v: stated }) + wideNote(L, m),
+    explain: tr(L, 'val.x', { area, noun: tr(L, `metric.${m.key}.noun`), v: stated }) + besideRegion(ctx, m, x, nation) + wideNote(L, m),
     source: tr(L, m.source), term: termOf(L, m, prompt),
   };
   const s = m.slider;
@@ -1032,6 +1048,54 @@ function versusFinlandQ(ctx: Ctx, m: Metric, ofArea: boolean): Question | null {
     explain: tr(L, 'cmp.x', { noun: capitalize(noun), a: area, va: f(v), b: tr(L, 'region_all'), vb: f(fin) }) + wideNote(L, m),
     source: tr(L, m.source), term: termOf(L, m, prompt),
   };
+}
+
+// ── what an answer means ─────────────────────────────────────────────────────
+
+/**
+ * A lone figure says little ("5.1 %: is that a lot?"), so the explanation sets it beside
+ * others. No randomness here: the wording of an answer must not change which game is dealt.
+ */
+
+/** " For comparison: Helsinki sub-region 43.4 % · All of Finland 35.8 %." — averages and shares only. */
+function besideWide(ctx: Ctx, key: string, region?: string | null): string {
+  const m = WIDE_METRICS.find((x) => x.key === key);
+  if (!m || !WIDE[key].vs || !ctx.nation) return '';
+  const { L } = ctx;
+  const f = (r: WideRecord) => formatValue(L, r[key]!, m.unit, m.decimals);
+  const home = region ? ctx.wide[region] : undefined;
+  const list = [...(home ? [`${regionLabel(ctx, region!)} ${f(home)}`] : []), `${tr(L, 'region_all')} ${f(ctx.nation)}`];
+  return ` ${tr(L, 'ctx.wide', { list: list.join(' · ') })}`;
+}
+
+/** One area's figure: beside its region's and Finland's, or placed among all the areas. */
+function besideArea(ctx: Ctx, m: Metric, a: QuizArea): string {
+  // An area's own foreign-language figure is another statistic than the region's and the country's.
+  const wide = m.key === 'foreign' ? '' : besideWide(ctx, m.key, a.region);
+  if (wide) return wide + wideNote(ctx.L, m);
+  const v = num(a, m.key)!;
+  let n = 0;
+  let lower = 0;
+  let higher = 0;
+  for (const x of ctx.all) {
+    const o = num(x, m.key);
+    if (o === null || x === a) continue;
+    n++;
+    if (o < v) lower++;
+    else if (o > v) higher++;
+  }
+  return ` ${tr(ctx.L, lower >= higher ? 'ctx.above' : 'ctx.below', { pct: Math.floor((100 * Math.max(lower, higher)) / n) })}`;
+}
+
+/** A region's figure beside Finland's, or its place among the regions; Finland's beside the extremes. */
+function besideRegion(ctx: Ctx, m: Metric, x: Region, nation: boolean): string {
+  const { L } = ctx;
+  const beside = nation ? '' : besideWide(ctx, m.key);
+  if (beside) return beside;
+  const all = Object.keys(ctx.names).filter((id) => ctx.wide[id]).sort((p, q) => ctx.wide[q][m.key]! - ctx.wide[p][m.key]!);
+  if (!nation) return ` ${tr(L, 'ctx.rank', { r: 1 + all.filter((id) => ctx.wide[id][m.key]! > x.r[m.key]!).length, n: all.length })}`;
+  const say = (id: string) => `${regionLabel(ctx, id)} ${formatValue(L, ctx.wide[id][m.key]!, m.unit, m.decimals)}`;
+  return ` ${tr(L, 'ctx.range', { a: say(all[0]), b: say(all[all.length - 1]) })}`;
 }
 
 type WideForm = 'cmp' | 'top' | 'nation' | 'region' | 'vs' | 'vsArea';
@@ -1225,7 +1289,7 @@ export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, s
   for (const a of areas) nameCount.set(a.name, (nameCount.get(a.name) ?? 0) + 1);
   const ctx: Ctx = {
     L, rng, areas: pool, local, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount, diff, minPop: pool === known ? diff.minPop : MIN_POP,
-    names, nation: wide[NATION],
+    names, nation: wide[NATION], wide,
     regions: Object.keys(names).filter((id) => wide[id] && (!region || id === region)).map((id) => ({ id, r: wide[id] })),
   };
 

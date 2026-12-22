@@ -838,5 +838,18 @@
   "geo.tax.more": "Kummassa kunnassa kunnallisvero on vuonna 2026 korkeampi?",
   "geo.tax.less": "Kummassa kunnassa kunnallisvero on vuonna 2026 matalampi?",
   "geo.tax.x": "{a} {ta}, {b} {tb}.",
-  "src.tax": "Verohallinto, kuntien tuloveroprosentit 2026"
+  "src.tax": "Verohallinto, kuntien tuloveroprosentit 2026",
+  "ctx.wide": "Vertailuksi: {list}.",
+  "ctx.above": "Luku on suurempi kuin {pct} %:lla Suomen vähintään 300 asukkaan postinumeroalueista.",
+  "ctx.below": "Luku on pienempi kuin {pct} %:lla Suomen vähintään 300 asukkaan postinumeroalueista.",
+  "ctx.rank": "Sija {r}/{n}, kun seutukunnat järjestetään suurimmasta pienimpään.",
+  "ctx.range": "Seutukunnista suurin: {a}, pienin: {b}.",
+  "points_span": "Pisteitä sai väliltä {a} – {b}",
+  "past_title": "Aiemmat päivän visat",
+  "past_sub": "Jäikö päivä väliin? Pelaa se nyt. Ei vaikuta putkeen.",
+  "past_play": "Pelaa",
+  "local_title": "Entä oma seutusi?",
+  "local_sub": "Yhdeksän kysymystä yhdeltä seudulta.",
+  "local_pick": "Valitse seutu…",
+  "local_play": "Pelaa oman seudun visa"
 }

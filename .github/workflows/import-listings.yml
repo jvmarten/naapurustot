@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   import:
-    runs-on: ubuntu-latest
+    # Pinned like the e2e jobs: Playwright 1.58 refuses to install Chromium on 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       LISTINGS_IMPORT_TOKEN: ${{ secrets.LISTINGS_IMPORT_TOKEN }}
