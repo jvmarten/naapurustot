@@ -5,6 +5,9 @@
  * Input : public/data/buildings_<region>.geojson  (scripts/fetch_helsinki_buildings.py)
  *         public/data/canopy_<region>.geojson     (scripts/fetch_hsy_canopy.py)
  * Output: public/data/{buildings,canopy}_<region>.topojson
+ *         public/data/building_heights_<region>.json  one point per building, inside it, with its
+ *           height, as flat [lon·1e6, lat·1e6, height·10, …]: what the profile page's Aurinko tab
+ *           joins to the basemap's own footprints (a tenth of the shard's size)
  *         src/data/buildings_manifest.json
  *
  * Canopy is recorded as a SUB-ENTRY of its region rather than as a shard of its
@@ -77,12 +80,40 @@ function convert(file, objectName) {
   return { path: `data/${stem}.topojson`, bbox, count, bytes: statSync(topoPath).size };
 }
 
+/** The middle of the widest run inside a ring, at the height of its middle: always inside it. */
+function pointInside(ring) {
+  const ys = ring.map((p) => p[1]);
+  const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const xs = [];
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, ay] = ring[i - 1], [bx, by] = ring[i];
+    if ((ay > y) !== (by > y)) xs.push(ax + ((bx - ax) * (y - ay)) / (by - ay));
+  }
+  xs.sort((a, b) => a - b);
+  let best = null;
+  for (let i = 0; i + 1 < xs.length; i += 2) if (!best || xs[i + 1] - xs[i] > best[1] - best[0]) best = [xs[i], xs[i + 1]];
+  return best && [(best[0] + best[1]) / 2, y];
+}
+
+function writeHeights(file, regionId) {
+  const { features } = JSON.parse(readFileSync(resolve(publicData, file), 'utf-8'));
+  const flat = [];
+  for (const f of features) {
+    const p = f.properties.h > 0 && pointInside(f.geometry.coordinates[0]);
+    if (p) flat.push(Math.round(p[0] * 1e6), Math.round(p[1] * 1e6), Math.round(f.properties.h * 10));
+  }
+  const path = `data/building_heights_${regionId}.json`;
+  writeFileSync(resolve(rootDir, 'public', path), JSON.stringify(flat) + '\n');
+  return path;
+}
+
 const manifest = {};
 for (const file of files) {
   const regionId = basename(file, '.geojson').replace(/^buildings_/, '');
 
   const built = convert(file, 'buildings');
   manifest[regionId] = built;
+  built.heights = writeHeights(file, regionId);
   console.log(`  ${built.count} buildings, ${(built.bytes / 1048576).toFixed(2)} MB topojson`);
 
   // Pair the region's canopy, when it has been fetched.

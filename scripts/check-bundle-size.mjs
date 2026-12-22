@@ -344,8 +344,12 @@ const LIVE_BUDGET = 51_500;
 // loads for an admin in Kallio alone; `listings-` is what it and the explorer
 // share — the API calls and the explorer's own helpers (shared.tsx, geo.ts, mapUtil.ts),
 // bytes that were in `AreaExplorer-` before. The map imports neither. Measured 26,293.)
-const EXPLORER_BUDGET = 28_000;
-const EXPLORER_SHARED = ['sun-', 'buildingShards-', 'ListingsTab-', 'listings-'];
+// → 38,000 B (2026-12-22: the Aurinko tab's shadows moved to the GPU and take every
+// building, tree and hill in. `shadeWorker-` (7,468 B) is its web worker, which carries its
+// own vector-tile reader and starts only when shadows are switched on.
+// `buildingShards-` folded back into /live/, its only user again. The changeable radius is ~0.4 kB of it. Measured 36,154.)
+const EXPLORER_BUDGET = 38_000;
+const EXPLORER_SHARED = ['sun-', 'shadeWorker-', 'ListingsTab-', 'listings-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
 // /visa/, Naapurustovisa (src/quiz/): a route of its own that the map never imports, so

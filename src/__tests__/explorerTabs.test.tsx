@@ -22,11 +22,17 @@ vi.mock('../utils/adjacency', () => ({ resolveNeighborPnos: async () => ['00210'
 vi.mock('../utils/geocode', () => ({
   geocodeAddressDetailed: vi.fn(async () => ({ status: 'ok', results: [{ label: 'Kamppi, Helsinki', coordinates: [24.93, 60.169] }] })),
 }));
-const shard = vi.hoisted(() => ({
-  resolve: vi.fn(),
-  fromShard: vi.fn(),
+/** The GPU layer, stood in for: what the tab tells it, and the state it reports back. */
+const shade = vi.hoisted(() => ({ made: [] as Array<{ report: (s: unknown) => void; sun: number[][] }> }));
+vi.mock('../components/profile/explorer/shade/shadeLayer', () => ({
+  ShadeLayer: class {
+    id = 'sun-shade';
+    sun: number[][] = [];
+    report: (s: unknown) => void;
+    constructor(_finnish: boolean, report: (s: unknown) => void) { this.report = report; shade.made.push(this); }
+    setSun(...a: number[]) { this.sun.push(a); }
+  },
 }));
-vi.mock('../live/buildingShards', () => ({ resolveBuildings: shard.resolve, buildingsFromShard: shard.fromShard }));
 vi.mock('../hooks/usePlanningData', () => ({
   regionHasPlanningGeometry: () => true,
   usePlanningOverlay: () => ({ features: { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { kind: 'plan', status: 'vireilla', name: 'Kaava X' }, geometry: { type: 'Polygon', coordinates: [[[24.87, 60.16], [24.88, 60.16], [24.88, 60.17], [24.87, 60.16]]] } }] }, loading: false, error: false }),
@@ -97,7 +103,7 @@ function stubFetch(routes: Array<[RegExp, unknown | (() => Response)]>) {
   return f;
 }
 
-beforeEach(() => { shard.resolve.mockReset(); shard.fromShard.mockReset(); });
+beforeEach(() => { shade.made.length = 0; localStorage.clear(); });
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe('ServicesTab', () => {
@@ -121,6 +127,15 @@ describe('ServicesTab', () => {
     await waitFor(() => expect(map.sources.get('svc')!.setData).toHaveBeenCalled());
     const last = map.sources.get('svc')!.setData.mock.calls.at(-1)![0] as GeoJSON.FeatureCollection;
     expect(last.features.map((f) => f.properties!.name).sort()).toEqual(['K-Market', 'Vattuniemen kauppa']);
+
+    // A shorter radius recounts what is here, redraws the circle and is remembered.
+    const fetched = vi.mocked(fetch).mock.calls.length;
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '500' } });
+    expect(await screen.findByRole('button', { name: /explorer.svc_shop\s*1/ })).toBeInTheDocument();
+    expect(localStorage.getItem('naapurustot-explorer-radius')).toBe('500');
+    await waitFor(() => expect(map.fitBounds).toHaveBeenCalled());
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(fetched);
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '1500' } });
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '00210' } });
     expect(await screen.findByText('explorer.compare_note')).toBeInTheDocument();
@@ -238,52 +253,58 @@ describe('RouteTab', () => {
 });
 
 describe('SunTab', () => {
-  it('draws the sun clock and reports building coverage, and plays the day', async () => {
-    shard.resolve.mockResolvedValue({ buildings: [{ ring: [[24.874, 60.161], [24.875, 60.161], [24.875, 60.162], [24.874, 60.161]], height: 20, estimated: false }], total: 3, source: 'osm', measured: 0, osmWithHeight: 1, osmTotal: 3, partial: false });
+  const counts = (o = {}) => ({ measured: 0, tagged: 0, register: 0, assumed: 0, ...o });
+  it('draws the sun clock, hands the shadow layer the sun, and plays the day', async () => {
     const map = fakeMap();
     map.getPitch = () => 45; // the sun lights the extrusions only in 3D
     const { unmount } = render(<MemoryRouter><SunTab {...props(map)} /></MemoryRouter>);
     // Shadows are off until switched on, and nothing is fetched before.
-    expect(shard.resolve).not.toHaveBeenCalled();
-    expect(screen.queryByText('explorer.shadow_coverage')).toBeNull();
+    expect(shade.made).toHaveLength(0);
     fireEvent.click(screen.getByRole('switch', { name: 'explorer.shadow_toggle' }));
+    expect(map.layers.has('sun-shade')).toBe(true);
+    const layer = shade.made[0];
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_summer' }));
     for (const l of ['sun-ring', 'sun-path', 'sun-rise', 'sun-set', 'sun-ray', 'sun-dot']) expect(map.layers.has(l)).toBe(true);
     expect([...map.layers.keys()].some((l) => /label|tick/.test(l))).toBe(false); // no hour numbers on the map
     expect(map.setLight).toHaveBeenCalled();
     const sunUp = () => {
-      const calls = map.sources.get('sun')!.setData.mock.calls;
+      const calls = map.sources.get('sun-now')!.setData.mock.calls;
       const fc = calls[calls.length - 1][0] as { features: Array<{ properties: { k: string; up?: number } }> };
       return fc.features.find((f) => f.properties.k === 'sun')!.properties.up;
     };
-    expect(await screen.findByText('explorer.shadow_coverage')).toBeInTheDocument();
     fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '720' } });
     expect(screen.getByText('explorer.sun_now')).toBeInTheDocument();
     expect(sunUp()).toBe(1);
+    expect(layer.sun.at(-1)![1]).toBeGreaterThan(45); // midsummer noon in Helsinki
     fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '0' } });
     expect(sunUp()).toBe(0); // set: the sun stays on the clock, drawn dark
+    expect(layer.sun.at(-1)![1]).toBeLessThan(0);
+    expect(shade.made).toHaveLength(1); // the clock moves the sun, never rebuilds the layer
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_play' }));
+    const before = layer.sun.length;
+    await waitFor(() => expect(layer.sun.length).toBeGreaterThan(before));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_pause' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_winter' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_today' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'explorer.shadow_toggle' }));
+    expect(map.layers.has('sun-shade')).toBe(false);
     unmount();
     expect([...map.layers.keys()].some((l) => l.startsWith('sun-'))).toBe(false);
   });
 
-  it('falls back to the city model when Overpass refuses, and says the view is partial', async () => {
-    shard.resolve.mockRejectedValue(new Error('Overpass 429'));
-    shard.fromShard.mockResolvedValue([{ ring: [[24.874, 60.161], [24.875, 60.161], [24.875, 60.162], [24.874, 60.161]], height: 12, estimated: false }]);
+  it('says what the shadows rest on, what is missing, and when there are none', () => {
     render(<MemoryRouter><SunTab {...props(fakeMap())} /></MemoryRouter>);
     fireEvent.click(screen.getByRole('switch', { name: 'explorer.shadow_toggle' }));
-    expect(await screen.findByText(/explorer.shadow_partial/)).toBeInTheDocument();
-  });
-
-  it('says buildings failed when neither source answers', async () => {
-    shard.resolve.mockRejectedValue(new Error('Overpass 429'));
-    shard.fromShard.mockResolvedValue(null);
-    render(<MemoryRouter><SunTab {...props(fakeMap())} /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('switch', { name: 'explorer.shadow_toggle' }));
-    expect(await screen.findByText('explorer.shadow_failed')).toBeInTheDocument();
+    const { report } = shade.made[0];
+    expect(screen.getByText('…')).toBeInTheDocument();
+    act(() => report({ counts: counts({ register: 3, assumed: 1 }), loading: false, failed: [] }));
+    expect(screen.getByText('explorer.shadow_coverage')).toBeInTheDocument();
+    act(() => report({ counts: counts({ tagged: 3 }), loading: false, failed: ['c'] }));
+    expect(screen.getByText(/explorer.shadow_partial/)).toBeInTheDocument();
+    act(() => report({ counts: counts(), loading: false, failed: ['b'] }));
+    expect(screen.getByText('explorer.shadow_failed')).toBeInTheDocument();
+    act(() => report({ counts: counts(), loading: false, failed: [], unsupported: true }));
+    expect(screen.getByText('explorer.shadow_unsupported')).toBeInTheDocument();
   });
 });
 

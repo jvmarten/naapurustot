@@ -1,6 +1,6 @@
 /**
  * The area beside its region and all of Finland, a few key figures as bars — and, picked
- * from the areas that share its border, one neighbour beside it: drawn orange on the map (the area itself is the brand blue), the camera easing
+ * from the areas that share its border or face it across a strait, one neighbour beside it: drawn orange on the map (the area itself is the brand blue), the camera easing
  * to frame both, its bar sliding in under each figure. The region figure is computed here
  * from the region file's own areas with the same weighting the map uses
  * (`computeMetroAverages`), the national one is the page's dataset average; the neighbour's
@@ -48,7 +48,7 @@ export const Compare: React.FC<Props> = ({ props: d, regionFeatures, region, nat
   const lang = getLang();
   const pno = d.pno as string;
   const regional = useMemo(() => computeMetroAverages(regionFeatures), [regionFeatures]);
-  // The areas sharing a border with this one (an island may have none), nearest centre first.
+  // The areas bordering this one, or facing it over water (scripts/lib/adjacency.mjs), nearest centre first.
   const [bordering, setBordering] = useState<string[]>([]);
   useEffect(() => {
     let alive = true;

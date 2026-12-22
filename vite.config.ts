@@ -200,7 +200,8 @@ export default defineConfig({
         // dozen of these tiles, chosen by where the camera is, so they are
         // runtime-cached on first fetch like every other data file.
         // The quiz's social cards are only ever fetched by link previews.
-        globIgnores: ['**/data/terrain/**', 'og-quiz-*.png'],
+        // The Aurinko tab's tree-height tiles are the same case as the terrain pyramid.
+        globIgnores: ['**/data/terrain/**', '**/data/canopy_tiles/**', 'og-quiz-*.png'],
         navigateFallback: null,
         runtimeCaching: [
           {
