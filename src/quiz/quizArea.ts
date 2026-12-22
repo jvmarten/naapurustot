@@ -17,7 +17,17 @@ export interface QuizArea {
   [metric: string]: string | number | null;
 }
 
-export interface Columnar { keys: string[]; cols: unknown[][]; regions?: Record<string, [string, string, string]> }
+/** The same figures for a whole seutukunta, or (id `fi`) for all of Finland. */
+export interface WideRecord {
+  lon: number;
+  lat: number;
+  [metric: string]: number | null;
+}
+
+/** region id → its name in fi, en, sv. */
+export type RegionNames = Record<string, [string, string, string]>;
+
+export interface Columnar { keys: string[]; cols: unknown[][]; regions?: RegionNames; wide?: Record<string, WideRecord> }
 
 /** Rehydrate the columnar payload (scripts/lib/columnar.mjs). */
 export function decodeAreas(payload: Columnar): QuizArea[] {

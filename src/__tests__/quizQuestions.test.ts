@@ -10,7 +10,7 @@ import { decodeAreas, areaLabel, quizSlug, type Columnar } from '../quiz/quizAre
 import { toSlug } from '../utils/slug';
 import {
   buildGame, scoreChoice, scoreSlider, closeness, timeFraction, makeRng, hashSeed, dailyKey, regionChoices,
-  METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS, THEMES, DIFFICULTIES, kmBetween,
+  METRICS, WIDE_METRICS, QUESTIONS_PER_GAME, formatValue, formatDay, yearTolerance, QUESTION_MS, READ_MS, MAX_POINTS, THEMES, DIFFICULTIES, kmBetween,
   type Loc, type Question, type SliderQuestion,
 } from '../quiz/questions';
 import { dailyStreak, previousDay, type DailyRecord } from '../quiz/progress';
@@ -26,12 +26,16 @@ const payload = rawAreas as unknown as Columnar;
 const areas = decodeAreas(payload);
 const byPno = new Map(areas.map((a) => [a.pno, a]));
 const FACTS = decodeFacts(factRows);
-const DECK = { areas, facts: FACTS };
+
 const FI: Loc = { lang: 'fi', s: fiStrings };
 const EN: Loc = { lang: 'en', s: enStrings };
 const SV: Loc = { lang: 'sv', s: svStrings };
 const LOCS = [FI, EN, SV];
 const regionNames = payload.regions!;
+const wide = payload.wide!;
+const DECK = { areas, facts: FACTS, regions: regionNames, wide };
+/** The record a question's point stands for: a postal area's or a seutukunta's. */
+const recordOf = (p: { pno?: string; region?: string }) => (p.pno ? byPno.get(p.pno)! : wide[p.region!]);
 /** Every string a player reads in a question. */
 const texts = (q: Question) => [q.prompt, q.explain, q.source, ...(q.kind === 'slider' ? [] : q.options)];
 
@@ -91,7 +95,7 @@ describe('buildGame', () => {
         expect(q.correct).toBeLessThan(q.options.length);
         expect(new Set(q.options).size, q.id).toBe(q.options.length);
         if (!q.check) continue;
-        const vals = q.points.map((p) => byPno.get(p.pno!)![q.check!.key] as number);
+        const vals = q.points.map((p) => recordOf(p)[q.check!.key] as number);
         const target = q.check.want === 'max' ? Math.max(...vals) : Math.min(...vals);
         expect(vals[q.correct], `${q.id}: ${q.prompt}`).toBe(target);
       }
@@ -101,7 +105,7 @@ describe('buildGame', () => {
   it('hides the map until answered when it would give the answer away', () => {
     for (const seed of seeds) {
       for (const q of buildGame(DECK, seed, FI)) {
-        if (/^(muni|pno|dir|km2|odd|fact)-/.test(q.id)) expect(q.mapAfter, q.id).toBe(true);
+        if (/^(muni|pno|dir|km2|odd|fact|sub)-|^r(cmp|top)-km2-/.test(q.id)) expect(q.mapAfter, q.id).toBe(true);
       }
     }
   });
@@ -117,7 +121,7 @@ describe('buildGame', () => {
         for (const q of g) {
           for (const t of texts(q)) {
             // An unfilled {placeholder} or a missing key (which prints itself) is a bug.
-            expect(t, q.id).not.toMatch(/\{\w+\}|^(metric|geo|fact|src|svname|cat)\./);
+            expect(t, q.id).not.toMatch(/\{\w+\}|^(metric|region|nation|vs|wide|approx|geo|fact|src|svname|cat)\b\.?/);
             expect(t.trim(), q.id).not.toBe('');
           }
           if (q.kind !== 'slider') expect(new Set(q.options).size, `${q.id}: ${q.options}`).toBe(q.options.length);
@@ -157,6 +161,7 @@ describe('buildGame', () => {
         for (const q of g) {
           if (q.id.startsWith('odd-')) continue; // its outsider is a neighbour, maybe across the line
           for (const p of q.points) if (p.pno) expect(byPno.get(p.pno)!.region, `${region}: ${q.id}`).toBe(region);
+          for (const p of q.points) if (p.region) expect(p.region, q.id).toBe(region);
         }
       }
     }
@@ -173,6 +178,12 @@ describe('locales', () => {
     for (const L of LOCS) {
       for (const m of METRICS) {
         for (const k of ['more', 'less', 'most', 'least', 'value', 'noun']) expect(L.s[`metric.${m.key}.${k}`], `${L.lang} ${m.key}.${k}`).toBeTruthy();
+        expect(L.s[m.source], m.source).toBeTruthy();
+      }
+      for (const m of WIDE_METRICS) {
+        for (const k of ['more', 'less', 'most', 'least', 'value']) expect(L.s[`region.${m.key}.${k}`], `${L.lang} region.${m.key}.${k}`).toBeTruthy();
+        if (m.key !== 'income' && m.key !== 'density') expect(L.s[`nation.${m.key}`], `${L.lang} nation.${m.key}`).toBeTruthy();
+        expect(L.s[`metric.${m.key}.noun`], `${L.lang} ${m.key}.noun`).toBeTruthy();
         expect(L.s[m.source], m.source).toBeTruthy();
       }
       for (const f of FACTS) {
@@ -331,7 +342,7 @@ describe('themes and difficulty', () => {
         expect(factOf(q), q.id).toBeTruthy();
         expect(['historia', 'sekalainen']).toContain(q.category);
       }
-      for (const q of buildGame(DECK, seed, FI, { theme: 'numbers' })) expect(q.id).toMatch(/^(cmp|top|val|sld)-/);
+      for (const q of buildGame(DECK, seed, FI, { theme: 'numbers' })) expect(q.id).toMatch(/^([rn]?(cmp|top|val|sld)|vs)-/);
       for (const q of buildGame(DECK, seed, FI, { theme: 'places' })) {
         expect(['maantieto', 'luonto'], q.id).toContain(q.category);
         expect(q.id).not.toMatch(/^tax-/);
@@ -418,6 +429,70 @@ describe('new question types', () => {
       expect(d[q.correct]).toBe(best);
       for (let i = 0; i < d.length; i++) if (i !== q.correct) expect(best).toBeLessThanOrEqual(d[i] * 0.7);
       expect(q.mapAfter).toBe(true);
+    }
+  });
+});
+
+describe('seutukunnat and all of Finland', () => {
+  const WIDE_ID = /^(r(cmp|top|val|sld)|n(val|sld)|vs|sub)-/;
+  const games = Array.from({ length: 300 }, (_, i) => buildGame(DECK, i * 7907 + 5, FI));
+  const all = games.flat();
+  const of = (re: RegExp) => all.filter((q) => re.test(q.id));
+
+  it('carries every wide figure for all 69 regions and the country', () => {
+    expect(Object.keys(wide).sort()).toEqual(['fi', ...Object.keys(regionNames)].sort());
+    expect(Object.keys(regionNames)).toHaveLength(69);
+    for (const [id, r] of Object.entries(wide)) for (const m of WIDE_METRICS) expect(typeof r[m.key], `${id} ${m.key}`).toBe('number');
+    // Every region belongs to the country: the counts add up to its own.
+    for (const k of ['pop', 'jobs', 'schools', 'restaurants', 'groceries']) {
+      expect(Object.entries(wide).reduce((s, [id, r]) => s + (id === 'fi' ? 0 : r[k]!), 0), k).toBe(wide.fi[k]);
+    }
+  });
+
+  it('are part of every mixed game, without crowding out the postal areas', () => {
+    for (const g of games) {
+      const n = g.filter((q) => WIDE_ID.test(q.id)).length;
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(n).toBeLessThanOrEqual(5);
+    }
+    for (const re of [/^rcmp-/, /^rtop-/, /^rval-/, /^rsld-/, /^nval-/, /^nsld-/, /^vs-/, /^sub-/]) expect(of(re).length, String(re)).toBeGreaterThan(3);
+  });
+
+  it('state the right figure for a region and for Finland', () => {
+    for (const q of of(/^[rn](val|sld)-/)) {
+      const [, , key, id] = /^[rn](val|sld)-([a-z0-9]+)-(.+)$/.exec(q.id)!;
+      const truth = wide[id][key]!;
+      if (q.kind === 'slider') {
+        expect(q.answer, q.id).toBe(truth);
+        // Leaving the knob where it starts must not score.
+        expect(closeness(q, (q.min + q.max) / 2), q.id).toBeLessThan(0.4);
+      } else if (q.kind === 'choice') {
+        const shown = q.options.map((o) => Number(o.replace(/[^\d,−-]/g, '').replace(',', '.')));
+        const off = shown.map((v) => Math.abs(v - truth));
+        expect(off[q.correct], `${q.id}: ${q.options}`).toBe(Math.min(...off));
+      }
+    }
+  });
+
+  it('compare with Finland on the right side', () => {
+    for (const q of of(/^vs-/)) {
+      if (q.kind !== 'compare') throw new Error(q.id);
+      const key = q.id.split('-')[1];
+      const v = recordOf(q.points[0])[key] as number;
+      expect(v, q.id).not.toBe(wide.fi[key]);
+      expect(q.correct, q.id).toBe(v > wide.fi[key]! ? 0 : 1);
+      if (q.points[0].pno) expect(key).not.toBe('foreign'); // two different statistics
+    }
+  });
+
+  it("ask a municipality's region without naming it", () => {
+    for (const q of of(/^sub-/)) {
+      if (q.kind !== 'choice') throw new Error(q.id);
+      const muni = q.id.slice(4);
+      const home = areas.find((a) => a.muni === muni)!.region!;
+      expect(q.points[q.correct].region).toBe(home);
+      expect(q.options[q.correct]).toBe(regionNames[home][0]);
+      expect(q.options[q.correct].toLowerCase()).not.toContain(muni.toLowerCase().slice(0, 4));
     }
   });
 });

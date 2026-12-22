@@ -12,7 +12,7 @@
  * text, so one seed deals the same game in Finnish, English and Swedish: a shared link
  * works across languages, and switching language mid-game keeps the answers given.
  */
-import { areaLabel, type QuizArea } from './quizArea';
+import { areaLabel, type QuizArea, type RegionNames, type WideRecord } from './quizArea';
 import type { Fact, YearFact } from './facts';
 
 // ── language ─────────────────────────────────────────────────────────────────
@@ -42,7 +42,7 @@ export const labelOf = (L: Loc, a: QuizArea): string => areaLabel({ name: nameOf
 /** Time to read the question — the time bonus does not start shrinking until it passes. */
 export const READ_MS = 3_000;
 /** Time to think once the question has been read. */
-export const THINK_MS = 13_000;
+export const THINK_MS = 15_000;
 export const QUESTION_MS = READ_MS + THINK_MS;
 export const QUESTIONS_PER_GAME = 9;
 const BASE_POINTS = 100;
@@ -89,6 +89,8 @@ export type Category = 'talous' | 'asuminen' | 'ihmiset' | 'palvelut' | 'luonto'
 /** A place the map marks for a question. `tag` is the option letter it answers to. */
 export interface MapPoint {
   pno?: string;
+  /** A whole seutukunta, by its region id. */
+  region?: string;
   lon: number;
   lat: number;
   tag?: string;
@@ -377,10 +379,10 @@ const num = (a: QuizArea, key: string): number | null => {
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /** A metric's explained term, where the locale has one (`metric.<key>.term` + `.term_x`). */
-function termOf(L: Loc, m: Metric): Term | undefined {
+function termOf(L: Loc, m: Metric, prompt?: string): Term | undefined {
   const word = L.s[`metric.${m.key}.term`];
   const text = L.s[`metric.${m.key}.term_x`];
-  return word && text ? { word, text } : undefined;
+  return word && text && (!prompt || prompt.toLowerCase().includes(word.toLowerCase())) ? { word, text } : undefined;
 }
 
 // ── the deck ─────────────────────────────────────────────────────────────────
@@ -400,6 +402,10 @@ interface Ctx {
   usedAreas: Set<string>;
   nameCount: Map<string, number>;
   diff: DifficultySpec;
+  names: RegionNames;
+  /** The seutukunnat in play: all of them, or the one the game is about. */
+  regions: Region[];
+  nation: WideRecord | undefined;
 }
 
 function point(ctx: Ctx, a: QuizArea, tag?: string): MapPoint {
@@ -504,12 +510,8 @@ function roundNice(v: number, m: Metric): number {
   return Math.round(v / mag) * mag;
 }
 
-function valueQ(ctx: Ctx, m: Metric): Question | null {
-  const { L } = ctx;
-  const a = draw(ctx, (x) => num(x, m.key) !== null && num(x, m.key)! > 0);
-  if (!a) return null;
-  const truth = num(a, m.key)!;
-  const shown = roundNice(truth, m);
+/** Four figures to choose from, ascending: the true one (as shown) and three spread around it. */
+function optionValues(ctx: Ctx, m: Metric, truth: number, shown: number): number[] | null {
   const offsets = shuffle(ctx.rng, [-3, -2, -1, 1, 2, 3]);
   const values: number[] = [shown];
   // Distinctness is decided on the rounded figure, so it does not depend on the language.
@@ -524,8 +526,17 @@ function valueQ(ctx: Ctx, m: Metric): Question | null {
     if (values.some((x) => key(x) === key(v))) continue;
     values.push(v);
   }
-  if (values.length < 4) return null;
-  values.sort((p, q) => p - q);
+  return values.length < 4 ? null : values.sort((p, q) => p - q);
+}
+
+function valueQ(ctx: Ctx, m: Metric): Question | null {
+  const { L } = ctx;
+  const a = draw(ctx, (x) => num(x, m.key) !== null && num(x, m.key)! > 0);
+  if (!a) return null;
+  const truth = num(a, m.key)!;
+  const shown = roundNice(truth, m);
+  const values = optionValues(ctx, m, truth, shown);
+  if (!values) return null;
   const label = labelOf(L, a);
   return {
     kind: 'choice', id: `val-${m.key}-${a.pno}`, category: m.category,
@@ -802,6 +813,192 @@ function closestQ(ctx: Ctx): Question | null {
   };
 }
 
+// ── seutukunnat and all of Finland ───────────────────────────────────────────
+
+/**
+ * What is asked about a whole seutukunta or the country, with the gap worth asking
+ * about there: regions sit far closer together than postal areas, so the areas' own gaps
+ * would leave nothing to ask. `rel` gaps are a ratio (0.3 = 30 % more). `nation: false`
+ * leaves out the country's own figure, `vs` allows "above or below Finland's".
+ * Which figures qualify is decided in scripts/build_quiz_data.mjs (WIDE_FIELDS).
+ */
+const WIDE: Record<string, { gap: number; rel?: true; nation?: false; vs?: true }> = {
+  income: { gap: 1500, nation: false, vs: true },
+  age: { gap: 2, vs: true },
+  unemp: { gap: 2, vs: true },
+  edu: { gap: 4, vs: true },
+  foreign: { gap: 2.5, vs: true },
+  detached: { gap: 9, vs: true },
+  owner: { gap: 5, vs: true },
+  families: { gap: 2.5, vs: true },
+  single: { gap: 3, vs: true },
+  pension: { gap: 4, vs: true },
+  students: { gap: 1.5, vs: true },
+  water: { gap: 200, vs: true },
+  pop: { gap: 0.3, rel: true },
+  jobs: { gap: 0.3, rel: true },
+  restaurants: { gap: 0.3, rel: true },
+  groceries: { gap: 0.3, rel: true },
+  schools: { gap: 0.3, rel: true },
+  density: { gap: 0.4, rel: true, nation: false },
+  km2: { gap: 0.3, rel: true },
+};
+
+export const WIDE_METRICS: Metric[] = [
+  ...METRICS.filter((m) => WIDE[m.key]).map((m) => (m.key === 'age' || m.key === 'density' ? { ...m, decimals: 1 }
+    : m.key === 'foreign' ? { ...m, source: 'src.statfi' } : m)),
+  { key: 'km2', category: 'maantieto', unit: 'km²', decimals: 0, source: 'src.postal', gap: 0, spread: { mode: 'ratio', step: 0.4 } },
+];
+
+const LANG_INDEX: Record<QuizLang, 0 | 1 | 2> = { fi: 0, en: 1, sv: 2 };
+/** The country's record in the wide table. */
+const NATION = 'fi';
+
+/** A seutukunta in play: its id and its figures. */
+interface Region { id: string; r: WideRecord }
+
+const regionLabel = (ctx: Ctx, id: string) => ctx.names[id][LANG_INDEX[ctx.L.lang]];
+const regionPoint = (ctx: Ctx, x: Region, tag?: string): MapPoint => ({ region: x.id, lon: x.r.lon, lat: x.r.lat, label: regionLabel(ctx, x.id), tag });
+
+/** Regions in random order, the populous ones tending to come first (as with areas). */
+function dealRegions(ctx: Ctx): Region[] {
+  return ctx.regions
+    .filter((x) => !ctx.usedAreas.has(x.id))
+    .map((x) => ({ x, k: ctx.rng() ** (1 / (x.r.pop ?? 1) ** ctx.diff.weightExp) }))
+    .sort((p, q) => q.k - p.k)
+    .map((p) => p.x);
+}
+
+/** Whether two wide figures are far enough apart to ask which is larger. */
+function apart(ctx: Ctx, m: Metric, a: number, b: number): boolean {
+  const w = WIDE[m.key];
+  const g = w.gap * (1.8 - 0.8 * ctx.progress) * ctx.diff.gap;
+  return w.rel ? Math.max(a, b) >= Math.min(a, b) * (1 + g) : Math.abs(a - b) >= g;
+}
+
+/** How the wide income figure is made, where one is stated. */
+const wideNote = (L: Loc, m: Metric) => (m.key === 'income' ? ` ${tr(L, 'wide.income')}` : '');
+
+/** Which of two, or of four, seutukunnat. */
+function regionPickQ(ctx: Ctx, m: Metric, n: 2 | 4): Question | null {
+  const { L } = ctx;
+  const chosen = dealRegions(ctx).slice(0, n);
+  if (chosen.length < n) return null;
+  const v = (x: Region) => x.r[m.key]!;
+  const most = ctx.rng() < 0.5;
+  const sorted = chosen.slice().sort((p, q) => (v(q) - v(p)) * (most ? 1 : -1));
+  if (!apart(ctx, m, v(sorted[0]), v(sorted[1]))) return null;
+  const f = (x: Region) => formatValue(L, v(x), m.unit, m.decimals);
+  const prompt = tr(L, `region.${m.key}.${n === 2 ? (most ? 'more' : 'less') : most ? 'most' : 'least'}`);
+  const correct = chosen.indexOf(sorted[0]);
+  const names = chosen.map((x) => regionLabel(ctx, x.id));
+  const base = {
+    category: m.category, prompt,
+    points: chosen.map((x, i) => regionPoint(ctx, x, LETTERS[i])), mapAfter: m.key === 'km2',
+    check: { key: m.key, want: most ? 'max' : 'min' } as const,
+    explain: `${capitalize(tr(L, `metric.${m.key}.noun`))}: ${sorted.map((x) => `${regionLabel(ctx, x.id)} ${f(x)}`).join(' · ')}.${wideNote(L, m)}`,
+    source: tr(L, m.source), term: termOf(L, m, prompt),
+  };
+  const ids = chosen.map((x) => x.id).join('-');
+  return n === 2
+    ? { ...base, kind: 'compare', id: `rcmp-${m.key}-${ids}`, options: [names[0], names[1]], correct: correct as 0 | 1 }
+    : { ...base, kind: 'choice', id: `rtop-${m.key}-${ids}`, options: names, correct, tagged: true };
+}
+
+/** One figure of a seutukunta or of all of Finland: four options, or a slider where that is fair. */
+function wideValueQ(ctx: Ctx, m: Metric, nation: boolean, slider: boolean): Question | null {
+  const { L } = ctx;
+  if (m.noValue || (nation && WIDE[m.key].nation === false)) return null;
+  const x = nation ? { id: NATION, r: ctx.nation! } : dealRegions(ctx)[0];
+  if (!x) return null;
+  const truth = x.r[m.key]!;
+  const area = nation ? tr(L, 'region_all') : regionLabel(ctx, x.id);
+  const prompt = nation ? tr(L, `nation.${m.key}`) : tr(L, `region.${m.key}.value`, { area });
+  const shown = roundNice(truth, m);
+  // A count for the whole country is stated as roughly as the question's options state it.
+  const stated = nation && m.spread.mode === 'ratio' && shown !== truth
+    ? tr(L, 'approx', { v: formatValue(L, shown, m.unit, m.decimals) }) : formatValue(L, truth, m.unit, m.decimals);
+  const base = {
+    category: m.category, prompt, points: nation ? [] : [regionPoint(ctx, x)], mapAfter: false,
+    explain: tr(L, 'val.x', { area, noun: tr(L, `metric.${m.key}.noun`), v: stated }) + wideNote(L, m),
+    source: tr(L, m.source), term: termOf(L, m, prompt),
+  };
+  const s = m.slider;
+  if (slider && s && truth >= s.min && truth <= s.max) {
+    // Averages of whole regions vary less than areas do, so a guess has to be closer.
+    const q: SliderQuestion = {
+      ...base, kind: 'slider', id: `${nation ? 'n' : 'r'}sld-${m.key}-${x.id}`,
+      min: s.min, max: s.max, step: s.step, answer: truth, unit: m.unit, decimals: m.decimals,
+      scoring: s.scoring, tolerance: Math.round(s.tolerance * 0.6 * ctx.diff.tol * 100) / 100,
+    };
+    // The knob starts mid-track: never where leaving it alone would score.
+    if (closeness(q, (s.min + s.max) / 2) < 0.4) return q;
+  }
+  const values = optionValues(ctx, m, truth, shown);
+  if (!values) return null;
+  return {
+    ...base, kind: 'choice', id: `${nation ? 'n' : 'r'}val-${m.key}-${x.id}`,
+    options: values.map((v) => formatValue(L, v, m.unit, m.decimals)), correct: values.indexOf(shown), tagged: false,
+  };
+}
+
+/** "Onko työttömyysaste seutukunnassa Kajaanin seutu suurempi vai pienempi kuin koko Suomessa?" */
+function versusFinlandQ(ctx: Ctx, m: Metric, ofArea: boolean): Question | null {
+  const { L } = ctx;
+  // An area's own foreign-language figure is another statistic than the country's.
+  if (!WIDE[m.key].vs || (ofArea && m.key === 'foreign')) return null;
+  const fin = ctx.nation![m.key]!;
+  const a = ofArea ? draw(ctx, (c) => num(c, m.key) !== null && Math.abs(num(c, m.key)! - fin) >= gapFor(m, ctx)) : null;
+  const x = ofArea ? null : dealRegions(ctx).find((c) => apart(ctx, m, c.r[m.key]!, fin));
+  if (!a && !x) return null;
+  const v = a ? num(a, m.key)! : x!.r[m.key]!;
+  const area = a ? labelOf(L, a) : regionLabel(ctx, x!.id);
+  const noun = tr(L, `metric.${m.key}.noun`);
+  const prompt = tr(L, a ? 'vs.area' : 'vs.region', { area, noun, Noun: capitalize(noun) });
+  const f = (n: number) => formatValue(L, n, m.unit, m.decimals);
+  return {
+    kind: 'compare', id: `vs-${m.key}-${a ? a.pno : x!.id}`, category: m.category, prompt,
+    options: [tr(L, 'vs.above'), tr(L, 'vs.below')], correct: v > fin ? 0 : 1,
+    points: [a ? point(ctx, a) : regionPoint(ctx, x!)], mapAfter: false,
+    explain: tr(L, 'cmp.x', { noun: capitalize(noun), a: area, va: f(v), b: tr(L, 'region_all'), vb: f(fin) }) + wideNote(L, m),
+    source: tr(L, m.source), term: termOf(L, m, prompt),
+  };
+}
+
+type WideForm = 'cmp' | 'top' | 'nation' | 'region' | 'vs' | 'vsArea';
+const WIDE_FORMS: WideForm[] = ['cmp', 'cmp', 'top', 'top', 'nation', 'region', 'vs', 'vsArea'];
+/** A game about one region asks how it stands, not how other regions compare. */
+const LOCAL_FORMS: WideForm[] = ['vs', 'vsArea', 'region'];
+
+function wideQ(ctx: Ctx, m: Metric, slider: boolean): Question | null {
+  const form = pick(ctx.rng, ctx.regions.length > 1 ? WIDE_FORMS : LOCAL_FORMS);
+  if (form === 'cmp' || form === 'top') return regionPickQ(ctx, m, form === 'cmp' ? 2 : 4);
+  if (form === 'vs' || form === 'vsArea') return versusFinlandQ(ctx, m, form === 'vsArea');
+  return wideValueQ(ctx, m, form === 'nation', slider && ctx.rng() < 0.5);
+}
+
+/** "Mihin seutukuntaan kuuluu kunta Sotkamo?" — the wrong answers are the nearest other ones. */
+function regionOfQ(ctx: Ctx): Question | null {
+  const { L } = ctx;
+  if (ctx.regions.length < 4) return null;
+  // "Kotka" is no puzzle when an option reads "Kotkan seutu", in any of the languages.
+  const says = (id: string, muni: string) => ctx.names[id].some((n) => n.toLowerCase().includes(muni.toLowerCase().slice(0, 4)));
+  const a = draw(ctx, (x) => !!x.region && !!ctx.names[x.region] && !says(x.region, x.muni) && !says(x.region, x.muni_sv ?? x.muni));
+  if (!a) return null;
+  const home = ctx.regions.find((x) => x.id === a.region);
+  if (!home) return null;
+  const close = ctx.regions.filter((x) => x !== home).sort((p, q) => dist2(a, p.r) - dist2(a, q.r)).slice(0, 5);
+  const order = shuffle(ctx.rng, [home, ...shuffle(ctx.rng, close).slice(0, 3)]);
+  return {
+    kind: 'choice', id: `sub-${a.muni}`, category: 'maantieto',
+    prompt: tr(L, 'geo.sub.q', { muni: muniOf(L, a) }),
+    options: order.map((x) => regionLabel(ctx, x.id)), correct: order.indexOf(home), tagged: true,
+    points: order.map((x, i) => regionPoint(ctx, x, LETTERS[i])), mapAfter: true,
+    explain: tr(L, 'geo.sub.x', { muni: muniOf(L, a), region: regionLabel(ctx, home.id) }),
+    source: tr(L, 'src.region'),
+  };
+}
+
 const YEAR_STEP = { year: 1, decade: 10, century: 100 } as const;
 
 /**
@@ -845,7 +1042,7 @@ function factQ(ctx: Ctx, fact: Fact): Question {
 
 // ── the game ─────────────────────────────────────────────────────────────────
 
-type Slot = 'compare' | 'top' | 'value' | 'slider' | 'geo' | 'fact' | 'extra';
+type Slot = 'compare' | 'top' | 'value' | 'slider' | 'geo' | 'fact' | 'extra' | 'wide';
 
 /** What a game asks about. `all` is the daily quiz's mix. */
 export type Theme = 'all' | 'numbers' | 'places' | 'history';
@@ -871,14 +1068,15 @@ const DIFFICULTY: Record<Difficulty, DifficultySpec> = {
 
 /**
  * Nine slots, so a game always mixes the three question styles and reaches beyond the
- * map's numbers: two comparisons, two pick-of-four, a value, two sliders, a geography
- * question and a history/miscellany fact. The order is shuffled, but never opens on a slider.
+ * map's numbers and beyond single postal areas: a comparison, a pick-of-four, a value, a
+ * slider, two questions about whole seutukunnat or all of Finland (`wide`), geography and
+ * a history/miscellany fact. The order is shuffled, but never opens on a slider.
  * A theme swaps the deck for one of its own.
  */
 const SLOTS: Record<Theme, Slot[]> = {
-  all: ['compare', 'top', 'slider', 'geo', 'compare', 'fact', 'value', 'slider', 'extra'],
-  numbers: ['compare', 'top', 'slider', 'compare', 'value', 'slider', 'top', 'compare', 'value'],
-  places: ['geo', 'geo', 'geo', 'geo', 'geo', 'fact', 'fact', 'geo', 'extra'],
+  all: ['compare', 'top', 'slider', 'geo', 'wide', 'fact', 'value', 'wide', 'extra'],
+  numbers: ['compare', 'top', 'slider', 'wide', 'value', 'slider', 'wide', 'compare', 'wide'],
+  places: ['geo', 'geo', 'geo', 'geo', 'geo', 'fact', 'fact', 'wide', 'extra'],
   history: ['fact', 'fact', 'fact', 'fact', 'fact', 'fact', 'fact', 'fact', 'fact'],
 };
 
@@ -909,26 +1107,28 @@ export interface GameOptions {
 }
 
 /** Regions with enough areas for a game, as `[id, name]` in the quiz's language, by name. */
-export function regionChoices(L: Loc, areas: QuizArea[], names: Record<string, [string, string, string]>): [string, string][] {
+export function regionChoices(L: Loc, areas: QuizArea[], names: RegionNames): [string, string][] {
   const count = new Map<string, number>();
   for (const a of areas) if (a.region && a.pop >= MIN_POP) count.set(a.region, (count.get(a.region) ?? 0) + 1);
-  const idx = { fi: 0, en: 1, sv: 2 }[L.lang];
+  const idx = LANG_INDEX[L.lang];
   return [...count.entries()]
     .filter(([id, n]) => n >= MIN_REGION_AREAS && names[id])
     .map(([id]): [string, string] => [id, names[id][idx]])
     .sort((p, q) => p[1].localeCompare(q[1], NUMBER_LOCALE[L.lang]));
 }
 
-const GEO: ((ctx: Ctx) => Question | null)[] = [muniQ, postalQ, compassQ, sizeQ, taxQ, oddQ, shapeQ, closestQ];
+const GEO: ((ctx: Ctx) => Question | null)[] = [muniQ, postalQ, compassQ, sizeQ, taxQ, oddQ, shapeQ, closestQ, regionOfQ];
 const PLACE_GEO = GEO.filter((g) => g !== taxQ);
 
-/** What a game is dealt from: the area table and the hand-written facts (quizData.ts loads both). */
+/** What a game is dealt from: the area and region tables and the hand-written facts (quizData.ts loads them). */
 export interface Deck {
   areas: QuizArea[];
   facts: Fact[];
+  regions: RegionNames;
+  wide: Record<string, WideRecord>;
 }
 
-export function buildGame({ areas, facts: FACTS }: Deck, seed: number, L: Loc, opts: GameOptions = {}): Question[] {
+export function buildGame({ areas, facts: FACTS, regions: names, wide }: Deck, seed: number, L: Loc, opts: GameOptions = {}): Question[] {
   const rng = makeRng(seed);
   const theme = opts.theme ?? 'all';
   const diff = DIFFICULTY[opts.difficulty ?? 'normal'];
@@ -946,6 +1146,8 @@ export function buildGame({ areas, facts: FACTS }: Deck, seed: number, L: Loc, o
   for (const a of areas) nameCount.set(a.name, (nameCount.get(a.name) ?? 0) + 1);
   const ctx: Ctx = {
     L, rng, areas: pool, all, weights, total: weights.reduce((s, w) => s + w, 0), byMuni, progress: 0, usedAreas: new Set(), nameCount, diff,
+    names, nation: wide[NATION],
+    regions: Object.keys(names).filter((id) => wide[id] && (!region || id === region)).map((id) => ({ id, r: wide[id] })),
   };
 
   const slots = shuffle(rng, SLOTS[theme]);
@@ -974,8 +1176,8 @@ export function buildGame({ areas, facts: FACTS }: Deck, seed: number, L: Loc, o
     return null;
   };
 
-  const metricFor = (ok: (m: Metric) => boolean) => {
-    const choices = METRICS.filter((m) => !usedMetrics.has(m.key) && !capped(m.category) && ok(m));
+  const metricFor = (ok: (m: Metric) => boolean, from = METRICS) => {
+    const choices = from.filter((m) => !usedMetrics.has(m.key) && !capped(m.category) && ok(m));
     if (!choices.length) return null;
     // Prefer a category the game has not touched yet, so a game spans more of them.
     const unseen = choices.filter((m) => !catCount.has(m.category));
@@ -1001,6 +1203,13 @@ export function buildGame({ areas, facts: FACTS }: Deck, seed: number, L: Loc, o
         if (q && capped(q.category)) q = null;
         continue;
       }
+      if (slot === 'wide') {
+        const m = metricFor((x) => theme !== 'places' || THEME_FACTS.places!.includes(x.category), WIDE_METRICS);
+        if (!m || !ctx.nation) break;
+        q = wideQ(ctx, m, sliders() < SLIDER_CAP);
+        if (q) usedMetrics.add(m.key);
+        continue;
+      }
       if (slot === 'slider' && sliders() >= SLIDER_CAP) slot = 'value';
       const m = metricFor((x) => (slot === 'slider' ? !!x.slider : slot === 'value' ? !x.noValue : true));
       if (!m) break;
@@ -1015,7 +1224,10 @@ export function buildGame({ areas, facts: FACTS }: Deck, seed: number, L: Loc, o
 
   const take = (q: Question | null) => {
     if (!q || out.some((o) => o.id === q.id)) return;
-    for (const p of q.points) if (p.pno) ctx.usedAreas.add(p.pno);
+    for (const p of q.points) {
+      const place = p.pno ?? p.region;
+      if (place) ctx.usedAreas.add(place);
+    }
     catCount.set(q.category, (catCount.get(q.category) ?? 0) + 1);
     out.push(q);
   };
