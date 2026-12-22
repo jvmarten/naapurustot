@@ -168,6 +168,7 @@ data is available. This catalogue is generated from the live layer registry.
 - **Income Change (%)**
 - **Population Change (%)**
 - **Population Projection (%)**
+- **Net migration (‰/yr)**
 - **Unemployment Change (%)**
 - **Property Price Change**
 - **Detached-house price change**
@@ -202,6 +203,7 @@ data is available. This catalogue is generated from the live layer registry.
 - **Higher Education**
 - **Property Prices**
 - **Average detached-house price**
+- **Municipal tax rate (%)**
 - **Tech Sector Jobs**
 - **Healthcare Workers**
 - **Manufacturing Jobs**
@@ -317,10 +319,11 @@ publishers.
 
 | Source | Provides | Licence |
 |---|---|---|
-| Tilastokeskus | Average Age, Avg. Apartment Size, Building Age, Centre Party (vote share), Construction Activity, Crime Change (%), Crime Rate, Detached Houses, Disposable Income, Elderly (65+), Employment Rate, Families with Children, Finns Party (vote share), Foreign-Language Speakers (municipal), Gender Ratio, Green League (vote share), Healthcare Workers, Higher Education, Home Ownership, Household Size, Income Change (%), Job Self-sufficiency, Left Alliance (vote share), Living Space per Person, Low-income Share, Manufacturing Jobs, Median Income, National Coalition (vote share), New Construction, Pensioner Share, Political Diversity, Political Lean (Left–Right), Population Change (%), Population Density, Population Projection (%), Price-to-Rent Ratio, Property Crime, Property Price Change, Property Prices, Public Sector Jobs, Rent Level, Rental Rate, Service Sector Jobs, Single-Parent Households, Single-Person HH, Social Democrats (vote share), Student Share, Swedish People's Party (vote share), Tech Sector Jobs, Unemployment Change (%), Unemployment Rate, Violent Crime, Voter Turnout, Young Adults (18–29), Young Children (0-6) | CC BY 4.0 |
+| Tilastokeskus | Average Age, Avg. Apartment Size, Building Age, Centre Party (vote share), Construction Activity, Crime Change (%), Crime Rate, Detached Houses, Disposable Income, Elderly (65+), Employment Rate, Families with Children, Finns Party (vote share), Foreign-Language Speakers (municipal), Gender Ratio, Green League (vote share), Healthcare Workers, Higher Education, Home Ownership, Household Size, Income Change (%), Job Self-sufficiency, Left Alliance (vote share), Living Space per Person, Low-income Share, Manufacturing Jobs, Median Income, National Coalition (vote share), Net migration (‰/yr), New Construction, Pensioner Share, Political Diversity, Political Lean (Left–Right), Population Change (%), Population Density, Population Projection (%), Price-to-Rent Ratio, Property Crime, Property Price Change, Property Prices, Public Sector Jobs, Rent Level, Rental Rate, Service Sector Jobs, Single-Parent Households, Single-Person HH, Social Democrats (vote share), Student Share, Swedish People's Party (vote share), Tech Sector Jobs, Unemployment Change (%), Unemployment Rate, Violent Crime, Voter Turnout, Young Adults (18–29), Young Children (0-6) | CC BY 4.0 |
 | OpenStreetMap | Cycling Infrastructure, EV Charging Stations, Grocery Stores, Healthcare Access, Restaurants & Cafes, Walkability Index, Water Proximity | ODbL 1.0 |
 | Väylävirasto | Traffic Accidents, Transit Access | CC BY 4.0 |
 | Opetushallitus (Opintopolku, Varda) | Daycare Density, School Density | Avoin rajapinta (Opetushallitus) |
+| Verohallinto | Municipal tax rate (%) | CC BY 4.0 |
 | Ilmatieteen laitos / HSY | Air Quality | CC BY 4.0 |
 | LIPAS (Jyväskylän yliopisto) | Sports Facilities | CC BY 4.0 |
 | Traficom | Broadband Coverage | CC BY 4.0 |
