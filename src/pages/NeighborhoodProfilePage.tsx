@@ -242,10 +242,14 @@ export const NeighborhoodProfilePage: React.FC = () => {
     const embedded = readEmbeddedProfile(pno);
     if (embedded) {
       const feat = { type: 'Feature', properties: embedded.p, geometry: null } as unknown as Feature;
+      // Back on the prerendered area after opening a neighbour: its region is already
+      // here, so keep the explorer (map, open tab) mounted instead of refetching.
+      const known = stateRef.current?.regionFeatures ?? [];
+      const geo = known.find(f => f.properties?.pno === pno && f.geometry != null) as Feature<Polygon | MultiPolygon> | undefined;
       setState({
         feature: feat,
-        geoFeature: null,
-        regionFeatures: [],
+        geoFeature: geo ?? null,
+        regionFeatures: geo ? known : [],
         allFeatures: [],
         metroAverages: embedded.avg,
         percentiles: embedded.pct ?? null,
@@ -253,7 +257,8 @@ export const NeighborhoodProfilePage: React.FC = () => {
       });
       setLoading(false);
 
-      void loadGeometry(embedded.p.city);
+      if (geo) setMapResolved(true);
+      else void loadGeometry(embedded.p.city);
 
       return () => { cancelled = true; };
     }

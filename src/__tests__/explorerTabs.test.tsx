@@ -18,6 +18,7 @@ vi.mock('maplibre-gl', () => {
   }
   return { default: { Popup } };
 });
+vi.mock('../utils/adjacency', () => ({ resolveNeighborPnos: async () => ['00210'] }));
 vi.mock('../utils/geocode', () => ({
   geocodeAddressDetailed: vi.fn(async () => ({ status: 'ok', results: [{ label: 'Kamppi, Helsinki', coordinates: [24.93, 60.169] }] })),
 }));
@@ -287,13 +288,13 @@ describe('SunTab', () => {
 });
 
 describe('Compare', () => {
-  it('puts a picked nearby area beside this one, on the map and in every row', () => {
+  it('puts a picked nearby area beside this one, on the map and in every row', async () => {
     const map = fakeMap();
     const own = { ...area, properties: { ...area.properties, hr_mtu: 30000, he_vakiy: 100 } };
     const nb = { ...neighbour, properties: { ...neighbour.properties, hr_mtu: 25000, he_vakiy: 100 } };
     const { unmount } = render(<MemoryRouter><Compare props={own.properties} regionFeatures={[own, nb]} region="helsinki_metro" national={{ hr_mtu: 28000 }} map={map as never} geom={area.geometry} /></MemoryRouter>);
     expect(screen.queryByText(/25.?000 €/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Vattuniemi/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Vattuniemi/ }));
     expect(screen.getByRole('button', { name: /Vattuniemi/ })).toHaveAttribute('aria-pressed', 'true');
     expect(map.layers.has('cmp-fill')).toBe(true);
     expect(map.fitBounds).toHaveBeenCalled();

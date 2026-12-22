@@ -103,7 +103,7 @@ export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, region
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: SERVICE_COLORS[c] }} />
                 {t(`explorer.svc_${c}`)}
                 <span className="tabular-nums text-surface-600">{pts ? counts[c] ?? 0 : '…'}</span>
-                {cmpCounts && <span className="tabular-nums text-surface-400">/ {cmpCounts[c] ?? 0}</span>}
+                {cmpCounts && <span className="tabular-nums text-orange-700 dark:text-orange-300">/ {cmpCounts[c] ?? 0}</span>}
               </button>
             );
           })}
