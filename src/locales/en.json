@@ -1739,7 +1739,6 @@
   "explorer.homes_no_match": "No homes match these filters.",
   "explorer.homes_clear": "Clear filters",
   "explorer.homes_none": "No listings have been imported yet.",
-  "explorer.homes_failed": "Listings could not be loaded. Try again.",
   "explorer.homes_open": "Open on Oikotie",
   "explorer.homes_note": "Source: Oikotie Asunnot, photos included. Read once a week, so some homes may already be sold or let. Homes whose address is not found in this postal-code area are left out."
 }

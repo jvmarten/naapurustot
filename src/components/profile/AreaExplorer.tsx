@@ -35,7 +35,7 @@ import { EnvTab } from './explorer/EnvTab';
 import { RouteTab } from './explorer/RouteTab';
 import { SunTab } from './explorer/SunTab';
 import { ProfileSearch } from './explorer/ProfileSearch';
-import { LISTING_PILOT, getListings, hasSession } from './explorer/listings';
+import { LISTING_PILOT, getListings, hasSession, type Listing } from './explorer/listings';
 
 // Homes for sale and for rent: an admin-only pilot in one area, so its code loads only for a
 // signed-in reader there, and its tab appears only once the server has answered that they are admin.
@@ -93,15 +93,15 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const navigate = useNavigate();
   // An area opened from the map in another region remounts this: keep the tab it was on.
   const [chosen, setTab] = useState<Tab>(() => (location.state as { tab?: Tab } | null)?.tab ?? 'area');
-  // The area whose listings the server lets this reader see.
-  const [homesFor, setHomesFor] = useState<string | null>(null);
+  // The listings the server lets this reader see, and their area.
+  const [homes, setHomes] = useState<{ pno: string; rows: Listing[] } | null>(null);
   const areaId = feature.properties?.pno as string;
-  const canHomes = homesFor === areaId;
+  const canHomes = homes?.pno === areaId;
   const tab = chosen === 'homes' && !canHomes ? 'area' : chosen;
   useEffect(() => {
     if (areaId !== LISTING_PILOT || !hasSession()) return;
     let alive = true;
-    getListings(areaId).then((r) => { if (alive && r.data) setHomesFor(areaId); });
+    getListings(areaId).then((r) => { if (alive && r.data) setHomes({ pno: areaId, rows: r.data.listings }); });
     return () => { alive = false; };
   }, [areaId]);
   const [pick, setPick] = useState<{ p: LngLat; label?: string } | null>(() => pointFromUrl(location.search));
@@ -321,7 +321,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
             {tab === 'env' && <EnvTab {...tp} />}
             {tab === 'route' && <RouteTab {...tp} />}
             {tab === 'sun' && <SunTab {...tp} />}
-            {tab === 'homes' && <Suspense fallback={null}><ListingsTab {...tp} /></Suspense>}
+            {tab === 'homes' && <Suspense fallback={<p className="text-sm">{t('loading')}</p>}><ListingsTab {...tp} rows={homes!.rows} /></Suspense>}
           </div>
         </div>
       </div>
@@ -340,6 +340,12 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
           </div>
         ) : (
           <div ref={box} role="region" aria-label={`${t('aria.minimap')}: ${name}`} className="h-[55vh] md:h-full" />
+        )}
+        {/* The homes' pins wait for the map. */}
+        {tab === 'homes' && !map && !failed && (
+          <p role="status" className="absolute left-1/2 top-6 -translate-x-1/2 flex items-center gap-2 rounded-full bg-white dark:bg-surface-900 px-4 py-2 text-sm font-medium shadow-lg">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />{t('loading')}
+          </p>
         )}
       </div>
     </section>

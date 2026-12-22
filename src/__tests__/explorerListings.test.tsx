@@ -74,6 +74,8 @@ describe('the list', () => {
     await open();
     expect(await screen.findByText('Testikatu 1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'explorer.homes_open' })).toHaveAttribute('href', row.url);
+    // The answer that opened the tab is the list: it is not asked for twice.
+    expect(calls).toHaveLength(1);
   });
   it('shows one kind at a time, and filters it', async () => {
     const home = (id: number, address: string, d: object) => ({ ...row, url: `https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/${id}`, address, ...d });

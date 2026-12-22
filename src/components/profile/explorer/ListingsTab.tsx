@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import maplibregl from 'maplibre-gl';
 import { getLang } from '../../../utils/i18n';
 import { t, fillTemplate } from './i18nBits';
-import { getListings, isRental, type Listing } from './listings';
+import { isRental, type Listing } from './listings';
 import { drop, setGeo } from './mapUtil';
 import { Note, Panel, Pills, type TabProps } from './shared';
 
@@ -46,10 +46,15 @@ const Limit: React.FC<{ label: string; value: number; options: number[]; unit: s
 
 /** One home in the map's popup. A photo gone from Oikotie since the import leaves no hole. */
 const HomeCard: React.FC<{ l: Listing }> = ({ l }) => {
-  const [broken, setBroken] = useState(false);
+  const [photo, setPhoto] = useState<'loading' | 'shown' | 'broken'>('loading');
   return (
     <a href={l.url} target="_blank" rel="noopener noreferrer" className="group block">
-      {l.photo && !broken && <img src={l.photo} alt="" onError={() => setBroken(true)} className="block h-40 w-full object-cover bg-surface-200 dark:bg-surface-800" />}
+      {l.photo && photo !== 'broken' && (
+        <span className={`block h-40 bg-surface-200 dark:bg-surface-800 ${photo === 'loading' ? 'animate-pulse' : ''}`}>
+          <img src={l.photo} alt="" onLoad={() => setPhoto('shown')} onError={() => setPhoto('broken')}
+            className={`block h-full w-full object-cover transition-opacity duration-300 ${photo === 'loading' ? 'opacity-0' : ''}`} />
+        </span>
+      )}
       <span className="block px-4 py-3 text-sm leading-snug">
         <span className="block pr-6 text-lg font-bold tabular-nums">{priceText(l)}</span>
         <span className="block font-medium">{facts(l)}</span>
@@ -60,28 +65,18 @@ const HomeCard: React.FC<{ l: Listing }> = ({ l }) => {
   );
 };
 
-export const ListingsTab: React.FC<TabProps> = ({ map, feature }) => {
-  const pno = feature.properties?.pno as string;
-  // undefined = loading, null = failed (said so, never shown as "none").
-  const [rows, setRows] = useState<Listing[] | null | undefined>(undefined);
+export const ListingsTab: React.FC<Pick<TabProps, 'map'> & { rows: Listing[] }> = ({ map, rows }) => {
   const [kind, setKind] = useState<Kind>('sale');
   const [filters, setFilters] = useState(NO_FILTERS);
   // The homes in the map's popup, which React draws into `popupBox`; `go` = picked from the list.
   const [opened, setOpened] = useState<{ homes: Listing[]; go?: boolean } | null>(null);
   const [popupBox] = useState(() => document.createElement('div'));
 
-  useEffect(() => {
-    let alive = true;
-    setRows(undefined);
-    getListings(pno).then((r) => alive && setRows(r.data?.listings ?? null));
-    return () => { alive = false; };
-  }, [pno]);
-
-  const shown = useMemo(() => rows?.filter((l) => isRental(l) === (kind === 'rent') && passes(l, filters)), [rows, kind, filters]);
+  const shown = useMemo(() => rows.filter((l) => isRental(l) === (kind === 'rent') && passes(l, filters)), [rows, kind, filters]);
   const filter = (f: Partial<Filters>) => { setOpened(null); setFilters((old) => ({ ...old, ...f })); };
 
   useEffect(() => {
-    if (!map || !shown) return;
+    if (!map) return;
     setGeo(map, 'homes', { type: 'FeatureCollection', features: shown.map((l, i) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) });
     if (!map.getLayer('homes')) {
       map.addLayer({ id: 'homes', type: 'circle', source: 'homes', paint: { 'circle-color': '#be123c', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 4, 16, 8], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 } });
@@ -119,13 +114,11 @@ export const ListingsTab: React.FC<TabProps> = ({ map, feature }) => {
 
   useEffect(() => () => { if (map) drop(map, ['homes'], ['homes']); }, [map]);
 
-  const sub = rows?.length ? fillTemplate(t('explorer.homes_sub'), { n: num(shown!.length), date: new Date(rows[0].importedAt).toLocaleDateString(getLang()) }) : undefined;
+  const sub = rows.length ? fillTemplate(t('explorer.homes_sub'), { n: num(shown.length), date: new Date(rows[0].importedAt).toLocaleDateString(getLang()) }) : undefined;
   return (
     <Panel title={t('explorer.tab_homes')} sub={sub}>
-      {rows === undefined && <p>…</p>}
-      {rows === null && <p className="text-xs text-red-600 dark:text-red-400">{t('explorer.homes_failed')}</p>}
-      {rows?.length === 0 && <p>{t('explorer.homes_none')}</p>}
-      {!!rows?.length && (
+      {rows.length === 0 && <p>{t('explorer.homes_none')}</p>}
+      {rows.length > 0 && (
         <div className="space-y-3">
           {/* A price limit for one kind means nothing for the other. */}
           <Pills value={kind} options={[['sale', t('explorer.homes_sale')], ['rent', t('explorer.homes_rent')]]} onChange={(k) => { setKind(k); filter({ maxPrice: 0 }); }} />
@@ -147,11 +140,11 @@ export const ListingsTab: React.FC<TabProps> = ({ map, feature }) => {
           {(filters.rooms.length > 0 || filters.maxPrice > 0 || filters.minSize > 0) && (
             <button type="button" onClick={() => filter(NO_FILTERS)} className="text-xs text-brand-700 dark:text-brand-300 hover:underline">{t('explorer.homes_clear')}</button>
           )}
-          {!shown!.length && <p>{t('explorer.homes_no_match')}</p>}
+          {!shown.length && <p>{t('explorer.homes_no_match')}</p>}
         </div>
       )}
       <ul className="divide-y divide-surface-200 dark:divide-surface-800">
-        {shown?.map((l) => (
+        {shown.map((l) => (
           <li key={l.url} className="py-3 space-y-0.5">
             <div className="flex items-baseline justify-between gap-3">
               <button type="button" onClick={() => setOpened({ homes: [l], go: true })} className="font-semibold hover:underline text-left">{l.address}</button>
