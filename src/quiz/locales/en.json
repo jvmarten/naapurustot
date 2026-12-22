@@ -838,5 +838,18 @@
   "geo.tax.more": "Which municipality has the higher municipal income tax rate in 2026?",
   "geo.tax.less": "Which municipality has the lower municipal income tax rate in 2026?",
   "geo.tax.x": "{a} {ta}, {b} {tb}.",
-  "src.tax": "Finnish Tax Administration, municipal income tax rates 2026"
+  "src.tax": "Finnish Tax Administration, municipal income tax rates 2026",
+  "ctx.wide": "For comparison: {list}.",
+  "ctx.above": "Higher than in {pct}% of Finland’s postal areas with at least 300 residents.",
+  "ctx.below": "Lower than in {pct}% of Finland’s postal areas with at least 300 residents.",
+  "ctx.rank": "Number {r} of {n} when the sub-regions are ranked from largest to smallest.",
+  "ctx.range": "Highest sub-region: {a}, lowest: {b}.",
+  "points_span": "Anything from {a} to {b} earned points",
+  "past_title": "Earlier daily quizzes",
+  "past_sub": "Missed a day? Play it now. It does not affect your streak.",
+  "past_play": "Play",
+  "local_title": "What about your own region?",
+  "local_sub": "Nine questions from one region.",
+  "local_pick": "Choose a region…",
+  "local_play": "Play your region’s quiz"
 }

@@ -24,11 +24,11 @@ import { setLang as setSiteLang } from '../utils/i18n';
 import { quizSlug } from './quizArea';
 import { loadQuizAreas, loadQuizShapes, loadQuizStrings, type QuizTable, type ShapeTable } from './quizData';
 import { shareText, gameQuery, parseGameQuery, GRADE_EMOJI, QUIZ_PATH, type GameRef, type Mode } from './share';
-import { readDaily, writeDaily, readProgress, writeProgress, dailyStreak, bestDaily, bestFree, recordFree, type Answer, type DailyRecord } from './progress';
+import { readDaily, writeDaily, readProgress, writeProgress, dailyStreak, pastDays, readLate, writeLate, bestDaily, bestFree, recordFree, type Answer, type DailyRecord } from './progress';
 import { submitDailyScore, fetchDailyStats, betterThan, crowdOf, type DailyStats } from './stats';
 import { loadDay, thawDay, type FrozenDay } from './daily';
 import {
-  buildGame, fingerprint, dailyKey, dailySeed, regionChoices, scoreChoice, scoreSlider, formatValue, formatNumber, formatDay, tr,
+  buildGame, fingerprint, dailyKey, dailySeed, regionChoices, scoreChoice, scoreSlider, scoringSpan, closeness, formatValue, formatNumber, formatDay, tr,
   MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME, THEMES, DIFFICULTIES,
   type Difficulty, type Dict, type Grade, type Loc, type Question, type QuizLang, type SliderQuestion, type Term, type Theme,
 } from './questions';
@@ -192,6 +192,23 @@ const Choices: React.FC<{
   );
 };
 
+/**
+ * After a slider answer: a hill over the track, as high at each point as the share of the
+ * points a guess there would have earned. Its foot is where points begin.
+ */
+const PointsHill: React.FC<{ q: SliderQuestion }> = ({ q }) => {
+  const n = 120;
+  const pts = Array.from({ length: n + 1 }, (_, i) => `${(100 * i) / n},${40 - 38 * closeness(q, q.min + ((q.max - q.min) * i) / n)}`);
+  // The peak falls between two samples: draw it where it is.
+  const at = (100 * (q.answer - q.min)) / (q.max - q.min);
+  pts.splice(Math.floor((at / 100) * n) + 1, 0, `${at},2`);
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" className="block h-10 w-full overflow-visible">
+      <polygon points={`0,40 ${pts.join(' ')} 100,40`} className="fill-emerald-500/25 dark:fill-emerald-400/25" />
+    </svg>
+  );
+};
+
 const Slider: React.FC<{
   L: Loc;
   q: SliderQuestion;
@@ -203,15 +220,19 @@ const Slider: React.FC<{
   const done = answer !== null;
   const f = (v: number) => formatValue(L, v, q.unit, q.decimals, q.yearStep);
   const pos = (v: number) => `${((v - q.min) / (q.max - q.min)) * 100}%`;
+  const [from, to] = done ? scoringSpan(q) : [0, 0];
   return (
     <div>
       <div className="mb-3 text-center font-display text-4xl font-bold tabular-nums text-brand-700 dark:text-brand-300" aria-live="polite">
         {f(value)}
       </div>
-      <div className="relative">
+      {done && <PointsHill q={q} />}
+      <div className={`relative ${done ? '-mt-[9px]' : ''}`}>
         {/* Once answered, the knob and its filled track would repeat the amber mark: a bare track instead. */}
         {done ? (
-          <div className="flex h-6 items-center"><div className="h-1.5 w-full rounded-full bg-surface-200 dark:bg-surface-700" /></div>
+          <div className="flex h-6 items-center"><div className="relative h-1.5 w-full overflow-hidden rounded-full bg-surface-200 dark:bg-surface-700">
+            <div className="absolute inset-y-0 bg-emerald-300 dark:bg-emerald-700" style={{ left: pos(from), right: `${100 - parseFloat(pos(to))}%` }} />
+          </div></div>
         ) : (
           <input
             type="range" min={q.min} max={q.max} step={q.step} value={value}
@@ -236,10 +257,14 @@ const Slider: React.FC<{
           {tr(L, 'lock')}
         </button>
       ) : (
-        <p className="mt-3 text-center text-sm">
+        <><p className="mt-3 text-center text-sm">
           {tr(L, 'correct_answer')} <strong className="text-emerald-700 dark:text-emerald-400">{f(q.answer)}</strong>
           {answer.given !== null && <> · {tr(L, 'your_guess')} <strong className="text-amber-600 dark:text-amber-400">{f(answer.given)}</strong></>}
         </p>
+        <p className="mt-1 flex items-center justify-center gap-1.5 text-xs text-surface-500">
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-sm bg-emerald-300 dark:bg-emerald-700" />
+          {tr(L, 'points_span', { a: f(from), b: f(to) })}
+        </p></>
       )}
     </div>
   );
@@ -428,6 +453,15 @@ export const QuizPage: React.FC = () => {
     const r = region && regions.some(([id]) => id === region) ? region : null;
     start({ mode: 'free', seed: (Math.random() * 2 ** 32) >>> 0, region: r, theme, difficulty });
   };
+  /** After the daily: one region's game, whatever free play is set to. */
+  const startLocal = () => start({ mode: 'free', seed: (Math.random() * 2 ** 32) >>> 0, region, theme: 'all', difficulty: 'normal' });
+  /** An earlier day's quiz, its frozen game fetched on the way. */
+  const startPast = (d: string) => {
+    loadDay(d).then((f) => {
+      setDays((p) => ({ ...p, [d]: f }));
+      start({ mode: 'free', seed: dailySeed(d), region: null, theme: 'all', difficulty: 'normal', day: d });
+    }, () => setLoadError(true));
+  };
   const startChallenge = () => {
     if (!challenge) return;
     const rival = changed ? undefined : challenge.points;
@@ -536,7 +570,8 @@ export const QuizPage: React.FC = () => {
         writeDaily(day, { ...rec, sent: true });
       });
     } else {
-      setNewBest(recordFree(total));
+      if (game.day) writeLate(game.day, total);
+      else setNewBest(recordFree(total));
     }
   }, [questions, game, index, total, grades, answers, days, todayH]);
 
@@ -652,7 +687,19 @@ export const QuizPage: React.FC = () => {
     </span>
   );
 
+  const regionSelect = (id: string, none: string) => (
+    <select
+      id={id} value={region}
+      onChange={(e) => { setRegion(e.target.value); writePref(REGION_KEY, e.target.value); }}
+      className="mt-1 w-full rounded-lg border border-surface-300 bg-white px-3 py-2 dark:border-surface-700 dark:bg-surface-900"
+    >
+      <option value="">{none}</option>
+      {regions.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
+    </select>
+  );
+
   if (!game || !q || !questions) {
+    const past = pastDays(today);
     const showChallenge = challenge && !(challenge.day === today && dailyDone);
     return shell(
       <main className="mx-auto max-w-xl px-4 py-8 sm:py-10">
@@ -712,17 +759,35 @@ export const QuizPage: React.FC = () => {
           {records.daily !== null && <p className="mt-3 text-xs text-surface-500">{tr(L, 'best_daily', { p: pts(records.daily) })}</p>}
         </section>
 
+        {past.length > 0 && (
+          <section className={`mt-5 ${CARD}`} aria-labelledby="quiz-past">
+            <h2 id="quiz-past" className="font-display text-xl font-bold">{tr(L, 'past_title')}</h2>
+            <p className="text-sm text-surface-500">{tr(L, 'past_sub')}</p>
+            <ul className="mt-3 grid grid-cols-2 gap-2">
+              {past.map((d) => {
+                const score = readDaily(d)?.points ?? readLate(d);
+                return (
+                  <li key={d}>
+                    <button
+                      type="button" disabled={!table} onClick={() => startPast(d)}
+                      className="flex w-full items-baseline justify-between gap-2 rounded-lg border border-surface-300 px-3 py-2 text-left text-sm font-medium transition-colors hover:border-brand-500 disabled:opacity-60 dark:border-surface-700"
+                    >
+                      <span className="whitespace-nowrap tabular-nums">{day(d)}</span>
+                      <span className={score === null ? 'text-brand-700 dark:text-brand-300' : 'whitespace-nowrap tabular-nums text-surface-500'}>
+                        {score === null ? tr(L, 'past_play') : tr(L, 'points', { p: pts(score) })}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
         <section className={`mt-5 ${CARD}`} aria-labelledby="quiz-free">
           <h2 id="quiz-free" className="font-display text-xl font-bold">{tr(L, 'free_title')}</h2>
           <label className="mt-4 block text-sm font-medium text-surface-600 dark:text-surface-300" htmlFor="quiz-region">{tr(L, 'region_label')}</label>
-          <select
-            id="quiz-region" value={region}
-            onChange={(e) => { setRegion(e.target.value); writePref(REGION_KEY, e.target.value); }}
-            className="mt-1 w-full rounded-lg border border-surface-300 bg-white px-3 py-2 dark:border-surface-700 dark:bg-surface-900"
-          >
-            <option value="">{tr(L, 'region_all')}</option>
-            {regions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
+          {regionSelect('quiz-region', tr(L, 'region_all'))}
           <p className="mb-2 mt-4 text-sm font-medium text-surface-600 dark:text-surface-300">{tr(L, 'theme_label')}</p>
           <Chips
             value={theme} label={tr(L, 'theme_label')}
@@ -775,6 +840,18 @@ export const QuizPage: React.FC = () => {
             <Link to={home} className="text-brand-700 hover:underline dark:text-brand-300">{tr(L, 'explore')} →</Link>
           </div>
         </div>
+        {game.mode === 'daily' && (
+          <section className={`mt-5 ${CARD}`} aria-labelledby="quiz-local">
+            <h2 id="quiz-local" className="font-display text-xl font-bold">
+              <label htmlFor="quiz-local-region">{tr(L, 'local_title')}</label>
+            </h2>
+            <p className="mb-3 text-sm text-surface-500">{tr(L, 'local_sub')}</p>
+            {regionSelect('quiz-local-region', tr(L, 'local_pick'))}
+            <button type="button" disabled={!regions.some(([id]) => id === region)} onClick={startLocal} className={`mt-3 w-full ${PRIMARY}`}>
+              {tr(L, 'local_play')}
+            </button>
+          </section>
+        )}
         <ol className="mt-6 space-y-3">
           {questions.map((gq, i) => (
             <li key={gq.id} className="rounded-xl bg-white p-4 text-sm ring-1 ring-surface-200 dark:bg-surface-900 dark:ring-surface-800">
@@ -784,8 +861,12 @@ export const QuizPage: React.FC = () => {
                   <p className="font-semibold">{gq.prompt}</p>
                   <p className="mt-1 text-surface-600 dark:text-surface-300">{gq.explain}</p>
                   {answers[i] && answers[i].given !== null && answers[i].grade !== 'hit' && (
-                    <p className="mt-1 text-surface-600 dark:text-surface-300">
-                      {tr(L, 'correct_answer')} <strong>{answerText(L, gq, gq.kind === 'slider' ? gq.answer : gq.correct)}</strong> · {tr(L, 'your_guess')} <strong>{answerText(L, gq, answers[i].given!)}</strong>
+                    <p className="mt-1 text-surface-600 first-letter:uppercase dark:text-surface-300">
+                      {/* A slider's explanation has just stated the answer. */}
+                      {!(gq.kind === 'slider' && gq.explain.includes(answerText(L, gq, gq.answer))) && (
+                        <>{tr(L, 'correct_answer')} <strong>{answerText(L, gq, gq.kind === 'slider' ? gq.answer : gq.correct)}</strong> · </>
+                      )}
+                      {tr(L, 'your_guess')} <strong>{answerText(L, gq, answers[i].given!)}</strong>
                     </p>
                   )}
                   {game.mode === 'daily' && <Crowd L={L} q={gq} given={answers[i]?.given ?? null} dist={stats?.answers?.[i]} />}

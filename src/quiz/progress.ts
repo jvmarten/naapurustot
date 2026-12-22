@@ -43,6 +43,24 @@ export function writeDaily(day: string, rec: DailyRecord) {
   try { storage()?.setItem(DAILY_PREFIX + day, JSON.stringify(rec)); } catch { /* private mode */ }
 }
 
+const LATE_PREFIX = 'quiz-late-';
+
+/** An earlier day's quiz played afterwards: its score, kept apart so it neither mends a streak nor sets a daily record. */
+export function readLate(day: string): number | null {
+  try {
+    const v = storage()?.getItem(LATE_PREFIX + day);
+    return v && /^\d+$/.test(v) ? Number(v) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The first go counts; playing the same day again does not improve it. */
+export function writeLate(day: string, points: number) {
+  if (readLate(day) !== null || readDaily(day)) return;
+  try { storage()?.setItem(LATE_PREFIX + day, String(points)); } catch { /* private mode */ }
+}
+
 const PROGRESS_KEY = 'quiz-progress';
 
 /** Today's unfinished quiz, saved after every answer so that a reload is not a second try. */
@@ -63,6 +81,16 @@ export function writeProgress(day: string, h: string, answers: Answer[]) {
 export function previousDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/** The first day with a frozen game (public/data/quiz_daily/). */
+export const FIRST_DAY = '2026-12-22';
+
+/** The `n` days before `today` that have a daily quiz to go back to, newest first. */
+export function pastDays(today: string, n = 7): string[] {
+  const out: string[] = [];
+  for (let d = previousDay(today); out.length < n && d >= FIRST_DAY; d = previousDay(d)) out.push(d);
+  return out;
 }
 
 /**
