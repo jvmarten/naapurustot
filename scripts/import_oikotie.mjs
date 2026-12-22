@@ -105,6 +105,69 @@ export function pickPoint(want, features) {
   return hit?.geometry?.coordinates ?? null;
 }
 
+/** A street name without the parts ads get wrong: accents, case, spaces and punctuation. */
+const fold = (s) => s.normalize('NFD').replace(/[^\p{L}\d]/gu, '').toLowerCase();
+
+/** Whether a and b differ by one letter added, dropped, changed or swapped with the next. */
+function oneSlip(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)
+    || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+/**
+ * Helsinki's address register as a lookup from an ad's spelling ("Castreninkatu 5") to the
+ * official address and its point, or null. A name is corrected only when a single official
+ * street fits it, and the house number must exist there: a pin is never a guess.
+ */
+export function registerLookup(rows) {
+  const streets = new Map(); // name → { name, points: number → point }
+  const folded = new Map(); // folded name → its streets: Sadetie and Sädetie share one
+  const firstWords = new Set();
+  for (const { street, number, p } of rows) {
+    if (!streets.has(street)) {
+      streets.set(street, { name: street, points: new Map() });
+      folded.set(fold(street), [...(folded.get(fold(street)) ?? []), streets.get(street)]);
+    }
+    const { points } = streets.get(street);
+    if (!points.has(number)) points.set(number, p);
+    if (street.includes(' ')) firstWords.add(fold(street.split(' ')[0]));
+  }
+  const find = (name) => {
+    if (streets.has(name)) return streets.get(name);
+    const k = fold(name);
+    const only = (found) => (found.length === 1 ? found[0] : null);
+    if (folded.has(k)) return only(folded.get(k));
+    // Short names are too alike for a slip to be told from another street.
+    const near = k.length < 8 ? [] : [...folded].filter(([s]) => Math.abs(s.length - k.length) < 2 && oneSlip(k, s)).flatMap(([, found]) => found);
+    if (near.length) return only(near);
+    // "Loisto Wallininkatu": a building's name in front. "Itäinen" and the like tell streets apart, so they stay.
+    const [first, ...rest] = name.split(' ');
+    return rest.length && !firstWords.has(fold(first)) ? find(rest.join(' ')) : null;
+  };
+  return (want) => {
+    const m = /^(.+) (\d+)$/.exec(want);
+    const s = m && find(m[1]);
+    const p = s?.points.get(Number(m[2]));
+    return p ? { address: `${s.name} ${m[2]}`, p } : null;
+  };
+}
+
+/** Every numbered address in Helsinki, from the city's open register (CC BY 4.0). */
+async function readRegister() {
+  const q = new URLSearchParams({
+    service: 'WFS', version: '2.0.0', request: 'GetFeature', typeNames: 'avoindata:Helsinki_osoiteluettelo',
+    propertyName: 'katunimi,osoitenumero,geom', cql_filter: 'osoitenumero IS NOT NULL', outputFormat: 'application/json', srsName: 'EPSG:4326',
+  });
+  const res = await fetch(`https://kartta.hel.fi/ws/geoserver/avoindata/wfs?${q}`, { signal: AbortSignal.timeout(90_000) });
+  if (!res.ok) throw new Error(`it answered ${res.status}`);
+  const { features, numberMatched } = await res.json();
+  // Half a register could make a wrong street look like the only one that fits.
+  if (!features?.length || features.length !== numberMatched) throw new Error('it answered only in part');
+  return features.map((f) => ({ street: f.properties.katunimi, number: f.properties.osoitenumero, p: f.geometry.coordinates }));
+}
+
 async function readAll() {
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -182,6 +245,20 @@ async function main() {
   for (const want of new Set(homes.map((h) => streetAndNumber(h.address)).filter(Boolean))) {
     points.set(want, await geocode(want, key));
     await sleep(120);
+  }
+  if ([...points.values()].includes(null)) {
+    // Misspelt in the ad, perhaps. Without the register those homes are left out, as unknown ones are.
+    try {
+      const lookup = registerLookup(await readRegister());
+      for (const [want, p] of points) {
+        const hit = p ? null : lookup(want);
+        if (!hit) continue;
+        points.set(want, hit.p);
+        console.log(`Spelling: "${want}" is ${hit.address}`);
+      }
+    } catch (e) {
+      console.log(`::warning::Spellings were not corrected; the address register failed: ${e.message}`);
+    }
   }
   const located = homes.map((h) => ({ ...h, p: points.get(streetAndNumber(h.address)) })).filter((h) => h.p);
   const missing = [...points].filter(([, p]) => !p).map(([want]) => want);

@@ -408,7 +408,11 @@ only once that endpoint has answered.
   `/vuokra-asunnot/`), nowhere stored separately; a rental's `price` is the month's rent.
 - `PUT /listings` replaces the area's whole list, so **a partial read is never sent**: the run
   aborts when it read under 95 % of the stated total or located under 80 % of the addresses.
-- A pin needs the geocoder's exact street and number; Oikotie's "Kallio" also spans 00500 and
+- An address the geocoder does not know exactly is looked up in Helsinki's open address register
+  (`registerLookup`): accents, spaces, a building's name in front or one slipped letter are corrected
+  when a single official street fits and the house number exists. The run's log lists each
+  correction. Don't loosen it further: a wrong pin is worse than a missing one.
+- A pin needs an exact street and number; Oikotie's "Kallio" also spans 00500 and
   00510, so homes outside 00530's polygon are dropped.
 - Off until the repo secret `LISTINGS_IMPORT_TOKEN` is set and Deploy Server has run: the deploy
   writes it to the droplet's `server/.env`. Change it on GitHub only, then deploy again.
