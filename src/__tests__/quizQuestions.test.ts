@@ -714,6 +714,43 @@ describe('how everyone answered', () => {
   });
 });
 
+describe('blind guesses on a slider', () => {
+  const games = Array.from({ length: 700 }, (_, i) => buildGame(DECK, i * 7919 + 1, FI));
+  const sliders = games.flat().filter((q): q is SliderQuestion => q.kind === 'slider');
+  const at = (q: SliderQuestion) => (q.answer - q.min) / (q.max - q.min);
+  /** Mean share of the points (before the time bonus) for always locking the same spot. */
+  const best = (qs: SliderQuestion[]) => Math.max(...Array.from({ length: 21 }, (_, i) => i / 20)
+    .map((f) => qs.reduce((s, q) => s + closeness(q, q.min + f * (q.max - q.min)), 0) / qs.length));
+
+  it('find the answer about as often in every fifth of the track', () => {
+    expect(sliders.length).toBeGreaterThan(900);
+    for (let k = 0; k < 5; k++) {
+      const share = sliders.filter((q) => Math.min(4, Math.floor(at(q) * 5)) === k).length / sliders.length;
+      expect(share, `fifth ${k + 1}`).toBeGreaterThan(0.14);
+      expect(share, `fifth ${k + 1}`).toBeLessThan(0.27);
+    }
+  });
+
+  it('earn about what guessing among four options does, wherever they are', () => {
+    expect(best(sliders)).toBeLessThan(0.28);
+    // Nor do the ends give it away: a track starting at or near zero is no hint.
+    expect(best(sliders.filter((q) => q.min < 0.15 * (q.max - q.min)))).toBeLessThan(0.36);
+  });
+
+  it('keep a scale within its limits, with stops enough to answer on', () => {
+    for (const q of sliders) {
+      expect(q.min, q.id).toBeGreaterThanOrEqual(0);
+      if (q.unit === '%') expect(q.max, q.id).toBeLessThanOrEqual(100);
+      if (q.yearStep) expect(q.max, q.id).toBeLessThanOrEqual(2030);
+      expect((q.max - q.min) / q.step, q.id).toBeGreaterThanOrEqual((q.yearStep ?? 1) > 1 ? 5 : 12);
+      expect(Math.abs(Math.round((q.max - q.min) / q.step) - (q.max - q.min) / q.step), q.id).toBeLessThan(1e-6);
+      // Some stop on the track is a hit.
+      const [a, b] = scoringSpan(q);
+      expect(Array.from({ length: Math.round((b - a) / q.step) + 1 }, (_, i) => closeness(q, a + i * q.step)).some((c) => c >= 0.8), q.id).toBe(true);
+    }
+  });
+});
+
 describe('answers in context', () => {
   const all = Array.from({ length: 200 }, (_, i) => buildGame(DECK, i * 6151 + 3, FI)).flat();
 

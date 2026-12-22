@@ -569,24 +569,51 @@ function optionValues(ctx: Ctx, m: Metric, truth: number, shown: number): number
   return values.length < 4 ? null : values.sort((p, q) => p - q);
 }
 
+/** A guess further off than this share of the track scores nothing. */
+const BLIND_REACH = 0.25;
+
+/** The step that gives a short track some forty stops, never finer than the figure is stated. */
+function fineStep(step: number, width: number, decimals: number): number {
+  const k = 10 ** decimals;
+  const steps = [1, 2, 5, 10].map((d) => (step * k) / d).filter((n) => n >= 1 && Number.isInteger(n));
+  return (steps.find((n) => width * k >= n * 40) ?? steps[steps.length - 1]) / k;
+}
+
 /**
- * Where a slider starts and ends: a stretch of the metric's scale placed so the answer
- * lands anywhere on the track. A fixed scale put every average age in the middle and
- * every income in the same fifth. Only a placement with the answer right under the
- * untouched knob is dealt again: ruling out more would make "never the middle" the hint.
+ * Where a slider starts and ends, so that no spot on it is a good blind guess.
+ *
+ * Where the answer sits on the track is drawn first, evenly, and the scale is then fitted
+ * around it: a track that would run past a limit (0 %, 100 %, this year) is made shorter
+ * instead of being pushed along, which used to pile small shares up in its first third.
+ * It seldom reaches the limit itself: a track starting at exactly 0 would say "go right".
+ * The reach of a scoring guess is capped at BLIND_REACH of the track, so always locking one
+ * spot earns about what guessing among four options does. (Decades and centuries keep
+ * their own grid's tolerance.) Only the answer right under the untouched knob is redrawn.
+ *
+ * It takes one number from the game's randomness and draws the rest from its own, so a
+ * change here never changes which questions a seed deals.
  */
 function placeSlider(ctx: Ctx, q: SliderQuestion, lo: number, hi: number): SliderQuestion {
+  const rng = makeRng(Math.floor(ctx.rng() * 2 ** 32));
   const span = q.max - q.min;
+  const grid = (q.yearStep ?? 1) > 1;
+  const least = grid ? q.tolerance * 2.5 : Math.max(q.yearStep ? 0 : span / 10, 12 / 10 ** q.decimals);
   let out = q;
-  for (let i = 0; i < 12; i++) {
-    let width = span * (0.5 + ctx.rng() / 2);
-    if (q.scoring === 'abs') width = Math.min(hi - lo, Math.max(width, q.tolerance * 2.5));
-    width = Math.ceil(width / q.step) * q.step;
-    const at = q.answer - (0.05 + 0.9 * ctx.rng()) * width;
-    const min = Math.max(lo, Math.min(hi - width, Math.round(at / q.step) * q.step));
-    if (min > q.answer || min + width < q.answer) continue;
-    out = { ...q, min, max: min + width };
-    if (closeness(out, min + width / 2) < 0.9) break;
+  for (let i = 0; i < 40; i++) {
+    const at = 0.04 + 0.92 * rng();
+    const room = Math.min((q.answer - lo) / at, (hi - q.answer) / (1 - at));
+    let width = Math.min(span * (0.5 + rng() / 2), room * (0.5 + rng() / 2));
+    width = Math.min(hi - lo, Math.max(width, least));
+    const step = grid ? q.step : fineStep(q.step, width, q.decimals);
+    const on = (v: number) => Number((Math.round(v / step) * step).toFixed(4));
+    const n = Math.max(1, Math.round(width / step));
+    const min = on(Math.max(lo, Math.min(hi - n * step, q.answer - at * n * step)));
+    const max = on(min + n * step);
+    if (min > q.answer || max < q.answer) continue;
+    const reach = BLIND_REACH * (max - min);
+    const tolerance = grid ? q.tolerance : Math.min(q.tolerance, q.scoring === 'ratio' ? reach / q.answer : reach);
+    out = { ...q, min, max, step, tolerance: Number(tolerance.toFixed(4)) };
+    if (closeness(out, (min + max) / 2) < 0.9) break;
   }
   return out;
 }
