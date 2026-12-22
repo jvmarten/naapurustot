@@ -1,7 +1,9 @@
 /**
  * The profile page's area explorer: a large interactive map of the area beside six tabs —
  * Alue, Palvelut, Tulossa, Ympäristö, Reitti, Aurinko — that each measure from one point:
- * the area's centre until the reader clicks the map somewhere else.
+ * the area's centre until the reader clicks the map somewhere else. On Alue, Palvelut and
+ * Tulossa a click in another area opens that area, the point on the clicked spot; on
+ * Ympäristö and Aurinko it only moves the point, and Reitti takes it as the destination.
  *
  * Its own lazy chunk with its own bundle budget (`EXPLORER_BUDGET` in
  * scripts/check-bundle-size.mjs): only a profile visitor downloads it, so it must not
@@ -11,7 +13,7 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, Geometry, Polygon, MultiPolygon } from 'geojson';
@@ -23,6 +25,8 @@ import { View3dControl } from '../../utils/map3d';
 import { guardRepeatedContextLoss } from '../../utils/contextLossGuard';
 import { useResizableWidth, RESIZE_HANDLE_CLASS } from '../../hooks/useResizableWidth';
 import { bboxOf, centreOf, type LngLat } from './explorer/geo';
+import { areaIn, areaAt } from './explorer/areaAt';
+import { buildProfileUrl } from '../../utils/profileUrl';
 import type { TabProps } from './explorer/shared';
 import { AreaTab } from './explorer/AreaTab';
 import { ServicesTab } from './explorer/ServicesTab';
@@ -48,6 +52,8 @@ const sidebarMaxWidth = (w: number) => Math.min(960, w * 0.7);
 
 type Tab = 'area' | 'services' | 'coming' | 'env' | 'route' | 'sun';
 const TABS: Tab[] = ['area', 'services', 'coming', 'env', 'route', 'sun'];
+/** Tabs about the area, where a click in another one opens it; the rest measure a point. */
+const SWITCHES: Tab[] = ['area', 'services', 'coming'];
 
 interface Props {
   feature: Feature<Polygon | MultiPolygon>;
@@ -73,13 +79,15 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const box = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<Tab>('area');
   const [open, setOpen] = useState(true);
   // Dragged wider or narrower at its right edge, remembered across pages.
   const sidebar = useResizableWidth('naapurustot-profile-sidebar-width', 480, 352, sidebarMaxWidth);
   const geom = isPolygonal(feature.geometry) ? feature.geometry : null;
   const centre = useMemo<LngLat | null>(() => (geom ? centreOf(geom) : null), [geom]);
   const location = useLocation();
+  const navigate = useNavigate();
+  // An area opened from the map in another region remounts this: keep the tab it was on.
+  const [tab, setTab] = useState<Tab>(() => (location.state as { tab?: Tab } | null)?.tab ?? 'area');
   const [pick, setPick] = useState<{ p: LngLat; label?: string } | null>(() => pointFromUrl(location.search));
   const picked = pick?.p ?? null;
   const setPicked = (p: LngLat | null) => setPick(p && { p });
@@ -98,9 +106,39 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     [regionFeatures, feature],
   );
 
-  // Build the map once per area and theme.
+  // What the map's own handlers read: the map outlives an area change.
+  const live = useRef({ feature, geom, neighbours, regionFeatures, tab });
+  useEffect(() => { live.current = { feature, geom, neighbours, regionFeatures, tab }; });
+  const framed = useRef<unknown>(null);
+  const clicks = useRef(0);
+
+  // A click on the map with no tab claiming it: move the point there and, on the tabs about
+  // the area, open the area it landed in.
+  const onMapClick = (p: LngLat) => {
+    setPicked(p);
+    const n = ++clicks.current;
+    const { feature: self, regionFeatures: near, tab: from } = live.current;
+    if (!SWITCHES.includes(from)) return;
+    const go = (f: Feature | undefined) => {
+      const d = f?.properties;
+      // A later click, or a tab changed while a region was loading, wins.
+      if (!d || d.pno === self.properties?.pno || n !== clicks.current || live.current.tab !== from) return;
+      navigate(`${buildProfileUrl(d.pno, d.nimi)}?p=${p[0].toFixed(5)},${p[1].toFixed(5)}`, { state: { tab: from } });
+    };
+    const here = areaIn(near, p);
+    if (here) go(here);
+    else areaAt(p).then(go, () => { /* the point has moved; the area stays */ });
+  };
+  const onMapClickRef = useRef(onMapClick);
+  useEffect(() => { onMapClickRef.current = onMapClick; });
+  // Another area opened, or the page left: a lookup still loading must not navigate.
+  useEffect(() => () => { clicks.current++; }, [feature]);
+
+  // Build the map once per theme; a new area only swaps its data (below).
+  const hasGeom = !!geom;
   useEffect(() => {
     if (!box.current || !geom) return;
+    framed.current = feature.properties?.pno;
     let m: maplibregl.Map;
     try {
       m = new maplibregl.Map({
@@ -134,19 +172,21 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
       set3d(three);
       m.easeTo(three
         ? { pitch: 60, bearing: -25, zoom: Math.max(m.getZoom(), 16), duration: 1600 }
-        : { ...m.cameraForBounds(bboxOf(geom), { padding: 48 }), pitch: 0, bearing: 0, duration: 1200 });
+        : { ...m.cameraForBounds(bboxOf(live.current.geom ?? geom), { padding: 48 }), pitch: 0, bearing: 0, duration: 1200 });
     };
     m.addControl(v3, 'top-right');
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
     m.on('load', () => {
       try {
         const before = baseInsertBeforeId(m);
+        const blue = dark ? '#36adf6' : '#0074c5'; // brand-400 / brand-600
         m.addSource('nb', { type: 'geojson', data: neighbours });
         m.addLayer({ id: 'nb-fill', type: 'fill', source: 'nb', paint: { 'fill-color': dark ? '#475569' : '#94a3b8', 'fill-opacity': 0.06 } }, before);
         m.addLayer({ id: 'nb-line', type: 'line', source: 'nb', paint: { 'line-color': dark ? '#64748b' : '#94a3b8', 'line-width': 1 } }, before);
+        m.addLayer({ id: 'nb-hover', type: 'fill', source: 'nb', filter: ['==', ['get', 'pno'], ''], paint: { 'fill-color': blue, 'fill-opacity': 0.18 } }, before);
         m.addSource('self', { type: 'geojson', data: feature });
-        m.addLayer({ id: 'self-fill', type: 'fill', source: 'self', paint: { 'fill-color': '#ea580c', 'fill-opacity': 0.06 } }, before);
-        m.addLayer({ id: 'self-line', type: 'line', source: 'self', paint: { 'line-color': '#ea580c', 'line-width': 2.5, 'line-dasharray': [3, 2] } }, before);
+        m.addLayer({ id: 'self-fill', type: 'fill', source: 'self', paint: { 'fill-color': blue, 'fill-opacity': 0.06 } }, before);
+        m.addLayer({ id: 'self-line', type: 'line', source: 'self', paint: { 'line-color': blue, 'line-width': 2.5, 'line-dasharray': [3, 2] } }, before);
         // The point every tab measures from, above everything.
         m.addSource('pt', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
         m.addLayer({ id: 'pt', type: 'circle', source: 'pt', paint: { 'circle-radius': 6, 'circle-color': '#0f172a', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2.5 } });
@@ -155,16 +195,62 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
         setFailed(true);
       }
     });
-    // A click moves the point, unless a tab (Reitti) has taken clicks over.
+    // The neighbour under the pointer lights up with its name: a click opens it.
+    const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 14, className: 'plan-popup [&>*]:!pointer-events-none' });
+    let over = '';
+    const hover = (f?: Feature) => {
+      const pno = (f && SWITCHES.includes(live.current.tab) && (f.properties?.pno as string)) || '';
+      if (pno === over) return;
+      over = pno;
+      m.setFilter('nb-hover', ['==', ['get', 'pno'], pno]);
+      m.getCanvas().style.cursor = pno ? 'pointer' : '';
+      if (pno) tip.setText(`${f!.properties?.nimi || ''} ${pno}`.trim()).trackPointer().addTo(m);
+      else tip.remove();
+    };
+    m.on('mousemove', 'nb-fill', (e) => hover(e.features?.[0]));
+    m.on('mouseleave', 'nb-fill', () => hover());
+    // A click moves the point (and may open another area), unless a tab (Reitti) has taken clicks over.
     m.on('click', (e) => {
       if (m.queryRenderedFeatures(e.point, { layers: ['svc', 'plan-fill', 'plan-line'].filter((l) => m.getLayer(l)) }).length) return;
+      hover();
       const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
       if (clickRef.current) clickRef.current(p);
-      else setPicked(p);
+      else onMapClickRef.current(p);
     });
     return () => { setMap(null); m.remove(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- neighbours ride along with the area
-  }, [feature, theme]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new area is swapped in below
+  }, [hasGeom, theme]);
+
+  // A new area on the same map: its shapes, and the camera moved to frame it (or, tilted or
+  // on Aurinko, moved to its point at the same zoom).
+  useEffect(() => {
+    if (!map || !geom || !point) return;
+    (map.getSource('nb') as maplibregl.GeoJSONSource | undefined)?.setData(neighbours);
+    (map.getSource('self') as maplibregl.GeoJSONSource | undefined)?.setData(feature);
+    const pno = feature.properties?.pno;
+    if (framed.current === pno) return;
+    framed.current = pno;
+    if (tab === 'sun' || map.getPitch() > 0) map.easeTo({ center: point, duration: 800 });
+    else map.fitBounds(bboxOf(geom), { padding: 48, duration: 800 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera moves for a new area only
+  }, [map, feature, neighbours]);
+
+  // The sidebar starts from the top for a new area.
+  const side = useRef<HTMLDivElement>(null);
+  const areaId = feature.properties?.pno as string;
+  useEffect(() => { if (side.current) side.current.scrollTop = 0; }, [areaId]);
+
+  // The footer sits under the full-height explorer, shown once the sidebar runs out. Without
+  // this it would stay until the sidebar was back at its very top; any scroll up hides it.
+  const lastTop = useRef(0);
+  const onSideScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    // Clamped: Safari's rubber band at the end is not a scroll up.
+    const top = Math.min(el.scrollTop, el.scrollHeight - el.clientHeight);
+    const d = top - lastTop.current;
+    lastTop.current = top;
+    if (d < 0 && window.scrollY > 0) window.scrollBy(0, d);
+  };
 
   // The sidebar folding or being dragged changes the map's width.
   useEffect(() => { map?.resize(); }, [map, open, sidebar.width]);
@@ -195,7 +281,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
       className="relative flex flex-col md:grid md:h-[calc(100dvh-4rem)] md:min-h-[32rem] border-b border-surface-200 dark:border-surface-800">
       <h2 id="explorer-title" className="sr-only">{t('explorer.title')}</h2>
       {search}
-      <div className={`min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
+      <div ref={side} onScroll={onSideScroll} className={`min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
         <div className="p-4 md:p-5 space-y-4">
           <div role="tablist" aria-label={t('explorer.title')} className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-200/70 dark:bg-surface-800/70 p-1.5">
             {TABS.map((id) => (
