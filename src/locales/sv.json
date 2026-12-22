@@ -1738,6 +1738,9 @@
   "explorer.homes_any": "Ingen gräns",
   "explorer.homes_no_match": "Inga objekt motsvarar filtren.",
   "explorer.homes_clear": "Rensa filter",
+  "explorer.homes_hide": "Dölj",
+  "explorer.homes_restore": "Återställ",
+  "explorer.homes_show_hidden": "Visa även dolda ({n})",
   "explorer.homes_none": "Inga objekt har hämtats än.",
   "explorer.homes_open": "Öppna på Oikotie",
   "explorer.homes_note": "Källa: Oikotie Asunnot, även bilderna. Hämtas en gång i veckan, så en del bostäder kan redan vara sålda eller uthyrda. Bostäder vars adress inte hittas i postnummerområdet utelämnas."

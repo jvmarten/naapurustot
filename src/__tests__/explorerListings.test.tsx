@@ -56,6 +56,35 @@ describe('who sees the tab', () => {
     expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
   });
 
+  it('shows at once where the server has allowed it before, with a loading note until the list lands', async () => {
+    const first = render(ui('00530'));
+    await screen.findByRole('tab', { name: 'explorer.tab_homes' });
+    first.unmount();
+    render(ui('00530'));
+    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_homes' }));
+    expect(screen.getByRole('status')).toHaveTextContent('loading');
+    expect(await screen.findByText('Testikatu 1')).toBeInTheDocument();
+  });
+
+  it('takes an early tab away again, for good, when the server now refuses', async () => {
+    localStorage.setItem('naapurustot-homes-tab', '1');
+    status = 403;
+    const first = render(ui('00530'));
+    expect(screen.getByRole('tab', { name: 'explorer.tab_homes' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull());
+    first.unmount();
+    render(ui('00530'));
+    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
+  });
+
+  it('keeps an early tab and says why when the request fails', async () => {
+    localStorage.setItem('naapurustot-homes-tab', '1');
+    status = 500;
+    render(ui('00530'));
+    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_homes' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('no');
+  });
+
   it('goes back to Alue when an admin moves on to another area', async () => {
     const { rerender } = render(ui('00530'));
     fireEvent.click(await screen.findByRole('tab', { name: 'explorer.tab_homes' }));
@@ -105,6 +134,24 @@ describe('the list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_rent' }));
     expect(seen()).toEqual(['Vuokra 4']);
     expect(screen.getByLabelText('explorer.homes_max_rent')).toHaveValue('0');
+  });
+  it('hides a home, remembers it, and brings it back', async () => {
+    rows = [row, { ...row, url: `${row.url}2`, address: 'Testikatu 2' }];
+    const first = render(ui('00530'));
+    fireEvent.click(await screen.findByRole('tab', { name: 'explorer.tab_homes' }));
+    await screen.findByText('Testikatu 1');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_hide: Testikatu 1' }));
+    expect(screen.queryByText('Testikatu 1')).toBeNull();
+    expect(screen.getByText('Testikatu 2')).toBeInTheDocument();
+    first.unmount();
+    await open();
+    await screen.findByText('Testikatu 2');
+    expect(screen.queryByText('Testikatu 1')).toBeNull();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_restore: Testikatu 1' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByText('Testikatu 1')).toBeInTheDocument();
   });
   it('says so when nothing has been imported', async () => {
     rows = [];

@@ -551,6 +551,9 @@
   "explorer.homes_any": "Ei rajaa",
   "explorer.homes_no_match": "Yksikään kohde ei vastaa rajauksia.",
   "explorer.homes_clear": "Tyhjennä rajaukset",
+  "explorer.homes_hide": "Piilota",
+  "explorer.homes_restore": "Palauta",
+  "explorer.homes_show_hidden": "Näytä myös piilotetut ({n})",
   "explorer.homes_none": "Kohteita ei ole vielä haettu.",
   "explorer.homes_open": "Avaa Oikotiellä",
   "explorer.homes_note": "Lähde: Oikotie Asunnot, myös kuvat. Haetaan kerran viikossa, joten osa kohteista voi olla jo myyty tai vuokrattu. Kohteet, joiden osoitetta ei löydy tältä postinumeroalueelta, jätetään pois."
