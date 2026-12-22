@@ -377,7 +377,8 @@ only once that endpoint has answered.
   aborts when it read under 95 % of the stated total or located under 80 % of the addresses.
 - A pin needs the geocoder's exact street and number; Oikotie's "Kallio" also spans 00500 and
   00510, so homes outside 00530's polygon are dropped.
-- Off until `LISTINGS_IMPORT_TOKEN` is set both in the droplet's `server/.env` and as a repo secret.
+- Off until the repo secret `LISTINGS_IMPORT_TOKEN` is set and Deploy Server has run: the deploy
+  writes it to the droplet's `server/.env`. Change it on GitHub only, then deploy again.
 
 ### Sweden (`scripts/se/`, `docs/SWEDEN_EXPANSION.md`)
 
