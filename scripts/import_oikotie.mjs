@@ -1,5 +1,5 @@
 /**
- * Homes for sale in Kallio (00530), read from Oikotie's search pages and sent to our API.
+ * Homes for sale and for rent in Kallio (00530), read from Oikotie's search pages and sent to our API.
  *
  *   node scripts/import_oikotie.mjs            # read, locate, send
  *   node scripts/import_oikotie.mjs --dry-run  # read only, print a summary
@@ -8,7 +8,8 @@
  * browser opens the public search pages, one at a time with a pause, under a user agent
  * that says it is a bot, and reads the cards they show. If a page is refused or challenged
  * the run stops; it never retries, disguises itself or calls Oikotie's internal API. Only
- * facts and the link are kept: no photos, ad text or agent names.
+ * facts, the link and the first photo's address are kept: no copy of the photo, no ad text
+ * and no agent names.
  *
  * A partial read is never sent, because the API replaces the whole list with what it gets.
  *
@@ -23,7 +24,7 @@ import { decodeColumnar } from './lib/columnar.mjs';
 
 const REGIONS = resolve(dirname(fileURLToPath(import.meta.url)), '../src/data/regions');
 const PNO = '00530';
-const SEARCH = 'https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/kallio';
+const SEARCHES = ['myytavat-asunnot', 'vuokrattavat-asunnot'].map((k) => `https://asunnot.oikotie.fi/${k}/helsinki/kallio`);
 const PAUSE_MS = 5000;
 const MAX_PAGES = 25;
 /** Homes come and go while the pages are read, so a few may be missed; more means a broken read. */
@@ -41,14 +42,15 @@ export function totalFrom(title) {
 
 const fiNumber = (s) => Number(s.replace(/\s/g, '').replace(',', '.'));
 
-/** A result card's link and text → its facts, or null when it states no single price and size. */
-export function parseCard({ href, text }) {
+/** A result card's link, text and photo → its facts, or null when it states no single price and size. */
+export function parseCard({ href, text, photo }) {
   const u = new URL(href);
   // The page's other cards are ads ("Viikon asunto"), often from another district.
-  if (u.searchParams.get('src') !== 'search') return null;
+  if (u.searchParams.get('src') !== 'search' || !/^\/(myytavat|vuokra)-asunnot\//.test(u.pathname)) return null;
   const s = text.replace(/\s+/g, ' ').trim();
   // "82,5/109,5 m²" is living area / total area: the living area is the size.
-  const m = /^(.+?, Helsinki) (\d[\d ]*(?:,\d+)?) € (\d+(?:,\d+)?)(?:\/\d+(?:,\d+)?)? m²/.exec(s);
+  // "Plus" is a paid ad's badge; a rent reads "678 € / kk".
+  const m = /^(?:Plus )?(.+?, Helsinki) (\d[\d ]*(?:,\d+)?) € (?:\/ kk )?(\d+(?:,\d+)?)(?:\/\d+(?:,\d+)?)? m²/.exec(s);
   if (!m) return null;
   const rooms = /Huoneita (\d+)/.exec(s);
   return {
@@ -57,6 +59,7 @@ export function parseCard({ href, text }) {
     price: Math.round(fiNumber(m[2])),
     size: fiNumber(m[3]),
     rooms: rooms ? Number(rooms[1]) : null,
+    photo: photo?.startsWith('https://cdn.asunnot.oikotie.fi/') ? photo : null,
   };
 }
 
@@ -102,7 +105,7 @@ export function pickPoint(want, features) {
   return hit?.geometry?.coordinates ?? null;
 }
 
-async function readPages() {
+async function readAll() {
   const { chromium } = await import('@playwright/test');
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   try {
@@ -112,29 +115,43 @@ async function readPages() {
       const q = r.request();
       return ['image', 'media', 'font'].includes(q.resourceType()) || !/(^|\.)oikotie(cdn)?\.fi$/.test(new URL(q.url()).hostname) ? r.abort() : r.continue();
     });
-    const cards = new Map();
-    let total = null;
-    let pages = 1;
-    for (let n = 1; n <= pages; n++) {
-      if (n > 1) await sleep(PAUSE_MS);
-      const res = await page.goto(n === 1 ? SEARCH : `${SEARCH}?pagination=${n}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-      if (res?.status() !== 200) throw new Error(`Page ${n} answered ${res?.status()}; stopping`);
-      await page.waitForSelector('a[href*="src=search"]', { timeout: 30_000 });
-      await sleep(1500); // the rest of the page's cards
-      const found = await page.$$eval('a[href*="src=search"]', (as) => as.map((a) => ({ href: a.href, text: a.innerText })));
-      for (const c of found) cards.set(new URL(c.href).pathname, c);
-      if (n === 1) {
-        total = totalFrom(await page.title());
-        if (!total) throw new Error('The page no longer states how many homes there are');
-        pages = Math.ceil(total / found.length);
-        if (pages > MAX_PAGES) throw new Error(`${pages} pages is more than expected`);
-      }
+    const cards = [];
+    for (const search of SEARCHES) {
+      if (cards.length) await sleep(PAUSE_MS);
+      cards.push(...await readSearch(page, search));
     }
-    if (cards.size < total * MIN_READ) throw new Error(`Read only ${cards.size} of ${total} homes; nothing sent`);
-    return { total, cards: [...cards.values()] };
+    return cards;
   } finally {
     await browser.close();
   }
+}
+
+/** Every card of one search, page by page. Throws rather than return a partial list. */
+async function readSearch(page, search) {
+  const cards = new Map();
+  let total = null;
+  let pages = 1;
+  for (let n = 1; n <= pages; n++) {
+    if (n > 1) await sleep(PAUSE_MS);
+    const res = await page.goto(n === 1 ? search : `${search}?pagination=${n}`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    if (res?.status() !== 200) throw new Error(`Page ${n} of ${search} answered ${res?.status()}; stopping`);
+    await page.waitForSelector('a[href*="src=search"]', { timeout: 30_000 });
+    await sleep(1500); // the rest of the page's cards
+    // A card's other images are the agency's logo and the seller's portrait.
+    const found = await page.$$eval('a[href*="src=search"]', (as) => as.map((a) => ({
+      href: a.href, text: a.innerText, photo: a.querySelector('img[alt="Kohdekuva"]')?.getAttribute('src') ?? null,
+    })));
+    for (const c of found) cards.set(new URL(c.href).pathname, c);
+    if (n === 1) {
+      total = totalFrom(await page.title());
+      if (!total) throw new Error('The page no longer states how many homes there are');
+      pages = Math.ceil(total / found.length);
+      if (pages > MAX_PAGES) throw new Error(`${pages} pages is more than expected`);
+    }
+  }
+  if (cards.size < total * MIN_READ) throw new Error(`Read only ${cards.size} of ${total} homes; nothing sent`);
+  console.log(`${search}: read ${cards.size} of ${total}`);
+  return [...cards.values()];
 }
 
 async function geocode(want, key) {
@@ -150,10 +167,10 @@ async function main() {
   if (!dry && (!key || !token)) throw new Error('VITE_DIGITRANSIT_API_KEY and LISTINGS_IMPORT_TOKEN are required');
 
   const area = areaShape(PNO); // before Oikotie is read, so a fault here costs it no requests
-  const { total, cards } = await readPages();
+  const cards = await readAll();
   const parsed = cards.map(parseCard);
   const homes = parsed.filter(Boolean);
-  console.log(`Oikotie lists ${total}; read ${cards.length}, ${homes.length} with an address, price and size`);
+  console.log(`Read ${cards.length}: ${homes.length} with an address, price and size, ${homes.filter((h) => h.photo).length} of them with a photo`);
   if (homes.length < cards.length * MIN_LOCATED) throw new Error('Too many cards could not be read; the page may have changed');
   if (dry) {
     cards.filter((_, i) => !parsed[i]).slice(0, 8).forEach((c) => console.log('Unread:', c.text.replace(/\s+/g, ' ').split(' Kohdetta myy')[0]));

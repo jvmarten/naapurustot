@@ -1,6 +1,6 @@
 /**
- * The homes-for-sale pilot: who gets the tab, and what it lists. The home here is test
- * input, not a real one.
+ * The homes pilot: who gets the tab, and what it lists. The homes here are test
+ * input, not real ones.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
@@ -19,7 +19,7 @@ const area = (pno: string): Feature<Polygon> => ({
   geometry: { type: 'Polygon', coordinates: [[[24.94, 60.18], [24.96, 60.18], [24.96, 60.19], [24.94, 60.19], [24.94, 60.18]]] },
 });
 const ui = (pno: string) => <MemoryRouter><AreaExplorer feature={area(pno)} regionFeatures={[]} finnish props={{ pno }} /></MemoryRouter>;
-const row = { url: 'https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/1', address: 'Testikatu 1', price: 250000, size: 38.5, rooms: 1, lon: 24.95, lat: 60.185, importedAt: '2026-12-22T00:00:00Z' };
+const row = { url: 'https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/1', address: 'Testikatu 1', price: 250000, size: 38.5, rooms: 1, lon: 24.95, lat: 60.185, photo: null, importedAt: '2026-12-22T00:00:00Z' };
 
 let calls: string[];
 let status: number;
@@ -45,7 +45,7 @@ describe('who sees the tab', () => {
     render(ui('00100'));
     await new Promise((r) => setTimeout(r, 50));
     expect(calls).toHaveLength(0);
-    expect(screen.queryByRole('tab', { name: 'explorer.tab_sale' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
   });
 
   it('stays hidden when the server says the account is not admin', async () => {
@@ -53,14 +53,14 @@ describe('who sees the tab', () => {
     render(ui('00530'));
     await waitFor(() => expect(calls).toHaveLength(1));
     await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole('tab', { name: 'explorer.tab_sale' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
   });
 
   it('goes back to Alue when an admin moves on to another area', async () => {
     const { rerender } = render(ui('00530'));
-    fireEvent.click(await screen.findByRole('tab', { name: 'explorer.tab_sale' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'explorer.tab_homes' }));
     rerender(ui('00100'));
-    expect(screen.queryByRole('tab', { name: 'explorer.tab_sale' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'explorer.tab_area' })).toHaveAttribute('aria-selected', 'true');
   });
 });
@@ -68,16 +68,45 @@ describe('who sees the tab', () => {
 describe('the list', () => {
   const open = async () => {
     render(ui('00530'));
-    fireEvent.click(await screen.findByRole('tab', { name: 'explorer.tab_sale' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'explorer.tab_homes' }));
   };
   it('shows each home with a link to its ad', async () => {
     await open();
     expect(await screen.findByText('Testikatu 1')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'explorer.sale_open' })).toHaveAttribute('href', row.url);
+    expect(screen.getByRole('link', { name: 'explorer.homes_open' })).toHaveAttribute('href', row.url);
+  });
+  it('shows one kind at a time, and filters it', async () => {
+    const home = (id: number, address: string, d: object) => ({ ...row, url: `https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/${id}`, address, ...d });
+    rows = [
+      home(1, 'Pieni 1', {}), home(2, 'Iso 2', { price: 600000, size: 95, rooms: 5 }), home(3, 'Outo 3', { rooms: null }),
+      home(4, 'Vuokra 4', { url: 'https://asunnot.oikotie.fi/vuokra-asunnot/helsinki/4', price: 700 }),
+    ];
+    await open();
+    const seen = () => rows.map((r) => (r as { address: string }).address).filter((a) => screen.queryByText(a));
+    await screen.findByText('Pieni 1');
+    expect(seen()).toEqual(['Pieni 1', 'Iso 2', 'Outo 3']);
+    // "4+" takes five rooms too; a home that states no room count matches no room choice.
+    const rooms = screen.getAllByRole('button', { name: 'explorer.homes_rooms' });
+    fireEvent.click(rooms[3]);
+    expect(seen()).toEqual(['Iso 2']);
+    fireEvent.click(rooms[0]);
+    expect(seen()).toEqual(['Pieni 1', 'Iso 2']);
+    fireEvent.change(screen.getByLabelText('explorer.homes_max_price'), { target: { value: '300000' } });
+    expect(seen()).toEqual(['Pieni 1']);
+    fireEvent.change(screen.getByLabelText('explorer.homes_min_size'), { target: { value: '50' } });
+    expect(seen()).toEqual([]);
+    expect(screen.getByText('explorer.homes_no_match')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_clear' }));
+    expect(seen()).toHaveLength(3);
+    // Changing the kind drops the price limit, which means nothing for the other.
+    fireEvent.change(screen.getByLabelText('explorer.homes_max_price'), { target: { value: '150000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_rent' }));
+    expect(seen()).toEqual(['Vuokra 4']);
+    expect(screen.getByLabelText('explorer.homes_max_rent')).toHaveValue('0');
   });
   it('says so when nothing has been imported', async () => {
     rows = [];
     await open();
-    expect(await screen.findByText('explorer.sale_none')).toBeInTheDocument();
+    expect(await screen.findByText('explorer.homes_none')).toBeInTheDocument();
   });
 });

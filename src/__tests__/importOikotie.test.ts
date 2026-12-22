@@ -8,7 +8,14 @@ const card = (text: string, src = 'search') => ({ href: `https://asunnot.oikotie
 describe('parseCard', () => {
   it('keeps the facts and a clean link, and never the agent', () => {
     const c = parseCard(card('Testikatu 27 B, Kallio, Helsinki\n1 235 000 €\n42,5 m²\nHuoneita 2 Kerros 3/7 Kerrostalo, 1929 Kohdetta myy Testi Henkilö'));
-    expect(c).toEqual({ url: 'https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/123', address: 'Testikatu 27 B', price: 1235000, size: 42.5, rooms: 2 });
+    expect(c).toEqual({ url: 'https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/123', address: 'Testikatu 27 B', price: 1235000, size: 42.5, rooms: 2, photo: null });
+  });
+  it('reads a monthly rent, past the paid-ad badge, and the photo from Oikotie alone', () => {
+    const rent = { href: 'https://asunnot.oikotie.fi/vuokra-asunnot/helsinki/9?src=search', text: 'Plus Testikatu 38 B, Harju, Helsinki 1 120 € / kk 25 m² Huoneita 1 Kerros 4/7' };
+    const photo = 'https://cdn.asunnot.oikotie.fi/x=/full-fit-in/708x444/source/1';
+    expect(parseCard({ ...rent, photo })).toEqual({ url: 'https://asunnot.oikotie.fi/vuokra-asunnot/helsinki/9', address: 'Testikatu 38 B', price: 1120, size: 25, rooms: 1, photo });
+    expect(parseCard({ ...rent, photo: 'https://example.com/1.jpg' }).photo).toBeNull();
+    expect(parseCard({ ...rent, href: 'https://asunnot.oikotie.fi/muut/helsinki/9?src=search' })).toBeNull();
   });
   it('takes the living area of "living/total", and copes with no room count', () => {
     expect(parseCard(card('Testikatu 1, Harju, Helsinki 408 000 € 49/60 m² Kerrostalo'))).toMatchObject({ size: 49, rooms: null });
