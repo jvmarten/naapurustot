@@ -1,7 +1,7 @@
 /** The Oikotie importer's pure parts. Card texts follow the site's format; the homes are made up. */
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error -- a plain Node script, no types
-import { parseCard, totalFrom, streetAndNumber, pickPoint, inArea } from '../../scripts/import_oikotie.mjs';
+import { parseCard, totalFrom, streetAndNumber, pickPoint, inArea, areaShape } from '../../scripts/import_oikotie.mjs';
 
 const card = (text: string, src = 'search') => ({ href: `https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/123?src=${src}`, text });
 
@@ -34,6 +34,12 @@ describe('lookup', () => {
     expect(pickPoint('Testikatu 2', f('Testikatu 2, Helsinki'))).toEqual([24.95, 60.18]);
     expect(pickPoint('Testikatu 2', f('Testikatu 21, Helsinki'))).toBeNull();
     expect(pickPoint('Testikatu 2', f('Testikatu, Helsinki'))).toBeNull();
+  });
+  it('finds the real 00530 polygon in the committed region file', () => {
+    const g = areaShape('00530');
+    // Karhupuisto is in 00530; the Central Railway Station is not.
+    expect([inArea([24.9525, 60.1846], g), inArea([24.9414, 60.1719], g)]).toEqual([true, false]);
+    expect(() => areaShape('99999')).toThrow('No boundary');
   });
   it('tests a point against the area, holes included', () => {
     const sq = (a: number, b: number) => [[a, a], [b, a], [b, b], [a, b], [a, a]];
