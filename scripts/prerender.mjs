@@ -2179,6 +2179,10 @@ function generateQuizPage(lang) {
   html = html.replace(/<meta name="twitter:title" content="[^"]*" \/>/, `<meta name="twitter:title" content="${escapeHtml(title)}" />`);
   html = html.replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${escapeHtml(description)}" />`);
   html = localizeOgLocale(html, lang, title);
+  // Its own card (scripts/build_quiz_og.mjs): most visitors arrive from a shared link.
+  const card = `https://naapurustot.fi/og-quiz-${lang}.png`;
+  html = html.replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${card}" />`);
+  html = html.replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${card}" />`);
   html = html.replace(
     /<noscript>[\s\S]*?<\/noscript>/,
     `<noscript>\n    <div style="max-width:820px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.55">\n      <h1>${escapeHtml(S.title)}</h1>\n      <p>${escapeHtml(description)}</p>\n      <p>${escapeHtml(S.noscript)}</p>\n    </div>\n  </noscript>`,

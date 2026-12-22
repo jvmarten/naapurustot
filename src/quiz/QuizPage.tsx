@@ -10,7 +10,7 @@
  * The daily quiz deals the same nine questions to everybody on a Finnish calendar day, so
  * a shared result means something; free play deals a fresh game every time, optionally
  * from one region. A game is its seed and region, so its share link deals a friend the
- * same questions (share.ts) — in any of the three languages, because the generator decides
+ * same questions and the score to beat (share.ts) — in any of the three languages, because the generator decides
  * everything on Finnish names and only words the result per language.
  *
  * Its words are three JSON assets (src/quiz/locales), not bundled text, and the page is
@@ -24,12 +24,13 @@ import { setLang as setSiteLang } from '../utils/i18n';
 import { quizSlug } from './quizArea';
 import { loadQuizAreas, loadQuizShapes, loadQuizStrings, type QuizTable, type ShapeTable } from './quizData';
 import { shareText, gameQuery, parseGameQuery, GRADE_EMOJI, QUIZ_PATH, type GameRef, type Mode } from './share';
-import { readDaily, writeDaily, dailyStreak, bestDaily, bestFree, recordFree, type DailyRecord } from './progress';
-import { submitDailyScore, fetchDailyStats, betterThan, type DailyStats } from './stats';
+import { readDaily, writeDaily, readProgress, writeProgress, dailyStreak, bestDaily, bestFree, recordFree, type Answer, type DailyRecord } from './progress';
+import { submitDailyScore, fetchDailyStats, betterThan, crowdOf, type DailyStats } from './stats';
+import { loadDay, thawDay, type FrozenDay } from './daily';
 import {
-  buildGame, dailyKey, dailySeed, regionChoices, scoreChoice, scoreSlider, formatValue, formatNumber, formatDay, tr,
+  buildGame, fingerprint, dailyKey, dailySeed, regionChoices, scoreChoice, scoreSlider, formatValue, formatNumber, formatDay, tr,
   MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME, THEMES, DIFFICULTIES,
-  type Difficulty, type Dict, type Grade, type Loc, type Outcome, type Question, type QuizLang, type SliderQuestion, type Term, type Theme,
+  type Difficulty, type Dict, type Grade, type Loc, type Question, type QuizLang, type SliderQuestion, type Term, type Theme,
 } from './questions';
 
 const QuizMap = lazy(() => import('./QuizMap'));
@@ -37,11 +38,6 @@ const QuizMap = lazy(() => import('./QuizMap'));
 /** The area profile pages, per language (`src/utils/profileUrl.ts`; slug from the Finnish name). */
 const PROFILE_BASE: Record<QuizLang, string> = { fi: '/alue/', en: '/en/area/', sv: '/sv/omrade/' };
 
-
-interface Answer extends Outcome {
-  /** Option index, slider value, or null when the clock ran out. */
-  given: number | null;
-}
 
 /** One game: everything needed to deal it again. */
 interface Game {
@@ -52,6 +48,8 @@ interface Game {
   difficulty: Difficulty;
   /** A daily quiz's day — today's, or an earlier one opened from a shared link. */
   day?: string;
+  /** The score of the friend who shared it. */
+  rival?: number;
 }
 
 const LETTERS = ['A', 'B', 'C', 'D'];
@@ -247,6 +245,34 @@ const Slider: React.FC<{
   );
 };
 
+/** An answer in words: the option, or the slider's value. */
+const answerText = (L: Loc, q: Question, v: number) => (q.kind === 'slider' ? formatValue(L, v, q.unit, q.decimals, q.yearStep) : q.options[v]);
+
+/** One question on the results list: how everyone answered, once enough have. */
+const Crowd: React.FC<{ L: Loc; q: Question; given: number | null; dist: [number, number][] | undefined }> = ({ L, q, given, dist }) => {
+  const c = crowdOf(dist, q.kind === 'slider' ? 0 : q.options.length);
+  if (!c) return null;
+  if (q.kind === 'slider') {
+    return <p className="mt-2 text-xs font-medium text-surface-600 dark:text-surface-300">{tr(L, 'crowd_median', { v: formatValue(L, c.median!, q.unit, q.decimals, q.yearStep) })}</p>;
+  }
+  return (
+    <div className="mt-2 text-xs">
+      <p className="font-medium text-surface-600 dark:text-surface-300">{tr(L, 'crowd_right', { pct: c.shares![q.correct] })}</p>
+      <ul className="mt-1 space-y-1">
+        {q.options.map((o, i) => (
+          <li key={i} className="relative overflow-hidden rounded bg-surface-100 px-2 py-1 dark:bg-surface-800">
+            <div
+              className={`absolute inset-y-0 left-0 ${i === q.correct ? 'bg-emerald-200 dark:bg-emerald-900' : i === given ? 'bg-rose-200 dark:bg-rose-900' : 'bg-surface-200 dark:bg-surface-700'}`}
+              style={{ width: `${c.shares![i]}%` }}
+            />
+            <span className="relative flex justify-between gap-2"><span>{o}</span><span className="tabular-nums">{formatValue(L, c.shares![i], '%', 0)}</span></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+};
+
 // ── the page ─────────────────────────────────────────────────────────────────
 
 export const QuizPage: React.FC = () => {
@@ -279,10 +305,18 @@ export const QuizPage: React.FC = () => {
   // A link someone shared: read once, from the address the page was opened at.
   const [challenge, setChallenge] = useState(() => parseGameQuery(location.search));
 
+  // The frozen games of the days this page can play: today's and a shared link's. `null`
+  // is a day without one, dealt from its seed; a day still missing has not been answered.
+  const [days, setDays] = useState<Record<string, FrozenDay | null>>({});
+  const sharedDay = challenge?.day;
+
   const fetchAll = useCallback(() => {
     setLoadError(false);
     loadQuizAreas().then(setTable, () => setLoadError(true));
-  }, []);
+    for (const d of new Set([today, sharedDay ?? today])) {
+      loadDay(d).then((f) => setDays((p) => ({ ...p, [d]: f })), () => setLoadError(true));
+    }
+  }, [today, sharedDay]);
   useEffect(fetchAll, [fetchAll]);
 
   useEffect(() => {
@@ -326,10 +360,23 @@ export const QuizPage: React.FC = () => {
   }, [wantShapes]);
 
   // The questions, dealt again when the language changes: same seed, same game, new words.
-  const questions = useMemo(
-    () => (game && table && L ? buildGame(table, game.seed, L, { region: game.region, theme: game.theme, difficulty: game.difficulty }) : null),
-    [game, table, L],
-  );
+  const deal = useCallback((g: Pick<Game, 'seed' | 'region' | 'theme' | 'difficulty' | 'day'>): Question[] | null => {
+    if (!table || !L || (g.day && days[g.day] === undefined)) return null;
+    const frozen = g.day ? days[g.day] : null;
+    return frozen ? thawDay(frozen, L.lang) : buildGame(table, g.seed, L, g);
+  }, [table, L, days]);
+  const questions = useMemo(() => (game ? deal(game) : null), [game, deal]);
+  /** Today's quiz: its identity, and how far an unfinished one has got. */
+  const todayGame: Game = useMemo(() => ({ mode: 'daily', seed: dailySeed(today), region: null, theme: 'all', difficulty: 'normal', day: today }), [today]);
+  const todayH = useMemo(() => { const g = deal(todayGame); return g && fingerprint(g); }, [deal, todayGame]);
+  // Read when the start screen shows (`game` is null), not while playing.
+  const saved = useMemo(() => (!game && todayH && !dailyDone ? readProgress(today, todayH) : []), [game, todayH, dailyDone, today]);
+  /** The shared game deals other questions than the friend got: its content has changed since. */
+  const changed = useMemo(() => {
+    if (!challenge?.h || challenge.seed === undefined) return false;
+    const g = deal({ seed: challenge.seed, region: challenge.region ?? null, theme: challenge.theme ?? 'all', difficulty: challenge.difficulty ?? 'normal' });
+    return !!g && fingerprint(g) !== challenge.h;
+  }, [challenge, deal]);
   const q = questions?.[index] ?? null;
   const answer = answers[index] ?? null;
   const [showResults, setShowResults] = useState(false);
@@ -349,36 +396,47 @@ export const QuizPage: React.FC = () => {
   }, [L, regionName]);
 
   const ref: GameRef | null = game
-    ? (game.day ? { day: game.day } : { seed: game.seed, region: game.region, theme: game.theme, difficulty: game.difficulty })
+    ? (game.day ? { day: game.day } : { seed: game.seed, region: game.region, theme: game.theme, difficulty: game.difficulty, h: questions ? fingerprint(questions) : undefined })
     : null;
 
-  const start = useCallback((g: Game) => {
+  const start = useCallback((g: Game, done: Answer[] = []) => {
     setGame(g);
-    setIndex(0);
-    setAnswers([]);
+    // An unfinished daily goes on from its first open question.
+    setIndex(Math.min(done.length, QUESTIONS_PER_GAME - 1));
+    setAnswers(done);
     setShowResults(false);
     setCopied(false);
     setNewBest(false);
     // The address names the game, so it can be reloaded or copied straight from the bar.
-    const r: GameRef = g.day ? { day: g.day } : { seed: g.seed, region: g.region, theme: g.theme, difficulty: g.difficulty };
-    navigate({ pathname: location.pathname, search: g.mode === 'daily' ? '' : gameQuery(r) }, { replace: true });
+    const r: GameRef = { ...(g.day ? { day: g.day } : { seed: g.seed, region: g.region, theme: g.theme, difficulty: g.difficulty }), points: g.rival };
+    navigate({ pathname: location.pathname, search: g.mode === 'daily' && g.rival === undefined ? '' : gameQuery(r) }, { replace: true });
     window.scrollTo(0, 0);
     trackEvent('quiz_start', { mode: g.mode, region: g.region ?? 'all', theme: g.theme, difficulty: g.difficulty, lang });
   }, [navigate, location.pathname, lang]);
 
-  const startDaily = () => start({ mode: 'daily', seed: dailySeed(today), region: null, theme: 'all', difficulty: 'normal', day: today });
+  const startDaily = (rival?: number) => start({ ...todayGame, rival }, saved);
+  /** Today's finished quiz again, as its results list. */
+  const review = () => {
+    if (!dailyDone?.answers) return;
+    setGame(todayGame);
+    setAnswers(dailyDone.answers);
+    setNewBest(false);
+    setShowResults(true);
+    window.scrollTo(0, 0);
+  };
   const startFree = () => {
     const r = region && regions.some(([id]) => id === region) ? region : null;
     start({ mode: 'free', seed: (Math.random() * 2 ** 32) >>> 0, region: r, theme, difficulty });
   };
   const startChallenge = () => {
     if (!challenge) return;
+    const rival = changed ? undefined : challenge.points;
     if (challenge.day) {
-      if (challenge.day === today && !dailyDone) startDaily();
-      else start({ mode: 'free', seed: dailySeed(challenge.day), region: null, theme: 'all', difficulty: 'normal', day: challenge.day });
+      if (challenge.day === today && !dailyDone) startDaily(rival);
+      else start({ mode: 'free', seed: dailySeed(challenge.day), region: null, theme: 'all', difficulty: 'normal', day: challenge.day, rival });
       return;
     }
-    start({ mode: 'free', seed: challenge.seed!, region: challenge.region ?? null, theme: challenge.theme ?? 'all', difficulty: challenge.difficulty ?? 'normal' });
+    start({ mode: 'free', seed: challenge.seed!, region: challenge.region ?? null, theme: challenge.theme ?? 'all', difficulty: challenge.difficulty ?? 'normal', rival });
   };
 
   // Back to the start screen, where the settings can be changed. The shared link it was
@@ -428,6 +486,11 @@ export const QuizPage: React.FC = () => {
     });
   }, [q, answers, index]);
 
+  // Every answer to today's quiz is kept as it is given, so a reload goes on from there.
+  useEffect(() => {
+    if (game?.mode === 'daily' && todayH && !showResults && answers.length) writeProgress(today, todayH, answers);
+  }, [game, today, todayH, showResults, answers]);
+
   // The clock. Runs only while a question is open.
   useEffect(() => {
     if (!q || answer) return;
@@ -463,11 +526,11 @@ export const QuizPage: React.FC = () => {
     trackEvent('quiz_finish', { mode: game.mode, points: total, theme: game.theme, difficulty: game.difficulty });
     if (game.mode === 'daily' && game.day) {
       const day = game.day;
-      const rec: DailyRecord = { points: total, grades };
+      const rec: DailyRecord = { points: total, grades, answers, h: todayH ?? undefined };
       writeDaily(day, rec);
       setDailyDone(rec);
-      // Counted once: the record remembers that this score has been sent.
-      void submitDailyScore(day, total).then((s) => {
+      // Counted once, and the answers only for a frozen game (the same questions for everyone): the record remembers that this score has been sent.
+      void submitDailyScore(day, total, days[day] ? answers.map((a) => a.given) : undefined).then((s) => {
         if (!s) return;
         setStats(s);
         writeDaily(day, { ...rec, sent: true });
@@ -475,7 +538,7 @@ export const QuizPage: React.FC = () => {
     } else {
       setNewBest(recordFree(total));
     }
-  }, [questions, game, index, total, grades]);
+  }, [questions, game, index, total, grades, answers, days, todayH]);
 
   // Keyboard: 1–4 / A–D answer, Enter moves on.
   useEffect(() => {
@@ -566,6 +629,11 @@ export const QuizPage: React.FC = () => {
     );
   }
 
+  const rivalLine = (mine: number, theirs: number | undefined) => theirs !== undefined && (
+    <p className="mt-3 text-lg font-semibold text-brand-700 dark:text-brand-300">
+      {tr(L, mine > theirs ? 'rival_win' : mine < theirs ? 'rival_loss' : 'rival_tie', { a: formatNumber(L, mine), b: formatNumber(L, theirs) })}
+    </p>
+  );
   const day = (d: string) => formatDay(L, d);
   const pts = (p: number) => formatNumber(L, p);
   const statsLine = (s: DailyStats | null) => {
@@ -603,7 +671,9 @@ export const QuizPage: React.FC = () => {
                 ? tr(L, 'challenge_daily', { date: day(challenge.day) })
                 : tr(L, 'challenge_free', { region: describe(challenge.region ?? null, challenge.theme, challenge.difficulty) })}
             </p>
-            <button type="button" disabled={!table} onClick={startChallenge} className={`mt-4 w-full ${PRIMARY}`}>
+            {changed ? <p className="mt-2 text-sm">{tr(L, 'challenge_changed')}</p>
+              : challenge.points !== undefined && <p className="mt-2 text-lg font-bold">{tr(L, 'challenge_beat', { p: pts(challenge.points) })}</p>}
+            <button type="button" disabled={!table || (!!sharedDay && days[sharedDay] === undefined)} onClick={startChallenge} className={`mt-4 w-full ${PRIMARY}`}>
               {table ? tr(L, 'challenge_play') : tr(L, 'loading')}
             </button>
           </div>
@@ -622,13 +692,21 @@ export const QuizPage: React.FC = () => {
               <p className="whitespace-nowrap text-xl tracking-tight sm:text-2xl">{dailyDone.grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
               <p className="mt-1 font-semibold">{tr(L, 'daily_done_score', { p: pts(dailyDone.points), max: pts(MAX_POINTS) })}</p>
               {statsLine(stats)}
-              <button type="button" onClick={() => void share(dailyDone.points, dailyDone.grades, 'daily', { day: today })} className={`mt-4 ${SECONDARY} py-2 text-sm`}>
-                {copied ? tr(L, 'copied') : tr(L, 'share')}
-              </button>
+              {challenge?.day === today && rivalLine(dailyDone.points, challenge.points)}
+              <div className="mt-4 flex flex-wrap gap-3">
+                {dailyDone.answers && dailyDone.h === todayH && (
+                  <button type="button" onClick={review} className={`${SECONDARY} py-2 text-sm`}>{tr(L, 'daily_review')}</button>
+                )}
+                <button type="button" onClick={() => void share(dailyDone.points, dailyDone.grades, 'daily', { day: today })} className={`${SECONDARY} py-2 text-sm`}>
+                  {copied ? tr(L, 'copied') : tr(L, 'share')}
+                </button>
+              </div>
             </div>
           ) : (
-            <button type="button" disabled={!table} onClick={startDaily} className={`mt-4 w-full ${PRIMARY} py-4 text-lg`}>
-              {table ? tr(L, 'play_daily', { date: day(today) }) : tr(L, 'loading')}
+            <button type="button" disabled={!todayH} onClick={() => startDaily()} className={`mt-4 w-full ${PRIMARY} py-4 text-lg`}>
+              {!todayH ? tr(L, 'loading') : saved.length
+                ? tr(L, 'daily_resume', { i: Math.min(saved.length + 1, QUESTIONS_PER_GAME), n: QUESTIONS_PER_GAME })
+                : tr(L, 'play_daily', { date: day(today) })}
             </button>
           )}
           {records.daily !== null && <p className="mt-3 text-xs text-surface-500">{tr(L, 'best_daily', { p: pts(records.daily) })}</p>}
@@ -682,6 +760,7 @@ export const QuizPage: React.FC = () => {
           </div>
           <p className="mt-4 whitespace-nowrap text-2xl tracking-tight sm:text-4xl">{grades.map((g) => GRADE_EMOJI[g]).join('')}</p>
           <p className="mt-3 text-xl font-semibold">{tr(L, 'results_line', { hits, n: questions.length, p: pts(total), max: pts(MAX_POINTS) })}</p>
+          {rivalLine(total, game.rival)}
           {game.mode === 'daily' && statsLine(stats)}
           {newBest && <p className="mt-2 text-sm font-semibold text-amber-700 dark:text-amber-300">{tr(L, 'new_best')}</p>}
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -701,9 +780,15 @@ export const QuizPage: React.FC = () => {
             <li key={gq.id} className="rounded-xl bg-white p-4 text-sm ring-1 ring-surface-200 dark:bg-surface-900 dark:ring-surface-800">
               <div className="flex items-start gap-2">
                 <span aria-hidden="true">{GRADE_EMOJI[answers[i]?.grade ?? 'miss']}</span>
-                <div>
+                <div className="min-w-0 flex-1">
                   <p className="font-semibold">{gq.prompt}</p>
                   <p className="mt-1 text-surface-600 dark:text-surface-300">{gq.explain}</p>
+                  {answers[i] && answers[i].given !== null && answers[i].grade !== 'hit' && (
+                    <p className="mt-1 text-surface-600 dark:text-surface-300">
+                      {tr(L, 'correct_answer')} <strong>{answerText(L, gq, gq.kind === 'slider' ? gq.answer : gq.correct)}</strong> · {tr(L, 'your_guess')} <strong>{answerText(L, gq, answers[i].given!)}</strong>
+                    </p>
+                  )}
+                  {game.mode === 'daily' && <Crowd L={L} q={gq} given={answers[i]?.given ?? null} dist={stats?.answers?.[i]} />}
                   {gq.term && <p className="mt-1 text-xs text-surface-500">{gq.term.text}</p>}
                   {gq.points.some((pt) => pt.pno && byPno.has(pt.pno)) && (
                     <div className="mt-2 flex flex-wrap gap-1.5">

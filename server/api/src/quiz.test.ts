@@ -1,7 +1,7 @@
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { newDb } from 'pg-mem';
-import { acceptedDay, validPoints, helsinkiDay, dailyStats, MAX_POINTS } from './quiz.js';
+import { acceptedDay, validPoints, helsinkiDay, dailyStats, validAnswers, recordAnswers, dailyAnswers, MAX_POINTS } from './quiz.js';
 
 // ── validation (pure) ──
 
@@ -47,6 +47,13 @@ before(async () => {
     points INTEGER NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`);
+  await pool.query(`CREATE TABLE quiz_daily_answers (
+    day VARCHAR(10) NOT NULL,
+    question SMALLINT NOT NULL,
+    answer DOUBLE PRECISION NOT NULL,
+    n INTEGER NOT NULL,
+    PRIMARY KEY (day, question, answer)
+  )`);
 });
 
 beforeEach(async () => {
@@ -61,4 +68,23 @@ test('dailyStats counts the day\'s scores and those strictly lower', async () =>
   assert.deepEqual(await dailyStats('2026-12-21', 400), { n: 5, below: 1 });
   assert.deepEqual(await dailyStats('2026-12-21', 1300), { n: 5, below: 5 });
   assert.deepEqual(await dailyStats('2026-12-19', 400), { n: 0, below: 0 });
+});
+
+test('validAnswers takes nine option indexes, slider values or timeouts', () => {
+  const ok = [0, 3, 12.5, null, 60000, 1, 2, 0, null];
+  assert.equal(validAnswers(ok), true);
+  assert.equal(validAnswers(ok.slice(1)), false);
+  assert.equal(validAnswers([...ok.slice(1), -1]), false);
+  assert.equal(validAnswers([...ok.slice(1), '1']), false);
+  assert.equal(validAnswers([...ok.slice(1), Infinity]), false);
+  assert.equal(validAnswers(undefined), false);
+});
+
+test('answers are counted per question, timeouts apart, days apart', async () => {
+  await recordAnswers('2026-12-23', [0, 1, 22.5, null, 0, 0, 0, 0, 0]);
+  await recordAnswers('2026-12-23', [0, 2, 22.5, 3, 0, 0, 0, 0, 0]);
+  await recordAnswers('2026-12-24', [3, 3, 3, 3, 3, 3, 3, 3, 3]);
+  const a = await dailyAnswers('2026-12-23');
+  assert.deepEqual(a.slice(0, 5), [[[0, 2]], [[1, 1], [2, 1]], [[22.5, 2]], [[-1, 1], [3, 1]], [[0, 2]]]);
+  assert.deepEqual(await dailyAnswers('2026-12-25'), Array.from({ length: 9 }, () => []));
 });
