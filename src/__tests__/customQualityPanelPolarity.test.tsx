@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { CustomQualityPanel } from '../components/CustomQualityPanel';
 import { QUALITY_FACTORS, getDefaultWeights } from '../utils/qualityIndex';
-import { getLang } from '../utils/i18n';
+import { getLang, t } from '../utils/i18n';
 
 /**
  * The panel is where the direction model becomes visible: every factor gets a
@@ -10,10 +10,14 @@ import { getLang } from '../utils/i18n';
  * reader — "-40" says nothing about which end of the metric it favours.
  */
 
+/** The per-factor sliders are the advanced view; the radar comes first. */
+function renderAdvanced(panel: React.ReactElement) {
+  render(panel);
+  fireEvent.click(screen.getByRole('button', { name: t('custom_quality.advanced') }));
+}
+
 function renderPanel(weights = getDefaultWeights()) {
-  return render(
-    <CustomQualityPanel weights={weights} onChange={vi.fn()} onClose={vi.fn()} />,
-  );
+  renderAdvanced(<CustomQualityPanel weights={weights} onChange={vi.fn()} onClose={vi.fn()} />);
 }
 
 /** The panel hides non-primary factors behind "Show more", so assert over what it renders. */
@@ -92,7 +96,7 @@ describe('CustomQualityPanel — exact value entry', () => {
   // moved — a keyboard user was trapped, and ±1..±4 were unreachable by any input.
   it('a keyboard step from 0 is NOT swallowed by the zero detent', () => {
     const onChange = vi.fn();
-    render(<CustomQualityPanel weights={{ ...getDefaultWeights(), transit: 0 }} onChange={onChange} onClose={vi.fn()} />);
+    renderAdvanced(<CustomQualityPanel weights={{ ...getDefaultWeights(), transit: 0 }} onChange={onChange} onClose={vi.fn()} />);
     const el = sliderFor('transit')!;
     // fireEvent.change is what a native arrow step produces (no pointer involved).
     fireEvent.change(el, { target: { value: '1' } });
@@ -103,7 +107,7 @@ describe('CustomQualityPanel — exact value entry', () => {
   });
 
   it('still snaps to zero during an actual pointer drag', () => {
-    render(<CustomQualityPanel weights={{ ...getDefaultWeights(), transit: 40 }} onChange={vi.fn()} onClose={vi.fn()} />);
+    renderAdvanced(<CustomQualityPanel weights={{ ...getDefaultWeights(), transit: 40 }} onChange={vi.fn()} onClose={vi.fn()} />);
     const el = sliderFor('transit')!;
     fireEvent.pointerDown(el);
     fireEvent.change(el, { target: { value: '3' } });
@@ -113,7 +117,7 @@ describe('CustomQualityPanel — exact value entry', () => {
   });
 
   it('accepts an exact typed value, including a negative one', () => {
-    render(<CustomQualityPanel weights={getDefaultWeights()} onChange={vi.fn()} onClose={vi.fn()} />);
+    renderAdvanced(<CustomQualityPanel weights={getDefaultWeights()} onChange={vi.fn()} onClose={vi.fn()} />);
     // One field per rendered slider, so take the first.
     const field = (screen.getAllByLabelText(/tarkka arvo/i) as HTMLInputElement[])[0];
     // "-" alone must survive as an in-progress draft rather than resolving to 0.
@@ -125,7 +129,7 @@ describe('CustomQualityPanel — exact value entry', () => {
   });
 
   it('clamps a typed value beyond the range instead of storing it', () => {
-    render(<CustomQualityPanel weights={getDefaultWeights()} onChange={vi.fn()} onClose={vi.fn()} />);
+    renderAdvanced(<CustomQualityPanel weights={getDefaultWeights()} onChange={vi.fn()} onClose={vi.fn()} />);
     const field = (screen.getAllByLabelText(/tarkka arvo/i) as HTMLInputElement[])[0];
     fireEvent.change(field, { target: { value: '999' } });
     // The draft echoes what was typed, but the slider it drives is clamped to +100
@@ -137,7 +141,7 @@ describe('CustomQualityPanel — exact value entry', () => {
   });
 
   it('does not set inputMode — iOS numeric keypads have no minus key', () => {
-    render(<CustomQualityPanel weights={getDefaultWeights()} onChange={vi.fn()} onClose={vi.fn()} />);
+    renderAdvanced(<CustomQualityPanel weights={getDefaultWeights()} onChange={vi.fn()} onClose={vi.fn()} />);
     const fields = screen.getAllByLabelText(/tarkka arvo/i) as HTMLInputElement[];
     expect(fields.length).toBeGreaterThan(0);
     for (const f of fields) expect(f.getAttribute('inputmode')).toBeNull();

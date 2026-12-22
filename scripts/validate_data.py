@@ -161,6 +161,7 @@ RANGE_CHECKS = [
     ("he_vakiy", 0, 200_000),
     ("school_quality_score", 0, 100),
     ("price_to_rent_ratio", 0, 100),
+    ("gross_rental_yield_pct", 0, 60),
     ("new_construction_pct", 0, 10_000),
     ("traffic_accident_rate", 0, 1_000),
     ("cycling_density", 0, 2_000),
@@ -739,6 +740,7 @@ MUNICIPALITY_DISTRIBUTED_PROXIES = {
     # codes by replaying the 2022 intra-city ratios. price_to_rent_ratio inherits it.
     "rental_price_sqm": "fetch_rental_prices_municipality.py (city mean × 2022 intra-city ratio per postal code)",
     "price_to_rent_ratio": "derived from the (proxy) rental_price_sqm and property_price_sqm",
+    "gross_rental_yield_pct": "derived from the (proxy) rental_price_sqm and property_price_sqm",
 }
 
 

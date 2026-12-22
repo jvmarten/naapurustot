@@ -161,5 +161,9 @@
   "note.residents_owners_more": "omistusasuminen on tavallista yleisempää",
   "note.residents_renters_more": "vuokralla asutaan tavallista useammin",
   "note.residents_single_more": "yksin asuvia on tavallista enemmän",
-  "note.residents_single_fewer": "yksin asuvia on tavallista vähemmän"
+  "note.residents_single_fewer": "yksin asuvia on tavallista vähemmän",
+  "note.quality_radar": "Vedä kulmaa ulospäin, jos asia on sinulle tärkeä, tai sisäänpäin, jos se ei ole. Katkoviiva on oletus, ja prosentti kertoo osuuden indeksistä.",
+  "note.quality_signed": "Jokainen liukusäädin kulkee molempiin suuntiin: + suosii korkeampia arvoja, − matalampia. 0 jättää mittarin huomiotta.",
+  "metric_explanation.gross_rental_yield_pct": "Vuoden vuokrat prosentteina asunnon hinnasta, ennen vastiketta, tyhjiä kuukausia, veroja ja remontteja. Korkea luku johtuu usein halvoista asunnoista, ei varmasta tuotosta.",
+  "note.rental_yield": "Laskettu alueen neliövuokrasta ja -hinnasta. Vuokrat julkaistaan vain suurimmista kunnista."
 }

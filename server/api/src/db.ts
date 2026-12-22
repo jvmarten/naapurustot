@@ -207,6 +207,21 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     id: '015_listing_photo',
     sql: `ALTER TABLE listings ADD COLUMN IF NOT EXISTS photo TEXT`,
   },
+  {
+    // Area reviews by supporters and admins (reviews.ts): one per account and area.
+    id: '016_area_reviews',
+    sql: `CREATE TABLE IF NOT EXISTS area_reviews (
+      id UUID NOT NULL UNIQUE,
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      pno VARCHAR(9) NOT NULL,
+      rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      comment TEXT,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (user_id, pno)
+    );
+    CREATE INDEX IF NOT EXISTS idx_area_reviews_pno ON area_reviews (pno)`,
+  },
 ];
 
 async function runMigrations(): Promise<void> {

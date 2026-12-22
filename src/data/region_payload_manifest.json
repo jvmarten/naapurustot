@@ -1,284 +1,284 @@
 {
   "total": {
     "regions": 140,
-    "topojson_bytes": 20957409,
-    "gzip_bytes": 6291367,
+    "topojson_bytes": 20986411,
+    "gzip_bytes": 6296010,
     "feature_count": 9178
   },
   "regions": {
     "aanekoski": {
-      "topojson_bytes": 43043,
-      "gzip_bytes": 14524,
+      "topojson_bytes": 43301,
+      "gzip_bytes": 14554,
       "feature_count": 20
     },
     "aboland_turunmaa": {
-      "topojson_bytes": 937864,
-      "gzip_bytes": 255212,
+      "topojson_bytes": 938230,
+      "gzip_bytes": 255239,
       "feature_count": 31
     },
     "alands_landsbygd": {
-      "topojson_bytes": 325411,
-      "gzip_bytes": 95871,
+      "topojson_bytes": 325528,
+      "gzip_bytes": 95887,
       "feature_count": 18
     },
     "alands_skargard": {
-      "topojson_bytes": 354382,
-      "gzip_bytes": 101415,
+      "topojson_bytes": 354474,
+      "gzip_bytes": 101431,
       "feature_count": 13
     },
     "etela_pirkanmaa": {
-      "topojson_bytes": 49547,
-      "gzip_bytes": 16964,
+      "topojson_bytes": 49823,
+      "gzip_bytes": 17006,
       "feature_count": 22
     },
     "forssa": {
-      "topojson_bytes": 47764,
-      "gzip_bytes": 16457,
+      "topojson_bytes": 48042,
+      "gzip_bytes": 16488,
       "feature_count": 22
     },
     "haapavesi_siikalatva": {
-      "topojson_bytes": 38492,
-      "gzip_bytes": 12678,
+      "topojson_bytes": 38614,
+      "gzip_bytes": 12695,
       "feature_count": 19
     },
     "hameenlinna": {
-      "topojson_bytes": 92730,
-      "gzip_bytes": 29963,
+      "topojson_bytes": 93216,
+      "gzip_bytes": 30082,
       "feature_count": 44
     },
     "helsinki_metro": {
-      "topojson_bytes": 883097,
-      "gzip_bytes": 255726,
+      "topojson_bytes": 885834,
+      "gzip_bytes": 256294,
       "feature_count": 296
     },
     "imatra": {
-      "topojson_bytes": 99230,
-      "gzip_bytes": 28943,
+      "topojson_bytes": 99654,
+      "gzip_bytes": 28985,
       "feature_count": 37
     },
     "ita_lappi": {
-      "topojson_bytes": 202133,
-      "gzip_bytes": 39655,
+      "topojson_bytes": 202470,
+      "gzip_bytes": 39672,
       "feature_count": 62
     },
     "jakobstadsregionen": {
-      "topojson_bytes": 212381,
-      "gzip_bytes": 65088,
+      "topojson_bytes": 212763,
+      "gzip_bytes": 65141,
       "feature_count": 33
     },
     "jamsa": {
-      "topojson_bytes": 25950,
-      "gzip_bytes": 9483,
+      "topojson_bytes": 26108,
+      "gzip_bytes": 9512,
       "feature_count": 10
     },
     "jarviseutu": {
-      "topojson_bytes": 70007,
-      "gzip_bytes": 21928,
+      "topojson_bytes": 70219,
+      "gzip_bytes": 21945,
       "feature_count": 37
     },
     "joensuu": {
-      "topojson_bytes": 253214,
-      "gzip_bytes": 68196,
+      "topojson_bytes": 254399,
+      "gzip_bytes": 68364,
       "feature_count": 114
     },
     "joutsa": {
-      "topojson_bytes": 20710,
-      "gzip_bytes": 7604,
+      "topojson_bytes": 20777,
+      "gzip_bytes": 7616,
       "feature_count": 8
     },
     "jyvaskyla": {
-      "topojson_bytes": 144813,
-      "gzip_bytes": 45701,
+      "topojson_bytes": 145528,
+      "gzip_bytes": 45853,
       "feature_count": 68
     },
     "kajaani": {
-      "topojson_bytes": 75002,
-      "gzip_bytes": 24110,
+      "topojson_bytes": 75430,
+      "gzip_bytes": 24186,
       "feature_count": 37
     },
     "kaustinen": {
-      "topojson_bytes": 48097,
-      "gzip_bytes": 15929,
+      "topojson_bytes": 48244,
+      "gzip_bytes": 15949,
       "feature_count": 24
     },
     "kehys_kainuu": {
-      "topojson_bytes": 62855,
-      "gzip_bytes": 18691,
+      "topojson_bytes": 63042,
+      "gzip_bytes": 18709,
       "feature_count": 32
     },
     "kemi_tornio": {
-      "topojson_bytes": 158330,
-      "gzip_bytes": 47750,
+      "topojson_bytes": 158597,
+      "gzip_bytes": 47773,
       "feature_count": 48
     },
     "keski_karjala": {
-      "topojson_bytes": 62185,
-      "gzip_bytes": 19713,
+      "topojson_bytes": 62503,
+      "gzip_bytes": 19745,
       "feature_count": 26
     },
     "keuruu": {
-      "topojson_bytes": 26625,
-      "gzip_bytes": 9187,
+      "topojson_bytes": 26707,
+      "gzip_bytes": 9204,
       "feature_count": 11
     },
     "koillis_savo": {
-      "topojson_bytes": 34414,
-      "gzip_bytes": 11612,
+      "topojson_bytes": 34631,
+      "gzip_bytes": 11660,
       "feature_count": 16
     },
     "koillismaa": {
-      "topojson_bytes": 30250,
-      "gzip_bytes": 10570,
+      "topojson_bytes": 30337,
+      "gzip_bytes": 10587,
       "feature_count": 12
     },
     "kokkola": {
-      "topojson_bytes": 119048,
-      "gzip_bytes": 37609,
+      "topojson_bytes": 119332,
+      "gzip_bytes": 37676,
       "feature_count": 24
     },
     "kotka": {
-      "topojson_bytes": 334016,
-      "gzip_bytes": 97416,
+      "topojson_bytes": 334656,
+      "gzip_bytes": 97562,
       "feature_count": 59
     },
     "kouvola": {
-      "topojson_bytes": 98774,
-      "gzip_bytes": 30390,
+      "topojson_bytes": 99310,
+      "gzip_bytes": 30522,
       "feature_count": 49
     },
     "kuopio": {
-      "topojson_bytes": 148202,
-      "gzip_bytes": 44948,
+      "topojson_bytes": 148962,
+      "gzip_bytes": 45133,
       "feature_count": 73
     },
     "kuusiokunnat": {
-      "topojson_bytes": 67762,
-      "gzip_bytes": 21482,
+      "topojson_bytes": 68159,
+      "gzip_bytes": 21511,
       "feature_count": 34
     },
     "lahti": {
-      "topojson_bytes": 231800,
-      "gzip_bytes": 69367,
+      "topojson_bytes": 233001,
+      "gzip_bytes": 69587,
       "feature_count": 118
     },
     "lappeenranta": {
-      "topojson_bytes": 117301,
-      "gzip_bytes": 36674,
+      "topojson_bytes": 117894,
+      "gzip_bytes": 36806,
       "feature_count": 55
     },
     "loimaa": {
-      "topojson_bytes": 61383,
-      "gzip_bytes": 20621,
+      "topojson_bytes": 61741,
+      "gzip_bytes": 20654,
       "feature_count": 30
     },
     "lounais_pirkanmaa": {
-      "topojson_bytes": 50973,
-      "gzip_bytes": 17180,
+      "topojson_bytes": 51120,
+      "gzip_bytes": 17198,
       "feature_count": 24
     },
     "loviisa": {
-      "topojson_bytes": 187310,
-      "gzip_bytes": 58806,
+      "topojson_bytes": 187623,
+      "gzip_bytes": 58861,
       "feature_count": 26
     },
     "luoteis_pirkanmaa": {
-      "topojson_bytes": 37382,
-      "gzip_bytes": 13010,
+      "topojson_bytes": 37494,
+      "gzip_bytes": 13027,
       "feature_count": 17
     },
     "mariehamns_stad": {
-      "topojson_bytes": 9836,
-      "gzip_bytes": 4098,
+      "topojson_bytes": 9868,
+      "gzip_bytes": 4111,
       "feature_count": 1
     },
     "mikkeli": {
-      "topojson_bytes": 152855,
-      "gzip_bytes": 46031,
+      "topojson_bytes": 153654,
+      "gzip_bytes": 46177,
       "feature_count": 76
     },
     "nivala_haapajarvi": {
-      "topojson_bytes": 52355,
-      "gzip_bytes": 17455,
+      "topojson_bytes": 52507,
+      "gzip_bytes": 17471,
       "feature_count": 25
     },
     "oulu": {
-      "topojson_bytes": 198107,
-      "gzip_bytes": 59198,
+      "topojson_bytes": 198718,
+      "gzip_bytes": 59347,
       "feature_count": 60
     },
     "oulunkaari": {
-      "topojson_bytes": 111580,
-      "gzip_bytes": 31553,
+      "topojson_bytes": 112088,
+      "gzip_bytes": 31585,
       "feature_count": 45
     },
     "pieksamaki": {
-      "topojson_bytes": 67305,
-      "gzip_bytes": 21207,
+      "topojson_bytes": 67693,
+      "gzip_bytes": 21244,
       "feature_count": 33
     },
     "pielisen_karjala": {
-      "topojson_bytes": 92838,
-      "gzip_bytes": 24033,
+      "topojson_bytes": 93010,
+      "gzip_bytes": 24049,
       "feature_count": 29
     },
     "pohjois_lappi": {
-      "topojson_bytes": 108075,
-      "gzip_bytes": 31315,
+      "topojson_bytes": 108292,
+      "gzip_bytes": 31331,
       "feature_count": 38
     },
     "pohjois_satakunta": {
-      "topojson_bytes": 53710,
-      "gzip_bytes": 17797,
+      "topojson_bytes": 54018,
+      "gzip_bytes": 17832,
       "feature_count": 25
     },
     "pori": {
-      "topojson_bytes": 234851,
-      "gzip_bytes": 71011,
+      "topojson_bytes": 235529,
+      "gzip_bytes": 71158,
       "feature_count": 64
     },
     "porvoo": {
-      "topojson_bytes": 184738,
-      "gzip_bytes": 58690,
+      "topojson_bytes": 185124,
+      "gzip_bytes": 58782,
       "feature_count": 36
     },
     "raahe": {
-      "topojson_bytes": 93278,
-      "gzip_bytes": 29732,
+      "topojson_bytes": 93626,
+      "gzip_bytes": 29761,
       "feature_count": 29
     },
     "raasepori": {
-      "topojson_bytes": 467224,
-      "gzip_bytes": 137428,
+      "topojson_bytes": 467406,
+      "gzip_bytes": 137444,
       "feature_count": 31
     },
     "rauma": {
-      "topojson_bytes": 190701,
-      "gzip_bytes": 59053,
+      "topojson_bytes": 191215,
+      "gzip_bytes": 59141,
       "feature_count": 46
     },
     "riihimaki": {
-      "topojson_bytes": 51256,
-      "gzip_bytes": 17640,
+      "topojson_bytes": 51539,
+      "gzip_bytes": 17715,
       "feature_count": 23
     },
     "rovaniemi": {
-      "topojson_bytes": 106851,
-      "gzip_bytes": 31201,
+      "topojson_bytes": 107445,
+      "gzip_bytes": 31296,
       "feature_count": 55
     },
     "saarijarvi_viitasaari": {
-      "topojson_bytes": 100336,
-      "gzip_bytes": 29704,
+      "topojson_bytes": 100623,
+      "gzip_bytes": 29717,
       "feature_count": 52
     },
     "salo": {
-      "topojson_bytes": 153693,
-      "gzip_bytes": 47038,
+      "topojson_bytes": 153960,
+      "gzip_bytes": 47057,
       "feature_count": 48
     },
     "savonlinna": {
-      "topojson_bytes": 103583,
-      "gzip_bytes": 32009,
+      "topojson_bytes": 103865,
+      "gzip_bytes": 32034,
       "feature_count": 51
     },
     "se_almhult": {
@@ -637,73 +637,73 @@
       "feature_count": 19
     },
     "seinajoki": {
-      "topojson_bytes": 192091,
-      "gzip_bytes": 58401,
+      "topojson_bytes": 193063,
+      "gzip_bytes": 58542,
       "feature_count": 94
     },
     "sisa_savo": {
-      "topojson_bytes": 39884,
-      "gzip_bytes": 13408,
+      "topojson_bytes": 40122,
+      "gzip_bytes": 13446,
       "feature_count": 18
     },
     "suupohja": {
-      "topojson_bytes": 57014,
-      "gzip_bytes": 18908,
+      "topojson_bytes": 57176,
+      "gzip_bytes": 18926,
       "feature_count": 27
     },
     "sydosterbotten": {
-      "topojson_bytes": 155913,
-      "gzip_bytes": 48703,
+      "topojson_bytes": 156050,
+      "gzip_bytes": 48719,
       "feature_count": 22
     },
     "tampere": {
-      "topojson_bytes": 278509,
-      "gzip_bytes": 83196,
+      "topojson_bytes": 279835,
+      "gzip_bytes": 83433,
       "feature_count": 135
     },
     "torniolaakso": {
-      "topojson_bytes": 66286,
-      "gzip_bytes": 21304,
+      "topojson_bytes": 66438,
+      "gzip_bytes": 21322,
       "feature_count": 25
     },
     "tunturi_lappi": {
-      "topojson_bytes": 170082,
-      "gzip_bytes": 46326,
+      "topojson_bytes": 170354,
+      "gzip_bytes": 46340,
       "feature_count": 49
     },
     "turku": {
-      "topojson_bytes": 414412,
-      "gzip_bytes": 121702,
+      "topojson_bytes": 415097,
+      "gzip_bytes": 121866,
       "feature_count": 67
     },
     "vaasa": {
-      "topojson_bytes": 530886,
-      "gzip_bytes": 146706,
+      "topojson_bytes": 531574,
+      "gzip_bytes": 146836,
       "feature_count": 66
     },
     "vakka_suomi": {
-      "topojson_bytes": 331846,
-      "gzip_bytes": 98536,
+      "topojson_bytes": 332052,
+      "gzip_bytes": 98568,
       "feature_count": 15
     },
     "varkaus": {
-      "topojson_bytes": 78834,
-      "gzip_bytes": 24769,
+      "topojson_bytes": 79280,
+      "gzip_bytes": 24804,
       "feature_count": 39
     },
     "yla_pirkanmaa": {
-      "topojson_bytes": 63110,
-      "gzip_bytes": 20178,
+      "topojson_bytes": 63488,
+      "gzip_bytes": 20209,
       "feature_count": 32
     },
     "yla_savo": {
-      "topojson_bytes": 122728,
-      "gzip_bytes": 37269,
+      "topojson_bytes": 123406,
+      "gzip_bytes": 37307,
       "feature_count": 62
     },
     "ylivieska": {
-      "topojson_bytes": 91024,
-      "gzip_bytes": 29618,
+      "topojson_bytes": 91392,
+      "gzip_bytes": 29649,
       "feature_count": 31
     }
   }

@@ -1186,6 +1186,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   const propertyPriceFallback = estimateFor(dRec, 'property_price_sqm');
   const rentalPriceFallback = estimateFor(dRec, 'rental_price_sqm');
   const priceToRentFallback = estimateFor(dRec, 'price_to_rent_ratio');
+  const yieldFallback = estimateFor(dRec, 'gross_rental_yield_pct');
 
   // CF-3: nearby kaavat & hankkeet for the selected area, lazy-fetched from a free
   // per-region shard (out of the first-paint payload). Skipped for metro aggregates.
@@ -1941,6 +1942,15 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             property="price_to_rent_ratio"
             neighbourEstimate={priceToRentFallback != null}
           />
+          {(d.gross_rental_yield_pct ?? yieldFallback) != null && (
+            <StatRow
+              label={t('layer.rental_yield')}
+              value={`${(d.gross_rental_yield_pct ?? yieldFallback)!.toFixed(1)} %`}
+              diff={formatDiff(d.gross_rental_yield_pct ?? null, avg.gross_rental_yield_pct)}
+              property="gross_rental_yield_pct"
+              neighbourEstimate={d.gross_rental_yield_pct == null}
+            />
+          )}
           {d.municipal_tax_rate != null && (
             <StatRow label={t('layer.municipal_tax')} value={`${Number(d.municipal_tax_rate).toFixed(2)} %`} property="municipal_tax_rate" />
           )}

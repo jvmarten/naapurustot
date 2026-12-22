@@ -647,6 +647,14 @@
       "is_proxy": true,
       "note": "note.largest_municipalities"
     },
+    "gross_rental_yield_pct": {
+      "source": "Tilastokeskus (PxWeb, asvu 15fa + ashi 13mu)",
+      "publisher": "tilastokeskus",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "note": "note.rental_yield"
+    },
     "walkability_index": {
       "source": "OpenStreetMap (composite)",
       "publisher": "osm",

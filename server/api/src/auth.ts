@@ -18,6 +18,7 @@ import {
 } from './passwordReset.js';
 import { billingRouter, cancelSubscriptionForUser, deriveSupporter } from './billing.js';
 import { lightningRouter } from './lightning.js';
+import { moderationRouter, myReviewsRouter } from './reviews.js';
 import { adminRouter, isAdminUsername } from './admin.js';
 
 /**
@@ -206,6 +207,10 @@ router.use('/billing/ln', lightningRouter);
 // checks the session's username against the ADMIN_USERNAMES allowlist. All routes are
 // GET, so the same-origin CSRF guard (non-GET only) never blocks a browser navigation.
 router.use('/admin', adminRouter);
+adminRouter.use('/reviews', moderationRouter);
+
+// Area reviews (reviews.ts): the reader's own; writing needs PRO or admin.
+router.use('/reviews', myReviewsRouter);
 
 // Signup: 3 per IP per day
 router.post('/signup', rateLimit(3, 24 * 60 * 60 * 1000, 'signup'), async (req: Request, res: Response): Promise<void> => {
@@ -719,6 +724,8 @@ export function buildExportPayload(parts: {
   // The account's Lightning/Bitcoin payment ledger rows (empty when never paid via
   // Lightning). The prepaid-window expiry itself is exported on the account row below.
   lightning?: Record<string, unknown>[];
+  // The account's published area reviews.
+  reviews?: Record<string, unknown>[];
 }) {
   const u = parts.user;
   return {
@@ -746,6 +753,7 @@ export function buildExportPayload(parts: {
     wizardProfile: parts.preferences?.wizardProfile ?? {},
     billing: parts.billing ?? null,
     lightning: parts.lightning ?? [],
+    reviews: parts.reviews ?? [],
   };
 }
 
@@ -757,7 +765,7 @@ router.get('/export', async (req: Request, res: Response): Promise<void> => {
     return;
   }
 
-  // Run all five reads on one connection inside a REPEATABLE READ transaction so
+  // Run all the reads on one connection inside a REPEATABLE READ transaction so
   // the export is a single consistent snapshot. As independent pool queries, a
   // concurrent edit between them could yield a mix that never existed at any instant.
   const client = await getPool().connect();
@@ -775,6 +783,7 @@ router.get('/export', async (req: Request, res: Response): Promise<void> => {
       client.query('SELECT filter_presets, quality_weights, wizard_profile FROM user_preferences WHERE user_id = $1', [userId]),
       client.query('SELECT provider, plan, status, current_period_end, stripe_customer_id, updated_at FROM user_billing WHERE user_id = $1', [userId]),
       client.query('SELECT id, provider, plan, window_days, amount_eur_cents, amount_sats, buyer_country, granted_until, status, created_at FROM lightning_grants WHERE user_id = $1 ORDER BY created_at', [userId]),
+      client.query('SELECT pno, rating, comment, created_at, updated_at FROM area_reviews WHERE user_id = $1 ORDER BY created_at', [userId]),
     ]);
     await client.query('COMMIT');
   } catch (err) {
@@ -783,7 +792,7 @@ router.get('/export', async (req: Request, res: Response): Promise<void> => {
   } finally {
     client.release();
   }
-  const [user, favorites, shortlist, notes, preferences, billing, lightning] = rows;
+  const [user, favorites, shortlist, notes, preferences, billing, lightning, reviews] = rows;
 
   if (user.rows.length === 0) {
     res.clearCookie('token', CLEAR_COOKIE_OPTS);
@@ -814,6 +823,7 @@ router.get('/export', async (req: Request, res: Response): Promise<void> => {
         }
       : null,
     lightning: lightning.rows,
+    reviews: reviews.rows,
   });
 
   res.setHeader('Content-Disposition', 'attachment; filename="naapurustot-data.json"');

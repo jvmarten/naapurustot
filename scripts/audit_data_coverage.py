@@ -20,6 +20,7 @@ EXTERNAL_LAYERS = [
     "rental_price_sqm",
     "property_price_change_pct",
     "price_to_rent_ratio",
+    "gross_rental_yield_pct",
     "transit_stop_density",
     "air_quality_index",
     "crime_index",

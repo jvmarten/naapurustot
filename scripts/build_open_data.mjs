@@ -89,6 +89,7 @@ const METRIC_INFO = {
   property_price_change_pct: { fi: 'Asuntohintojen muutos', en: 'Property price change', unit: '%' },
   rental_price_sqm: { fi: 'Vuokrataso', en: 'Rent level', unit: '€/m²/month' },
   price_to_rent_ratio: { fi: 'Hinta-vuokrasuhde', en: 'Price-to-rent ratio', unit: '' },
+  gross_rental_yield_pct: { fi: 'Vuokratuotto (brutto)', en: 'Gross rental yield', unit: '%' },
   ownership_rate: { fi: 'Omistusasuntojen osuus', en: 'Home ownership rate', unit: '%' },
   rental_rate: { fi: 'Vuokra-asuntojen osuus', en: 'Rental dwellings share', unit: '%' },
   detached_house_share: { fi: 'Omakotitalojen osuus', en: 'Detached houses share', unit: '%' },
