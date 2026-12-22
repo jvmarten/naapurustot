@@ -1,7 +1,7 @@
 /** The Oikotie importer's pure parts. Card texts follow the site's format; the homes are made up. */
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error -- a plain Node script, no types
-import { parseCard, totalFrom, streetAndNumber, pickPoint, inArea, areaShape } from '../../scripts/import_oikotie.mjs';
+import { parseCard, totalFrom, streetAndNumber, pickPoint, registerLookup, inArea, areaShape } from '../../scripts/import_oikotie.mjs';
 
 const card = (text: string, src = 'search') => ({ href: `https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/123?src=${src}`, text });
 
@@ -41,6 +41,24 @@ describe('lookup', () => {
     expect(pickPoint('Testikatu 2', f('Testikatu 2, Helsinki'))).toEqual([24.95, 60.18]);
     expect(pickPoint('Testikatu 2', f('Testikatu 21, Helsinki'))).toBeNull();
     expect(pickPoint('Testikatu 2', f('Testikatu, Helsinki'))).toBeNull();
+  });
+  it('corrects a spelling to the one official street that fits, and never guesses', () => {
+    const p = [24.95, 60.18];
+    const find = registerLookup(['Castréninkatu', 'Kolmas linja', 'Aleksis Kiven katu', 'Wallininkatu', 'Itäinen Brahenkatu', 'Brahenkatu', 'Koivukuja', 'Koivakuja', 'Hämeentie', 'Sadetie', 'Sädetie']
+      .map((street) => ({ street, number: 5, p })));
+    const official = (s: string) => find(s)?.address ?? null;
+    expect(official('Castreninkatu 5')).toBe('Castréninkatu 5'); // accent
+    expect(official('Kolmaslinja 5')).toBe('Kolmas linja 5'); // spaces
+    expect(official('Aleksis Kivenkatu 5')).toBe('Aleksis Kiven katu 5');
+    expect(official('Loisto Wallininkatu 5')).toBe('Wallininkatu 5'); // a building's name in front
+    expect([official('Walininkatu 5'), official('Wallinikatu 5'), official('Wallinniktau 5'), official('Wallininkaut 5')])
+      .toEqual(['Wallininkatu 5', 'Wallininkatu 5', null, 'Wallininkatu 5']); // one slip, not two
+    expect(official('Castreninkatu 7')).toBeNull(); // no such house
+    expect(official('Koivikuja 5')).toBeNull(); // two streets fit
+    expect(official('Itäinen Wallininkatu 5')).toBeNull(); // the word names another street
+    expect(official('Hametie 5')).toBeNull(); // too short to tell
+    expect([official('Sädetie 5'), official('SADETIE 5')]).toEqual(['Sädetie 5', null]); // told apart by the accent alone
+    expect(find('Kolmaslinja 5').p).toEqual(p);
   });
   it('finds the real 00530 polygon in the committed region file', () => {
     const g = areaShape('00530');
