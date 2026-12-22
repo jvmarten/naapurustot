@@ -239,6 +239,8 @@ console.log(`  → region_search_index.json (${features.length} areas)`);
 console.log('Computing per-region metric coverage...');
 const COVERAGE_THRESHOLD = 0.5;
 const EXCLUDED_PROPS = new Set([
+  // Arithmetic on price and rent, which are both counted already.
+  'gross_rental_yield_pct',
   'pno', 'postinumeroalue', 'nimi', 'namn', 'kunta', 'city',
   'quality_index', 'quality_breakdown',
   'income_change', 'population_change', 'unemployment_change',

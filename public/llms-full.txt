@@ -225,6 +225,7 @@ data is available. This catalogue is generated from the live layer registry.
 - **Rent Level**
 - **Average rent (SEK/m²/month)**
 - **Price-to-Rent Ratio**
+- **Rental yield (gross)**
 
 ### Services
 - **Restaurants & Cafes** — Restaurants and cafes per square kilometer.
@@ -300,7 +301,8 @@ official rating.
 - Municipality page: `https://naapurustot.fi/kunta/{municipality}/` (en: `/en/municipality/…`, sv: `/sv/kommun/…`)
 - Neighbourhood profile: `https://naapurustot.fi/alue/{areaid}-{name}/` (en: `/en/area/{...}`, sv: `/sv/omrade/{...}`); `{areaid}` is a Finnish postal code or a lower-case Swedish DeSO code; `/alue/{areaid}/` alone redirects to the full URL
 - Best neighbourhoods (Finland and each municipality): `https://naapurustot.fi/parhaat-asuinalueet/` and `/parhaat-asuinalueet/{municipality}/` (en: `/en/best-neighbourhoods/…`, sv: `/sv/basta-bostadsomraden/…`) — the quality-index top areas, short lists for families, transit and walkability, and a FAQ; Sweden's at `/parhaat-asuinalueet/sverige/` and `/parhaat-asuinalueet/{kommun}/`
-- Best areas by one metric: `https://naapurustot.fi/parhaat/{metric}/`, `/kaupunki/{region}/parhaat/{metric}/`, `/kunta/{municipality}/parhaat/{metric}/` (en: `/best/`, sv: `/basta/`); metrics `quality-index`, `income`, `safety`, `families`, `transit`, `air-quality`, `walkability`, `education`, `students`, `employment`
+- Best areas by one metric: `https://naapurustot.fi/parhaat/{metric}/`, `/kaupunki/{region}/parhaat/{metric}/`, `/kunta/{municipality}/parhaat/{metric}/` (en: `/best/`, sv: `/basta/`); metrics `quality-index`, `income`, `safety`, `families` (the quality index weighted for families), `transit`, `value` (lowest price per m² among areas scoring at least the median), `air-quality`, `walkability`, `education`, `students`, `employment`
+- How the quality index is calculated: `https://naapurustot.fi/laatuindeksi/` (en: `/en/quality-index/`, sv: `/sv/kvalitetsindex/`)
 - Comparison of two adjacent areas: `https://naapurustot.fi/vertaa/{area-a}-vs-{area-b}/` (en: `/en/compare/…`, sv: `/sv/jamfor/…`)
 - Sitemap: `https://naapurustot.fi/sitemap.xml`
 
@@ -319,7 +321,7 @@ publishers.
 
 | Source | Provides | Licence |
 |---|---|---|
-| Tilastokeskus | Average Age, Avg. Apartment Size, Building Age, Centre Party (vote share), Construction Activity, Crime Change (%), Crime Rate, Detached Houses, Disposable Income, Elderly (65+), Employment Rate, Families with Children, Finns Party (vote share), Foreign-Language Speakers (municipal), Gender Ratio, Green League (vote share), Healthcare Workers, Higher Education, Home Ownership, Household Size, Income Change (%), Job Self-sufficiency, Left Alliance (vote share), Living Space per Person, Low-income Share, Manufacturing Jobs, Median Income, National Coalition (vote share), Net migration (‰/yr), New Construction, Pensioner Share, Political Diversity, Political Lean (Left–Right), Population Change (%), Population Density, Population Projection (%), Price-to-Rent Ratio, Property Crime, Property Price Change, Property Prices, Public Sector Jobs, Rent Level, Rental Rate, Service Sector Jobs, Single-Parent Households, Single-Person HH, Social Democrats (vote share), Student Share, Swedish People's Party (vote share), Tech Sector Jobs, Unemployment Change (%), Unemployment Rate, Violent Crime, Voter Turnout, Young Adults (18–29), Young Children (0-6) | CC BY 4.0 |
+| Tilastokeskus | Average Age, Avg. Apartment Size, Building Age, Centre Party (vote share), Construction Activity, Crime Change (%), Crime Rate, Detached Houses, Disposable Income, Elderly (65+), Employment Rate, Families with Children, Finns Party (vote share), Foreign-Language Speakers (municipal), Gender Ratio, Green League (vote share), Healthcare Workers, Higher Education, Home Ownership, Household Size, Income Change (%), Job Self-sufficiency, Left Alliance (vote share), Living Space per Person, Low-income Share, Manufacturing Jobs, Median Income, National Coalition (vote share), Net migration (‰/yr), New Construction, Pensioner Share, Political Diversity, Political Lean (Left–Right), Population Change (%), Population Density, Population Projection (%), Price-to-Rent Ratio, Property Crime, Property Price Change, Property Prices, Public Sector Jobs, Rent Level, Rental Rate, Rental yield (gross), Service Sector Jobs, Single-Parent Households, Single-Person HH, Social Democrats (vote share), Student Share, Swedish People's Party (vote share), Tech Sector Jobs, Unemployment Change (%), Unemployment Rate, Violent Crime, Voter Turnout, Young Adults (18–29), Young Children (0-6) | CC BY 4.0 |
 | OpenStreetMap | Cycling Infrastructure, EV Charging Stations, Grocery Stores, Healthcare Access, Restaurants & Cafes, Walkability Index, Water Proximity | ODbL 1.0 |
 | Väylävirasto | Traffic Accidents, Transit Access | CC BY 4.0 |
 | Opetushallitus (Opintopolku, Varda) | Daycare Density, School Density | Avoin rajapinta (Opetushallitus) |

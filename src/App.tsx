@@ -82,7 +82,7 @@ import { readInitialUrlState, useSyncUrlState, buildViewportShareUrl, buildShort
 import type { NeighborhoodProperties } from './utils/metrics';
 import { computeMetroAverages, timeSeriesYearProp, getAvailableYears } from './utils/metrics';
 import { t, getLang, setLang, useI18nVersion, getLocaleLoadError, retryLocaleLoad, type Lang } from './utils/i18n';
-import { computeQualityIndices, isCustomWeights, type QualityWeights } from './utils/qualityIndex';
+import { computeQualityIndices, getDefaultWeights, isCustomWeights, type QualityWeights } from './utils/qualityIndex';
 import { applyQualityScale, getQualityScaleMode, setQualityScaleMode, type QualityScaleMode } from './utils/qualityScale';
 import { getCountryRanges } from './utils/nationalRanges';
 import { buildMetroAreaFeatures, buildMetroAreaFeaturesFromAggregates, clearMetroAreaCache } from './utils/metroAreas';
@@ -1400,6 +1400,7 @@ const App: React.FC = () => {
     },
     [data, select, refreshPinned, setQualityWeights],
   );
+  const handleResetQuality = useCallback(() => handleQualityWeightsChange(getDefaultWeights()), [handleQualityWeightsChange]);
   // Clean up debounce timer on unmount
   useEffect(() => () => { if (qualityDebounceRef.current) clearTimeout(qualityDebounceRef.current); }, []);
 
@@ -1824,6 +1825,8 @@ const App: React.FC = () => {
       const qs = params.toString();
       window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
     } catch { /* history unavailable */ }
+    // A profile page's "about PRO" link.
+    if (status === 'open') setShowSupporter(true);
     if (status === 'success') {
       setSupporterSuccess(true);
       setShowSupporter(true);
@@ -3194,6 +3197,7 @@ const App: React.FC = () => {
           onLayerChange={setActiveLayer}
           onCustomizeQuality={handleToggleCustomQuality}
           isCustomWeights={customWeights}
+          onResetQuality={handleResetQuality}
           headerSlot={layerSelectorHeaderSlot}
           planningSlot={layerSelectorPlanningSlot}
           lang={lang}
@@ -3282,7 +3286,7 @@ const App: React.FC = () => {
 
       {/* Legend — repositioned for mobile (MO2: suppressed on mobile when an area panel covers it;
           UX MO-2: also during the touch peek — the peek bar paints over the same bottom band) */}
-      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} />
+      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} onResetQuality={customWeights ? handleResetQuality : undefined} />
 
       {/* PO-2: Time slider / historical playback (only when a time-series metric is active) */}
       {!IS_EMBED && timeYear != null && availableYears.length > 1 && (

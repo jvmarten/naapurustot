@@ -15,6 +15,8 @@ import { buildProfileUrl } from '../../../utils/profileUrl';
 import { centreOf, distanceM } from './geo';
 import { CARD, INSET, Note, Panel, type TabProps } from './shared';
 import { Compare } from './Compare';
+import { YieldCard } from './YieldCard';
+import { ReviewsCard } from './ReviewsCard';
 
 type Props = TabProps & { props: Record<string, unknown>; pointMoved: boolean; intro?: React.ReactNode; details?: (extra: React.ReactNode) => React.ReactNode; national?: Record<string, number> };
 
@@ -100,6 +102,8 @@ export const AreaTab: React.FC<Props> = ({ props: d, map, geom, feature, regionF
           mapButton={map ? (ids, data) => <SchoolMapToggle ids={ids} data={data} on={!!school} set={setSchool} /> : undefined} />
         </div>
       )}
+      {finnish && <YieldCard key={`y${pno}`} props={{ ...feature.properties, ...d }} box={details && INSET} />}
+      <ReviewsCard key={`r${pno}`} pno={pno} box={details && INSET} />
     </>
   );
 

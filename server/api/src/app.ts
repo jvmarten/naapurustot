@@ -16,6 +16,7 @@ import { lightningWebhookHandler } from './lightning.js';
 import assistRouter from './assist.js';
 import feedbackRouter from './feedback.js';
 import quizRouter from './quiz.js';
+import { reviewsRouter } from './reviews.js';
 import { importListings } from './listings.js';
 import { rateLimit } from './rateLimit.js';
 
@@ -142,6 +143,9 @@ export function createApp() {
   // Naapurustovisa's anonymous daily statistics (quiz.ts). Same-origin guarded so only
   // the site's own quiz can post a score; per-IP limits inside.
   app.use('/quiz', sameOriginOnly, quizRouter);
+
+  // Area reviews, read by everyone (reviews.ts); writing them is under /auth.
+  app.use('/reviews', reviewsRouter);
 
   // The weekly homes-for-sale import (listings.ts). A script, not a browser, so no Origin
   // guard: its bearer token is what authenticates it, and no cookie is read.

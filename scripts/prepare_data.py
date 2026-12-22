@@ -20,6 +20,8 @@ from pathlib import Path
 import geopandas as gpd
 import requests
 
+from rental_yield import gross_yield
+
 # ---------------------------------------------------------------------------
 # Logging
 # ---------------------------------------------------------------------------
@@ -1971,6 +1973,7 @@ def join_price_crime_history(gdf):
             rent = safe_val(row.get("rental_price_sqm"))
             if rent is not None and rent > 0:
                 gdf.at[idx, "price_to_rent_ratio"] = round(latest / (rent * 12), 1)
+                gdf.at[idx, "gross_rental_yield_pct"] = gross_yield(latest, rent)
             refreshed += 1
 
         cseries = crime_hist.get(pno)
@@ -2136,6 +2139,7 @@ def calculate_price_to_rent(gdf):
             count += 1
         else:
             gdf.at[idx, "price_to_rent_ratio"] = None
+        gdf.at[idx, "gross_rental_yield_pct"] = gross_yield(price, rent)
     logger.info("  Computed price-to-rent ratio for %s postal codes", count)
     return gdf
 
@@ -2921,7 +2925,7 @@ def main():
         "tree_canopy_pct", "transit_reachability_score",
         "sports_facility_density",
         # Phase 9: real open data
-        "rental_price_sqm", "price_to_rent_ratio",
+        "rental_price_sqm", "price_to_rent_ratio", "gross_rental_yield_pct",
         "walkability_index", "traffic_accident_rate",
         "property_price_change_pct", "school_quality_score",
         "light_pollution",

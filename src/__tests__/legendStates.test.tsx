@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { Legend } from '../components/Legend';
 import { t } from '../utils/i18n';
 
@@ -10,6 +10,20 @@ import { t } from '../utils/i18n';
  * (air quality and transit reachability are Helsinki-bbox only) it asserted ~250 m
  * detail over what is really the postal choropleth. `gridActive={false}` must drop it.
  */
+describe('Legend on the reader’s own weights', () => {
+  it('says so on the quality index and offers the way back, and nowhere else', () => {
+    const reset = vi.fn();
+    const { rerender } = render(<Legend layerId="quality_index" onResetQuality={reset} />);
+    expect(screen.getByText(t('custom_quality.active'))).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(t('custom_quality.reset')) }));
+    expect(reset).toHaveBeenCalledTimes(1);
+    rerender(<Legend layerId="median_income" onResetQuality={reset} />);
+    expect(screen.queryByText(t('custom_quality.active'))).toBeNull();
+    rerender(<Legend layerId="quality_index" />);
+    expect(screen.queryByText(t('custom_quality.active'))).toBeNull();
+  });
+});
+
 describe('Legend grid badge (CF-1)', () => {
   it('claims grid detail only while cells are actually on screen', () => {
     const { rerender } = render(<Legend layerId="air_quality" gridActive />);

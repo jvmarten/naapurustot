@@ -79,6 +79,9 @@ Steps and checks: `docs/SERVER_MIGRATION.md`, phase 2.
 | `POST` | `/billing/lightning/webhook` | Provider signature | — | Bitcoin/Lightning provider webhook. **Not** under `/auth` (the provider sends no browser Origin). Authenticates the charge id via the provider HMAC, then re-fetches the live status and credits the prepaid window only on a confirmed settlement |
 | `GET` | `/auth/admin` | Admin | — | Private operator dashboard (HTML): every registered account with its Free/PRO tier. Gated by `ADMIN_USERNAMES` |
 | `GET` | `/auth/admin/users` | Admin | — | Same data as JSON (for curl/scripts): `{ generatedAt, counts, users[] }` |
+| `GET` | `/reviews?pno=00530` | No | 120/min per IP | An area's reviews (`reviews.ts`): `{ count, average, reviews[] }`, the newest 50 |
+| `GET` `PUT` `DELETE` | `/auth/reviews` | Yes | 20 writes/h per user | The reader's own review of an area. Writing needs PRO or admin (`403` otherwise); deleting does not |
+| `DELETE` | `/auth/admin/reviews/:id` | Admin | — | Remove any review |
 | `GET` | `/auth/admin/listings?pno=00530` | Admin | — | Homes for sale and for rent, the Kallio pilot (`listings.ts`): `{ listings[] }` |
 | `PUT` | `/listings` | `LISTINGS_IMPORT_TOKEN` (bearer) | `{ pno, listings[] }` | The weekly import: replaces the area's list |
 

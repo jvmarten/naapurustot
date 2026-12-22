@@ -42,11 +42,12 @@ export const ESTIMATED_PROPERTIES: Readonly<Record<string, number>> = {
   rental_price_sqm: 2,
 };
 
-/** Ratio derived from two estimated inputs exactly as the pipeline derives the measured
- *  one (`prepare_data.calculate_price_to_rent`): price / (rent × 12). */
-export const DERIVED_ESTIMATES = {
-  price_to_rent_ratio: { decimals: 1 },
-} as const;
+/** Derived from two estimated inputs exactly as the pipeline derives the measured ones
+ *  (`prepare_data.calculate_price_to_rent`, `rental_yield.gross_yield`). */
+export const DERIVED_ESTIMATES: Readonly<Record<string, { decimals: number; of: (price: number, rent: number) => number }>> = {
+  price_to_rent_ratio: { decimals: 1, of: (price, rent) => price / (rent * 12) },
+  gross_rental_yield_pct: { decimals: 1, of: (price, rent) => (100 * rent * 12) / price },
+};
 
 /** Year-series property (`TIME_SERIES_HISTORY_PROPS`) → decimals of its per-year estimate.
  *  Each year is estimated on its own, from the areas measured THAT year, into
@@ -175,16 +176,16 @@ export function addNeighbourEstimates(rows: Row[]): Record<string, number> {
     rows.forEach((r, i) => { if (est[i] != null) { r[estimateKey(prop)] = est[i]; n++; } });
     counts[estimateKey(prop)] = n;
   }
-  // price-to-rent where at least one input is an estimate and both are known.
-  for (const [prop, { decimals }] of Object.entries(DERIVED_ESTIMATES)) {
+  // Price-to-rent and yield, where at least one input is an estimate and both are known.
+  for (const [prop, { decimals, of: derive }] of Object.entries(DERIVED_ESTIMATES)) {
     let n = 0;
     for (const r of rows) {
       if (finite(r[prop])) continue;
       if (finite(r.property_price_sqm) && finite(r.rental_price_sqm)) continue; // nothing estimated
       const price = finite(r.property_price_sqm) ? r.property_price_sqm : r[estimateKey('property_price_sqm')];
       const rent = finite(r.rental_price_sqm) ? r.rental_price_sqm : r[estimateKey('rental_price_sqm')];
-      if (finite(price) && finite(rent) && rent > 0) {
-        r[estimateKey(prop)] = round(price / (rent * 12), decimals);
+      if (finite(price) && finite(rent) && rent > 0 && price > 0) {
+        r[estimateKey(prop)] = round(derive(price, rent), decimals);
         n++;
       }
     }

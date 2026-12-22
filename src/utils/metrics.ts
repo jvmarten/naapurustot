@@ -330,6 +330,8 @@ export interface NeighborhoodProperties {
   // Phase 9: Real open data layers
   rental_price_sqm: number | null;
   price_to_rent_ratio: number | null;
+  /** A year's rent over the sale price, per cent, before any costs (scripts/rental_yield.py). */
+  gross_rental_yield_pct?: number | null;
   walkability_index: number | null;
   traffic_accident_rate: number | null;
   property_price_change_pct: number | null;
@@ -632,7 +634,7 @@ export const METRIC_EXPLANATIONS: ReadonlySet<string> = new Set([
   'youth_ratio_pct', 'elderly_ratio_pct', 'gender_ratio', 'avg_household_size',
   'single_parent_hh_pct', 'families_with_children_pct', 'ownership_rate',
   'rental_rate', 'ra_as_kpa', 'detached_house_share', 'avg_construction_year',
-  'new_construction_pct', 'rental_price_sqm', 'price_to_rent_ratio',
+  'new_construction_pct', 'rental_price_sqm', 'price_to_rent_ratio', 'gross_rental_yield_pct',
   'transit_stop_density', 'transit_reachability_score', 'air_quality_index',
   'crime_index', 'walkability_index', 'traffic_accident_rate', 'light_pollution',
   'noise_pollution', 'water_proximity_m', 'tree_canopy_pct', 'restaurant_density',
@@ -946,6 +948,7 @@ const METRIC_DEFS: MetricDef[] = [
   // Phase 9: Real open data layers
   { property: 'rental_price_sqm', weight: 'population', precision: 2, requirePositive: true },
   { property: 'price_to_rent_ratio', weight: 'population', precision: 1, requirePositive: true },
+  { property: 'gross_rental_yield_pct', weight: 'population', precision: 1, requirePositive: true },
   { property: 'walkability_index', weight: 'population', precision: 0 },
   { property: 'traffic_accident_rate', weight: 'population', precision: 1 },
   { property: 'property_price_change_pct', weight: 'population', precision: 1 },

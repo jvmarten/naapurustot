@@ -49,6 +49,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).parent))
 import pxweb  # noqa: E402
 from regions_config import ALL_MUNICIPALITY_CODES  # noqa: E402
+from rental_yield import gross_yield  # noqa: E402
 
 logging.basicConfig(
     level=logging.INFO,
@@ -375,6 +376,7 @@ def apply_to_geojson(geojson, property_history, crime_history):
             rent = p.get("rental_price_sqm")
             if isinstance(rent, (int, float)) and rent > 0:
                 p["price_to_rent_ratio"] = round(latest / (rent * 12), 1)
+                p["gross_rental_yield_pct"] = gross_yield(latest, rent)
             pp += 1
         if pno in crime_history:
             p["crime_index_history"] = crime_history[pno]

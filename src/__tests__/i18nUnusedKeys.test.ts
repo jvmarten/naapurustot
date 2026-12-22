@@ -22,6 +22,8 @@ import fiDetail from '../locales/fi-detail.json';
 // literal, so a substring scan can't find it. Each entry notes its composition
 // site (verified in QW-8's investigation).
 const DYNAMIC_PREFIXES = [
+  'quality_axis.',       // QualityRadar → `quality_axis.${axis.id}` (QUALITY_AXES)
+  'yield.',              // explorer/YieldCard → `yield.${field}` (FIELDS)
   'explorer.svc_',       // explorer/ServicesTab → `explorer.svc_${category}` (SERVICE_CATEGORIES)
   'explorer.leg_',       // explorer/RouteTab → `explorer.leg_${mode}` (OTP leg modes)
   'explorer.dir_',       // explorer/SunTab → `explorer.dir_${compass}` (COMPASS)

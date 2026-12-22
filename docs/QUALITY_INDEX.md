@@ -304,3 +304,13 @@ Every factor traces to a real source — Statistics Finland (Paavo), HSL/HSY,
 Helsinki Region Infoshare, OpenStreetMap, and the per-metric attributions shown
 in the neighborhood panel. No values are fabricated or interpolated as
 placeholders.
+
+## Editing the weights: the radar and the advanced view
+
+The weight editor opens on a radar with six directions (`src/utils/qualityAxes.ts`): safety,
+nature, quiet, work and income, mobility, services. Each stands for a bundle of factors.
+Level 50 is the default weight, so the untouched shape is a regular hexagon; 0 leaves the bundle
+out and 100 counts it four times over. The mix inside a bundle is kept, signs included. The radar
+is only a view of the same per-factor weights: the advanced view has a slider for every factor,
+and share links, sync and the ready-made profiles are unchanged. While the weights differ from
+the default, the legend and the layer list say so and offer the way back.

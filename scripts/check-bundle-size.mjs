@@ -351,7 +351,9 @@ const LIVE_BUDGET = 51_500;
 // → 44,000 B (2026-12-22: the shadow layer draws the buildings too, walls and roofs that take
 // shade, in 2D and 3D: their shaders, and earcut in the worker to cut roofs into triangles.
 // Measured 42,185, with the homes tab's filters and photo card.)
-const EXPLORER_BUDGET = 44_000;
+// → 46,500 B (2026-12-22: the rental-yield calculator and the area reviews, two cards in the
+// Alue tab. Measured 45,201.)
+const EXPLORER_BUDGET = 46_500;
 const EXPLORER_SHARED = ['sun-', 'shadeWorker-', 'ListingsTab-', 'listings-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
