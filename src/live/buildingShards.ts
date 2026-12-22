@@ -53,6 +53,8 @@ export interface ShardEntry {
   bbox: [number, number, number, number];
   count: number;
   bytes: number;
+  /** Heights alone, one point per building, for the profile page's Aurinko tab. */
+  heights?: string;
   /**
    * Tree canopy for the SAME extent, when it has been built.
    *

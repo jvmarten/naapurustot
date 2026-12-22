@@ -78,7 +78,7 @@ describe('countWithin', () => {
       { c: 'shop' as const, lon: 24.9, lat: 60.21, name: '' }, // ~1.1 km
       { c: 'shop' as const, lon: 24.9, lat: 60.22, name: '' }, // ~2.2 km
     ];
-    expect(countWithin(pts, [24.9, 60.2])).toEqual({ shop: 2 });
+    expect(countWithin(pts, [24.9, 60.2], 1500)).toEqual({ shop: 2 });
   });
 });
 
