@@ -340,8 +340,12 @@ const LIVE_BUDGET = 51_500;
 // → 24,000 B (2026-12-21: 22,978 measured after the header search — areas, postal codes,
 // addresses — the school catchment on the map, the nearby-area comparison and the
 // switchable, cheaper shadow redraw; only a profile visitor downloads any of it.)
-const EXPLORER_BUDGET = 24_000;
-const EXPLORER_SHARED = ['sun-', 'buildingShards-'];
+// → 28,000 B (2026-12-22: the admin-only homes-for-sale pilot, a lazy tab. `ListingsTab-`
+// loads for an admin in Kallio alone; `listings-` is what it and the explorer
+// share — the API calls and the explorer's own helpers (shared.tsx, geo.ts, mapUtil.ts),
+// bytes that were in `AreaExplorer-` before. The map imports neither. Measured 26,293.)
+const EXPLORER_BUDGET = 28_000;
+const EXPLORER_SHARED = ['sun-', 'buildingShards-', 'ListingsTab-', 'listings-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
 // /visa/, Naapurustovisa (src/quiz/): a route of its own that the map never imports, so

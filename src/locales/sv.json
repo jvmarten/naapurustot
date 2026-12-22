@@ -1722,5 +1722,12 @@
   "explorer.action_02": "tillbyggnad",
   "explorer.action_03": "omfattande ombyggnad",
   "explorer.action_05": "rivning",
-  "explorer.action_06": "delvis rivning"
+  "explorer.action_06": "delvis rivning",
+  "explorer.tab_sale": "Till salu",
+  "explorer.sale_sub": "{n} objekt · uppdaterat {date} · syns bara för administratörer",
+  "explorer.sale_none": "Inga objekt har hämtats än.",
+  "explorer.sale_failed": "Objekten kunde inte laddas. Försök igen.",
+  "explorer.sale_open": "Öppna på Oikotie",
+  "explorer.sale_rooms": "rum: {n}",
+  "explorer.sale_note": "Källa: Oikotie Asunnot, hämtas en gång i veckan, så en del bostäder kan redan vara sålda. Bostäder vars adress inte hittas i postnummerområdet utelämnas."
 }

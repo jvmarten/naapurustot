@@ -32,6 +32,7 @@ services:
       # dashboard refuses every request (fail-closed). Without this line it was unset in
       # the container, silently disabling the feature even when set in server/.env.
       ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
+      LISTINGS_IMPORT_TOKEN: ${LISTINGS_IMPORT_TOKEN:-}
       TURNSTILE_SECRET: ${TURNSTILE_SECRET}
       # IN-2: forward the anti-phishing hostname allowlist (turnstile.ts reads it).
       # Without this it was unset in the container, silently disabling the check.

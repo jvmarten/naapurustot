@@ -30,6 +30,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { randomBytes } from 'node:crypto';
 import { getPool } from './db.js';
 import { deriveSupporter } from './billing.js';
+import { listingsRouter } from './listings.js';
 
 interface AuthedRequest extends Request { userId?: string | null }
 
@@ -455,6 +456,9 @@ export function renderErrorPage(status: number, message: string): string {
 export const adminRouter = Router();
 
 adminRouter.use(requireAdmin);
+
+/** Homes for sale, the one-area pilot (listings.ts). */
+adminRouter.use('/listings', listingsRouter);
 
 /** JSON: the account list + tier counts, for programmatic use (curl, scripts). */
 adminRouter.get('/users', async (_req: Request, res: Response): Promise<void> => {

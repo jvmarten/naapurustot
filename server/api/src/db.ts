@@ -187,6 +187,21 @@ const MIGRATIONS: { id: string; sql: string }[] = [
       PRIMARY KEY (day, question, answer)
     )`,
   },
+  {
+    // Homes for sale in the pilot area (listings.ts). Each import replaces the area's rows.
+    id: '014_listings',
+    sql: `CREATE TABLE IF NOT EXISTS listings (
+      url TEXT PRIMARY KEY,
+      pno VARCHAR(9) NOT NULL,
+      address TEXT NOT NULL,
+      price INTEGER NOT NULL,
+      size DOUBLE PRECISION NOT NULL,
+      rooms INTEGER,
+      lon DOUBLE PRECISION NOT NULL,
+      lat DOUBLE PRECISION NOT NULL,
+      imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+  },
 ];
 
 async function runMigrations(): Promise<void> {

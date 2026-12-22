@@ -16,6 +16,7 @@ import { lightningWebhookHandler } from './lightning.js';
 import assistRouter from './assist.js';
 import feedbackRouter from './feedback.js';
 import quizRouter from './quiz.js';
+import { importListings } from './listings.js';
 import { rateLimit } from './rateLimit.js';
 
 export const ALLOWED_ORIGINS = [
@@ -141,6 +142,10 @@ export function createApp() {
   // Naapurustovisa's anonymous daily statistics (quiz.ts). Same-origin guarded so only
   // the site's own quiz can post a score; per-IP limits inside.
   app.use('/quiz', sameOriginOnly, quizRouter);
+
+  // The weekly homes-for-sale import (listings.ts). A script, not a browser, so no Origin
+  // guard: its bearer token is what authenticates it, and no cookie is read.
+  app.put('/listings', rateLimit(20, 60 * 60 * 1000, 'listings-import'), importListings);
 
   // Must be registered after routes — captures errors thrown from handlers.
   Sentry.setupExpressErrorHandler(app);
