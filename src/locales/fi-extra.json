@@ -535,5 +535,12 @@
   "explorer.action_02": "laajennus",
   "explorer.action_03": "perusteellinen muutostyö",
   "explorer.action_05": "purku",
-  "explorer.action_06": "osittainen purku"
+  "explorer.action_06": "osittainen purku",
+  "explorer.tab_sale": "Myynnissä",
+  "explorer.sale_sub": "{n} kohdetta · päivitetty {date} · näkyy vain ylläpidolle",
+  "explorer.sale_none": "Kohteita ei ole vielä haettu.",
+  "explorer.sale_failed": "Kohteita ei voitu ladata. Yritä uudelleen.",
+  "explorer.sale_open": "Avaa Oikotiellä",
+  "explorer.sale_rooms": "huoneita {n}",
+  "explorer.sale_note": "Lähde: Oikotie Asunnot. Haetaan kerran viikossa, joten osa kohteista voi olla jo myyty. Kohteet, joiden osoitetta ei löydy tältä postinumeroalueelta, jätetään pois."
 }

@@ -104,7 +104,7 @@ function localiseError(message: string): string {
   return key ? t(key) : message;
 }
 
-async function request<T>(path: string, options?: RequestInit): Promise<ApiResponse<T>> {
+export async function request<T>(path: string, options?: RequestInit): Promise<ApiResponse<T>> {
   let res: Response;
   try {
     const { headers: extraHeaders, ...rest } = options ?? {};

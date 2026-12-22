@@ -1722,5 +1722,12 @@
   "explorer.action_02": "extension",
   "explorer.action_03": "major rebuild",
   "explorer.action_05": "demolition",
-  "explorer.action_06": "partial demolition"
+  "explorer.action_06": "partial demolition",
+  "explorer.tab_sale": "For sale",
+  "explorer.sale_sub": "{n} homes · updated {date} · visible to admins only",
+  "explorer.sale_none": "No listings have been imported yet.",
+  "explorer.sale_failed": "Listings could not be loaded. Try again.",
+  "explorer.sale_open": "Open on Oikotie",
+  "explorer.sale_rooms": "rooms: {n}",
+  "explorer.sale_note": "Source: Oikotie Asunnot, read once a week, so some homes may already be sold. Homes whose address is not found in this postal-code area are left out."
 }

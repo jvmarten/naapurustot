@@ -1,0 +1,43 @@
+/** The Oikotie importer's pure parts. Card texts follow the site's format; the homes are made up. */
+import { describe, it, expect } from 'vitest';
+// @ts-expect-error -- a plain Node script, no types
+import { parseCard, totalFrom, streetAndNumber, pickPoint, inArea } from '../../scripts/import_oikotie.mjs';
+
+const card = (text: string, src = 'search') => ({ href: `https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/123?src=${src}`, text });
+
+describe('parseCard', () => {
+  it('keeps the facts and a clean link, and never the agent', () => {
+    const c = parseCard(card('Testikatu 27 B, Kallio, Helsinki\n1 235 000 €\n42,5 m²\nHuoneita 2 Kerros 3/7 Kerrostalo, 1929 Kohdetta myy Testi Henkilö'));
+    expect(c).toEqual({ url: 'https://asunnot.oikotie.fi/myytavat-asunnot/helsinki/123', address: 'Testikatu 27 B', price: 1235000, size: 42.5, rooms: 2 });
+  });
+  it('takes the living area of "living/total", and copes with no room count', () => {
+    expect(parseCard(card('Testikatu 1, Harju, Helsinki 408 000 € 49/60 m² Kerrostalo'))).toMatchObject({ size: 49, rooms: null });
+  });
+  it('drops homes with no price, and sponsored cards', () => {
+    expect(parseCard(card('Testikatu 1, Kallio, Helsinki Kysy hintaa 26 m² Huoneita 1'))).toBeNull();
+    expect(parseCard(card('Testikatu 1, Kallio, Helsinki 100 000 € 26 m²', 'listing_of_the_week_search'))).toBeNull();
+  });
+});
+
+describe('lookup', () => {
+  it('reads the total from the title', () => {
+    expect(totalFrom('Myytävät asunnot: Kallio, Helsinki 1 285 kpl - Oikotie')).toBe(1285);
+    expect(totalFrom('Oikotie')).toBeNull();
+  });
+  it('reduces an address to street and number', () => {
+    expect(streetAndNumber('Aleksis Kiven katu 10b A')).toBe('Aleksis Kiven katu 10');
+    expect(streetAndNumber('3. linja 12 A')).toBe('Kolmas linja 12');
+    expect(streetAndNumber('Testikatu')).toBeNull();
+  });
+  it('takes only the exact street and number', () => {
+    const f = (label: string) => [{ properties: { label }, geometry: { coordinates: [24.95, 60.18] } }];
+    expect(pickPoint('Testikatu 2', f('Testikatu 2, Helsinki'))).toEqual([24.95, 60.18]);
+    expect(pickPoint('Testikatu 2', f('Testikatu 21, Helsinki'))).toBeNull();
+    expect(pickPoint('Testikatu 2', f('Testikatu, Helsinki'))).toBeNull();
+  });
+  it('tests a point against the area, holes included', () => {
+    const sq = (a: number, b: number) => [[a, a], [b, a], [b, b], [a, b], [a, a]];
+    const g = { type: 'Polygon', coordinates: [sq(0, 10), sq(4, 6)] };
+    expect([inArea([1, 1], g), inArea([5, 5], g), inArea([11, 1], g)]).toEqual([true, false, false]);
+  });
+});

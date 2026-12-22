@@ -672,7 +672,7 @@ router.patch('/password', credentialLimiter, async (req: Request, res: Response)
  * these and a 1 MB parser is mounted instead — otherwise a heavy note-taker's payload
  * exceeds 16 KB and they can never sync again (the body parser 413s before the handler).
  */
-export const LARGE_BODY_ROUTES = new Set(['/auth/notes', '/auth/preferences']);
+export const LARGE_BODY_ROUTES = new Set(['/auth/notes', '/auth/preferences', '/listings']);
 
 /** Read an Express/body-parser error's HTTP status (PayloadTooLargeError → 413), else 500.
  *  The fallback error handler used a hardcoded 500, masking 413 as a generic server error. */

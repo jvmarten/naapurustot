@@ -1,0 +1,43 @@
+name: Import listings
+
+# Homes for sale in Kallio, read from Oikotie's pages once a week (scripts/import_oikotie.mjs)
+# and sent to the API. Does nothing until the LISTINGS_IMPORT_TOKEN secret is set.
+on:
+  schedule:
+    - cron: '23 3 * * 1' # Mondays 03:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: import-listings
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LISTINGS_IMPORT_TOKEN: ${{ secrets.LISTINGS_IMPORT_TOKEN }}
+    steps:
+      - name: Check that the import is switched on
+        id: gate
+        run: |
+          if [ -n "$LISTINGS_IMPORT_TOKEN" ]; then echo "on=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::LISTINGS_IMPORT_TOKEN is not set; skipping"; fi
+      - if: steps.gate.outputs.on
+        uses: actions/checkout@v5
+      - if: steps.gate.outputs.on
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.gate.outputs.on
+        run: npm ci
+      - if: steps.gate.outputs.on
+        run: npx playwright install --with-deps chromium
+      - if: steps.gate.outputs.on
+        run: node scripts/import_oikotie.mjs
+        env:
+          VITE_DIGITRANSIT_API_KEY: ${{ secrets.VITE_DIGITRANSIT_API_KEY }}
