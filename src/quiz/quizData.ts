@@ -13,7 +13,7 @@ import enUrl from './locales/en.json?url';
 import svUrl from './locales/sv.json?url';
 import type { Dict, QuizLang } from './questions';
 
-import { decodeAreas, type Columnar, type QuizArea } from './quizArea';
+import { decodeAreas, type Columnar, type QuizArea, type RegionNames, type WideRecord } from './quizArea';
 import { decodeFacts, type Fact } from './facts';
 
 export { areaLabel, decodeAreas, type QuizArea } from './quizArea';
@@ -22,8 +22,9 @@ export interface QuizTable {
   areas: QuizArea[];
   /** The hand-written questions (facts.ts), fetched with the areas. */
   facts: Fact[];
-  /** region id → its name in fi, en, sv. */
-  regions: Record<string, [string, string, string]>;
+  regions: RegionNames;
+  /** Figures for each region and (`fi`) the whole country. */
+  wide: Record<string, WideRecord>;
 }
 
 let areasPromise: Promise<QuizTable> | null = null;
@@ -37,7 +38,7 @@ export function loadQuizAreas(): Promise<QuizTable> {
     areasPromise = Promise.all([json(areasUrl, 'areas'), json(factsUrl, 'facts')])
       .then(([raw, facts]) => {
         const c = raw as Columnar;
-        return { areas: decodeAreas(c), facts: decodeFacts(facts), regions: c.regions ?? {} };
+        return { areas: decodeAreas(c), facts: decodeFacts(facts), regions: c.regions ?? {}, wide: c.wide ?? {} };
       })
       .catch((e) => {
         areasPromise = null; // let a retry fetch again
@@ -47,7 +48,7 @@ export function loadQuizAreas(): Promise<QuizTable> {
   return areasPromise;
 }
 
-/** pno → outer rings, each `[x0, y0, dx1, dy1, …]` at 1e-4°. */
+/** pno or region id → outer rings, each `[x0, y0, dx1, dy1, …]` at 1e-4°. */
 export type ShapeTable = Record<string, number[][]>;
 
 let shapesPromise: Promise<ShapeTable> | null = null;
