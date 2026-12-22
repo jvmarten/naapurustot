@@ -35,10 +35,10 @@ import { EnvTab } from './explorer/EnvTab';
 import { RouteTab } from './explorer/RouteTab';
 import { SunTab } from './explorer/SunTab';
 import { ProfileSearch } from './explorer/ProfileSearch';
-import { LISTING_PILOT, getListings, hasSession } from './explorer/listings';
+import { LISTING_PILOT, getListings, hasSession, type Listing } from './explorer/listings';
 
-// Homes for sale: an admin-only pilot in one area, so its code loads only for a signed-in
-// reader there, and its tab appears only once the server has answered that they are admin.
+// Homes for sale and for rent: an admin-only pilot in one area, so its code loads only for a
+// signed-in reader there, and its tab appears only once the server has answered that they are admin.
 const ListingsTab = lazy(() => import('./explorer/ListingsTab').then((m) => ({ default: m.ListingsTab })));
 
 /** `?p=lon,lat&osoite=…`: the header search sends an address in another area here. */
@@ -55,7 +55,7 @@ function isPolygonal(g: Geometry | null | undefined): g is Polygon | MultiPolygo
 /** The sidebar may take up to 70 % of the window, never past 960 px: the map must stay usable. */
 const sidebarMaxWidth = (w: number) => Math.min(960, w * 0.7);
 
-type Tab = 'area' | 'services' | 'coming' | 'env' | 'route' | 'sun' | 'sale';
+type Tab = 'area' | 'services' | 'coming' | 'env' | 'route' | 'sun' | 'homes';
 const TABS: Tab[] = ['area', 'services', 'coming', 'env', 'route', 'sun'];
 /** Tabs about the area, where a click in another one opens it; the rest measure a point. */
 const SWITCHES: Tab[] = ['area', 'services', 'coming'];
@@ -93,15 +93,15 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const navigate = useNavigate();
   // An area opened from the map in another region remounts this: keep the tab it was on.
   const [chosen, setTab] = useState<Tab>(() => (location.state as { tab?: Tab } | null)?.tab ?? 'area');
-  // The area whose listings the server lets this reader see.
-  const [saleFor, setSaleFor] = useState<string | null>(null);
+  // The listings the server lets this reader see, and their area.
+  const [homes, setHomes] = useState<{ pno: string; rows: Listing[] } | null>(null);
   const areaId = feature.properties?.pno as string;
-  const canSale = saleFor === areaId;
-  const tab = chosen === 'sale' && !canSale ? 'area' : chosen;
+  const canHomes = homes?.pno === areaId;
+  const tab = chosen === 'homes' && !canHomes ? 'area' : chosen;
   useEffect(() => {
     if (areaId !== LISTING_PILOT || !hasSession()) return;
     let alive = true;
-    getListings(areaId).then((r) => { if (alive && r.data) setSaleFor(areaId); });
+    getListings(areaId).then((r) => { if (alive && r.data) setHomes({ pno: areaId, rows: r.data.listings }); });
     return () => { alive = false; };
   }, [areaId]);
   const [pick, setPick] = useState<{ p: LngLat; label?: string } | null>(() => pointFromUrl(location.search));
@@ -227,7 +227,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     m.on('mouseleave', 'nb-fill', () => hover());
     // A click moves the point (and may open another area), unless a tab (Reitti) has taken clicks over.
     m.on('click', (e) => {
-      if (m.queryRenderedFeatures(e.point, { layers: ['svc', 'sale', 'plan-fill', 'plan-line'].filter((l) => m.getLayer(l)) }).length) return;
+      if (m.queryRenderedFeatures(e.point, { layers: ['svc', 'homes', 'plan-fill', 'plan-line'].filter((l) => m.getLayer(l)) }).length) return;
       hover();
       const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
       if (clickRef.current) clickRef.current(p);
@@ -281,7 +281,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const label: Record<Tab, string> = {
     area: t('explorer.tab_area'), services: t('explorer.tab_services'), coming: t('explorer.tab_coming'),
     env: t('explorer.tab_env'), route: t('explorer.tab_route'), sun: t('explorer.tab_sun'),
-    sale: t('explorer.tab_sale'),
+    homes: t('explorer.tab_homes'),
   };
 
   const search = slot && createPortal(
@@ -300,7 +300,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
       <div ref={side} onScroll={onSideScroll} className={`min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
         <div className="p-4 md:p-5 space-y-4">
           <div role="tablist" aria-label={t('explorer.title')} className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-200/70 dark:bg-surface-800/70 p-1.5">
-            {(canSale ? [...TABS, 'sale' as const] : TABS).map((id) => (
+            {(canHomes ? [...TABS, 'homes' as const] : TABS).map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
                 className={`rounded-xl px-2 py-2.5 text-sm font-bold transition-colors ${tab === id
                   ? 'bg-white dark:bg-surface-950 text-surface-900 dark:text-white shadow-sm border-b-2 border-brand-600'
@@ -321,7 +321,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
             {tab === 'env' && <EnvTab {...tp} />}
             {tab === 'route' && <RouteTab {...tp} />}
             {tab === 'sun' && <SunTab {...tp} />}
-            {tab === 'sale' && <Suspense fallback={null}><ListingsTab {...tp} /></Suspense>}
+            {tab === 'homes' && <Suspense fallback={<p className="text-sm">{t('loading')}</p>}><ListingsTab {...tp} rows={homes!.rows} /></Suspense>}
           </div>
         </div>
       </div>
@@ -340,6 +340,12 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
           </div>
         ) : (
           <div ref={box} role="region" aria-label={`${t('aria.minimap')}: ${name}`} className="h-[55vh] md:h-full" />
+        )}
+        {/* The homes' pins wait for the map. */}
+        {tab === 'homes' && !map && !failed && (
+          <p role="status" className="absolute left-1/2 top-6 -translate-x-1/2 flex items-center gap-2 rounded-full bg-white dark:bg-surface-900 px-4 py-2 text-sm font-medium shadow-lg">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />{t('loading')}
+          </p>
         )}
       </div>
     </section>

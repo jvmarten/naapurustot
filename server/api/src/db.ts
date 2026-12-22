@@ -188,7 +188,7 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     )`,
   },
   {
-    // Homes for sale in the pilot area (listings.ts). Each import replaces the area's rows.
+    // Homes for sale and for rent in the pilot area (listings.ts). Each import replaces the area's rows.
     id: '014_listings',
     sql: `CREATE TABLE IF NOT EXISTS listings (
       url TEXT PRIMARY KEY,
@@ -201,6 +201,11 @@ const MIGRATIONS: { id: string; sql: string }[] = [
       lat DOUBLE PRECISION NOT NULL,
       imported_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+  },
+  {
+    // The ad's first photo, by its address at Oikotie; the file itself is not kept.
+    id: '015_listing_photo',
+    sql: `ALTER TABLE listings ADD COLUMN IF NOT EXISTS photo TEXT`,
   },
 ];
 
