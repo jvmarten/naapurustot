@@ -37,14 +37,13 @@ import { FitForYouBadge } from './FitForYouBadge';
 import type { WizardAnswers } from '../hooks/useWizardProfile';
 import { countryOfId, type CountryId } from '../utils/areaId';
 import { regionCountry } from '../utils/countries';
+import { PATHS } from '../utils/site';
 
 /** QW-5: per-language profile-page path so EN/SV users reach the localized URL
  *  (/en/area/, /sv/omrade/) instead of the Finnish /alue/ one. Shared by the panel's
  *  "view full profile" link and the national-result navigation. */
 function profileHref(pno: string, name: string): string {
-  const lang = getLang();
-  const base = lang === 'en' ? '/en/area/' : lang === 'sv' ? '/sv/omrade/' : '/alue/';
-  return `${base}${toSlug(pno, name)}/`;
+  return `${PATHS.area[getLang()]}/${toSlug(pno, name)}/`;
 }
 
 /** The "explore postal code areas" button's light sweep (`.explore-cue`, index.css) plays

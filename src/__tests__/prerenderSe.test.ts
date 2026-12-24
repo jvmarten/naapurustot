@@ -39,7 +39,7 @@ describe('Swedish profile pages', () => {
       expect(() => assertHeadIntegrity(html, { context: lang, expectProfilePayload: true })).not.toThrow();
       expect(html).toContain(`<html lang="${lang}">`);
       expect(html).toMatch(/hreflang="fi" href="https:\/\/naapurustot\.fi\/alue\/0180c1090-farsta-5\/"/);
-      expect(html).toMatch(/hreflang="sv" href="https:\/\/naapurustot\.fi\/sv\/omrade\/0180c1090-farsta-5\/"/);
+      expect(html).toMatch(/hreflang="sv" href="https:\/\/kindofplace\.com\/sv\/omrade\/0180c1090-farsta-5\/"/);
     });
   }
 

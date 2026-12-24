@@ -3,13 +3,8 @@ import { t, getLang } from '../utils/i18n';
 import { api } from '../utils/api';
 import { useBotCheck, type BotCheckFields } from '../hooks/useBotCheck';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { PATHS } from '../utils/site';
 
-// PO-14: lang-aware path to the prerendered privacy & data-handling notice.
-const PRIVACY_PATH: Record<string, string> = {
-  fi: '/tietosuoja',
-  en: '/en/privacy',
-  sv: '/sv/integritet',
-};
 
 interface AuthModalProps {
   onClose: () => void;
@@ -428,7 +423,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin, onSignup
               account stores before creating one. */}
           <p className="text-center text-[11px] text-surface-500 dark:text-surface-400">
             <a
-              href={PRIVACY_PATH[getLang()] ?? PRIVACY_PATH.fi}
+              href={PATHS.privacy[getLang()]}
               target="_blank"
               rel="noopener noreferrer"
               className="underline hover:text-brand-600 dark:hover:text-brand-400"

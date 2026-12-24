@@ -1445,6 +1445,7 @@ function cardStats(props, lang) {
  */
 function emitCard(props, slug, lang) {
   const svg = buildSocialCardSvg({
+    brand: lang === 'fi' ? undefined : 'kindof.place',
     name: getDisplayName(props, lang),
     pno: props.pno,
     region: getRegionName(props.city, lang),

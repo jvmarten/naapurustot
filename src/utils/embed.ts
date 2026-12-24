@@ -6,8 +6,7 @@
  * Read once at module load so all components see a consistent value. The flag
  * is intentionally not reactive — entering/leaving embed mode requires a reload.
  */
-import { DEFAULT_VIEW } from './regions';
-import { BRAND } from './site';
+import { BRAND, DEFAULT_VIEW } from './site';
 
 function detectEmbed(): boolean {
   if (typeof window === 'undefined') return false;

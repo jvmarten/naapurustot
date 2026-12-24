@@ -341,16 +341,6 @@
         <div class="app-boot__bar"></div>
       </div>
     </div>
-    <script>
-      // The same build serves kindofplace.com: put its name on what shows before the app does
-      // (src/utils/site.ts has the rest).
-      if (/(^|\.)kindofplace\.com$/.test(location.hostname)) {
-        if (document.documentElement.lang !== 'fi') document.title = document.title.replace(/naapurustot(\.fi)?/, 'Kind of Place');
-        document.querySelectorAll('.app-boot__mark').forEach(function(m) { m.innerHTML = 'kindof<span>.place</span>'; });
-        document.querySelectorAll('link[rel="icon"]').forEach(function(l) { l.href = '/favicon-global.svg'; });
-        document.querySelectorAll('link[rel="manifest"]').forEach(function(l) { l.href = '/manifest-global.webmanifest'; });
-      }
-    </script>
     <noscript>
       <div style="max-width:800px;margin:2rem auto;padding:1rem;font-family:sans-serif">
         <h1>naapurustot.fi — vertaile asuinalueita, kaupunginosia ja lähiöitä kartalla</h1>

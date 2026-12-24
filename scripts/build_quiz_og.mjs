@@ -50,12 +50,14 @@ const squares = ['#22c55e', '#22c55e', '#facc15', '#22c55e', '#334155', '#22c55e
   .map((c, i) => `<rect x="${72 + i * 52}" y="470" width="42" height="42" rx="8" fill="${c}"/>`).join('');
 
 for (const [lang, t] of Object.entries(TEXT)) {
+  // English and Swedish are kindofplace.com's.
+  const logo = lang === 'fi' ? ['naapurustot', '.fi'] : ['kindof', '.place'];
   const title = JSON.parse(readFileSync(join(ROOT, 'src', 'quiz', 'locales', `${lang}.json`), 'utf-8')).title;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
 <rect width="${W}" height="${H}" fill="#0b1a30"/>
 ${paths}
 ${badges}
-<text x="72" y="108" font-family="${FONT}" font-weight="800" font-size="34"><tspan fill="#fff">naapurustot</tspan><tspan fill="#36adf6">.fi</tspan></text>
+<text x="72" y="108" font-family="${FONT}" font-weight="800" font-size="34"><tspan fill="#fff">${logo[0]}</tspan><tspan fill="#36adf6">${logo[1]}</tspan></text>
 <text x="72" y="196" font-family="${FONT}" font-weight="700" font-size="36" fill="#36adf6">${title}</text>
 <text font-family="${FONT}" font-weight="800" font-size="76" letter-spacing="-2" fill="#fff"><tspan x="72" y="292">${t.lines[0]}</tspan><tspan x="72" y="378">${t.lines[1]}</tspan></text>
 <text x="72" y="432" font-family="${FONT}" font-weight="500" font-size="28" fill="#cbd5e1">${t.sub}</text>

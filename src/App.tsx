@@ -6,7 +6,7 @@ import React, { useState, useCallback, useEffect, useRef, useMemo, useReducer, l
 // parse instead of serializing behind it. maplibre-* is excluded from the bundle-budget
 // gate, so this is budget-neutral. Declared with the other lazy components below.
 import { DEFAULT_CENTER, DEFAULT_ZOOM, CITY_VIEWPORTS } from './utils/mapConstants';
-import { REGION_IDS, DEFAULT_CITY, DEFAULT_VIEW, type RegionId } from './utils/regions';
+import { REGION_IDS, DEFAULT_CITY, type RegionId } from './utils/regions';
 import { COUNTRY_IDS, HOME_COUNTRY, regionCountry } from './utils/countries';
 import type { CountryId } from './utils/areaId';
 import { loadRegionData, loadAllData } from './utils/dataLoader';
@@ -69,7 +69,8 @@ import { useAuth } from './hooks/useAuth';
 import { resetSyncStatus } from './utils/syncStatus';
 const AuthModal = lazy(() => import('./components/AuthModal').then(m => ({ default: m.AuthModal })));
 const FeedbackModal = lazy(() => import('./components/FeedbackModal').then(m => ({ default: m.FeedbackModal })));
-const SupporterModal = lazy(() => import('./components/SupporterModal').then(m => ({ default: m.SupporterModal })));
+// Its Finnish strings are in fi-extra.json.
+const SupporterModal = lazy(() => Promise.all([import('./components/SupporterModal'), loadFiExtra()]).then(([m]) => ({ default: m.SupporterModal })));
 const OnboardingTour = lazy(() => import('./components/OnboardingTour').then(m => ({ default: m.OnboardingTour })));
 const ShortcutsOverlay = lazy(() => import('./components/ShortcutsOverlay').then(m => ({ default: m.ShortcutsOverlay })));
 const TimeSlider = lazy(() => import('./components/TimeSlider').then(m => ({ default: m.TimeSlider })));
@@ -81,8 +82,8 @@ import { hasEstimates } from './utils/spatialEstimate';
 import { readInitialUrlState, useSyncUrlState, buildViewportShareUrl, buildShortlistShareUrl, type UrlViewport, type UrlDraw } from './hooks/useUrlState';
 import type { NeighborhoodProperties } from './utils/metrics';
 import { computeMetroAverages, timeSeriesYearProp, getAvailableYears } from './utils/metrics';
-import { t, getLang, setLang, useI18nVersion, getLocaleLoadError, retryLocaleLoad, type Lang } from './utils/i18n';
-import { BRAND, SITE_ORIGINS } from './utils/site';
+import { t, getLang, setLang, useI18nVersion, getLocaleLoadError, retryLocaleLoad, loadFiExtra, type Lang } from './utils/i18n';
+import { BRAND, DEFAULT_VIEW, PATHS, SITE_ORIGINS } from './utils/site';
 import { Wordmark } from './components/Wordmark';
 import { computeQualityIndices, getDefaultWeights, isCustomWeights, type QualityWeights } from './utils/qualityIndex';
 import { applyQualityScale, getQualityScaleMode, setQualityScaleMode, type QualityScaleMode } from './utils/qualityScale';
@@ -259,9 +260,9 @@ const App: React.FC = () => {
     if (initialUrl.lang) void setLang(initialUrl.lang);
   }
 
-  // A URL naming no `city` lands on the national view of Finland (DEFAULT_VIEW); World,
-  // both countries, is `city=all`. A deep-linked ?pno= is routed to its own region below.
-  const initialCountry: CountryId | undefined = initialUrl.country ?? (initialUrl.city == null ? DEFAULT_VIEW : undefined);
+  // A URL naming no `city` lands on the site's own view (DEFAULT_VIEW): Finland, or World
+  // (`city=all`) on kindofplace.com. A deep-linked ?pno= is routed to its own region below.
+  const initialCountry: CountryId | undefined = initialUrl.country ?? (initialUrl.city == null && DEFAULT_VIEW !== 'all' ? DEFAULT_VIEW : undefined);
 
   // City filter — declared before useMapData so the hook can load the right region.
   // `city` is the primary region (or 'all'); `extra` are regions shown alongside it
@@ -2436,12 +2437,7 @@ const App: React.FC = () => {
       // the same page, which re-opens the duplicate-content signal the 59946a4
       // de-indexing fix closed). Mirrors getShareUrl's path map.
       const slug = toSlug(selected.pno, selected.nimi);
-      const profilePathByLang: Record<Lang, string> = {
-        fi: `/alue/${slug}/`,
-        en: `/en/area/${slug}/`,
-        sv: `/sv/omrade/${slug}/`,
-      };
-      const profileUrl = `${SITE_ORIGINS[lang]}${profilePathByLang[lang]}`;
+      const profileUrl = `${SITE_ORIGINS[lang]}${PATHS.area[lang]}/${slug}/`;
       if (canonical) canonical.setAttribute('href', profileUrl);
       if (ogUrl) ogUrl.setAttribute('content', profileUrl);
     } else {
@@ -2574,12 +2570,7 @@ const App: React.FC = () => {
   const getShareUrl = useCallback((): string => {
     if (selected) {
       const slug = toSlug(selected.pno, selected.nimi);
-      const profilePathByLang: Record<Lang, string> = {
-        fi: `/alue/${slug}/`,
-        en: `/en/area/${slug}/`,
-        sv: `/sv/omrade/${slug}/`,
-      };
-      return `${window.location.origin}${profilePathByLang[lang]}`;
+      return `${window.location.origin}${PATHS.area[lang]}/${slug}/`;
     }
     return buildViewportShareUrl(cameraRef.current);
   }, [selected, lang]);
@@ -3683,7 +3674,7 @@ const App: React.FC = () => {
           <p className="text-[10px] text-surface-600 dark:text-surface-400">
             {/* CF-9: link to the public data sources & methodology page (lang-aware) */}
             <a
-              href={lang === 'en' ? '/en/data-sources' : lang === 'sv' ? '/sv/datakallor' : '/tietolahteet'}
+              href={PATHS.sources[lang]}
               className="underline hover:text-brand-600 dark:hover:text-brand-300"
             >
               {t('footer.sources')}
@@ -3691,7 +3682,7 @@ const App: React.FC = () => {
             {' · '}
             {/* PO-14: link to the public privacy & data-handling notice (lang-aware) */}
             <a
-              href={lang === 'en' ? '/en/privacy' : lang === 'sv' ? '/sv/integritet' : '/tietosuoja'}
+              href={PATHS.privacy[lang]}
               className="underline hover:text-brand-600 dark:hover:text-brand-300"
             >
               {t('privacy.link')}
@@ -3734,7 +3725,7 @@ const App: React.FC = () => {
         {/* DX-4: an embed on a third-party site must still credit the CC BY 4.0 upstream
             publishers — the full footer attribution is stripped in embed mode. */}
         <a
-          href={lang === 'en' ? '/en/data-sources' : lang === 'sv' ? '/sv/datakallor' : '/tietolahteet'}
+          href={PATHS.sources[lang]}
           target="_top"
           rel="noopener"
           className="absolute bottom-2 left-2 z-30 max-w-[60%] truncate px-2 py-1 rounded-md text-[10px]

@@ -24,7 +24,7 @@
     "build:quiz-daily": "node --no-warnings scripts/build_quiz_daily.mjs",
     "quiz:review": "node --no-warnings scripts/quiz_review.mjs",
     "refresh:planning": "python scripts/fetch_vayla_projects.py && python scripts/fetch_city_zoning.py && node scripts/build_planning_data.mjs",
-    "build:pages": "node scripts/build_global_home.mjs && node scripts/prerender-hubs.mjs && node scripts/prerender.mjs && node scripts/build_open_data.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-feed.mjs && node scripts/generate-llms.mjs"
+    "build:pages": "node scripts/build_global_home.mjs && node scripts/prerender-hubs.mjs && node scripts/prerender.mjs && node scripts/build_open_data.mjs && node scripts/generate-sitemap.mjs && node scripts/generate-feed.mjs && node scripts/generate-llms.mjs && node scripts/split_sites.mjs"
   },
   "dependencies": {
     "@mapbox/vector-tile": "^2.0.4",

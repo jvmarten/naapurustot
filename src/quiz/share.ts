@@ -6,12 +6,12 @@
  * by its date instead, so the friend gets that day's quiz rather than today's.
  */
 import { formatDay, formatNumber, tr, MAX_POINTS, THEMES, DIFFICULTIES, type Difficulty, type Grade, type Loc, type QuizLang, type Theme } from './questions';
-import { SITE_ORIGINS } from '../utils/site';
+import { PATHS, SITE_ORIGINS } from '../utils/site';
 
 export type Mode = 'daily' | 'free';
 
 /** The quiz's address in each language (the old `/peli/` redirects to the Finnish one). */
-export const QUIZ_PATH: Record<QuizLang, string> = { fi: '/visa', en: '/en/quiz', sv: '/sv/fragesport' };
+export const QUIZ_PATH: Record<QuizLang, string> = PATHS.quiz;
 
 export const GRADE_EMOJI: Record<Grade, string> = { hit: '🟩', near: '🟨', miss: '⬛' };
 
