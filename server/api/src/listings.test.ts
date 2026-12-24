@@ -8,13 +8,11 @@ import { newDb } from 'pg-mem';
 const JWT_SECRET = 'test-jwt-secret-for-listings';
 process.env.JWT_SECRET = JWT_SECRET;
 process.env.NODE_ENV = 'test';
-process.env.ADMIN_USERNAMES = 'admin';
 const TOKEN = 'test-import-token-that-is-long-enough';
 process.env.LISTINGS_IMPORT_TOKEN = TOKEN;
 
 const ADMIN_ID = '11111111-1111-1111-1111-111111111111';
-const USER_ID = '22222222-2222-2222-2222-222222222222';
-const PATH = '/auth/admin/listings';
+const PATH = '/listings';
 const cookie = (userId: string) => `token=${jwt.sign({ userId }, JWT_SECRET, { expiresIn: '7d' })}`;
 
 // Not a real home: test input only.
@@ -36,7 +34,7 @@ before(async () => {
   const { setPool, initDb } = await import('./db.js');
   setPool(pool);
   await initDb(); // the shipped schema and migrations, not a copy of them
-  await pool.query(`INSERT INTO users (id, username, password) VALUES ($1, 'admin', 'x'), ($2, 'regular', 'x')`, [ADMIN_ID, USER_ID]);
+  await pool.query(`INSERT INTO users (id, username, password) VALUES ($1, 'admin', 'x')`, [ADMIN_ID]);
   app = (await import('./app.js')).createApp();
 });
 
@@ -44,14 +42,14 @@ beforeEach(async () => { await pool.query('DELETE FROM listings'); });
 
 const put = (listings: unknown, auth = `Bearer ${TOKEN}`, pno = '00530') =>
   request(app).put('/listings').set('Authorization', auth).send({ pno, listings });
-const list = (user = ADMIN_ID) => request(app).get(`${PATH}?pno=00530`).set('Cookie', cookie(user));
+const list = () => request(app).get(`${PATH}?pno=00530`);
 
-test('only an admin reads the list', async () => {
+test('everyone reads the list, of a pilot area alone', async () => {
   await put([home(1)]);
-  assert.equal((await request(app).get(`${PATH}?pno=00530`)).status, 401);
-  assert.equal((await list(USER_ID)).status, 403);
+  assert.equal((await request(app).get(`${PATH}?pno=00100`)).status, 400);
   const res = await list();
-  assert.equal(res.headers['cache-control'], 'no-store');
+  assert.equal(res.status, 200);
+  assert.equal(res.headers['cache-control'], 'public, max-age=300');
   const { importedAt, ...rest } = res.body.listings[0];
   assert.deepEqual(rest, home(1));
   assert.ok(importedAt);
