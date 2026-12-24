@@ -9,17 +9,20 @@ import { installChunkReloadHandler, isChunkReloadPending } from './utils/chunkRe
 import { installPointerKindTracking } from './utils/pointerKind';
 import { isInjectedPageScriptError, isInjectedScriptSyntaxError } from './utils/sentryFilters';
 import { detectBrowserLang, getLang, setLang, loadFiExtra, loadFiDetail } from './utils/i18n';
+import { isGlobalSite } from './utils/site';
 import './index.css';
 
 // O2: first-visit language auto-detection. Runs only in the browser entry (tests
 // render <App/> directly, so they keep the Finnish default) and only on the map
 // route, when the visitor has neither a stored choice nor an explicit ?lang — so a
 // non-Finnish first-timer isn't dropped into Finnish-only onboarding. A stored
-// choice or ?lang always wins (both are applied before this point).
+// choice or ?lang always wins (both are applied before this point). kindofplace.com has
+// no Finnish of its own, so everyone but a Swede starts in English there.
 try {
   const hasUrlLang = new URLSearchParams(window.location.search).get('lang');
   if (window.location.pathname === '/' && !localStorage.getItem('lang') && !hasUrlLang) {
-    const detected = detectBrowserLang();
+    let detected = detectBrowserLang();
+    if (isGlobalSite(window.location.hostname) && detected !== 'sv') detected = 'en';
     if (detected && detected !== getLang()) void setLang(detected);
   }
 } catch { /* localStorage / URL unavailable */ }
