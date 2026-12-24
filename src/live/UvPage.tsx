@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getLang, setLang, t, useI18nVersion, type Lang } from '../utils/i18n';
-import { PATHS, ROOT_LANG, onOtherSite } from '../utils/site';
+import { PATHS, ROOT_LANG } from '../utils/site';
 import { solarFrame } from '../utils/sun';
 import {
   clearSkyUvi,
@@ -403,7 +403,7 @@ export function UvPage({ lang }: { lang?: Lang }) {
                 aria-pressed={lng === l}
                 onClick={() => {
                   void setLang(l);
-                  if (!onOtherSite(l)) navigate(uvPath(l));
+                  navigate(uvPath(l));
                 }}
                 className={`rounded-full px-3 py-1 text-[12px] font-semibold uppercase tracking-wide ${ring} ${
                   lng === l ? 'bg-white text-[#0b1016]' : 'text-[#9aa7b6] hover:text-white'

@@ -84,7 +84,7 @@ export function loadQuizStrings(lang: QuizLang): Promise<Dict> {
         if (!r.ok) throw new Error(`quiz ${lang}: HTTP ${r.status}`);
         return r.text();
       })
-      .then((text) => JSON.parse(lang === 'fi' ? text : rebrand(text)) as Dict)
+      .then((text) => JSON.parse(rebrand(text, undefined, lang === 'fi')) as Dict)
       .catch((e) => {
         delete stringsPromise[lang];
         throw e;

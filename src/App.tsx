@@ -83,7 +83,8 @@ import { readInitialUrlState, useSyncUrlState, buildViewportShareUrl, buildShort
 import type { NeighborhoodProperties } from './utils/metrics';
 import { computeMetroAverages, timeSeriesYearProp, getAvailableYears } from './utils/metrics';
 import { t, getLang, setLang, useI18nVersion, getLocaleLoadError, retryLocaleLoad, loadFiExtra, type Lang } from './utils/i18n';
-import { BRAND, DEFAULT_VIEW, PATHS, SITE_ORIGINS } from './utils/site';
+import { BRAND, DEFAULT_VIEW, HOME_ONLY, PATHS, SITE_ORIGIN, beyondHome, pageUrl } from './utils/site';
+import { openGlobal } from './utils/openGlobal';
 import { Wordmark } from './components/Wordmark';
 import { computeQualityIndices, getDefaultWeights, isCustomWeights, type QualityWeights } from './utils/qualityIndex';
 import { applyQualityScale, getQualityScaleMode, setQualityScaleMode, type QualityScaleMode } from './utils/qualityScale';
@@ -996,6 +997,7 @@ const App: React.FC = () => {
   }, []);
 
   const handleCityChange = useCallback((city: CityFilter) => {
+    if (HOME_ONLY && regionCountry(city) !== HOME_COUNTRY) { void openGlobal(`city=${city}`); return; }
     trackEvent('switch-city', { city });
     setCityFilter(city);
     if (city === 'all') {
@@ -1013,7 +1015,9 @@ const App: React.FC = () => {
 
   // The selector's top level: World and each country are all the national view — World
   // shows both countries, a country only its own regions, framed on their union.
+  // naapurustot.fi shows Finland: World and other countries open kindofplace.com.
   const handleScope = useCallback((scope: ScopeId) => {
+    if (HOME_ONLY && scope !== HOME_COUNTRY) { void openGlobal(scope === 'all' ? '' : `city=${scope}`); return; }
     handleCityChange('all');
     setCityFilter({ country: scope === 'all' ? null : scope });
     const vp = regionsViewport(scope === 'all' ? REGION_IDS : REGION_IDS.filter((id) => regionCountry(id) === scope));
@@ -1531,11 +1535,12 @@ const App: React.FC = () => {
   const handleRegionClick = useCallback((r: string | null) => {
     if (!r || displayedRef.current.includes(r)) { setRegionPrompt(null); return; }
     const scope = cityFilterRef.current === 'all' ? countryScopeRef.current : null;
+    const abroad = HOME_ONLY && regionCountry(r) !== HOME_COUNTRY;
     if (cityFilterRef.current === 'all' && (!scope || regionCountry(r) === scope)) { setRegionPrompt(null); return; }
     setPeek(null);
     setRegionPrompt(r as RegionId);
-    const name = scope ? t('city.scope.' + regionCountry(r)) : t('city.' + r);
-    announce(t('region_switch.prompt').replace('{city}', name), () => regionPromptRef.current === r);
+    const name = scope || abroad ? t('city.scope.' + regionCountry(r)) : t('city.' + r);
+    announce(abroad ? `${name}. ${t('region_switch.global_note')}` : t('region_switch.prompt').replace('{city}', name), () => regionPromptRef.current === r);
   }, [announce]);
   // The country prompt's two answers: that country alone, or both ('all', World).
   const handleCountrySwitch = useCallback((scope: ScopeId) => {
@@ -2251,6 +2256,9 @@ const App: React.FC = () => {
     // Geometry is only present in the loaded single-region data (pnoFeatureMap); the
     // all-Finland view is geometry-stripped. If it's already loaded, select and fly
     // to the area in place.
+    // One saved on the other site (same account) may be abroad: it opens there.
+    const place = `${regionIdSet.has(pno) ? 'city' : 'pno'}=${pno}`;
+    if (HOME_ONLY && beyondHome(place)) { void openGlobal(place); return; }
     const localFeature = pnoFeatureMapRef.current.get(pno);
     if (localFeature?.properties && localFeature.geometry) {
       selectAndFly(localFeature);
@@ -2262,7 +2270,7 @@ const App: React.FC = () => {
     if (regionIdSet.has(pno)) {
       pendingFavoritePno.current = pno;
       resetAreaTools(); // PO-1: this path jumps to the all view without handleCityChange, so mirror its reset
-      setCityFilter('all');
+      setCityFilter({ country: HOME_ONLY ? HOME_COUNTRY : null });
       return;
     }
     // A postal-code favorite whose subregion isn't loaded: either a different region
@@ -2437,14 +2445,14 @@ const App: React.FC = () => {
       // the same page, which re-opens the duplicate-content signal the 59946a4
       // de-indexing fix closed). Mirrors getShareUrl's path map.
       const slug = toSlug(selected.pno, selected.nimi);
-      const profileUrl = `${SITE_ORIGINS[lang]}${PATHS.area[lang]}/${slug}/`;
+      const profileUrl = pageUrl('area', lang, slug);
       if (canonical) canonical.setAttribute('href', profileUrl);
       if (ogUrl) ogUrl.setAttribute('content', profileUrl);
     } else {
       document.title = BRAND.title;
       if (desc) desc.setAttribute('content', t('meta.site_description'));
-      if (canonical) canonical.setAttribute('href', `${SITE_ORIGINS[lang]}/`);
-      if (ogUrl) ogUrl.setAttribute('content', `${SITE_ORIGINS[lang]}/`);
+      if (canonical) canonical.setAttribute('href', `${SITE_ORIGIN}/`);
+      if (ogUrl) ogUrl.setAttribute('content', `${SITE_ORIGIN}/`);
     }
     // i18nVersion in deps so the description re-renders when the lazy en/sv
     // dictionary arrives — otherwise non-FI first paint keeps the FI fallback.
@@ -2622,11 +2630,13 @@ const App: React.FC = () => {
   // (the previous version had a 10-item dependency array that churned constantly).
   // The region-tap prompt, while it still applies: gone once that region is on the map
   // (added, or reached by any other switch path) and outside the modes it can't serve.
-  const promptRegion = regionPrompt && cityFilter !== 'all' && !displayed.includes(regionPrompt) && !splitMode && !drawMode && !selectMode
+  const promptAbroad = HOME_ONLY && !!regionPrompt && regionCountry(regionPrompt) !== HOME_COUNTRY;
+  const promptRegion = regionPrompt && !promptAbroad && cityFilter !== 'all' && !displayed.includes(regionPrompt) && !splitMode && !drawMode && !selectMode
     ? regionPrompt : null;
   // In one country's national view a tap on the other country offers the same choice at
-  // country level: switch to that country, or show both (World).
-  const promptCountry = regionPrompt && cityFilter === 'all' && countryScope && regionCountry(regionPrompt) !== countryScope
+  // country level: switch to that country, or show both (World). On naapurustot.fi the
+  // other country is on the other site, from any view.
+  const promptCountry = regionPrompt && (promptAbroad || (cityFilter === 'all' && countryScope && regionCountry(regionPrompt) !== countryScope))
     && !splitMode && !drawMode && !selectMode
     ? regionCountry(regionPrompt) : null;
   const promptOpen = promptRegion ?? promptCountry;
@@ -2647,7 +2657,7 @@ const App: React.FC = () => {
       name={t('city.scope.' + promptCountry)}
       shownCount={1}
       onSwitch={() => handleCountrySwitch(promptCountry)}
-      onAdd={() => handleCountrySwitch('all')}
+      onAdd={promptAbroad ? undefined : () => handleCountrySwitch('all')}
       onClose={() => setRegionPrompt(null)}
     />
   ) : null;
@@ -3708,7 +3718,7 @@ const App: React.FC = () => {
               colorblind,
               lang,
             },
-            SITE_ORIGINS[lang],
+            SITE_ORIGIN,
           )}
           target="_top"
           rel="noopener"

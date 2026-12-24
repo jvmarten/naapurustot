@@ -1,78 +1,65 @@
 # Two domains: naapurustot.fi and kindofplace.com
 
-Decided 2026-12-24. The split is by **language, not country**: naapurustot.fi is the Finnish
-site, kindofplace.com is English, Swedish and every later language. One build, one release
-folder and one API serve both. English is kindofplace.com's own language, so its addresses
-carry no language: no `?lang=en` (`BRAND.lang`) and no `/en/` (`/area/00530-kallio/`).
-Other languages keep their prefix (`/sv/…`). `kindof.place` is a short link that redirects to kindofplace.com.
-Both were bought at Porkbun.
+Decided 2026-12-24. The split is by **country**: naapurustot.fi is Finland, in Finnish, English
+and Swedish; kindofplace.com ("Kind of Place") is every country in every language, and where new
+countries and languages go. (For a few hours that day it was by language.) One build, one
+release folder, one API, one database of accounts serve both. `kindof.place` is a short link
+that redirects to kindofplace.com.
 
-| Step | State |
+Each site's own language carries no prefix: naapurustot.fi has `/alue/…`, `/en/area/…`,
+`/sv/omrade/…`; kindofplace.com has `/area/…`, `/fi/alue/…`, `/sv/omrade/…`.
+
+## Whose page is it
+
+| Page | Public address |
 |---|---|
-| 1. Domains bought, pointed at the droplet | done 2026-12-24 |
-| 2. Groundwork, nothing visible | done 2026-12-24 |
-| 3. kindofplace.com live but `noindex`, with its own name, cards and front page | done 2026-12-24 |
-| 4. The switch: canonicals move, 301s from the old addresses | built 2026-12-24 |
+| Finland: areas, regions, municipalities, rankings, comparisons, planning, quiz, open data | naapurustot.fi |
+| Another country's areas, regions, municipalities, rankings | kindofplace.com |
+| About the site: front page, region directory, `/live/`, data sources, privacy, quality index | one on each, with its own canonical and language links |
 
-## Step 2: what is in place
+Finland's area pages and the quiz also open on kindofplace.com, so its map never throws a visitor
+out; their canonical names naapurustot.fi. Its other Finnish pages redirect there.
 
-- `src/utils/site.ts` → `SITE_ORIGINS`: the public address per language, read by the app,
-  the prerender scripts and the sitemap. Never write the
-  domain into a URL anywhere else. `apiOrigin()` picks the API under the visited domain.
-- `server/api/src/sites.ts`: the origins that may call the API, and `siteFor(origin)`, which
-  sends password-reset and payment return links back to the site the request came from.
-- `API_HOSTS` in the droplet's `server/.env` (default: both API names) names the API's
-  addresses in the Caddyfile.
+## In the app (`src/utils/site.ts`)
 
-## Step 3: to do
+- `BRAND`, `PATHS`, `SITE_ORIGIN`, `ROOT_LANG`, `DEFAULT_VIEW` are the visited site's.
+  `pageUrl('area' | 'city', lang, id)` is a page's one public address, whichever site shows it.
+  Write strings with "naapurustot.fi", uninflected in Finnish apart from `:n`: `rebrand()` swaps the name.
+- `HOME_ONLY` is true on `https://naapurustot.fi` alone: not on localhost, and not in an
+  `?embed=1` map, which stays as its owner made it.
+- There the region picker lists World, Finland and its regions. World goes to kindofplace.com
+  (`src/utils/openGlobal.ts`), a click on a region abroad offers it, and an address that asks for
+  another country (`?city=se`, `?city=all`, a Swedish `?pno=`: `beyondHome`) goes on there.
+- **What goes along**, in the address's fragment, which is never sent to a server: favourites,
+  notes and settings stored on the device, and for a signed-in visitor a login code
+  (`POST /auth/handoff`), good once and for a minute. `TAKE_OVER_SCRIPT` in the page's head
+  takes them only from naapurustot.fi, and never over anything already stored.
 
-Operator (web consoles):
-1. *(done)* Porkbun: remove the URL forwarding; add A records for `kindofplace.com`, `www`, `api` and for
-   `kindof.place`, `www`, all to the droplet. Leave the MX records: `info@kindofplace.com`
-   forwards through them.
-2. *(not needed)* Turnstile hostnames: the bot check is our own now (`server/api/src/altcha.ts`).
-3. *(records added 2026-12-24)* Resend: verify kindofplace.com. Until the mailer uses it, emails go
-   out from noreply@naapurustot.fi.
-4. Digitransit and any other key with an allowed-origin list: add the domain.
+## Accounts
 
-Code:
-1. *(done)* Caddy: a site block for kindofplace.com on the same release folder with `X-Robots-Tag: noindex`,
-   redirects for www and `kindof.place`, and the API under both names.
-2. *(done)* The name per site, decided by the visited address, not the language: `BRAND` in
-   `src/utils/site.ts` (the wordmark is `kindof.place`, in sentences "Kind of Place"). Write new
-   English and Swedish strings with "naapurustot.fi" as before: `rebrand()` swaps the name when
-   a dictionary loads. Pre-rendered pages get it in the build (step 4).
-3. *(done)* The map's language at `/` on kindofplace.com: English, or Swedish for a Swedish
-   browser. Its front page is `dist/index.global.html` (`scripts/build_global_home.mjs`), with
-   its own head, icon, manifest and card (`og-image-global.png`).
-4. Umami: count the new domain as its own website.
+One account works on both sites, with its favourites, notes, settings and PRO: it is the same
+API and database (`api.naapurustot.fi`, `api.kindofplace.com`; `apiOrigin()`). A browser keeps
+a session per domain, so a visitor who opens kindofplace.com directly signs in there once, and
+signing out of one site leaves the other signed in. `server/api/src/sites.ts` lists the origins
+that may call the API and sends password-reset and payment links back to the right site.
 
-## Step 4: how the two sites come out of one build
+## Pages in the build
 
-- **App.** `PATHS` in `src/utils/site.ts` holds every address per language; English loses its
-  `/en` when the page is read on kindofplace.com (and only there: a development server keeps
-  it). `langOfPath` reads the language back. `setLang` goes to the same page on the other site
-  when the chosen language lives there (`onOtherSite`, `otherSiteUrl`); never on localhost and
-  never in an `?embed=1` map, which stays on the page that holds it.
-- **naapurustot.fi no longer guesses the language** from the browser: search engines read it
-  with an English one. A stored or explicit (`?lang=`) English or Swedish does move the visitor.
-- **The front page's view** is `DEFAULT_VIEW` (`site.ts`): every country on kindofplace.com,
-  Finland on naapurustot.fi.
-- **What the device had stored follows** a visitor who moves from naapurustot.fi: favourites,
-  notes and settings travel in the address's fragment (never sent to a server), and
-  a script in the page's head (`TAKE_OVER_SCRIPT`) stores what the new site lacks. A visitor who opens kindofplace.com
-  directly starts empty, unless signed in.
-- **Pages.** The generators still write naapurustot.fi's name, and English under `/en/`.
-  `scripts/split_sites.mjs`, the last step of `build:pages`, gives each page its own site's
-  addresses and name (`scripts/lib/two-sites.mjs`) and fills `dist/_global/`: kindofplace.com's
-  own `robots.txt`, `llms.txt` and sitemaps. A new top-level folder of pages makes it fail until
-  the folder is named there and, if Finnish, in the Caddyfile's `@finnish`.
-- **Caddy.** kindofplace.com looks in `_global/`, then `en/`, then where the address says.
-  The 301s between the sites are on only for a release that has `_global/robots.txt`, so
-  rolling back to an older release undoes them too.
+The generators write one site: naapurustot.fi's name and addresses, every country.
+`scripts/split_sites.mjs`, the last step of `build:pages`, makes two of it: other countries'
+pages move to `dist/_global/`, and so does kindofplace.com's own copy of the shared ones, with
+its name and links (`scripts/lib/two-sites.mjs`). A page abroad whose address does not say so
+(a Swedish municipality) is listed by `prerender-hubs.mjs` in `dist/pages-abroad.json`. A new
+top-level folder fails the step until it is named there. Each site has its own sitemaps,
+`robots.txt` and `llms.txt`.
 
-Left for the owner:
-1. Search Console: add kindofplace.com and submit `https://kindofplace.com/sitemap.xml`. (Its
-   "change of address" tool moves whole domains, so it does not apply here.)
+Caddy goes by which folder holds a page: naapurustot.fi redirects to kindofplace.com what only
+`_global/` has; kindofplace.com looks in `_global/` first and redirects Finland's plain pages
+back. A release from before the split keeps kindofplace.com `noindex`.
+
+## Left for the owner
+
+1. Search Console: add kindofplace.com and submit `https://kindofplace.com/sitemap.xml`.
 2. Umami: count the new domain as its own website.
 3. Digitransit: allow kindofplace.com for the key, if it has an allowed-origin list.
+4. Resend: verify kindofplace.com, if its emails should come from its own address.

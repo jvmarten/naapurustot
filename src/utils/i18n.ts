@@ -29,12 +29,12 @@ import fiExtraUrl from '../locales/fi-extra.json?url';
 // first paint, and it was ~8.6 kB gzipped of the map's critical-path JS: the cost of
 // most of a country's worth of layers. See `isDetailKey` for what shows meanwhile.
 import fiDetailUrl from '../locales/fi-detail.json?url';
-import { onOtherSite, otherSiteUrl, rebrand } from './site';
+import { BRAND, rebrand } from './site';
 
 export type Lang = 'fi' | 'en' | 'sv';
 
 type Dict = Record<string, string>;
-const FI = fi as Dict;
+const FI: Dict = BRAND.lang === 'fi' ? fi : JSON.parse(rebrand(JSON.stringify(fi), BRAND, true));
 const EN: Dict = {};
 const SV: Dict = {};
 const FI_EXTRA: Dict = {};
@@ -48,7 +48,7 @@ let fiDetailLoaded = false;
 
 /** Keys that live in fi-detail.json rather than the bundled fi.json. */
 export function isDetailKey(key: string): boolean {
-  return key.startsWith('note.') || key.startsWith('metric_explanation.');
+  return /^(note|metric_explanation)\.|^city\.se_/.test(key);
 }
 
 /** Lang whose dictionary fetch failed (so a banner can offer a retry), else null. */
@@ -96,8 +96,8 @@ function loadSv(): Promise<void> {
 export function loadFiExtra(): Promise<void> {
   if (fiExtraPromise) return fiExtraPromise;
   fiExtraPromise = fetch(fiExtraUrl)
-    .then((r) => r.json())
-    .then((d: Dict) => { Object.assign(FI_EXTRA, d); notify(); })
+    .then((r) => r.text())
+    .then((text) => { Object.assign(FI_EXTRA, JSON.parse(rebrand(text, BRAND, true))); notify(); })
     .catch(() => { fiExtraPromise = null; });
   return fiExtraPromise;
 }
@@ -111,8 +111,8 @@ export function loadFiExtra(): Promise<void> {
 export function loadFiDetail(): Promise<void> {
   if (fiDetailPromise) return fiDetailPromise;
   fiDetailPromise = fetch(fiDetailUrl)
-    .then((r) => r.json())
-    .then((d: Dict) => { Object.assign(FI_DETAIL, d); fiDetailLoaded = true; notify(); })
+    .then((r) => r.text())
+    .then((text) => { Object.assign(FI_DETAIL, JSON.parse(rebrand(text, BRAND, true))); fiDetailLoaded = true; notify(); })
     .catch(() => { fiDetailPromise = null; });
   return fiDetailPromise;
 }
@@ -137,13 +137,6 @@ try {
  * (it never rejects — check getLocaleLoadError instead).
  */
 export function setLang(lang: Lang): Promise<void> {
-  if (onOtherSite(lang)) {
-    // Finnish and the other languages are two sites: go to this page on the other one.
-    let kept = '';
-    try { kept = JSON.stringify(localStorage); } catch { /* unavailable */ }
-    location.assign(otherSiteUrl(lang, location, lang === 'fi' ? '' : kept));
-    return Promise.resolve();
-  }
   if (currentLang !== lang) {
     currentLang = lang;
     try { localStorage.setItem('lang', lang); } catch { /* unavailable */ }

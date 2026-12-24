@@ -1,66 +1,63 @@
 /**
  * Last step of `npm run build:pages`: dist/ becomes two sites in one folder.
  *
- *   - every page gets its own site's addresses and name (lib/two-sites.mjs);
- *   - dist/_global/ holds what kindofplace.com answers differently at the same address:
- *     robots.txt, llms.txt, and the sitemaps generate-sitemap.mjs put there.
+ *   - dist/ itself is naapurustot.fi: Finland's pages, and its own copy of the shared ones;
+ *   - dist/_global/ is what kindofplace.com answers first: other countries' pages (moved out of
+ *     dist/), its own copy of the shared ones, robots.txt, llms.txt and its sitemaps.
  *
- * dist/_global/robots.txt is also the sign Caddy looks for: a release that has it gets the
- * redirects between the sites, an older one is served as before.
+ * lib/two-sites.mjs says which page is whose. Caddy (server/caddy/Caddyfile) goes by which of
+ * the two folders holds a page, so nothing about single pages is repeated there.
  */
 import { readFileSync, writeFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FINNISH_DIRS, forItsSite } from './lib/two-sites.mjs';
+import { GLOBAL_ORIGIN, HOME_ORIGIN } from '../src/utils/site.ts';
+import { FINNISH_DIRS, globalPath, twoSites } from './lib/two-sites.mjs';
 import { assertHeadIntegrity } from './prerender-lib.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = join(ROOT, 'dist');
+const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+const GLOBAL = join(DIST, '_global');
 const read = (f) => readFileSync(join(DIST, f), 'utf-8');
+const { kindOf, forSite } = twoSites(JSON.parse(read('pages-abroad.json')));
 
-// A new folder of pages must be told apart here and in the Caddyfile, or it answers on both sites.
-const SHARED = ['_global', 'api', 'assets', 'data', 'en', 'flags', 'oembed', 'og', 'sv', 'uusi-salasana'];
+// A new top-level folder is either pages (name it in lib/two-sites.mjs) or files.
+const FILES = ['_global', 'api', 'assets', 'data', 'en', 'flags', 'oembed', 'og', 'sv'];
 const folders = readdirSync(DIST, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-const unknown = folders.filter((d) => !SHARED.includes(d) && !FINNISH_DIRS.includes(d));
+const unknown = folders.filter((d) => !FILES.includes(d) && !FINNISH_DIRS.includes(d));
 if (unknown.length) throw new Error(`[split] whose are these folders: ${unknown.join(', ')}? (lib/two-sites.mjs)`);
-const caddy = readFileSync(join(ROOT, 'server', 'caddy', 'Caddyfile'), 'utf-8').match(/path_regexp fi \^\/\(([^)]*)\)/)?.[1].split('|') ?? [];
-const missing = FINNISH_DIRS.filter((d) => d !== 'live' && !caddy.includes(d));
-if (missing.length) throw new Error(`[split] the Caddyfile's @finnish lacks ${missing.join(', ')}`);
 
-let pages = 0;
-function convert(file, lang) {
-  const before = read(file);
-  const after = forItsSite(before, lang);
-  if (file.endsWith('.html') && after.includes('rel="canonical"')) assertHeadIntegrity(after, { context: file });
-  if (after !== before) writeFileSync(join(DIST, file), after);
-  pages++;
+function write(file, html) {
+  if (html.includes('rel="canonical"')) assertHeadIntegrity(html, { context: file });
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
 }
+const count = { home: 0, abroad: 0, shared: 0 };
 function walk(dir, lang) {
   for (const e of readdirSync(join(DIST, dir), { withFileTypes: true })) {
-    const f = join(dir, e.name);
-    if (e.isDirectory()) walk(f, lang);
-    else if (e.name.endsWith('.html')) convert(f, lang);
+    if (e.isDirectory()) { walk(`${dir}/${e.name}`, lang); continue; }
+    if (e.name !== 'index.html') continue;
+    const path = `/${dir}/`;
+    const file = join(DIST, dir, 'index.html');
+    const html = readFileSync(file, 'utf-8');
+    // The language front pages /en/ and /sv/ are Finland's; kindofplace.com's is the map.
+    const kind = dir === lang ? 'home' : kindOf(path);
+    count[kind]++;
+    if (kind !== 'home') write(join(GLOBAL, globalPath(path), 'index.html'), forSite(html, lang, GLOBAL_ORIGIN));
+    if (kind === 'abroad') rmSync(join(DIST, dir), { recursive: true });
+    else write(file, forSite(html, lang, HOME_ORIGIN));
   }
 }
-
-// kindofplace.com's English front page is the map itself (index.global.html).
-rmSync(join(DIST, 'en', 'index.html'), { force: true });
 for (const d of folders) if (FINNISH_DIRS.includes(d)) walk(d, 'fi');
 walk('en', 'en');
 walk('sv', 'sv');
-walk('uusi-salasana', 'fi'); // the password page of both sites
-convert('index.html', 'fi');
-if (existsSync(join(DIST, 'oembed'))) {
-  for (const f of readdirSync(join(DIST, 'oembed'))) convert(join('oembed', f), f.match(/\.(fi|en|sv)\.json$/)[1]);
-}
+if (!count.abroad || !count.shared) throw new Error(`[split] nothing to split: ${JSON.stringify(count)}`);
+rmSync(join(DIST, 'pages-abroad.json'));
 
-mkdirSync(join(DIST, '_global'), { recursive: true });
 for (const f of ['robots.txt', 'llms.txt', 'llms-full.txt']) {
+  if (!existsSync(join(DIST, f))) continue;
   const text = read(f);
-  writeFileSync(join(DIST, f), forItsSite(text, 'fi'));
-  const own = forItsSite(text, 'en');
-  writeFileSync(join(DIST, '_global', f), f === 'robots.txt'
-    ? own.replaceAll('https://naapurustot.fi', 'https://kindofplace.com')
-    : own);
+  writeFileSync(join(GLOBAL, f), f === 'robots.txt'
+    ? text.replaceAll('naapurustot.fi', 'kindofplace.com')
+    : forSite(text, 'en', GLOBAL_ORIGIN));
 }
-console.log(`Split ${pages} pages between naapurustot.fi and kindofplace.com.`);
+console.log(`Split the pages: ${count.home} on naapurustot.fi, ${count.abroad} on kindofplace.com, ${count.shared} on both.`);

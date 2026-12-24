@@ -304,7 +304,7 @@ describe('share', () => {
       'https://naapurustot.fi/visa/?pv=2026-12-20&p=1234',
     ]);
     expect(shareText(EN, 'free', { seed: 42, region: 'tampere' }, 0, []).split('\n')[4])
-      .toBe('https://kindofplace.com/en/quiz/?s=16&r=tampere&p=0');
+      .toBe('https://naapurustot.fi/en/quiz/?s=16&r=tampere&p=0');
   });
 
   it('carries the score to beat, and a free game\'s fingerprint', () => {
@@ -325,7 +325,7 @@ describe('share', () => {
     expect(parseGameQuery('?s=zzzzzzz')).toBeNull(); // over 2^32
     expect(parseGameQuery('?s=1&r=<script>')).toEqual({ seed: 1, region: null, theme: 'all', difficulty: 'normal' });
     expect(parseGameQuery('?s=1&t=../x&d=impossible')).toEqual({ seed: 1, region: null, theme: 'all', difficulty: 'normal' });
-    expect(shareUrl('sv', { day: '2026-12-21' })).toBe('https://kindofplace.com/sv/fragesport/?pv=2026-12-21');
+    expect(shareUrl('sv', { day: '2026-12-21' })).toBe('https://naapurustot.fi/sv/fragesport/?pv=2026-12-21');
   });
 });
 

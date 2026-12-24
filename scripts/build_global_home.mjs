@@ -19,7 +19,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 const url = `${GLOBAL_ORIGIN}/`;
 const image = `${GLOBAL_ORIGIN}/og-image-global.png`;
 const title = esc(brand.title);
-const description = esc(rebrand(en['meta.site_description'], brand));
+const description = esc(rebrand(en['meta.site_description'], brand).replace('neighbourhoods', 'neighbourhoods in Finland and Sweden'));
 
 let html = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf-8');
 /** Replace the one match; a head that no longer has it must fail the build. */
@@ -54,8 +54,8 @@ put(/<meta property="og:locale:alternate" content="en_US" \/>/, '<meta property=
 
 // The Finnish structured data goes; what replaces it says only what the site is.
 html = html.replace(/\s*(?:<!-- Structured Data[^>]*-->\s*)?<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
-const site = { '@context': 'https://schema.org', '@type': 'WebSite', name: brand.name, url, inLanguage: ['en', 'sv'] };
-for (const [l, href] of [['fi', 'https://naapurustot.fi/'], ['en', url], ['sv', `${url}sv/`], ['x-default', url]])
+const site = { '@context': 'https://schema.org', '@type': 'WebSite', name: brand.name, url, inLanguage: ['en', 'fi', 'sv'] };
+for (const [l, href] of [['fi', `${url}?lang=fi`], ['en', url], ['sv', `${url}?lang=sv`], ['x-default', url]])
   put(new RegExp(`<link rel="alternate" hreflang="${l}" href="[^"]*" \\/>`), `<link rel="alternate" hreflang="${l}" href="${href}" />`);
 
 put(/<meta charset="UTF-8" \/>/, `<meta charset="UTF-8" />\n    ${TAKE_OVER_SCRIPT}`);

@@ -1,4 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import { randomBytes } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { getPool } from './db.js';
@@ -358,6 +359,43 @@ router.post('/login', rateLimit(10, 15 * 60 * 1000, 'login'), async (req: Reques
   setTokenCookie(res, signSessionToken(user.id, user.token_version));
 
   res.json({ user: formatUser(user) });
+});
+
+// The two sites share accounts but not cookies (a browser keeps them per domain), so a reader
+// who goes from one to the other brings a one-time code: made with the session here, redeemed
+// there within a minute. In memory, like the rate limits: a restart only means signing in again.
+const HANDOFF_MS = 60_000;
+const handoffs = new Map<string, { userId: string; expires: number }>();
+
+router.post('/handoff', rateLimit(20, 60_000, 'handoff'), (req: Request, res: Response): void => {
+  const userId = authenticateToken(req, res);
+  if (!userId) {
+    res.status(401).json({ error: 'Not authenticated' });
+    return;
+  }
+  const now = Date.now();
+  for (const [key, h] of handoffs) if (h.expires <= now) handoffs.delete(key);
+  const code = randomBytes(32).toString('base64url');
+  handoffs.set(code, { userId, expires: now + HANDOFF_MS });
+  res.json({ code });
+});
+
+router.post('/handoff/redeem', rateLimit(20, 60_000, 'handoff-redeem'), async (req: Request, res: Response): Promise<void> => {
+  const code = req.body?.code;
+  const handoff = typeof code === 'string' ? handoffs.get(code) : undefined;
+  if (handoff) handoffs.delete(code);
+  if (!handoff || handoff.expires <= Date.now()) {
+    res.status(401).json({ error: 'Not authenticated' });
+    return;
+  }
+  const row = await selectUserRow(handoff.userId);
+  const version = await getPool().query('SELECT token_version FROM users WHERE id = $1', [handoff.userId]);
+  if (!row || version.rows.length === 0) {
+    res.status(401).json({ error: 'Not authenticated' });
+    return;
+  }
+  setTokenCookie(res, signSessionToken(handoff.userId, version.rows[0].token_version));
+  res.json({ user: formatUser(row) });
 });
 
 router.post('/logout', (_req: Request, res: Response): void => {

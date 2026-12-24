@@ -33,7 +33,7 @@ import {
   type Difficulty, type Dict, type Grade, type Loc, type Question, type QuizLang, type SliderQuestion, type Term, type Theme,
 } from './questions';
 import { Wordmark } from '../components/Wordmark';
-import { PATHS, langOfPath, onOtherSite } from '../utils/site';
+import { PATHS, langOfPath } from '../utils/site';
 
 const QuizMap = lazy(() => import('./QuizMap'));
 
@@ -488,7 +488,7 @@ export const QuizPage: React.FC = () => {
 
   const changeLang = useCallback((l: QuizLang) => {
     void setSiteLang(l);
-    if (!onOtherSite(l)) navigate({ pathname: QUIZ_PATH[l], search: location.search }, { replace: true });
+    navigate({ pathname: QUIZ_PATH[l], search: location.search }, { replace: true });
   }, [navigate, location.search]);
 
   // Each question: reset the clock and the slider. Keyed on the question's place in the

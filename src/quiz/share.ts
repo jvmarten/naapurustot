@@ -6,7 +6,7 @@
  * by its date instead, so the friend gets that day's quiz rather than today's.
  */
 import { formatDay, formatNumber, tr, MAX_POINTS, THEMES, DIFFICULTIES, type Difficulty, type Grade, type Loc, type QuizLang, type Theme } from './questions';
-import { PATHS, SITE_ORIGINS } from '../utils/site';
+import { PATHS, SITE_ORIGIN } from '../utils/site';
 
 export type Mode = 'daily' | 'free';
 
@@ -72,7 +72,7 @@ export function parseGameQuery(search: string): GameRef | null {
 }
 
 export function shareUrl(lang: QuizLang, ref: GameRef): string {
-  return `${SITE_ORIGINS[lang]}${QUIZ_PATH[lang]}/${gameQuery(ref)}`;
+  return `${SITE_ORIGIN}${QUIZ_PATH[lang]}/${gameQuery(ref)}`;
 }
 
 export function shareText(L: Loc, mode: Mode, ref: GameRef, points: number, grades: Grade[]): string {
