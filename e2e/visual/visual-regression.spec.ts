@@ -143,7 +143,8 @@ test.describe('visual regression', () => {
     // test spent 30s timing out on every run. Nothing reported it: ci.yml's `ci` job is
     // skipped for claude/* branches, auto-merge had no visual job, and the visual step's
     // old inline bash regenerated baselines and compared the build against itself.
-    await page.locator('.z-50 button[aria-expanded="false"]').first().click();
+    // Found by name: the language row above it is a collapsed disclosure too.
+    await page.locator('.z-50').getByRole('button', { name: /^(Lisäasetukset|More settings)$/ }).click();
 
     // Identify the colorblind select by an option it owns rather than by position: a
     // second <select> (quality display scale) was added to this panel afterwards, so
