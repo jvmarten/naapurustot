@@ -6,7 +6,7 @@
  *
  * Two rules this module exists to enforce:
  *
- *  1. **Nothing is read at module load.** `turnstile.ts` once threw while being
+ *  1. **Nothing is read at module load.** The old Turnstile module once threw while being
  *     evaluated and put the whole API into a crash-loop (issue #45). Every value
  *     here is read inside the send call, so a missing/blank `RESEND_API_KEY`
  *     degrades to "mail disabled", never to a dead container.

@@ -4,12 +4,12 @@
  * Nothing is stored. The message goes out through the same Resend path as the
  * password-reset mail (mailer.ts), so the only new trust boundary is the request
  * body, validated here by `parseFeedback` (pure, unit-tested). Spam is held off by
- * Turnstile (fail-closed in production, like signup) and a per-IP limit; the
+ * the bot check (altcha.ts, fail-closed in production, like signup) and a per-IP limit; the
  * router is mounted behind the same-origin guard in app.ts.
  */
 import { Router, Request, Response } from 'express';
 import { rateLimit } from './rateLimit.js';
-import { verifyTurnstile } from './turnstile.js';
+import { isHuman } from './altcha.js';
 import { SITE_ORIGINS } from './sites.js';
 import { sendFeedbackEmail, type Feedback } from './mailer.js';
 import { normalizeLang, validateEmail, normalizeEmail } from './passwordReset.js';
@@ -54,8 +54,7 @@ router.post('/', rateLimit(5, 60 * 60 * 1000, 'feedback'), async (req: Request, 
     return;
   }
 
-  const token = typeof req.body?.turnstileToken === 'string' ? req.body.turnstileToken : '';
-  if (!(await verifyTurnstile(token, req.ip))) {
+  if (!(await isHuman(req.body))) {
     res.status(403).json({ error: 'Bot verification failed. Please try again.' });
     return;
   }

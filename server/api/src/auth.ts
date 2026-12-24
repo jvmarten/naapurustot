@@ -3,7 +3,7 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import { getPool } from './db.js';
 import { getClientIp, rateLimit } from './rateLimit.js';
-import { verifyTurnstile } from './turnstile.js';
+import { isHuman } from './altcha.js';
 import { sendPasswordResetEmail } from './mailer.js';
 import { siteFor } from './sites.js';
 import {
@@ -215,7 +215,7 @@ router.use('/reviews', myReviewsRouter);
 
 // Signup: 3 per IP per day
 router.post('/signup', rateLimit(3, 24 * 60 * 60 * 1000, 'signup'), async (req: Request, res: Response): Promise<void> => {
-  const { username, password, email, displayName, turnstileToken } = req.body;
+  const { username, password, email, displayName } = req.body;
 
   if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
     res.status(400).json({ error: 'Username and password are required' });
@@ -259,9 +259,7 @@ router.post('/signup', rateLimit(3, 24 * 60 * 60 * 1000, 'signup'), async (req: 
     }
   }
 
-  // Verify Turnstile (skipped in dev when no secret is configured)
-  const turnstileOk = await verifyTurnstile(turnstileToken || '', req.ip);
-  if (!turnstileOk) {
+  if (!(await isHuman(req.body))) {
     res.status(403).json({ error: 'Bot verification failed. Please try again.' });
     return;
   }

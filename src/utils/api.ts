@@ -6,6 +6,8 @@
  * When the server is unreachable, errors are returned as ApiResponse.error strings.
  */
 
+import type { Challenge } from 'altcha-lib';
+import type { BotCheckFields } from '../hooks/useBotCheck';
 import { t } from './i18n';
 import { apiOrigin } from './site';
 
@@ -165,10 +167,13 @@ export const api = {
       body: JSON.stringify({ query, lang, catalog }),
     }),
 
-  signup: (username: string, password: string, turnstileToken: string, email?: string, displayName?: string) =>
+  /** A bot-check challenge for the signup and feedback forms (useBotCheck). */
+  altchaChallenge: () => request<Challenge>('/altcha'),
+
+  signup: (username: string, password: string, botCheck: BotCheckFields, email?: string, displayName?: string) =>
     request<{ user: ApiUser }>('/auth/signup', {
       method: 'POST',
-      body: JSON.stringify({ username, password, turnstileToken, email, displayName }),
+      body: JSON.stringify({ username, password, ...botCheck, email, displayName }),
     }),
 
   login: (username: string, password: string) =>
@@ -269,7 +274,7 @@ export const api = {
     }),
 
   // Visitor feedback, emailed to the site inbox; nothing is stored (server feedback.ts).
-  sendFeedback: (body: { message: string; email?: string; page?: string; lang: string; turnstileToken: string }) =>
+  sendFeedback: (body: { message: string; email?: string; page?: string; lang: string } & BotCheckFields) =>
     request<{ ok: boolean }>('/feedback', { method: 'POST', body: JSON.stringify(body) }),
 
   // CF-13 (GDPR): download the full stored record as JSON.
