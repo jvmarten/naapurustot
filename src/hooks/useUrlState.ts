@@ -19,6 +19,7 @@ import {
 import type { WizardAnswers } from './useWizardProfile';
 import { deserializeWizardProfile } from './useWizardProfile';
 import { isAreaId, type CountryId } from '../utils/areaId';
+import { BRAND } from '../utils/site';
 
 // Bounds a URL-carried position must fall inside: Finland and Sweden, generously.
 const MAP_LNG_MIN = 10, MAP_LNG_MAX = 33, MAP_LAT_MIN = 55, MAP_LAT_MAX = 71;
@@ -528,7 +529,7 @@ function serializeUrlParams(pno: string | null, layer: LayerId, comparePnos: str
   if (extras.scope && extras.scope !== 'all') params.set('scope', extras.scope);
   if (extras.year != null) params.set('year', String(extras.year));
   if (extras.colorblind && extras.colorblind !== 'off') params.set('cb', extras.colorblind);
-  if (extras.lang && extras.lang !== 'fi') params.set('lang', extras.lang);
+  if (extras.lang && extras.lang !== BRAND.lang) params.set('lang', extras.lang);
   if (extras.ref) params.set('ref', extras.ref);
   if (extras.filters && extras.filters.length > 0) params.set('filter', serializeFilters(extras.filters));
   // CF-1: custom quality weights — persona id when recognised, else a compact diff.

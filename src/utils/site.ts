@@ -34,10 +34,12 @@ interface Brand {
   /** The wordmark: the second half is coloured. kindof.place redirects to the site. */
   logo: [string, string];
   email: string;
+  /** The language an address without `?lang` means. */
+  lang: 'fi' | 'en';
   icon: string;
 }
-const HOME_BRAND: Brand = { name: 'naapurustot.fi', title: 'naapurustot — naapurustot kartalla | naapurustot.fi', logo: ['naapurustot', '.fi'], email: 'info@naapurustot.fi', icon: '/favicon.svg' };
-const GLOBAL_BRAND: Brand = { name: 'Kind of Place', title: 'Kind of Place — compare neighbourhoods on a map', logo: ['kindof', '.place'], email: 'info@kindofplace.com', icon: '/favicon-global.svg' };
+const HOME_BRAND: Brand = { name: 'naapurustot.fi', title: 'naapurustot — naapurustot kartalla | naapurustot.fi', logo: ['naapurustot', '.fi'], email: 'info@naapurustot.fi', lang: 'fi', icon: '/favicon.svg' };
+const GLOBAL_BRAND: Brand = { name: 'Kind of Place', title: 'Kind of Place — compare neighbourhoods on a map', logo: ['kindof', '.place'], email: 'info@kindofplace.com', lang: 'en', icon: '/favicon-global.svg' };
 
 export function brandFor(hostname: string): Brand {
   return isGlobalSite(hostname) ? GLOBAL_BRAND : HOME_BRAND;

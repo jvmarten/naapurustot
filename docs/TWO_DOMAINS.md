@@ -2,8 +2,9 @@
 
 Decided 2026-12-24. The split is by **language, not country**: naapurustot.fi is the Finnish
 site, kindofplace.com is English, Swedish and every later language. One build, one release
-folder and one API serve both. Paths do not change (`/en/area/…` stays `/en/area/…`), only the
-domain in front of them. `kindof.place` is a short link that redirects to kindofplace.com.
+folder and one API serve both. English is kindofplace.com's own language, so its addresses
+carry no language: no `?lang=en` (`BRAND.lang`), and from step 4 no `/en/` either
+(`/area/00530-kallio/`). Other languages keep their prefix (`/sv/…`). `kindof.place` is a short link that redirects to kindofplace.com.
 Both were bought at Porkbun.
 
 | Step | State |
@@ -57,11 +58,14 @@ Code:
    link on the right domain. What it left on naapurustot.fi all comes from `index.html`: its own
    hreflang links, `og-image.png` on pages without a card (all Swedish areas), and the JSON-LD
    `WebSite` block with its search address.
-2. Caddy on naapurustot.fi: 301 `/en/*` and `/sv/*` to the same path on kindofplace.com, and
-   Finnish paths on kindofplace.com back. Keep `/?embed=1` working where it is: embeds sit on
+2. English loses its `/en/`: routes, internal links, prerendered pages, sitemap. It waits for
+   this step because until then the same English pages also serve naapurustot.fi, where the
+   prefix is needed. `/live/` is Finnish today, so the two sites need separate page folders.
+3. Caddy on naapurustot.fi: 301 `/en/*` to kindofplace.com without the prefix (in one hop) and
+   `/sv/*` to the same path there; `/en/*` on kindofplace.com likewise, and Finnish paths back. Keep `/?embed=1` working where it is: embeds sit on
    other people's pages.
-3. Search Console: add kindofplace.com, submit its sitemap. (Its "change of address" tool moves
+4. Search Console: add kindofplace.com, submit its sitemap. (Its "change of address" tool moves
    whole domains, so it does not apply here.)
-4. `health-check.yml`: watch both domains.
+5. `health-check.yml`: watch both domains.
 
 Browser storage is per domain: favourites and notes of visitors without an account do not follow.

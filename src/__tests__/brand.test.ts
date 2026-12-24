@@ -12,6 +12,8 @@ describe('the site name', () => {
     expect(BRAND.name).toBe('naapurustot.fi');
     expect(brandFor('www.naapurustot.fi').name).toBe('naapurustot.fi');
     expect(brandFor('kindofplace.com').name).toBe('Kind of Place');
+    expect(brandFor('naapurustot.fi').lang).toBe('fi');
+    expect(brandFor('kindofplace.com').lang).toBe('en');
     expect(brandFor('notkindofplace.com').name).toBe('naapurustot.fi');
   });
 
