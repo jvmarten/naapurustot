@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { t, getLang, setLang, useI18nVersion, type Lang } from '../utils/i18n';
+import { BRAND } from '../utils/site';
 
 /**
  * PO-14: Public privacy & data-handling notice (FI/EN/SV, prerendered).
@@ -35,12 +36,13 @@ export const PrivacyPage: React.FC<{ lang: Lang }> = ({ lang }) => {
   useEffect(() => {
     if (getLang() !== lang) void setLang(lang);
   }, [lang]);
-  useI18nVersion();
+  const i18nVersion = useI18nVersion();
 
   useEffect(() => {
-    document.title = `${t('privacy.title')} | naapurustot.fi`;
+    // Again when the language's dictionary lands: until then t() answers in Finnish.
+    document.title = `${t('privacy.title')} | ${BRAND.name}`;
     document.documentElement.lang = lang;
-  }, [lang]);
+  }, [lang, i18nVersion]);
 
   return (
     <main className="min-h-screen bg-surface-50 dark:bg-surface-950 text-surface-800 dark:text-surface-200">
@@ -70,10 +72,10 @@ export const PrivacyPage: React.FC<{ lang: Lang }> = ({ lang }) => {
             {key === 'privacy.s_contact' && (
               <p className="mt-1 text-surface-600 dark:text-surface-400 leading-relaxed">
                 <a
-                  href="mailto:info@naapurustot.fi"
+                  href={`mailto:${BRAND.email}`}
                   className="text-brand-600 dark:text-brand-400 hover:underline"
                 >
-                  info@naapurustot.fi
+                  {BRAND.email}
                 </a>
               </p>
             )}

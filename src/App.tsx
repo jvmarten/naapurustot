@@ -82,7 +82,8 @@ import { readInitialUrlState, useSyncUrlState, buildViewportShareUrl, buildShort
 import type { NeighborhoodProperties } from './utils/metrics';
 import { computeMetroAverages, timeSeriesYearProp, getAvailableYears } from './utils/metrics';
 import { t, getLang, setLang, useI18nVersion, getLocaleLoadError, retryLocaleLoad, type Lang } from './utils/i18n';
-import { SITE_ORIGINS } from './utils/site';
+import { BRAND, SITE_ORIGINS } from './utils/site';
+import { Wordmark } from './components/Wordmark';
 import { computeQualityIndices, getDefaultWeights, isCustomWeights, type QualityWeights } from './utils/qualityIndex';
 import { applyQualityScale, getQualityScaleMode, setQualityScaleMode, type QualityScaleMode } from './utils/qualityScale';
 import { getCountryRanges } from './utils/nationalRanges';
@@ -2423,12 +2424,12 @@ const App: React.FC = () => {
     const { canonical, ogUrl, desc, ogTitle, ogDesc } = seoRefs.current;
     if (selected) {
       const qi = selected.quality_index != null ? ` — ${t('panel.quality_index')}: ${selected.quality_index}` : '';
-      document.title = `${selected.nimi} (${selected.pno})${qi} | naapurustot.fi`;
+      document.title = `${selected.nimi} (${selected.pno})${qi} | ${BRAND.name}`;
       if (desc) {
         const name = lang === 'sv' ? (selected.namn ?? selected.nimi) : selected.nimi;
         desc.setAttribute('content', `${name} (${selected.pno}): ${t('meta.area_description_tail')}`);
       }
-      if (ogTitle) ogTitle.setAttribute('content', `${selected.nimi} — naapurustot.fi`);
+      if (ogTitle) ogTitle.setAttribute('content', `${selected.nimi} — ${BRAND.name}`);
       if (ogDesc) ogDesc.setAttribute('content', `${selected.nimi} (${selected.pno}) — ${t('panel.quality_index')}: ${selected.quality_index ?? '—'}`);
       // CF-10: canonicalise to the prerendered, trailing-slash profile URL for the
       // current language — NOT `?pno=` (a non-prerendered query-param duplicate of
@@ -2444,7 +2445,7 @@ const App: React.FC = () => {
       if (canonical) canonical.setAttribute('href', profileUrl);
       if (ogUrl) ogUrl.setAttribute('content', profileUrl);
     } else {
-      document.title = 'naapurustot — naapurustot kartalla | naapurustot.fi';
+      document.title = BRAND.title;
       if (desc) desc.setAttribute('content', t('meta.site_description'));
       if (canonical) canonical.setAttribute('href', `${SITE_ORIGINS[lang]}/`);
       if (ogUrl) ogUrl.setAttribute('content', `${SITE_ORIGINS[lang]}/`);
@@ -2894,7 +2895,7 @@ const App: React.FC = () => {
               <div className="w-32 h-3 rounded-md bg-surface-200 dark:bg-surface-700 animate-pulse" />
               <div className="w-10 h-10 rounded-full bg-surface-200 dark:bg-surface-700 animate-pulse mt-2" />
             </div>
-            <h1 className="text-xl font-display font-bold text-surface-900 dark:text-white">naapurustot</h1>
+            <h1 className="text-xl font-display font-bold text-surface-900 dark:text-white">{BRAND.logo[0]}</h1>
             <p className="text-surface-500 dark:text-surface-400 text-sm">{t(cityFilter === 'all' ? 'loading.nationwide' : 'loading.title')}</p>
             {/* LO-2: a stalled fetch never rejects, so no banner ever fires. After the
                 grace period, say so and offer the retry the overlay already had access
@@ -3002,7 +3003,7 @@ const App: React.FC = () => {
             title={t('map.reset_view')}
           >
             <h1 className="text-base md:text-lg font-display font-bold text-surface-900 dark:text-white/90 tracking-tight whitespace-nowrap truncate">
-              naapurustot<span className="text-brand-600 dark:text-brand-400">.fi</span>
+              <Wordmark />
             </h1>
           </button>
         </div>
@@ -3727,7 +3728,7 @@ const App: React.FC = () => {
                      text-surface-700 dark:text-surface-200 hover:text-brand-600 dark:hover:text-brand-300
                      shadow-md transition-colors"
         >
-          naapurustot<span className="text-brand-600 dark:text-brand-400">.fi</span>
+          <Wordmark />
           <span className="ml-1 opacity-60" aria-hidden="true">↗</span>
         </a>
         {/* DX-4: an embed on a third-party site must still credit the CC BY 4.0 upstream

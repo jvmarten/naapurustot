@@ -204,6 +204,7 @@ import {
   type LiveUrlState,
   type LiveView,
 } from './urlState';
+import { Wordmark } from '../components/Wordmark';
 
 /**
  * /live/ — the realtime surface.
@@ -5626,7 +5627,7 @@ export const LivePage: React.FC<{ lang?: Lang }> = ({ lang }) => {
     <div className="flex h-dvh w-full flex-col bg-white text-surface-900 dark:bg-surface-950 dark:text-white">
       <header className="flex items-center gap-3 border-b border-surface-200 px-4 py-2 dark:border-surface-800">
         <a href="/" className="text-sm font-semibold text-surface-700 hover:text-surface-900 dark:text-surface-200 dark:hover:text-white">
-          naapurustot<span className="text-brand-400">.fi</span>
+          <Wordmark accent="text-brand-400" />
         </a>
         <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">
           {t('live.badge')}

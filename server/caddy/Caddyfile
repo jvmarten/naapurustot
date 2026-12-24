@@ -26,7 +26,8 @@ analytics.naapurustot.fi {
 
 # The static site, synced into /srv/naapurustot/releases/ by deploy.yml's
 # deploy-droplet job; `current` is a symlink switched to the newest release in one
-# step. Every domain below serves this same folder.
+# step. Every domain below serves this same folder. The argument is the page that answers
+# unknown paths.
 (site) {
 	root * /srv/naapurustot/current
 	encode zstd gzip
@@ -88,7 +89,7 @@ analytics.naapurustot.fi {
 	# missing /assets/ file must not be cached for a year. Pages sends none.
 	handle_errors 404 {
 		header -Cache-Control
-		rewrite * /404.html
+		rewrite * {args[0]}
 		encode zstd gzip
 		file_server
 	}
@@ -105,7 +106,7 @@ analytics.naapurustot.fi {
 	@www host www.naapurustot.fi
 	redir @www https://naapurustot.fi{uri} permanent
 
-	import site
+	import site /404.html
 }
 
 # English, Swedish and every later language (docs/TWO_DOMAINS.md). Kept out of search engines
@@ -116,7 +117,18 @@ kindofplace.com, www.kindofplace.com {
 	@www host www.kindofplace.com
 	redir @www https://kindofplace.com{uri} permanent
 
-	import site
+	# Its own front page: the same app with an English head (scripts/build_global_home.mjs).
+	# The `file` test keeps a release from before that script working.
+	@home {
+		path /
+		file {
+			root /srv/naapurustot/current
+			try_files /index.global.html
+		}
+	}
+	rewrite @home /index.global.html
+
+	import site /index.global.html
 }
 
 # The short link, for posts and profiles.

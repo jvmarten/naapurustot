@@ -9,6 +9,7 @@ import { request } from '../../../utils/api';
 import { hasSession } from './listings';
 import { t, fillTemplate } from './i18nBits';
 import { Note, Panel } from './shared';
+import { BRAND } from '../../../utils/site';
 
 interface Review { id: string; name: string; rating: number; comment: string | null; updatedAt: string }
 interface Summary { count: number; average: number | null; reviews: Review[] }
@@ -116,7 +117,7 @@ export const ReviewsCard: React.FC<{ pno: string; box?: string }> = ({ pno, box 
         </div>
       )}
       {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{t('reviews.error')}</p>}
-      {all.count > 0 && <Note>{t('reviews.note')} <a className="underline" href={`mailto:info@naapurustot.fi?subject=${encodeURIComponent(`${t('reviews.title')} ${pno}`)}`}>{t('reviews.report')}</a></Note>}
+      {all.count > 0 && <Note>{t('reviews.note')} <a className="underline" href={`mailto:${BRAND.email}?subject=${encodeURIComponent(`${t('reviews.title')} ${pno}`)}`}>{t('reviews.report')}</a></Note>}
     </Panel>
   );
 };

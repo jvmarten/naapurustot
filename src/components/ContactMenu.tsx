@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { t, useI18nVersion } from '../utils/i18n';
+import { BRAND } from '../utils/site';
 
-const CONTACT_EMAIL = 'info@naapurustot.fi';
+const CONTACT_EMAIL = BRAND.email;
 
 interface ContactMenuProps {
   /** Classes applied to the trigger so it visually matches the surrounding footer link. */

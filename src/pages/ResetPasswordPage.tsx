@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { t, getLang, setLang, useI18nVersion, type Lang } from '../utils/i18n';
 import { api } from '../utils/api';
+import { BRAND } from '../utils/site';
 
 /**
  * Landing page for the link in a password-reset email
@@ -55,11 +56,12 @@ export const ResetPasswordPage: React.FC = () => {
   useEffect(() => {
     if (langParam && getLang() !== langParam) void setLang(langParam);
   }, [langParam]);
-  useI18nVersion();
+  const i18nVersion = useI18nVersion();
 
   useEffect(() => {
-    document.title = `${t('reset.title')} | naapurustot.fi`;
-  }, []);
+    // Again when the language's dictionary lands: until then t() answers in Finnish.
+    document.title = `${t('reset.title')} | ${BRAND.name}`;
+  }, [i18nVersion]);
 
   // Strip the token from the address bar once it has been captured. It stays
   // usable (it lives in component state), but it no longer sits in the visible

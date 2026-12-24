@@ -1,7 +1,7 @@
 import type { NeighborhoodProperties } from './metrics';
 import { formatEuro, formatPct, formatEuroSqm, formatDiff, formatFineDensity, escapeHtml } from './formatting';
 import { t, getLang } from './i18n';
-import { SITE_ORIGINS } from './site';
+import { BRAND, SITE_ORIGINS } from './site';
 import { getQualityCategory } from './qualityIndex';
 import { getLayerById, getInterpolatedColor, readableTextColor } from './colorScales';
 import { buildFullViewUrl } from './embed';
@@ -108,7 +108,7 @@ export async function generateScoreCard(
       }).join('')}
     </div>
     <div style="margin-top: 24px; text-align: center; font-size: 12px; color: #94a3b8;">
-      naapurustot.fi
+      ${BRAND.logo.join('')}
     </div>
   `;
 
@@ -181,7 +181,7 @@ export async function generateComparisonCard(pinned: NeighborhoodProperties[]): 
   ).join('');
 
   container.innerHTML = `
-    <div style="font-size:13px;color:#64748b;margin-bottom:14px;font-weight:600;">naapurustot.fi · ${escapeHtml(t('compare.title'))}</div>
+    <div style="font-size:13px;color:#64748b;margin-bottom:14px;font-weight:600;">${BRAND.logo.join('')} · ${escapeHtml(t('compare.title'))}</div>
     <table style="width:100%;border-collapse:collapse;">
       <thead><tr><th style="${th};text-align:left;"></th>${pinned
         .map(
@@ -249,7 +249,7 @@ export async function generateShortlistCard(areas: NeighborhoodProperties[], dee
     .join('');
 
   container.innerHTML = `
-    <div style="font-size:13px;color:#64748b;margin-bottom:6px;font-weight:600;">naapurustot.fi · ${escapeHtml(t('shortlist.title'))}</div>
+    <div style="font-size:13px;color:#64748b;margin-bottom:6px;font-weight:600;">${BRAND.logo.join('')} · ${escapeHtml(t('shortlist.title'))}</div>
     <div style="font-size:22px;font-weight:800;color:#0f172a;margin-bottom:14px;">${areas.length} ${escapeHtml(t('shortlist.areas'))}</div>
     <div>${rows}</div>
     <div style="margin-top:20px;text-align:center;font-size:11px;color:#94a3b8;word-break:break-all;">${escapeHtml(deepLink)}</div>
@@ -319,7 +319,7 @@ export async function generateCorrelationCard(input: CorrelationCardInput): Prom
   const rText = r == null ? '—' : r.toFixed(2);
   const deepLink = SITE_ORIGINS[getLang()];
   container.innerHTML = `
-    <div style="font-size:13px;color:#64748b;margin-bottom:6px;font-weight:600;">naapurustot.fi · ${escapeHtml(t('correlation.title'))}</div>
+    <div style="font-size:13px;color:#64748b;margin-bottom:6px;font-weight:600;">${BRAND.logo.join('')} · ${escapeHtml(t('correlation.title'))}</div>
     <div style="font-size:18px;color:#0f172a;font-weight:700;margin-bottom:2px;">${escapeHtml(labelX)} <span style="color:#94a3b8;font-weight:400;">/</span> ${escapeHtml(labelY)}</div>
     <div style="font-size:13px;color:#334155;margin-bottom:12px;">${escapeHtml(t('correlation.pearson_r'))} = <strong>${rText}</strong></div>
     ${svg}
