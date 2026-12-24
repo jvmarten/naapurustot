@@ -1,4 +1,4 @@
-/** Helsinki wall-clock time for the sun tab (the visitor's own zone may differ). */
+/** Helsinki wall-clock time for the sun and route tabs (the visitor's own zone may differ). */
 export const TZ = 'Europe/Helsinki';
 
 // Built once: the sun tab asks for a hundred instants at a time, on every frame of a scrub.
@@ -13,6 +13,17 @@ export function helsinkiInstant(day: Date, minutes: number): Date {
   const g = (k: string) => Number(parts.find((p) => p.type === k)!.value);
   const shown = Date.UTC(g('year'), g('month') - 1, g('day'), g('hour') % 24, g('minute'));
   return new Date(guess - (shown - guess) + (minutes % 1) * 60000);
+}
+
+/** An instant → Helsinki wall-clock time as `YYYY-MM-DDTHH:mm`, a datetime-local input's value. */
+export function toHelsinkiWall(d: Date): string {
+  const parts = WALL.formatToParts(d);
+  const g = (k: string) => parts.find((p) => p.type === k)!.value;
+  return `${g('year')}-${g('month')}-${g('day')}T${String(Number(g('hour')) % 24).padStart(2, '0')}:${g('minute')}`;
+}
+/** The reverse: `YYYY-MM-DDTHH:mm` read as Helsinki time → the instant. */
+export function fromHelsinkiWall(s: string): Date {
+  return helsinkiInstant(new Date(`${s.slice(0, 10)}T00:00:00Z`), Number(s.slice(11, 13)) * 60 + Number(s.slice(14, 16)));
 }
 
 export /** Today's date in Helsinki as a UTC-midnight Date (only its Y-M-D is used). */
