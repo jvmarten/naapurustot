@@ -388,25 +388,21 @@ the mapped return periods", never "no risk".
 - The shards add ~2,900 files (plus ~1,400 `.gz`) to the deploy tree: keep an eye on
   `check-dist-size.mjs`' file budget before making the cells smaller.
 
-### Homes for sale and for rent: an admin-only pilot in Kallio (`scripts/import_oikotie.mjs`, `server/api/src/listings.ts`, `explorer/ListingsTab.tsx`)
+### Homes for sale and for rent: a public pilot in Kallio (`scripts/import_oikotie.mjs`, `server/api/src/listings.ts`, `explorer/ListingsTab.tsx`)
 
-A seventh explorer tab, *Asunnot* (for sale or for rent, with a few filters), on 00530's profile page alone. The gate is the server's:
-`GET /auth/admin/listings` sits behind `requireAdmin` (`ADMIN_USERNAMES`), and the tab appears
-only once that endpoint has answered. A device where it has answered before shows the tab at once,
-with a loading note (`naapurustot-homes-tab`, dropped on a 401 / 403): that flag is a hint for the
-interface, never the gate. Homes the reader hides are ad urls in `naapurustot-hidden-homes`, on
-that device only.
+A seventh explorer tab, *Asunnot* (for sale or for rent, with a few filters), on 00530's profile page alone. Public since 2026-12-24: `GET /listings?pno=` needs no account, and
+is asked when the tab is opened. Homes the reader hides are ad urls in `naapurustot-hidden-homes`,
+on that device only; "restore all" clears the whole list, whatever the filters.
 
 - **The source is Oikotie's public search pages**, read by `import-listings.yml` once a week. The
-  owner reports Oikotie's permission (December 2026: fetch directly, there is no API). It covers
-  this pilot; get the terms for public display in writing before removing the admin gate, and do
-  not add another portal without its own permission.
+  owner reports Oikotie's permission (December 2026: fetch directly, there is no API) and its
+  written terms for public display, photos included. They cover this pilot: do not add an area or
+  another portal without checking that its permission covers it.
 - **Read pages, politely, as a bot.** One page at a time with a pause, a user agent that says bot,
   no internal API calls with the page's token, and no retry or disguise when a page is refused.
 - Facts, the link and the first photo's address (`img[alt="Kohdekuva"]`; the card's other images are
-  the agency's logo and the seller's portrait). The photo is never copied: the admin's browser loads
-  it from Oikotie's CDN. Photos are the photographers' work, so the written terms for public display
-  must name them. Cards also name the selling agent: that is personal data and is dropped.
+  the agency's logo and the seller's portrait). The photo is never copied: the reader's browser loads
+  it from Oikotie's CDN, which the privacy page says. Cards also name the selling agent: that is personal data and is dropped.
 - Whether a home is for sale or for rent is read from its url (`/myytavat-asunnot/` or
   `/vuokra-asunnot/`), nowhere stored separately; a rental's `price` is the month's rent.
 - `PUT /listings` replaces the area's whole list, so **a partial read is never sent**: the run
