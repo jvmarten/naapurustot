@@ -201,7 +201,7 @@ export default defineConfig({
         // runtime-cached on first fetch like every other data file.
         // The quiz's social cards are only ever fetched by link previews.
         // The Aurinko tab's tree-height tiles are the same case as the terrain pyramid.
-        globIgnores: ['**/data/terrain/**', '**/data/canopy_tiles/**', 'og-quiz-*.png'],
+        globIgnores: ['**/data/terrain/**', '**/data/canopy_tiles/**', 'og-quiz-*.png', 'og-image-global.png'],
         navigateFallback: null,
         runtimeCaching: [
           {
@@ -271,6 +271,7 @@ export default defineConfig({
         description: 'Vertaile Suomen asuinalueita kartalla',
         // X6: keep in sync with index.html <meta name="theme-color"> and
         // scripts/prerender-hubs.mjs (both '#1e3a5f').
+        // kindofplace.com's own is public/manifest-global.webmanifest.
         theme_color: '#1e3a5f',
         background_color: '#ffffff',
         display: 'standalone',

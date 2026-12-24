@@ -15,6 +15,7 @@ import type { Dict, QuizLang } from './questions';
 
 import { decodeAreas, type Columnar, type QuizArea, type RegionNames, type WideRecord } from './quizArea';
 import { decodeFacts, type Fact } from './facts';
+import { rebrand } from '../utils/site';
 
 export { areaLabel, decodeAreas, type QuizArea } from './quizArea';
 
@@ -81,8 +82,9 @@ export function loadQuizStrings(lang: QuizLang): Promise<Dict> {
     p = fetch(STRINGS_URL[lang])
       .then((r) => {
         if (!r.ok) throw new Error(`quiz ${lang}: HTTP ${r.status}`);
-        return r.json() as Promise<Dict>;
+        return r.text();
       })
+      .then((text) => JSON.parse(lang === 'fi' ? text : rebrand(text)) as Dict)
       .catch((e) => {
         delete stringsPromise[lang];
         throw e;

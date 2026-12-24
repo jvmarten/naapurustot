@@ -3,8 +3,9 @@ import { t, getLang } from '../utils/i18n';
 import { api } from '../utils/api';
 import { useBotCheck } from '../hooks/useBotCheck';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { BRAND } from '../utils/site';
 
-const CONTACT_EMAIL = 'info@naapurustot.fi';
+const CONTACT_EMAIL = BRAND.email;
 /** Mirrors the server's MAX_MESSAGE_LENGTH (server/api/src/feedback.ts). */
 const MAX_MESSAGE = 4000;
 

@@ -8,6 +8,7 @@ const DonateButton = lazy(() => import('./DonateButton').then(m => ({ default: m
 import type { ColorblindType } from '../utils/colorScales';
 import { QUALITY_SCALE_MODES, type QualityScaleMode } from '../utils/qualityScale';
 import { LanguagePicker } from './LanguagePicker';
+import { BRAND } from '../utils/site';
 
 interface SettingsDropdownProps {
   colorblind: ColorblindType;
@@ -36,7 +37,7 @@ interface SettingsDropdownProps {
   onFeedback?: () => void;
 }
 
-const CONTACT_EMAIL = 'info@naapurustot.fi';
+const CONTACT_EMAIL = BRAND.email;
 
 const CB_OPTIONS: { value: ColorblindType; labelKey: string }[] = [
   { value: 'off', labelKey: 'settings.cb_off' },

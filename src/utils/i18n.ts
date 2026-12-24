@@ -29,6 +29,7 @@ import fiExtraUrl from '../locales/fi-extra.json?url';
 // first paint, and it was ~8.6 kB gzipped of the map's critical-path JS: the cost of
 // most of a country's worth of layers. See `isDetailKey` for what shows meanwhile.
 import fiDetailUrl from '../locales/fi-detail.json?url';
+import { rebrand } from './site';
 
 export type Lang = 'fi' | 'en' | 'sv';
 
@@ -61,8 +62,8 @@ function notify(): void {
 }
 
 function loadLocale(lang: Lang, url: string, target: Dict, reset: () => void): Promise<void> {
-  const p = fetch(url).then((r) => r.json()).then((d: Dict) => {
-    Object.assign(target, d);
+  const p = fetch(url).then((r) => r.text()).then((text) => {
+    Object.assign(target, JSON.parse(rebrand(text)));
     loadError = null;
     notify();
   }).catch(() => {

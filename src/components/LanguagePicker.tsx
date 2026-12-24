@@ -78,14 +78,14 @@ export const LanguagePicker: React.FC<LanguagePickerProps> = ({ lang, onLangChan
         </svg>
         {!compact && <span className="font-medium">{t('settings.language')}</span>}
         <span className="ml-auto">{compact ? lang.toUpperCase() : NAMES[lang]}</span>
-        <svg className={`w-3 h-3 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+        <svg className={`w-3 h-3 shrink-0 ${open ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
         </svg>
       </button>
       {open && (
         <ul
           className={`mt-1 py-1 rounded-lg border border-surface-200 dark:border-surface-700/40 bg-white dark:bg-surface-900 ${
-            compact ? 'absolute right-0 top-full z-50 w-40 shadow-2xl' : ''}`}
+            compact ? 'absolute right-0 z-50 w-40 shadow-2xl' : ''}`}
         >
           {(Object.keys(NAMES) as Lang[]).map((l) => (
             <li key={l}>
@@ -94,12 +94,11 @@ export const LanguagePicker: React.FC<LanguagePickerProps> = ({ lang, onLangChan
                 lang={l}
                 onClick={() => pick(l)}
                 aria-current={l === lang || undefined}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm transition-colors
-                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/60 ${l === lang
+                className={`w-full flex items-center gap-3 px-3 py-2.5 text-left text-sm ${l === lang
                   ? 'bg-brand-500/15 dark:bg-brand-600/20 font-semibold text-brand-700 dark:text-brand-300'
                   : 'text-surface-700 dark:text-surface-200 hover:bg-surface-50 dark:hover:bg-surface-800'}`}
               >
-                <img src={`/flags/${l}.svg`} alt="" width={20} height={12} className="w-5 h-3 object-cover rounded-sm ring-1 ring-black/10 dark:ring-white/20" />
+                <img src={`/flags/${l}.svg`} alt="" width={20} height={12} className="w-5 h-3 object-cover rounded-sm ring-1 ring-black/10" />
                 {NAMES[l]}
               </button>
             </li>

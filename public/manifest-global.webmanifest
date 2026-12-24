@@ -1,0 +1,12 @@
+{
+  "name": "Kind of Place",
+  "short_name": "Kind of Place",
+  "description": "Compare neighbourhoods on a map",
+  "start_url": "/",
+  "scope": "/",
+  "lang": "en",
+  "display": "standalone",
+  "theme_color": "#1e3a5f",
+  "background_color": "#ffffff",
+  "icons": [{ "src": "/favicon-global.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

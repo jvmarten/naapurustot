@@ -197,3 +197,22 @@ export function replaceOnce(html, re, replacement, context = '') {
   }
   return html.replace(re, replacement);
 }
+
+/**
+ * The hub pages carry no app code, and the same files answer on both domains: on
+ * kindofplace.com this puts that site's name on them (src/utils/site.ts has the app's).
+ * Addresses are left alone.
+ */
+export const GLOBAL_NAME_SCRIPT = `
+    <script>
+      if (/(^|\\.)kindofplace\\.com$/.test(location.hostname)) {
+        var logo = document.querySelector('.brand');
+        if (logo) logo.innerHTML = 'kindof<span>.place</span>';
+        var named = function(s) { return s.replace(/(^|[^\\w/@.-])naapurustot\\.fi(?!\\.?\\w|\\/)/g, '$1Kind of Place'); };
+        document.title = named(document.title);
+        document.querySelector('link[rel="icon"]').href = '/favicon-global.svg';
+        for (var w = document.createTreeWalker(document.body, 4), n; (n = w.nextNode());) {
+          if (n.data.indexOf('naapurustot.fi') >= 0 && n.parentNode.tagName !== 'SCRIPT') n.data = named(n.data);
+        }
+      }
+    </script>`;
