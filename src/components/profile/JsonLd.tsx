@@ -1,6 +1,7 @@
 import React from 'react';
 import type { NeighborhoodProperties } from '../../utils/metrics';
 import { t, type Lang } from '../../utils/i18n';
+import { SITE_ORIGINS } from '../../utils/site';
 import {
   computeNeighbourhoodPercentiles,
   standingFromTop,
@@ -270,7 +271,7 @@ export const JsonLd: React.FC<JsonLdProps> = ({
   // CITY_PREFIX so the hydrated breadcrumb points at the same prerendered hub URL
   // the static markup does (was `/?city=`, a non-prerendered query-param route).
   const cityPrefix = { fi: '/kaupunki', en: '/en/city', sv: '/sv/stad' }[lang];
-  const hubUrl = `https://naapurustot.fi${cityPrefix}/${properties.city ?? 'helsinki_metro'}/`;
+  const hubUrl = `${SITE_ORIGINS[lang]}${cityPrefix}/${properties.city ?? 'helsinki_metro'}/`;
   // Mirror the page's display-name rule and the prerenderer's getDisplayName so the
   // client-rendered JSON-LD matches the visible <h1> and the static prerendered markup
   // (previously it always emitted the Finnish name, diverging on the /sv/ route).
@@ -355,7 +356,7 @@ export const JsonLd: React.FC<JsonLdProps> = ({
     ...(additionalProperty.length > 0 && { additionalProperty }),
     isPartOf: {
       '@type': 'WebSite',
-      url: 'https://naapurustot.fi',
+      url: SITE_ORIGINS[lang],
     },
   };
 
@@ -363,7 +364,7 @@ export const JsonLd: React.FC<JsonLdProps> = ({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: 'https://naapurustot.fi' },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: SITE_ORIGINS[lang] },
       { '@type': 'ListItem', position: 2, name: cityName, item: hubUrl },
       { '@type': 'ListItem', position: 3, name: displayName },
     ],

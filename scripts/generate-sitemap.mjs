@@ -34,6 +34,7 @@
  * Run after prerendering:  node scripts/generate-sitemap.mjs
  */
 
+import { SITE_ORIGINS } from '../src/utils/site.ts';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { gzipSync } from 'zlib';
 import { join, dirname } from 'path';
@@ -44,7 +45,7 @@ const ROOT = join(__dirname, '..');
 const DIST = join(ROOT, 'dist');
 const GEOJSON_PATH = join(ROOT, 'public', 'data', 'metro_neighborhoods.geojson');
 const BUILD_METADATA_PATH = join(ROOT, 'src', 'data', 'build_metadata.json');
-const ORIGIN = 'https://naapurustot.fi';
+const ORIGIN = SITE_ORIGINS.fi;
 
 // Ceiling guard — headroom under the sitemaps.org 50,000-URL / 50 MB-per-file limits.
 const MAX_URLS_PER_CHILD = 45000;
@@ -97,16 +98,16 @@ const pagesUrls = [];
 // now real prerendered pages, so each gets its own sitemap entry and the hreflang
 // cluster maps the three locales to distinct URLs). Keeps the build date since the
 // landing content changes every deploy.
-const homeAlts = { fi: `${ORIGIN}/`, en: `${ORIGIN}/en/`, sv: `${ORIGIN}/sv/` };
+const homeAlts = { fi: `${SITE_ORIGINS.fi}/`, en: `${SITE_ORIGINS.en}/en/`, sv: `${SITE_ORIGINS.sv}/sv/` };
 pagesUrls.push({ loc: homeAlts.fi, priority: '1.0', changefreq: 'weekly', lastmod: today, alternates: homeAlts });
 pagesUrls.push({ loc: homeAlts.en, priority: '0.9', changefreq: 'weekly', lastmod: today, alternates: homeAlts });
 pagesUrls.push({ loc: homeAlts.sv, priority: '0.9', changefreq: 'weekly', lastmod: today, alternates: homeAlts });
 
 // All-areas directory.
 const directory = {
-  fi: `${ORIGIN}/kaupungit/`,
-  en: `${ORIGIN}/en/cities/`,
-  sv: `${ORIGIN}/sv/stader/`,
+  fi: `${SITE_ORIGINS.fi}/kaupungit/`,
+  en: `${SITE_ORIGINS.en}/en/cities/`,
+  sv: `${SITE_ORIGINS.sv}/sv/stader/`,
 };
 pagesUrls.push({ loc: directory.fi, priority: '0.9', changefreq: 'weekly', alternates: directory });
 pagesUrls.push({ loc: directory.en, priority: '0.8', changefreq: 'weekly', alternates: directory });
@@ -116,9 +117,9 @@ pagesUrls.push({ loc: directory.sv, priority: '0.8', changefreq: 'weekly', alter
 // would not be for the static pages above — the page's whole content is the
 // current sun position and today's shadows.
 const live = {
-  fi: `${ORIGIN}/live/`,
-  en: `${ORIGIN}/en/live/`,
-  sv: `${ORIGIN}/sv/live/`,
+  fi: `${SITE_ORIGINS.fi}/live/`,
+  en: `${SITE_ORIGINS.en}/en/live/`,
+  sv: `${SITE_ORIGINS.sv}/sv/live/`,
 };
 pagesUrls.push({ loc: live.fi, priority: '0.7', changefreq: 'daily', alternates: live });
 pagesUrls.push({ loc: live.en, priority: '0.6', changefreq: 'daily', alternates: live });
@@ -126,9 +127,9 @@ pagesUrls.push({ loc: live.sv, priority: '0.6', changefreq: 'daily', alternates:
 // /live/uv/ — the theoretical-UV year view. Computed, so its content changes
 // only with the code: monthly.
 const liveUv = {
-  fi: `${ORIGIN}/live/uv/`,
-  en: `${ORIGIN}/en/live/uv/`,
-  sv: `${ORIGIN}/sv/live/uv/`,
+  fi: `${SITE_ORIGINS.fi}/live/uv/`,
+  en: `${SITE_ORIGINS.en}/en/live/uv/`,
+  sv: `${SITE_ORIGINS.sv}/sv/live/uv/`,
 };
 pagesUrls.push({ loc: liveUv.fi, priority: '0.5', changefreq: 'monthly', alternates: liveUv });
 pagesUrls.push({ loc: liveUv.en, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
@@ -136,9 +137,9 @@ pagesUrls.push({ loc: liveUv.sv, priority: '0.4', changefreq: 'monthly', alterna
 
 // /visa/ — Naapurustovisa, in three languages; a new daily quiz every day.
 const quiz = {
-  fi: `${ORIGIN}/visa/`,
-  en: `${ORIGIN}/en/quiz/`,
-  sv: `${ORIGIN}/sv/fragesport/`,
+  fi: `${SITE_ORIGINS.fi}/visa/`,
+  en: `${SITE_ORIGINS.en}/en/quiz/`,
+  sv: `${SITE_ORIGINS.sv}/sv/fragesport/`,
 };
 pagesUrls.push({ loc: quiz.fi, priority: '0.6', changefreq: 'daily', alternates: quiz });
 pagesUrls.push({ loc: quiz.en, priority: '0.5', changefreq: 'daily', alternates: quiz });
@@ -147,9 +148,9 @@ pagesUrls.push({ loc: quiz.sv, priority: '0.5', changefreq: 'daily', alternates:
 // CF-9: data sources & methodology page. CF-10: trailing slash to match the
 // prerendered canonical (served as a directory index).
 const dataSources = {
-  fi: `${ORIGIN}/tietolahteet/`,
-  en: `${ORIGIN}/en/data-sources/`,
-  sv: `${ORIGIN}/sv/datakallor/`,
+  fi: `${SITE_ORIGINS.fi}/tietolahteet/`,
+  en: `${SITE_ORIGINS.en}/en/data-sources/`,
+  sv: `${SITE_ORIGINS.sv}/sv/datakallor/`,
 };
 pagesUrls.push({ loc: dataSources.fi, priority: '0.5', changefreq: 'monthly', alternates: dataSources });
 pagesUrls.push({ loc: dataSources.en, priority: '0.4', changefreq: 'monthly', alternates: dataSources });
@@ -160,9 +161,9 @@ pagesUrls.push({ loc: `${ORIGIN}/avoin-data/`, priority: '0.6', changefreq: 'mon
 
 // PO-14: privacy & data-handling notice page. CF-10: trailing slash (directory index).
 const privacy = {
-  fi: `${ORIGIN}/tietosuoja/`,
-  en: `${ORIGIN}/en/privacy/`,
-  sv: `${ORIGIN}/sv/integritet/`,
+  fi: `${SITE_ORIGINS.fi}/tietosuoja/`,
+  en: `${SITE_ORIGINS.en}/en/privacy/`,
+  sv: `${SITE_ORIGINS.sv}/sv/integritet/`,
 };
 pagesUrls.push({ loc: privacy.fi, priority: '0.4', changefreq: 'yearly', alternates: privacy });
 pagesUrls.push({ loc: privacy.en, priority: '0.3', changefreq: 'yearly', alternates: privacy });
@@ -175,9 +176,9 @@ const kaupunkiUrls = [];
 const regionIds = [...new Set(features.map((f) => f.properties.city).filter(Boolean))].sort();
 for (const id of regionIds) {
   const alt = {
-    fi: `${ORIGIN}/kaupunki/${id}/`,
-    en: `${ORIGIN}/en/city/${id}/`,
-    sv: `${ORIGIN}/sv/stad/${id}/`,
+    fi: `${SITE_ORIGINS.fi}/kaupunki/${id}/`,
+    en: `${SITE_ORIGINS.en}/en/city/${id}/`,
+    sv: `${SITE_ORIGINS.sv}/sv/stad/${id}/`,
   };
   kaupunkiUrls.push({ loc: alt.fi, priority: '0.8', changefreq: 'monthly', alternates: alt });
   kaupunkiUrls.push({ loc: alt.en, priority: '0.7', changefreq: 'monthly', alternates: alt });
@@ -189,9 +190,9 @@ const alueUrls = [];
 for (const feature of features) {
   const slug = toSlug(feature.properties.pno, feature.properties.nimi);
   const alt = {
-    fi: `${ORIGIN}/alue/${slug}/`,
-    en: `${ORIGIN}/en/area/${slug}/`,
-    sv: `${ORIGIN}/sv/omrade/${slug}/`,
+    fi: `${SITE_ORIGINS.fi}/alue/${slug}/`,
+    en: `${SITE_ORIGINS.en}/en/area/${slug}/`,
+    sv: `${SITE_ORIGINS.sv}/sv/omrade/${slug}/`,
   };
   alueUrls.push({ loc: alt.fi, priority: '0.7', changefreq: 'monthly', alternates: alt });
   alueUrls.push({ loc: alt.en, priority: '0.6', changefreq: 'monthly', alternates: alt });
@@ -205,9 +206,9 @@ if (existsSync(sePath)) {
   for (const feature of JSON.parse(readFileSync(sePath, 'utf-8')).features) {
     const slug = toSlug(feature.properties.pno, feature.properties.nimi);
     const alt = {
-      fi: `${ORIGIN}/alue/${slug}/`,
-      en: `${ORIGIN}/en/area/${slug}/`,
-      sv: `${ORIGIN}/sv/omrade/${slug}/`,
+      fi: `${SITE_ORIGINS.fi}/alue/${slug}/`,
+      en: `${SITE_ORIGINS.en}/en/area/${slug}/`,
+      sv: `${SITE_ORIGINS.sv}/sv/omrade/${slug}/`,
     };
     alueSeUrls.push({ loc: alt.fi, priority: '0.5', changefreq: 'monthly', alternates: alt });
     alueSeUrls.push({ loc: alt.en, priority: '0.5', changefreq: 'monthly', alternates: alt });
@@ -216,7 +217,7 @@ if (existsSync(sePath)) {
   // Sweden's FA25 region hubs (prerender-hubs-se.mjs), in the same family as Finland's.
   const seRegionIds = [...new Set(JSON.parse(readFileSync(sePath, 'utf-8')).features.map((f) => f.properties.city).filter(Boolean))].sort();
   for (const id of seRegionIds) {
-    const alt = { fi: `${ORIGIN}/kaupunki/${id}/`, en: `${ORIGIN}/en/city/${id}/`, sv: `${ORIGIN}/sv/stad/${id}/` };
+    const alt = { fi: `${SITE_ORIGINS.fi}/kaupunki/${id}/`, en: `${SITE_ORIGINS.en}/en/city/${id}/`, sv: `${SITE_ORIGINS.sv}/sv/stad/${id}/` };
     kaupunkiUrls.push({ loc: alt.fi, priority: '0.6', changefreq: 'monthly', alternates: alt });
     kaupunkiUrls.push({ loc: alt.en, priority: '0.6', changefreq: 'monthly', alternates: alt });
     kaupunkiUrls.push({ loc: alt.sv, priority: '0.7', changefreq: 'monthly', alternates: alt });

@@ -7,8 +7,9 @@
  */
 
 import { t } from './i18n';
+import { apiOrigin } from './site';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'https://api.naapurustot.fi';
+const API_BASE = import.meta.env.VITE_API_URL || apiOrigin(window.location.hostname);
 
 /** User profile returned by the auth API. */
 export interface ApiUser {

@@ -28,6 +28,7 @@
 import { Router, Request, Response } from 'express';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { getPool } from './db.js';
+import { siteFor } from './sites.js';
 
 /** Plan id — the two windows we sell. A plan exists only when its price is configured. */
 export type LightningPlanId = 'month' | 'year';
@@ -40,7 +41,6 @@ export interface LightningPlan {
   amountEurCents: number;
 }
 
-const APP_BASE_URL = process.env.APP_BASE_URL || 'https://naapurustot.fi';
 export const LIGHTNING_PLAN_NAME = 'lightning';
 
 // ── Plans (from the environment) ──
@@ -335,7 +335,7 @@ lightningRouter.post('/checkout', async (req: Request, res: Response): Promise<v
     const charge = await provider.createCharge({
       chargeDescription: `naapurustot PRO — ${plan.windowDays} days`,
       amountEurCents: plan.amountEurCents,
-      successUrl: `${APP_BASE_URL}/?supporter=success`,
+      successUrl: `${siteFor(req.get('origin')).origin}/?supporter=success`,
     });
     // Record a PENDING ledger row keyed by the provider charge id BEFORE redirecting, so
     // the webhook maps id → (userId, windowDays, amount) from data WE wrote, not the

@@ -9,7 +9,9 @@
  * Its own tiny fetch rather than src/utils/api.ts: importing that would split a shared
  * chunk onto the map's bundle budget.
  */
-const API_BASE: string = import.meta.env.VITE_API_URL || 'https://api.naapurustot.fi';
+import { apiOrigin } from '../utils/site';
+
+const API_BASE: string = import.meta.env.VITE_API_URL || apiOrigin(window.location.hostname);
 
 export interface DailyStats {
   /** Scores counted for the day, this one included. */

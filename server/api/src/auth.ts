@@ -5,6 +5,7 @@ import { getPool } from './db.js';
 import { getClientIp, rateLimit } from './rateLimit.js';
 import { verifyTurnstile } from './turnstile.js';
 import { sendPasswordResetEmail } from './mailer.js';
+import { siteFor } from './sites.js';
 import {
   buildResetUrl,
   generateResetToken,
@@ -417,8 +418,8 @@ router.post('/forgot-password', rateLimit(5, 60 * 60 * 1000, 'forgot'), async (r
       [tokenHash, user.id, resetTokenExpiry()]
     );
 
-    const baseUrl = process.env.APP_BASE_URL || 'https://naapurustot.fi';
-    const result = await sendPasswordResetEmail(user.email, buildResetUrl(baseUrl, token, mailLang), user.username, mailLang);
+    const site = siteFor(req.get('origin'));
+    const result = await sendPasswordResetEmail(user.email, buildResetUrl(site.origin, token, mailLang), user.username, mailLang, site.brand);
     if (!result.ok && !result.disabled) {
       // The address is PII and this line goes to container logs — record that the
       // send failed and why, never who it was for.

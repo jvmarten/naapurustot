@@ -10,14 +10,12 @@
 import { Router, Request, Response } from 'express';
 import { rateLimit } from './rateLimit.js';
 import { verifyTurnstile } from './turnstile.js';
+import { SITE_ORIGINS } from './sites.js';
 import { sendFeedbackEmail, type Feedback } from './mailer.js';
 import { normalizeLang, validateEmail, normalizeEmail } from './passwordReset.js';
 
 export const MAX_MESSAGE_LENGTH = 4000;
 const MAX_PAGE_LENGTH = 2000;
-/** Only the app's own pages are attached — the link lands in an inbox where it will
- *  be clicked. */
-const PAGE_ORIGINS = ['https://naapurustot.fi', 'https://www.naapurustot.fi'];
 
 /** Validate a request body into a Feedback, or name what is wrong with it. */
 export function parseFeedback(body: unknown): { ok: true; feedback: Feedback } | { ok: false; error: string } {
@@ -33,13 +31,14 @@ export function parseFeedback(body: unknown): { ok: true; feedback: Feedback } |
     email = normalizeEmail(b.email.trim());
   }
 
-  // Any other page (a dev server, a clone, a crafted link) is dropped, not refused:
+  // Only the site's own pages are attached: the link lands in an inbox where it will be
+  // clicked. Any other (a dev server, a clone, a crafted link) is dropped, not refused:
   // the message itself is still worth delivering.
   let page: string | null = null;
   if (typeof b.page === 'string' && b.page.length <= MAX_PAGE_LENGTH) {
     try {
       const url = new URL(b.page);
-      if (PAGE_ORIGINS.includes(url.origin)) page = url.href;
+      if (SITE_ORIGINS.includes(url.origin)) page = url.href;
     } catch { /* not a URL: no page */ }
   }
 

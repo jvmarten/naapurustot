@@ -21,11 +21,11 @@
 import { Router, Request, Response } from 'express';
 import Stripe from 'stripe';
 import { getPool } from './db.js';
+import { siteFor } from './sites.js';
 
 /** The one plan we sell. Stored on the row so a future second plan is a data change. */
 export const SUPPORTER_PLAN = 'supporter';
 
-const APP_BASE_URL = process.env.APP_BASE_URL || 'https://naapurustot.fi';
 
 let stripeInstance: Stripe | null = null;
 
@@ -307,8 +307,8 @@ billingRouter.post('/checkout', async (req: Request, res: Response): Promise<voi
       // setup can't make checkout throw before that.
       ...(process.env.STRIPE_TAX_ENABLED === 'true' ? { automatic_tax: { enabled: true } } : {}),
       ...(customerId ? { customer: customerId } : accountEmail ? { customer_email: accountEmail } : {}),
-      success_url: `${APP_BASE_URL}/?supporter=success`,
-      cancel_url: `${APP_BASE_URL}/?supporter=cancelled`,
+      success_url: `${siteFor(req.get('origin')).origin}/?supporter=success`,
+      cancel_url: `${siteFor(req.get('origin')).origin}/?supporter=cancelled`,
     });
     if (!session.url) { res.status(502).json({ error: 'Billing not configured' }); return; }
     res.json({ url: session.url });
@@ -335,7 +335,7 @@ billingRouter.post('/portal', async (req: Request, res: Response): Promise<void>
   try {
     const portal = await stripe.billingPortal.sessions.create({
       customer: customerId,
-      return_url: `${APP_BASE_URL}/?supporter=portal`,
+      return_url: `${siteFor(req.get('origin')).origin}/?supporter=portal`,
     });
     res.json({ url: portal.url });
   } catch (err) {

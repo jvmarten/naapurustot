@@ -13,6 +13,7 @@
  *   - No oEmbed endpoint, for the same file-count reason.
  * The client page (NeighborhoodProfilePage) renders the same sections from the payload.
  */
+import { SITE_ORIGINS } from '../src/utils/site.ts';
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 
@@ -109,7 +110,7 @@ export function generateSePage(feature, lang, ctx) {
   const muni = p.municipality || '';
   const region = getRegionName(p.city, lang);
   const slug = toSlug(p.pno, p.nimi);
-  const urls = { fi: `https://naapurustot.fi/alue/${slug}/`, en: `https://naapurustot.fi/en/area/${slug}/`, sv: `https://naapurustot.fi/sv/omrade/${slug}/` };
+  const urls = { fi: `${SITE_ORIGINS.fi}/alue/${slug}/`, en: `${SITE_ORIGINS.en}/en/area/${slug}/`, sv: `${SITE_ORIGINS.sv}/sv/omrade/${slug}/` };
   const canonicalUrl = urls[lang];
   const title = `${name} (${p.pno}) – ${muni} ${T.titleCat} – naapurustot.fi`;
   const description = T.desc(name, muni);
@@ -167,14 +168,14 @@ export function generateSePage(feature, lang, ctx) {
     geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon },
     containedInPlace: { '@type': 'AdministrativeArea', name: muni },
     additionalProperty,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: 'https://naapurustot.fi' },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
   };
   const crumbs = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: 'https://naapurustot.fi/' },
-      { '@type': 'ListItem', position: 2, name: region || T.country, item: `https://naapurustot.fi${HUB_PREFIX[lang]}/${p.city}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
+      { '@type': 'ListItem', position: 2, name: region || T.country, item: `${SITE_ORIGINS[lang]}${HUB_PREFIX[lang]}/${p.city}/` },
       { '@type': 'ListItem', position: 3, name, item: canonicalUrl },
     ],
   };

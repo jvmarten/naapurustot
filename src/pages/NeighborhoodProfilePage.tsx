@@ -7,6 +7,7 @@ import { computeMetroAverages, type NeighborhoodProperties } from '../utils/metr
 import type { NeighbourhoodPercentiles } from '../utils/percentileRanks';
 import type { RegionId } from '../utils/regions';
 import { t, getLang, setLang, loadFiExtra, useI18nVersion, type Lang } from '../utils/i18n';
+import { SITE_ORIGINS } from '../utils/site';
 import { getFeatureCenter } from '../utils/geometryFilter';
 import { ContactMenu } from '../components/ContactMenu';
 import { LanguagePicker } from '../components/LanguagePicker';
@@ -371,9 +372,9 @@ export const NeighborhoodProfilePage: React.FC = () => {
       let prevCanonicalHref: string | null = null;
       let createdCanonical: HTMLLinkElement | null = null;
       const canonicalByLang: Record<Lang, string> = {
-        fi: `https://naapurustot.fi/alue/${slug}/`,
-        en: `https://naapurustot.fi/en/area/${slug}/`,
-        sv: `https://naapurustot.fi/sv/omrade/${slug}/`,
+        fi: `${SITE_ORIGINS.fi}/alue/${slug}/`,
+        en: `${SITE_ORIGINS.en}/en/area/${slug}/`,
+        sv: `${SITE_ORIGINS.sv}/sv/omrade/${slug}/`,
       };
       const canonicalHref = canonicalByLang[lang];
       if (existingCanonical) {
@@ -509,7 +510,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
     : (d.namn && d.namn !== displayName ? d.namn : '');
 
   const profileSlug = toSlug(d.pno, d.nimi);
-  const canonicalUrl = `https://naapurustot.fi${langPathPrefix[lang]}/${profileSlug}/`;
+  const canonicalUrl = `${SITE_ORIGINS[lang]}${langPathPrefix[lang]}/${profileSlug}/`;
 
   const intro = (
           <div className="space-y-2">

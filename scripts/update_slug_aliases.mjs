@@ -17,6 +17,7 @@
  *
  * Usage: node scripts/update_slug_aliases.mjs
  */
+import { SITE_ORIGINS } from '../src/utils/site.ts';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -40,7 +41,6 @@ export function toSlug(pno, nimi) {
 
 /** Path segment (no leading slash) per language for a profile URL. */
 export const AREA_PREFIX = { fi: 'alue', en: 'en/area', sv: 'sv/omrade' };
-const ORIGIN = 'https://naapurustot.fi';
 
 /** Compute the current { pno: slug } map from GeoJSON features. */
 export function computeCurrentSlugs(features) {
@@ -75,7 +75,7 @@ function aliasTargetSlug(currentSlugs, oldSlug) {
 
 /** Tiny stub page for a retired URL: canonical + instant refresh to the new URL. */
 export function buildStubHtml(oldSlug, newSlug, lang) {
-  const newUrl = `${ORIGIN}/${AREA_PREFIX[lang]}/${newSlug}/`;
+  const newUrl = `${SITE_ORIGINS[lang]}/${AREA_PREFIX[lang]}/${newSlug}/`;
   return `<!doctype html>
 <html lang="${lang}">
   <head>
