@@ -1,9 +1,9 @@
 /**
- * The homes pilot: who gets the tab, and what it lists. The homes here are test
+ * The homes pilot: where the tab is, and what it lists. The homes here are test
  * input, not real ones.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { Feature, Polygon } from 'geojson';
 
@@ -27,69 +27,55 @@ let rows: unknown[];
 
 beforeEach(() => {
   calls = []; status = 200; rows = [row];
-  localStorage.setItem('has_session', '1');
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    if (!String(url).includes('/auth/admin/listings')) return new Response('{}', { status: 404 });
+    if (!String(url).includes('/listings?')) return new Response('{}', { status: 404 });
     calls.push(url);
     return new Response(JSON.stringify(status === 200 ? { listings: rows } : { error: 'no' }), { status });
   }));
 });
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); });
 
-describe('who sees the tab', () => {
-  it('asks nothing of the server when signed out, or outside the pilot area', async () => {
-    localStorage.clear();
+describe('the tab', () => {
+  const tab = () => screen.queryByRole('tab', { name: 'explorer.tab_homes' });
+
+  it('is there for everyone in the pilot area alone, and asks for nothing until opened', async () => {
     const { unmount } = render(ui('00530'));
+    expect(tab()).toBeInTheDocument();
     unmount();
-    localStorage.setItem('has_session', '1');
     render(ui('00100'));
+    expect(tab()).toBeNull();
     await new Promise((r) => setTimeout(r, 50));
     expect(calls).toHaveLength(0);
-    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
   });
 
-  it('stays hidden when the server says the account is not admin', async () => {
-    status = 403;
+  it('shows a loading note until the list lands, and keeps the list', async () => {
     render(ui('00530'));
-    await waitFor(() => expect(calls).toHaveLength(1));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
-  });
-
-  it('shows at once where the server has allowed it before, with a loading note until the list lands', async () => {
-    const first = render(ui('00530'));
-    await screen.findByRole('tab', { name: 'explorer.tab_homes' });
-    first.unmount();
-    render(ui('00530'));
-    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_homes' }));
+    fireEvent.click(tab()!);
     expect(screen.getByRole('status')).toHaveTextContent('loading');
+    expect(await screen.findByText('Testikatu 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_area' }));
+    fireEvent.click(tab()!);
+    expect(await screen.findByText('Testikatu 1')).toBeInTheDocument();
+    expect(calls).toHaveLength(1);
+  });
+
+  it('says why when the request fails, and asks again on the next opening', async () => {
+    status = 500;
+    render(ui('00530'));
+    fireEvent.click(tab()!);
+    expect(await screen.findByRole('alert')).toHaveTextContent('no');
+    expect(calls).toHaveLength(1);
+    status = 200;
+    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_area' }));
+    fireEvent.click(tab()!);
     expect(await screen.findByText('Testikatu 1')).toBeInTheDocument();
   });
 
-  it('takes an early tab away again, for good, when the server now refuses', async () => {
-    localStorage.setItem('naapurustot-homes-tab', '1');
-    status = 403;
-    const first = render(ui('00530'));
-    expect(screen.getByRole('tab', { name: 'explorer.tab_homes' })).toBeInTheDocument();
-    await waitFor(() => expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull());
-    first.unmount();
-    render(ui('00530'));
-    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
-  });
-
-  it('keeps an early tab and says why when the request fails', async () => {
-    localStorage.setItem('naapurustot-homes-tab', '1');
-    status = 500;
-    render(ui('00530'));
-    fireEvent.click(screen.getByRole('tab', { name: 'explorer.tab_homes' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('no');
-  });
-
-  it('goes back to Alue when an admin moves on to another area', async () => {
+  it('goes back to Alue when the reader moves on to another area', async () => {
     const { rerender } = render(ui('00530'));
-    fireEvent.click(await screen.findByRole('tab', { name: 'explorer.tab_homes' }));
+    fireEvent.click(tab()!);
     rerender(ui('00100'));
-    expect(screen.queryByRole('tab', { name: 'explorer.tab_homes' })).toBeNull();
+    expect(tab()).toBeNull();
     expect(screen.getByRole('tab', { name: 'explorer.tab_area' })).toHaveAttribute('aria-selected', 'true');
   });
 });
@@ -152,6 +138,19 @@ describe('the list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_restore: Testikatu 1' }));
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByText('Testikatu 1')).toBeInTheDocument();
+  });
+  it('brings back every hidden home at once, of both kinds', async () => {
+    rows = [row, { ...row, url: `${row.url}2`, address: 'Testikatu 2' }, { ...row, url: 'https://asunnot.oikotie.fi/vuokra-asunnot/helsinki/3', address: 'Vuokra 3', price: 700 }];
+    localStorage.setItem('naapurustot-hidden-homes', JSON.stringify([row.url, (rows[2] as typeof row).url]));
+    await open();
+    await screen.findByText('Testikatu 2');
+    expect(screen.queryByText('Testikatu 1')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_restore_all' }));
+    expect(screen.getByText('Testikatu 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'explorer.homes_restore_all' })).toBeNull();
+    expect(localStorage.getItem('naapurustot-hidden-homes')).toBe('[]');
+    fireEvent.click(screen.getByRole('button', { name: 'explorer.homes_rent' }));
+    expect(screen.getByText('Vuokra 3')).toBeInTheDocument();
   });
   it('says so when nothing has been imported', async () => {
     rows = [];

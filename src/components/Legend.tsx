@@ -38,10 +38,12 @@ interface LegendProps {
   /** The one country on the map: a shared key's source, proxy flag and coverage are
    *  per country (Sweden's turnout is not Finland's municipal proxy). Null = both. */
   country?: CountryId | null;
+  /** Set while the quality index is on the reader's own weights: says so, and goes back. */
+  onResetQuality?: () => void;
 }
 
 // colorblind prop triggers re-render when mode changes (getLayerById reads global state)
-export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: _colorblind, layerConfig, lang: _lang, gridLoading, gridError, hidden, neighbourEstimate, gridFilterInactive, gridActive, areaHint, onDismissAreaHint, country }) => {
+export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: _colorblind, layerConfig, lang: _lang, gridLoading, gridError, hidden, neighbourEstimate, gridFilterInactive, gridActive, areaHint, onDismissAreaHint, country, onResetQuality }) => {
   useI18nVersion();
   const layer = layerConfig ?? getLayerById(layerId);
 
@@ -169,6 +171,15 @@ export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: 
             ))}
           </div>
         ))}
+        {onResetQuality && layerId === 'quality_index' && (
+          <div className="mt-2 text-[11px] text-surface-600 dark:text-surface-300">
+            <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />
+            {t('custom_quality.active')}
+            <button type="button" onClick={onResetQuality} className="block mt-0.5 font-semibold text-brand-700 dark:text-brand-300 hover:underline">
+              ↺ {t('custom_quality.reset')}
+            </button>
+          </div>
+        )}
         {perCountry && (
           <div className="mt-1.5 text-[10px] text-surface-500 dark:text-surface-400 max-w-[220px] leading-snug">
             {t('legend.per_country')}

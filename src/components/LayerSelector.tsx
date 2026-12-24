@@ -30,6 +30,8 @@ interface LayerSelectorProps {
   onLayerChange: (id: LayerId) => void;
   onCustomizeQuality?: () => void;
   isCustomWeights?: boolean;
+  /** Back to the default weights; its button shows only while the weights are custom. */
+  onResetQuality?: () => void;
   headerSlot?: React.ReactNode;
   /**
    * Mobile-only: kaavat & hankkeet overlay controls, folded into the top of the
@@ -59,7 +61,7 @@ const LAYER_GROUPS: LayerGroup[] = [
   { labelKey: 'layers.trends', ids: ['income_change', 'population_change', 'population_projection', 'net_migration', 'unemployment_change', 'property_price_change', 'house_price_change_se', 'crime_index_change'] },
   { labelKey: 'layers.demographics', ids: ['avg_age', 'population_density', 'child_ratio', 'youth_ratio', 'elderly_ratio', 'gender_ratio', 'student_share', 'foreign_lang', 'foreign_lang_municipal', 'pensioners', 'pensioners_se', 'single_person_hh', 'single_parent_hh', 'families_with_children', 'avg_household_size'] },
   { labelKey: 'layers.economy', ids: ['median_income', 'disposable_income', 'economic_standard', 'low_income', 'low_economic_standard', 'job_self_sufficiency', 'unemployment', 'employment_rate', 'education', 'property_price', 'house_price_se', 'municipal_tax', 'tech_sector_jobs', 'healthcare_workers', 'manufacturing_jobs', 'public_sector_jobs', 'service_sector_jobs'] },
-  { labelKey: 'layers.housing', ids: ['ownership', 'rental', 'apt_size', 'living_space', 'detached_houses', 'new_construction', 'new_buildings_se', 'construction_activity', 'active_plan_count', 'planned_homes_se', 'building_age', 'rental_price', 'rent_se', 'price_to_rent'] },
+  { labelKey: 'layers.housing', ids: ['ownership', 'rental', 'apt_size', 'living_space', 'detached_houses', 'new_construction', 'new_buildings_se', 'construction_activity', 'active_plan_count', 'planned_homes_se', 'building_age', 'rental_price', 'rent_se', 'price_to_rent', 'rental_yield'] },
   { labelKey: 'layers.services', ids: ['restaurant_density', 'grocery_access', 'daycare_density', 'school_density', 'healthcare_access', 'school_quality', 'school_grades_se', 'sports_facilities'] },
   { labelKey: 'layers.safety', ids: ['violent_crime', 'property_crime', 'crime_rate', 'traffic_accidents'] },
   { labelKey: 'layers.mobility', ids: ['cycling_infra', 'ev_charging_density'] },
@@ -143,7 +145,7 @@ const LayerSignals: React.FC<{ property: string; country: CountryId }> = ({ prop
   );
 };
 
-export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeLayer, onLayerChange, onCustomizeQuality, isCustomWeights = false, headerSlot, planningSlot, lang: _lang, hidden, areaOpen = false, country = null }) => {
+export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeLayer, onLayerChange, onCustomizeQuality, isCustomWeights = false, onResetQuality, headerSlot, planningSlot, lang: _lang, hidden, areaOpen = false, country = null }) => {
   useI18nVersion();
   // M5: instant sheet snap when the user prefers reduced motion.
   const reducedMotion = useReducedMotion();
@@ -355,6 +357,17 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
                 <span className="truncate min-w-0">{t(qLayer.labelKey)}</span>
               </div>
             </button>
+            {isCustomWeights && onResetQuality && (
+              <button
+                type="button"
+                onClick={onResetQuality}
+                title={t('custom_quality.reset')}
+                aria-label={t('custom_quality.reset')}
+                className="flex-shrink-0 min-h-[44px] md:min-h-0 min-w-[28px] rounded-lg text-base leading-none text-amber-600 dark:text-amber-400 hover:bg-amber-500/15 transition-colors"
+              >
+                ↺
+              </button>
+            )}
             {showEditBtn && (
               <button
                 onClick={(e) => {
@@ -373,7 +386,7 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
                 </svg>
                 {/* DX-5: surface the verb when QI is active, so the per-dimension weighting
                     tool isn't fronted by an unlabeled icon (matches the in-panel button). */}
-                {isActive && <span className="text-[10px] font-semibold whitespace-nowrap">{t('custom_quality.button')}</span>}
+                {isActive && <span className={`text-[10px] font-semibold whitespace-nowrap ${isCustomWeights ? 'md:sr-only' : ''}`}>{t('custom_quality.button')}</span>}
               </button>
             )}
           </div>

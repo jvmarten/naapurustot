@@ -88,6 +88,11 @@ async function createSchema(): Promise<void> {
       status VARCHAR(20) NOT NULL DEFAULT 'paid',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`);
+  await pool.query(`
+    CREATE TABLE area_reviews (
+      id UUID, user_id UUID, pno VARCHAR(9), rating SMALLINT, comment TEXT,
+      created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ
+    )`);
   await pool.query(
     `INSERT INTO users (id, username, password) VALUES ($1, 'tester', 'x')`,
     [USER_ID],

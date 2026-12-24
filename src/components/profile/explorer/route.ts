@@ -5,6 +5,7 @@
  * available rather than firing requests that 401.
  */
 import type { LngLat } from './geo';
+import { helsinkiInstant, toHelsinkiWall } from './time';
 
 const URL = 'https://api.digitransit.fi/routing/v2/finland/gtfs/v1';
 const KEY = (import.meta.env.VITE_DIGITRANSIT_API_KEY as string | undefined)?.trim();
@@ -41,26 +42,18 @@ export function decodePolyline(s: string): LngLat[] {
   return out;
 }
 
-/** The next weekday (Mon–Fri) at 08:00 local time, strictly after `now`. */
+/** The next weekday (Mon–Fri) at 08:00 Helsinki time, strictly after `now`. */
 export function nextWeekdayMorning(now: Date): Date {
-  const d = new Date(now);
-  d.setHours(8, 0, 0, 0);
-  if (d <= now) d.setDate(d.getDate() + 1);
-  while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1);
-  return d;
-}
-
-/** ISO 8601 with the local offset, which planConnection's dateTime wants. */
-export function isoLocal(d: Date): string {
-  const off = -d.getTimezoneOffset();
-  const p = (n: number) => String(Math.trunc(Math.abs(n))).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${off >= 0 ? '+' : '-'}${p(off / 60)}:${p(off % 60)}`;
+  const day = new Date(`${toHelsinkiWall(now).slice(0, 10)}T00:00:00Z`); // the Helsinki date, as UTC midnight
+  if (helsinkiInstant(day, 480) <= now) day.setUTCDate(day.getUTCDate() + 1);
+  while (day.getUTCDay() === 0 || day.getUTCDay() === 6) day.setUTCDate(day.getUTCDate() + 1);
+  return helsinkiInstant(day, 480);
 }
 
 export function buildQuery(from: LngLat, to: LngLat, mode: TravelMode, when: When): string {
   const loc = ([lon, lat]: LngLat) => `{location:{coordinate:{latitude:${lat},longitude:${lon}}}}`;
   const modes = mode === 'transit' ? '' : `modes:{directOnly:true,direct:[${mode === 'walk' ? 'WALK' : mode === 'bike' ? 'BICYCLE' : 'CAR'}]}`;
-  const dt = when.kind === 'now' ? '' : `dateTime:{${when.kind === 'arrive' ? 'latestArrival' : 'earliestDeparture'}:"${isoLocal(when.at)}"}`;
+  const dt = when.kind === 'now' ? '' : `dateTime:{${when.kind === 'arrive' ? 'latestArrival' : 'earliestDeparture'}:"${when.at.toISOString()}"}`;
   return `{planConnection(origin:${loc(from)},destination:${loc(to)},first:3,${modes},${dt}){edges{node{start end duration walkDistance legs{mode start{scheduledTime} end{scheduledTime} distance route{shortName} from{name} to{name} legGeometry{points}}}}}}`;
 }
 

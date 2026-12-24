@@ -1,4 +1,4 @@
-/** Homes for sale and for rent: the admin-only list (server/api/src/listings.ts). */
+/** Homes for sale and for rent: the public list (server/api/src/listings.ts). */
 import { request } from '../../../utils/api';
 
 export interface Listing {
@@ -26,15 +26,6 @@ export function hasSession(): boolean {
   try { return localStorage.getItem('has_session') === '1'; } catch { return false; }
 }
 
-const ADMIN_KEY = 'naapurustot-homes-tab';
-/** The server has let this device's reader see the homes before, so the tab need not wait for it. */
-export function sawListings(): boolean {
-  try { return localStorage.getItem(ADMIN_KEY) === '1'; } catch { return false; }
-}
-export function rememberListings(allowed: boolean): void {
-  try { if (allowed) localStorage.setItem(ADMIN_KEY, '1'); else localStorage.removeItem(ADMIN_KEY); } catch { /* unavailable */ }
-}
-
 const HIDDEN_KEY = 'naapurustot-hidden-homes';
 /** The ads (urls) the reader has crossed out, on this device. */
 export function loadHidden(): string[] {
@@ -47,4 +38,4 @@ export function saveHidden(urls: string[]): void {
   try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(urls)); } catch { /* unavailable */ }
 }
 
-export const getListings = (pno: string) => request<{ listings: Listing[] }>(`/auth/admin/listings?pno=${pno}`);
+export const getListings = (pno: string) => request<{ listings: Listing[] }>(`/listings?pno=${pno}`);

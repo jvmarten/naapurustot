@@ -1,5 +1,6 @@
 import React, { useCallback, useState, useRef, useMemo } from 'react';
-import { t, useI18nVersion } from '../utils/i18n';
+import { t, getLang, useI18nVersion } from '../utils/i18n';
+import { SITE_ORIGINS } from '../utils/site';
 import { exportGeoJson } from '../utils/export';
 import { readNote } from '../hooks/useNotes';
 import { trackEvent } from '../utils/analytics';
@@ -127,7 +128,7 @@ export const ShortlistTray: React.FC<ShortlistTrayProps> = React.memo(({ entries
     trackEvent('share-shortlist-card', { count: areas.length });
     try {
       const { generateShortlistCard } = await import('../utils/scoreCard');
-      await generateShortlistCard(areas, shareUrl ?? 'https://naapurustot.fi');
+      await generateShortlistCard(areas, shareUrl ?? SITE_ORIGINS[getLang()]);
     } catch {
       // E5: the heavy html-to-image chunk failed to load (offline, stale chunk
       // after a deploy) or the render threw — surface it instead of an unhandled

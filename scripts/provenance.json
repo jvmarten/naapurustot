@@ -54,6 +54,7 @@
     "population_projection_pct": 2024,
     "population_density": 2024,
     "price_to_rent_ratio": 2025,
+    "gross_rental_yield_pct": 2025,
     "property_price_change_pct": "2020–2025",
     "property_price_sqm": 2025,
     "price_sqm_studio": 2025,

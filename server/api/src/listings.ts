@@ -1,10 +1,10 @@
 /**
- * Homes for sale and for rent: an admin-only pilot for one area (Kallio, 00530).
+ * Homes for sale and for rent: a pilot in one area (Kallio, 00530).
  *
  *  - PUT /listings: the weekly import (scripts/import_oikotie.mjs) sends the area's whole
  *    current list, which replaces the stored one, so homes sold or let go and prices follow.
  *    Authenticated by LISTINGS_IMPORT_TOKEN; off while that is unset.
- *  - GET /auth/admin/listings: behind requireAdmin (admin.ts), so only admins read it.
+ *  - GET /listings?pno=: public.
  *
  * Read from Oikotie's pages with its permission. Rows hold the bare facts and a link to the
  * ad, plus the address of its first photo, which the reader's browser loads from Oikotie:
@@ -13,6 +13,7 @@
 import { Router, Request, Response } from 'express';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { getPool } from './db.js';
+import { rateLimit } from './rateLimit.js';
 
 /** The pilot's areas. The client's own copy is LISTING_PILOT (explorer/listings.ts). */
 export const PILOT_AREAS = new Set(['00530']);
@@ -96,7 +97,7 @@ export async function importListings(req: Request, res: Response): Promise<void>
 
 export const listingsRouter = Router();
 
-listingsRouter.get('/', async (req: Request, res: Response): Promise<void> => {
+listingsRouter.get('/', rateLimit(120, 60_000, 'listings'), async (req: Request, res: Response): Promise<void> => {
   const { pno } = req.query;
   if (typeof pno !== 'string' || !PILOT_AREAS.has(pno)) {
     res.status(400).json({ error: 'Invalid area' });
@@ -104,6 +105,7 @@ listingsRouter.get('/', async (req: Request, res: Response): Promise<void> => {
   }
   const { rows } = await getPool().query(
     'SELECT url, address, price, size, rooms, lon, lat, photo, imported_at AS "importedAt" FROM listings WHERE pno = $1 ORDER BY price', [pno]);
-  res.setHeader('Cache-Control', 'no-store');
+  // The list changes once a week.
+  res.setHeader('Cache-Control', 'public, max-age=300');
   res.json({ listings: rows });
 });

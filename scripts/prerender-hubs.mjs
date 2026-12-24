@@ -33,7 +33,11 @@ import { assertHeadIntegrity } from './prerender-lib.mjs';
 // the quick-win metrics (child_ratio etc.) exactly as the map does. Type-only
 // imports → Node's TypeScript stripping (22.18+/24) loads them without a build.
 import { SITE_ORIGINS } from '../src/utils/site.ts';
-import { computeQualityIndices } from '../src/utils/qualityIndex.ts';
+import {
+  computeQualityIndices, getDefaultWeights, getPersonaWeights, factorProperties, getFactorDimension,
+  QUALITY_DIMENSIONS, QUALITY_FACTORS, QUALITY_PERSONAS,
+} from '../src/utils/qualityIndex.ts';
+import { rankHeading, RANK_BASIS, SCORE_TEXT } from './best-areas-text.mjs';
 import { computeChangeMetrics, computeQuickWinMetrics } from '../src/utils/metrics.ts';
 import { loadCountryRanges } from './lib/countryRanges.mjs';
 
@@ -76,6 +80,15 @@ const geojson = JSON.parse(readFileSync(GEOJSON_PATH, 'utf-8'));
 // on top of Helsinki's page while the map put Paloheinä there.
 const COUNTRY_RANGES = loadCountryRanges(ROOT);
 computeQualityIndices(geojson.features, undefined, COUNTRY_RANGES);
+// The same index under each ready-made weighting ("family", "retiree", …), for the families
+// ranking and the "who should weight what" lists. Scored on copies: quality_index stays the
+// default's.
+const PERSONAS = QUALITY_PERSONAS.filter((p) => !['default', 'balanced'].includes(p.id));
+for (const { id } of PERSONAS) {
+  const copies = geojson.features.map((f) => ({ ...f, properties: { ...f.properties } }));
+  computeQualityIndices(copies, getPersonaWeights(id), COUNTRY_RANGES);
+  geojson.features.forEach((f, i) => { f.properties[`_persona_${id}`] = copies[i].properties.quality_index; });
+}
 computeChangeMetrics(geojson.features);
 computeQuickWinMetrics(geojson.features);
 
@@ -368,9 +381,9 @@ function htmlPage({ lang, title, description, canonical, alternates, jsonLd, bod
   // QW-6: discovery links — surface the data-sources page + the open-data
   // download corpus from the standalone hub/ranking/landing footers.
   const discovery = {
-    fi: { sources: 'Tietolähteet', sourcesUrl: '/tietolahteet/', open: 'Avoin data' },
-    en: { sources: 'Data sources', sourcesUrl: '/en/data-sources/', open: 'Open data' },
-    sv: { sources: 'Datakällor', sourcesUrl: '/sv/datakallor/', open: 'Öppna data' },
+    fi: { sources: 'Tietolähteet', sourcesUrl: '/tietolahteet/', open: 'Avoin data', score: 'Laatuindeksi' },
+    en: { sources: 'Data sources', sourcesUrl: '/en/data-sources/', open: 'Open data', score: 'Quality index' },
+    sv: { sources: 'Datakällor', sourcesUrl: '/sv/datakallor/', open: 'Öppna data', score: 'Kvalitetsindex' },
   }[lang];
 
   // PO-9: localized og:locale (underscore format), its two alternates, and a
@@ -426,7 +439,7 @@ ${body}
     </main>
     <footer class="site-footer">
       <span>${footer}</span>
-      <span><a href="${discovery.sourcesUrl}">${discovery.sources}</a> · <a href="/avoin-data/">${discovery.open}</a> · <a href="/">naapurustot.fi</a></span>
+      <span><a href="${scorePath(lang)}">${discovery.score}</a> · <a href="${discovery.sourcesUrl}">${discovery.sources}</a> · <a href="/avoin-data/">${discovery.open}</a> · <a href="/">naapurustot.fi</a></span>
     </footer>
   </body>
 </html>
@@ -750,10 +763,17 @@ const RANKING_METRICS = [
     label: { fi: 'turvallisuus', en: 'safety', sv: 'säkerhet' },
     col: { fi: 'Rikollisuusindeksi', en: 'Crime index', sv: 'Brottsindex' },
     fmt: (v, lang) => fmtDec(v, lang, 1) },
-  { slug: 'families', property: 'child_ratio', higherIsBetter: true, layer: 'child_ratio',
+  { slug: 'families', property: '_persona_family', higherIsBetter: true, layer: 'quality_index&qp=family',
+    registry: 'quality_index',
     label: { fi: 'lapsiperheet', en: 'families with children', sv: 'barnfamiljer' },
-    col: { fi: 'Lasten osuus', en: 'Children (0–6) share', sv: 'Andel barn (0–6)' },
-    fmt: (v, lang) => `${fmtDec(v, lang, 1)} %` },
+    col: { fi: 'Pisteet lapsiperheelle', en: 'Family score', sv: 'Poäng för barnfamiljer' },
+    fmt: (v, lang) => fmtDec(v, lang, 1) },
+  // Cheap alone is no recommendation, so only areas scoring at least the scope's median compete.
+  { slug: 'value', property: 'property_price_sqm', higherIsBetter: false, layer: 'property_price',
+    label: { fi: 'hinta-laatusuhde', en: 'value for money', sv: 'prisvärdhet' },
+    col: { fi: 'Neliöhinta', en: 'Price per m²', sv: 'Pris per m²' },
+    pool: atLeastMedianQuality,
+    fmt: (v, lang) => `${fmtNum(Math.round(v), lang)} €/m²` },
   { slug: 'transit', property: 'transit_stop_density', higherIsBetter: true, layer: 'transit_access',
     label: { fi: 'joukkoliikenne', en: 'public transport access', sv: 'kollektivtrafik' },
     col: { fi: 'Pysäkkitiheys', en: 'Stop density', sv: 'Hållplatstäthet' },
@@ -785,14 +805,9 @@ const RANKING_METRICS = [
 
 const RANK_TEXT = {
   fi: {
-    title: (m, r) => `Parhaat alueet: ${m}${r ? ` – ${r}` : ' Suomessa'} | naapurustot.fi`,
-    h1: (m, r) => `Parhaat alueet – ${m}${r ? `, ${r}` : ', koko Suomi'}`,
-    desc: (m, r, n) => r
-      ? `${r}: ${n} parasta postinumeroaluetta mittarilla ${m}. Todelliset arvot ja lähde, päivittyy avoimesta julkisesta datasta.`
-      : `Suomen ${n} parasta postinumeroaluetta mittarilla ${m}. Todelliset arvot ja lähde.`,
-    intro: (m, r, n) => r
-      ? `${r} ${n} parasta postinumeroaluetta mittarilla ${m}, järjestettynä parhaasta. Klikkaa aluetta nähdäksesi sen kaikki tilastot.`
-      : `Suomen ${n} parasta postinumeroaluetta mittarilla ${m}, järjestettynä parhaasta. Klikkaa aluetta nähdäksesi sen kaikki tilastot.`,
+    desc: (h, top, n) => `${h}: ${top}. Vertailussa ${n} parasta postinumeroaluetta avoimella julkisella datalla.`,
+    intro: (top, basis) => `Kärjessä ovat ${top}. Järjestysperuste: ${basis}.`,
+    proxy: 'Luku on koko kunnan luku, joten saman kunnan alueilla on sama arvo.',
     colRank: 'Sija', colArea: 'Alue', colRegion: 'Seutukunta',
     source: (s, v) => `Lähde: ${s} (${v}). Kaikki arvot perustuvat avoimeen, todennettavaan julkiseen dataan.`,
     crumbBest: 'Parhaat alueet', crumbAll: 'Kaikki alueet',
@@ -802,14 +817,9 @@ const RANK_TEXT = {
     minPopNote: (n) => `Mukana vain alueet, joilla on vähintään ${n} asukasta ja mitattu arvo tälle mittarille.`,
   },
   en: {
-    title: (m, r) => `Best areas for ${m}${r ? ` in ${r}` : ' in Finland'} | naapurustot.fi`,
-    h1: (m, r) => `Best areas for ${m}${r ? ` — ${r}` : ' — all of Finland'}`,
-    desc: (m, r, n) => r
-      ? `${r}: the ${n} best postal code areas for ${m}. Real values and source, updated from open public data.`
-      : `The ${n} best postal code areas in Finland for ${m}. Real values and source.`,
-    intro: (m, r, n) => r
-      ? `The ${n} best postal code areas in ${r} for ${m}, ranked best first. Click an area to see all its statistics.`
-      : `The ${n} best postal code areas in Finland for ${m}, ranked best first. Click an area to see all its statistics.`,
+    desc: (h, top, n) => `${h}: ${top}. The top ${n} postal code areas compared with open public data.`,
+    intro: (top, basis) => `At the top: ${top}. Ordered by ${basis}.`,
+    proxy: 'The figure is for the whole municipality, so areas of the same municipality share a value.',
     colRank: 'Rank', colArea: 'Area', colRegion: 'Sub-region',
     source: (s, v) => `Source: ${s} (${v}). Every value is based on open, verifiable public data.`,
     crumbBest: 'Best areas', crumbAll: 'All areas',
@@ -819,14 +829,9 @@ const RANK_TEXT = {
     minPopNote: (n) => `Only areas with at least ${n} residents and a measured value for this metric are listed.`,
   },
   sv: {
-    title: (m, r) => `Bästa områden för ${m}${r ? ` i ${r}` : ' i Finland'} | naapurustot.fi`,
-    h1: (m, r) => `Bästa områden för ${m}${r ? ` — ${r}` : ' — hela Finland'}`,
-    desc: (m, r, n) => r
-      ? `${r}: de ${n} bästa postnummerområdena för ${m}. Verkliga värden och källa, uppdateras från öppna offentliga data.`
-      : `De ${n} bästa postnummerområdena i Finland för ${m}. Verkliga värden och källa.`,
-    intro: (m, r, n) => r
-      ? `De ${n} bästa postnummerområdena i ${r} för ${m}, rankade bäst först. Klicka på ett område för all dess statistik.`
-      : `De ${n} bästa postnummerområdena i Finland för ${m}, rankade bäst först. Klicka på ett område för all dess statistik.`,
+    desc: (h, top, n) => `${h}: ${top}. De ${n} främsta postnummerområdena jämförda med öppna offentliga data.`,
+    intro: (top, basis) => `I topp: ${top}. Ordnade efter ${basis}.`,
+    proxy: 'Siffran gäller hela kommunen, så områden i samma kommun har samma värde.',
     colRank: 'Plats', colArea: 'Område', colRegion: 'Region',
     source: (s, v) => `Källa: ${s} (${v}). Alla värden bygger på öppna, verifierbara offentliga data.`,
     crumbBest: 'Bästa områden', crumbAll: 'Alla områden',
@@ -880,13 +885,25 @@ function isRankable(f, metric) {
  * that nothing measured. Requiring a spread keeps such scopes from emitting a page at all.
  */
 function hasRankableSpread(features, metric, min) {
-  const values = features.filter((f) => isRankable(f, metric)).map((f) => f.properties[metric.property]);
+  const values = poolOf(features, metric).filter((f) => isRankable(f, metric)).map((f) => f.properties[metric.property]);
   return values.length >= min && new Set(values).size > 1;
+}
+
+/** The features a metric lets compete within a scope (all of them unless it says otherwise). */
+function poolOf(features, metric) { return metric.pool ? metric.pool(features) : features; }
+
+/** The scope's areas whose quality index is at least the scope's own median. */
+function atLeastMedianQuality(features) {
+  const scored = features.filter((f) => isRankable(f, QI_METRIC));
+  if (!scored.length) return [];
+  const sorted = scored.map((f) => f.properties.quality_index).sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  return scored.filter((f) => f.properties.quality_index >= median);
 }
 
 /** Rank a feature list by a metric (direction-aware); returns the top-N covered. */
 function rankFeatures(features, metric, topN) {
-  const covered = features.filter((f) => isRankable(f, metric));
+  const covered = poolOf(features, metric).filter((f) => isRankable(f, metric));
   covered.sort((a, b) => {
     const av = Number(a.properties[metric.property]);
     const bv = Number(b.properties[metric.property]);
@@ -904,7 +921,10 @@ function buildRankingPage(metric, lang, scope, ranked) {
   const isMuni = !!scope && scope.kind === 'muni';
   const locationName = national ? '' : (isMuni ? muniName(scope.name, lang) : getRegionName(scope.id, lang));
   const alternates = rankAlternates(metric.slug, scope);
-  const reg = REGISTRY.metrics?.[metric.property] ?? {};
+  const reg = REGISTRY.metrics?.[metric.registry ?? metric.property] ?? {};
+  const h1 = rankHeading(metric.slug, lang, national ? null : locationName, isMuni ? FI_GENITIVE[scope.name] : null);
+  const topNames = joinNames(ranked.slice(0, 3).map((f) => `${getDisplayName(f.properties, lang)} (${f.properties.pno})`), lang);
+  const basis = RANK_BASIS[metric.slug]?.[lang] ?? metric.col[lang].toLowerCase();
 
   const rows = ranked.map((f, i) => {
     const p = f.properties;
@@ -961,8 +981,8 @@ function buildRankingPage(metric, lang, scope, ranked) {
     : buildBestAreasNav(scope, lang, { limit: 8, excludeSlug: metric.slug });
 
   const body = `      ${crumbs}
-      <h1>${escapeHtml(T.h1(label, locationName))}</h1>
-      <p class="lead">${escapeHtml(T.intro(label, locationName, ranked.length))}</p>
+      <h1>${escapeHtml(h1)}</h1>
+      <p class="lead">${escapeHtml(T.intro(topNames, basis))}${reg.is_proxy ? ` ${escapeHtml(T.proxy)}` : ''}</p>
       <table>
         <caption>${escapeHtml(T.source(reg.source ?? 'naapurustot.fi', reg.vintage ?? ''))}</caption>
         <thead><tr><th scope="col" class="num">${escapeHtml(T.colRank)}</th><th scope="col">${escapeHtml(T.colArea)}</th><th scope="col">${escapeHtml(TEXT[lang].colPostal)}</th>${regionColHead}${popColHead}<th scope="col" class="num">${escapeHtml(metric.col[lang])}</th></tr></thead>
@@ -970,13 +990,14 @@ function buildRankingPage(metric, lang, scope, ranked) {
 ${rows}
         </tbody>
       </table>
-      <p class="note">${escapeHtml(T.minPopNote(fmtNum(MIN_RANKED_POPULATION, lang)))}</p>${mapCta}${nationalCta}${siblingNav ? '\n' + siblingNav : ''}
+      <p class="note">${escapeHtml(T.minPopNote(fmtNum(MIN_RANKED_POPULATION, lang)))}</p>${mapCta}${nationalCta}
+      ${scoreLink(lang)}${siblingNav ? '\n' + siblingNav : ''}
       <p><a href="${hubPath}">← ${escapeHtml(national ? T.crumbAll : locationName)}</a></p>`;
 
   const itemList = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: T.h1(label, locationName),
+    name: h1,
     numberOfItems: ranked.length,
     itemListElement: ranked.map((f, i) => ({
       '@type': 'ListItem',
@@ -1014,8 +1035,8 @@ ${rows}
 
   return htmlPage({
     lang,
-    title: T.title(label, locationName),
-    description: T.desc(label, locationName, ranked.length),
+    title: `${h1} ${CITE_YEAR} | naapurustot.fi`,
+    description: T.desc(h1, topNames, ranked.length),
     canonical: alternates[lang],
     alternates,
     jsonLd,
@@ -1043,7 +1064,9 @@ const BEST_TOP_N = 10;
 const BEST_NATIONAL_TOP_N = 25;
 const BEST_SIDE_TOP_N = 3;
 const BEST_MIN_RANKED = 5;
-const BEST_SIDE_SLUGS = ['families', 'transit', 'walkability'];
+const BEST_SIDE_SLUGS = ['families', 'transit', 'value', 'walkability'];
+// The "most families with children" question keeps its own measured figure.
+const CHILD_SHARE = { slug: 'children', property: 'child_ratio', higherIsBetter: true, fmt: (v, lang) => `${fmtDec(v, lang, 1)} %` };
 
 function bestPath(slug, lang) { return slug ? `${BEST_PREFIX[lang]}/${slug}/` : `${BEST_PREFIX[lang]}/`; }
 function bestUrl(slug, lang) { return `${SITE_ORIGINS[lang]}${bestPath(slug, lang)}`; }
@@ -1110,7 +1133,9 @@ const BEST_TEXT = {
       : FI_GENITIVE[place] ? `${FI_GENITIVE[place]} parhaat asuinalueet` : `Parhaat asuinalueet kunnassa ${place}`,
     bestLower: (place) => !place ? 'Suomen parhaat asuinalueet'
       : FI_GENITIVE[place] ? `${FI_GENITIVE[place]} parhaat asuinalueet` : `parhaat asuinalueet kunnassa ${place}`,
-    title: (h, y) => `${h} ${y} – vertailu avoimella datalla | naapurustot.fi`,
+    title: (h, y) => `${h} ja postinumeroalueet ${y} | naapurustot.fi`,
+    postal: (place) => !place ? 'Suomen parhaat postinumeroalueet'
+      : FI_GENITIVE[place] ? `${FI_GENITIVE[place]} parhaat postinumeroalueet` : `Parhaat postinumeroalueet kunnassa ${place}`,
     desc: (place, top, n) => `${BEST_TEXT.fi.best(place)} naapurustot.fi:n laatuindeksin mukaan: ${top}. ${n} postinumeroaluetta vertailtuna – turvallisuus, ympäristö, työ ja tulot, arjen sujuvuus.`,
     lead: (place, top) => `naapurustot.fi:n laatuindeksin mukaan ${BEST_TEXT.fi.bestLower(place)} ovat ${top}.`,
     method: (n, pop) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Vertailussa on ${n} postinumeroaluetta, joilla on vähintään ${pop} asukasta. Kaikki luvut ovat avointa julkista dataa, pääosin Tilastokeskuksen Paavo-aineistosta.`,
@@ -1142,7 +1167,8 @@ const BEST_TEXT = {
   en: {
     best: (place) => place ? `Best neighbourhoods in ${place}` : 'Best neighbourhoods in Finland',
     bestLower: (place) => place ? `the best neighbourhoods in ${place}` : 'the best neighbourhoods in Finland',
-    title: (h, y) => `${h} (${y}) – compared with open data | naapurustot.fi`,
+    title: (h, y) => `${h.replace('neighbourhoods', 'neighbourhoods and postal codes')} (${y}) | naapurustot.fi`,
+    postal: (place) => `Best postal codes in ${place || 'Finland'}`,
     desc: (place, top, n) => `${BEST_TEXT.en.best(place)} by the naapurustot.fi quality index: ${top}. ${n} postal code areas compared on safety, environment, work and income, and everyday ease.`,
     lead: (place, top) => `By the naapurustot.fi quality index, ${BEST_TEXT.en.bestLower(place)} are ${top}.`,
     method: (n, pop) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). ${n} postal code areas with at least ${pop} residents are compared. Every figure is open public data, mostly Statistics Finland's Paavo dataset.`,
@@ -1172,7 +1198,8 @@ const BEST_TEXT = {
   sv: {
     best: (place) => place ? `Bästa bostadsområdena i ${place}` : 'Bästa bostadsområdena i Finland',
     bestLower: (place) => place ? `de bästa bostadsområdena i ${place}` : 'de bästa bostadsområdena i Finland',
-    title: (h, y) => `${h} ${y} – jämförda med öppna data | naapurustot.fi`,
+    title: (h, y) => `${h.replace('bostadsområdena', 'bostadsområdena och postnumren')} ${y} | naapurustot.fi`,
+    postal: (place) => `Bästa postnumren i ${place || 'Finland'}`,
     desc: (place, top, n) => `${BEST_TEXT.sv.best(place)} enligt naapurustot.fi:s kvalitetsindex: ${top}. ${n} postnummerområden jämförda på säkerhet, miljö, arbete och inkomst samt vardagens smidighet.`,
     lead: (place, top) => `Enligt naapurustot.fi:s kvalitetsindex är ${BEST_TEXT.sv.bestLower(place)} ${top}.`,
     method: (n, pop) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, tjänster). ${n} postnummerområden med minst ${pop} invånare jämförs. Alla siffror är öppna offentliga data, främst Statistikcentralens Paavo-data.`,
@@ -1319,6 +1346,7 @@ const BEST_COUNTRY = {
       unit: { transit: BEST_TEXT[lang].unit.transit },
     }),
     side: SE_SIDE_METRICS,
+    title: (h, y) => `${h} ${y} | naapurustot.fi`,
     codeCol: (lang) => BEST_SE_TEXT[lang].colCode,
     incomeCol: (lang) => BEST_SE_TEXT[lang].colIncome,
     income: (p, lang) => (typeof p.economic_standard_median === 'number' && p.economic_standard_median > 0 ? `${fmtNum(p.economic_standard_median, lang)} kr` : null),
@@ -1342,6 +1370,8 @@ function buildBestPage(lang, countryId, scope, features, ranked, rankableCount) 
   const alternates = bestAlternates(scope ? scope.slug : C.slug);
   const canonical = alternates[lang];
   const heading = T.best(place);
+  const title = (C.title ?? T.title)(heading, CITE_YEAR);
+  const fi = countryId === 'fi';
   const qi = (f) => QI_METRIC.fmt(Number(f.properties.quality_index), lang);
   const nameOf = (f) => getDisplayName(f.properties, lang);
   const topNames = joinNames(ranked.slice(0, 3).map((f) => `${nameOf(f)} (${f.properties.pno})`), lang);
@@ -1367,14 +1397,18 @@ function buildBestPage(lang, countryId, scope, features, ranked, rankableCount) 
     const top = rankFeatures(features, metric, BEST_SIDE_TOP_N);
     const href = C.fullList(scope, metric, lang);
     const items = top.map((f) => `<li><a href="${areaHref(f)}">${escapeHtml(nameOf(f))}</a> <span class="muted">${escapeHtml(f.properties.pno)} · ${escapeHtml(metric.fmt(Number(f.properties[metric.property]), lang) + (T.unit[metric.slug] || ''))}</span></li>`).join('');
-    sides.push({ metric, top, html: `      <h3>${escapeHtml(T.side[metric.slug])}</h3>\n      <ul>${items}</ul>${href ? `\n      <p><a href="${href}">${escapeHtml(T.fullList)}</a></p>` : ''}` });
+    const h3 = fi ? rankHeading(metric.slug, lang, place, scope ? FI_GENITIVE[scope.name] : null) : T.side[metric.slug];
+    const basis = fi ? `\n      <p class="muted">${escapeHtml(cap(RANK_BASIS[metric.slug]?.[lang] ?? metric.col[lang]))}.</p>` : '';
+    sides.push({ metric, top, html: `      <h3>${escapeHtml(h3)}</h3>${basis}\n      <ul>${items}</ul>${href ? `\n      <p><a href="${href}">${escapeHtml(T.fullList)}</a></p>` : ''}` });
   }
 
   // FAQ — the visible answers and the FAQPage JSON-LD carry the same strings.
   const first = ranked[0];
   const second = joinNames(ranked.slice(1, 3).map((f) => `${nameOf(f)} (${f.properties.pno})`), lang);
   const faqs = [{ q: T.qBest(place), a: T.aBest(nameOf(first), first.properties.pno, qi(first), second) }];
-  const fam = sides.find((x) => x.metric.slug === 'families');
+  const fam = fi
+    ? hasRankableSpread(features, CHILD_SHARE, BEST_MIN_RANKED) && { metric: CHILD_SHARE, top: rankFeatures(features, CHILD_SHARE, 1) }
+    : sides.find((x) => x.metric.slug === 'families');
   if (fam) {
     const f = fam.top[0];
     faqs.push({ q: T.qFamilies(place), a: T.aFamilies(nameOf(f), f.properties.pno, fam.metric.fmt(Number(f.properties[fam.metric.property]), lang)) });
@@ -1402,7 +1436,7 @@ function buildBestPage(lang, countryId, scope, features, ranked, rankableCount) 
       <h1>${escapeHtml(heading)}</h1>
       <p class="lead">${escapeHtml(T.lead(place, topNames))}</p>
       <p>${escapeHtml(T.scope(fmtNum(rankableCount, lang), popFloor))}</p>
-      <table>
+${fi ? `      <h2>${escapeHtml(T.postal(place))}</h2>\n` : ''}      <table>
         <caption>${escapeHtml(T.tableCaption(place))}</caption>
         <thead><tr><th scope="col" class="num">${escapeHtml(RANK_TEXT[lang].colRank)}</th><th scope="col">${escapeHtml(RANK_TEXT[lang].colArea)}</th><th scope="col">${escapeHtml(C.codeCol(lang))}</th>${muniCol}<th scope="col" class="num">${escapeHtml(TEXT[lang].colPopulation)}</th><th scope="col" class="num">${escapeHtml(C.incomeCol(lang))}</th><th scope="col" class="num">${escapeHtml(T.colIndex)}</th></tr></thead>
         <tbody>
@@ -1412,8 +1446,9 @@ ${rows}
       <p><a class="cta" href="${mapHref}">${escapeHtml(T.mapCta(place))}</a></p>
 ${sides.length ? `      <h2>${escapeHtml(T.sideHeading)}</h2>\n${sides.map((x) => x.html).join('\n')}\n` : ''}      <h2>${escapeHtml(T.faqHeading)}</h2>
 ${faqHtml}
+${fi ? buildScoreSections(lang, features, national ? 'fi' : scope.regionId) : `      ${scoreLink(lang)}`}
 ${muniIndex}
-${buildCiteSection(lang, T.title(heading, CITE_YEAR), canonical)}`;
+${buildCiteSection(lang, title, canonical)}`;
 
   const itemList = {
     '@context': 'https://schema.org',
@@ -1447,7 +1482,7 @@ ${buildCiteSection(lang, T.title(heading, CITE_YEAR), canonical)}`;
 
   return htmlPage({
     lang,
-    title: T.title(heading, CITE_YEAR),
+    title,
     description: T.desc(place, topNames, fmtNum(rankableCount, lang)),
     canonical,
     alternates,
@@ -1457,6 +1492,100 @@ ${buildCiteSection(lang, T.title(heading, CITE_YEAR), canonical)}`;
     footer: C.footer?.(lang),
     rights: C.rights,
   });
+}
+
+// ---------------------------------------------------------------------------
+// How the score is made: a short version on every Finnish "best" page (with that place's own
+// answer to "who should weight what") and the full one at /laatuindeksi/, /en/quality-index/,
+// /sv/kvalitetsindex/. Weights, sources and years are read from the index and the registry,
+// so the prose cannot fall behind them.
+// ---------------------------------------------------------------------------
+
+const scorePath = (lang) => `${lang === 'fi' ? '' : `/${lang}`}/${SCORE_TEXT[lang].slug}/`;
+const scoreLink = (lang) => `<p><a href="${scorePath(lang)}">${escapeHtml(SCORE_TEXT[lang].more)}</a></p>`;
+const SCORE_FACTORS = (() => {
+  const w = getDefaultWeights();
+  return QUALITY_FACTORS.filter((f) => w[f.id]).map((f) => ({ f, weight: Math.abs(w[f.id]) })).sort((a, b) => b.weight - a.weight);
+})();
+
+/** "turvallisuus ja mielenrauha 23 %, …", from the factors' own weights. */
+function dimensionShares(lang) {
+  return QUALITY_DIMENSIONS
+    .map((d) => ({ d, share: SCORE_FACTORS.filter((x) => getFactorDimension(x.f.id) === d.id).reduce((s, x) => s + x.weight, 0) }))
+    .filter((x) => x.share > 0).sort((a, b) => b.share - a.share)
+    .map((x) => `${x.d.label[lang].toLowerCase()} ${x.share} %`).join(', ');
+}
+
+function scoreSourcesTable(lang) {
+  const S = SCORE_TEXT[lang];
+  const rows = SCORE_FACTORS.map(({ f, weight }) => {
+    const reg = REGISTRY.metrics?.[factorProperties(f, 'fi')[0]] ?? {};
+    return `          <tr><td>${escapeHtml(f.label[lang])}</td><td class="num">${weight} %</td><td>${escapeHtml(reg.source ?? '')}</td><td class="num">${escapeHtml(String(reg.vintage ?? ''))}</td></tr>`;
+  }).join('\n');
+  const date = new Date(BUILD_METADATA.generated).toLocaleDateString(LOCALE_TAG[lang], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `      <h2>${escapeHtml(S.sources)}</h2>
+      <p>${escapeHtml(S.sourcesNote(date))}</p>
+      <table>
+        <thead><tr><th scope="col">${escapeHtml(S.colFactor)}</th><th scope="col" class="num">${escapeHtml(S.colWeight)}</th><th scope="col">${escapeHtml(S.colSource)}</th><th scope="col" class="num">${escapeHtml(S.colYear)}</th></tr></thead>
+        <tbody>
+${rows}
+        </tbody>
+      </table>`;
+}
+
+/** Each ready-made weighting's top `n` areas among `features`, linked to the map with it on. */
+function personaList(lang, features, mapCity, n) {
+  const S = SCORE_TEXT[lang];
+  const rows = PERSONAS.map((p) => {
+    const top = rankFeatures(features, { property: `_persona_${p.id}`, higherIsBetter: true }, n)
+      .map((f) => `<a href="${AREA_PREFIX[lang]}/${escapeHtml(toSlug(f.properties.pno, f.properties.nimi))}/">${escapeHtml(getDisplayName(f.properties, lang))}</a>`).join(', ');
+    return `          <tr><td><a href="/?city=${escapeHtml(mapCity)}&amp;layer=quality_index&amp;qp=${p.id}">${escapeHtml(p.label[lang])}</a><br><span class="muted">${escapeHtml(p.description[lang])}</span></td><td>${top}</td></tr>`;
+  }).join('\n');
+  return `      <h2>${escapeHtml(S.why)}</h2>
+      <p>${escapeHtml(S.whyLead)}</p>
+      <table>
+        <thead><tr><th scope="col">${escapeHtml(S.persona)}</th><th scope="col">${escapeHtml(n > 1 ? S.topThree : S.top)}</th></tr></thead>
+        <tbody>
+${rows}
+        </tbody>
+      </table>`;
+}
+
+function buildScoreSections(lang, features, mapCity) {
+  const S = SCORE_TEXT[lang];
+  return `${personaList(lang, features, mapCity, 1)}
+      <h2>${escapeHtml(S.how)}</h2>
+      <p>${escapeHtml(S.lead(dimensionShares(lang)))} ${escapeHtml(S.steps)}</p>
+${scoreSourcesTable(lang)}
+      ${scoreLink(lang)}`;
+}
+
+/** The standalone methodology page. */
+function buildScorePage(lang) {
+  const S = SCORE_TEXT[lang];
+  const alternates = Object.fromEntries(LANGS.map((l) => [l, `${SITE_ORIGINS[l]}${scorePath(l)}`]));
+  const lead = S.lead(dimensionShares(lang));
+  const jsonLd = [
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
+      { '@type': 'ListItem', position: 2, name: S.h1 },
+    ] },
+    { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [[S.how, `${lead} ${S.steps}`], [S.why, S.whyLead.replace(/:$/, '.')]]
+      .map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ].map((o) => `    <script type="application/ld+json">${safeJson(o)}</script>`).join('\n');
+  const body = `      <p class="crumbs"><a href="/">naapurustot.fi</a> / ${escapeHtml(S.h1)}</p>
+      <h1>${escapeHtml(S.h1)}</h1>
+      <p class="lead">${escapeHtml(lead)}</p>
+      <h2>${escapeHtml(S.how)}</h2>
+      <p>${escapeHtml(S.steps)}</p>
+      <p>${escapeHtml(S.limits)}</p>
+${scoreSourcesTable(lang)}
+${personaList(lang, RANKABLE, 'fi', 3)}
+      <p>${escapeHtml(S.ownNote)}</p>
+      <p><a class="cta" href="/?city=fi&amp;layer=quality_index">${escapeHtml(S.own)}</a></p>
+      <p><a href="${bestPath(null, lang)}">${escapeHtml(S.best)} →</a> · <a href="${{ fi: '/tietolahteet/', en: '/en/data-sources/', sv: '/sv/datakallor/' }[lang]}">${escapeHtml(S.allSources)} →</a></p>
+${buildCiteSection(lang, S.title, alternates[lang])}`;
+  return htmlPage({ lang, title: `${S.title} | naapurustot.fi`, description: S.desc(SCORE_FACTORS.length), canonical: alternates[lang], alternates, jsonLd, body, expectFaq: true });
 }
 
 /** A Swedish kommun's name in `lang` (Finnish pages use a Finnish exonym where one exists). */
@@ -2358,6 +2487,11 @@ function writeBestSet(countryId, scope, features, topN) {
   bestManifest.push(bestAlternates(slug));
 }
 writeBestSet('fi', null, RANKABLE, BEST_NATIONAL_TOP_N);
+for (const lang of LANGS) {
+  const dir = join(DIST, ...scorePath(lang).split('/').filter(Boolean));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'index.html'), buildScorePage(lang));
+}
 for (const scope of bestScopes) writeBestSet('fi', scope, scope.features, BEST_TOP_N);
 if (seBestScopes.length) {
   writeBestSet('se', null, seRegions.flatMap((r) => r.features), BEST_NATIONAL_TOP_N);

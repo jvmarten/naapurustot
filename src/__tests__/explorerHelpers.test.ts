@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import type { Polygon } from 'geojson';
 import { centreOf, distanceM, circle, toMercator, touchesArea } from '../components/profile/explorer/geo';
 import { bandLower, floodClass, NOISE_BANDS } from '../components/profile/explorer/env';
-import { decodePolyline, nextWeekdayMorning, buildQuery, isoLocal } from '../components/profile/explorer/route';
-import { helsinkiInstant } from '../components/profile/explorer/time';
+import { decodePolyline, nextWeekdayMorning, buildQuery } from '../components/profile/explorer/route';
+import { fromHelsinkiWall, helsinkiInstant, toHelsinkiWall } from '../components/profile/explorer/time';
 import { countWithin } from '../components/profile/explorer/services';
 import { inArea } from '../utils/servicePoints';
 
@@ -50,16 +50,15 @@ describe('route', () => {
     expect(decodePolyline('_p~iF~ps|U_ulLnnqC_mqNvxq`@')).toEqual([[-120.2, 38.5], [-120.95, 40.7], [-126.453, 43.252]]);
   });
   it('finds the next weekday morning', () => {
-    const fri = new Date(2026, 11, 18, 9, 0); // Friday after 8
-    expect(nextWeekdayMorning(fri).getDay()).toBe(1);
-    const mon = new Date(2026, 11, 21, 7, 0);
-    const m = nextWeekdayMorning(mon);
-    expect([m.getDate(), m.getHours()]).toEqual([21, 8]);
+    // 08:00 in Helsinki, whatever zone the visitor's device is in.
+    expect(nextWeekdayMorning(new Date('2026-12-18T09:00:00+02:00')).toISOString()).toBe('2026-12-21T06:00:00.000Z'); // Friday after 8 → Monday
+    expect(nextWeekdayMorning(new Date('2026-12-21T07:00:00+02:00')).toISOString()).toBe('2026-12-21T06:00:00.000Z');
+    expect(nextWeekdayMorning(new Date('2026-06-15T00:30:00+03:00')).toISOString()).toBe('2026-06-15T05:00:00.000Z'); // still Sunday in UTC
   });
   it('asks for direct-only legs outside transit and passes the time', () => {
-    const q = buildQuery([24.9, 60.2], [25, 60.1], 'bike', { kind: 'arrive', at: new Date(2026, 11, 21, 8, 0) });
+    const q = buildQuery([24.9, 60.2], [25, 60.1], 'bike', { kind: 'arrive', at: new Date('2026-12-21T08:00:00+02:00') });
     expect(q).toContain('directOnly:true,direct:[BICYCLE]');
-    expect(q).toContain(`latestArrival:"${isoLocal(new Date(2026, 11, 21, 8, 0))}"`);
+    expect(q).toContain('latestArrival:"2026-12-21T06:00:00.000Z"');
     expect(buildQuery([0, 0], [1, 1], 'transit', { kind: 'now' })).not.toContain('modes:');
   });
 });
@@ -68,6 +67,11 @@ describe('time', () => {
   it('turns Helsinki wall-clock minutes into the instant, across DST', () => {
     expect(helsinkiInstant(new Date(Date.UTC(2026, 11, 21)), 12 * 60).toISOString()).toBe('2026-12-21T10:00:00.000Z'); // EET +2
     expect(helsinkiInstant(new Date(Date.UTC(2026, 5, 21)), 12 * 60).toISOString()).toBe('2026-06-21T09:00:00.000Z'); // EEST +3
+  });
+  it('reads and writes a time field in Helsinki time', () => {
+    expect(toHelsinkiWall(new Date('2026-12-31T22:05:00Z'))).toBe('2027-01-01T00:05');
+    expect(fromHelsinkiWall('2027-01-01T00:05').toISOString()).toBe('2026-12-31T22:05:00.000Z');
+    expect(fromHelsinkiWall('2026-06-21T12:30').toISOString()).toBe('2026-06-21T09:30:00.000Z');
   });
 });
 

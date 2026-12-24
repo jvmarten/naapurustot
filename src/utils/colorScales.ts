@@ -100,6 +100,7 @@ export type LayerId =
   // Phase 9: Real open data layers
   | 'rental_price'
   | 'price_to_rent'
+  | 'rental_yield'
   | 'walkability'
   | 'traffic_accidents'
   | 'property_price_change'
@@ -1148,6 +1149,17 @@ export const LAYERS: LayerConfig[] = [
     stops: [10, 15, 18, 20, 23, 26, 30, 40],
     format: years,
     higherIsBetter: false,
+  },
+  // Gross: before the maintenance charge, empty months, tax and repairs. High is good for a
+  // landlord but mostly means cheap homes, so the ramp is neutral, not green to red.
+  {
+    id: 'rental_yield',
+    labelKey: 'layer.rental_yield',
+    property: 'gross_rental_yield_pct',
+    unit: '%',
+    colors: ['#fcfbfd', '#efedf5', '#dadaeb', '#bcbddc', '#9e9ac8', '#807dba', '#6a51a3', '#4a1486'],
+    stops: [3.5, 5, 6, 7, 8.5, 10, 12, 16],
+    format: pct,
   },
   {
     id: 'walkability',

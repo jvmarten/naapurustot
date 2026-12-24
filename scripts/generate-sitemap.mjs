@@ -135,6 +135,12 @@ pagesUrls.push({ loc: liveUv.fi, priority: '0.5', changefreq: 'monthly', alterna
 pagesUrls.push({ loc: liveUv.en, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
 pagesUrls.push({ loc: liveUv.sv, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
 
+// How the quality index is made (prerender-hubs.mjs, buildScorePage).
+const score = { fi: `${ORIGIN}/laatuindeksi/`, en: `${ORIGIN}/en/quality-index/`, sv: `${ORIGIN}/sv/kvalitetsindex/` };
+pagesUrls.push({ loc: score.fi, priority: '0.8', changefreq: 'monthly', alternates: score });
+pagesUrls.push({ loc: score.en, priority: '0.7', changefreq: 'monthly', alternates: score });
+pagesUrls.push({ loc: score.sv, priority: '0.7', changefreq: 'monthly', alternates: score });
+
 // /visa/ — Naapurustovisa, in three languages; a new daily quiz every day.
 const quiz = {
   fi: `${SITE_ORIGINS.fi}/visa/`,

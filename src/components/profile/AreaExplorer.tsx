@@ -35,11 +35,9 @@ import { EnvTab } from './explorer/EnvTab';
 import { RouteTab } from './explorer/RouteTab';
 import { SunTab } from './explorer/SunTab';
 import { ProfileSearch } from './explorer/ProfileSearch';
-import { LISTING_PILOT, getListings, hasSession, rememberListings, sawListings, type Listing } from './explorer/listings';
+import { LISTING_PILOT, getListings, type Listing } from './explorer/listings';
 
-// Homes for sale and for rent: an admin-only pilot in one area, so its code loads only for a
-// signed-in reader there, and its tab appears only once the server has answered that they are admin
-// (on a device where it has said so before, at once).
+// Homes for sale and for rent: a pilot in one area, so its code loads only when its tab opens there.
 const importListingsTab = () => import('./explorer/ListingsTab');
 const ListingsTab = lazy(() => importListingsTab().then((m) => ({ default: m.ListingsTab })));
 
@@ -95,26 +93,21 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const navigate = useNavigate();
   // An area opened from the map in another region remounts this: keep the tab it was on.
   const [chosen, setTab] = useState<Tab>(() => (location.state as { tab?: Tab } | null)?.tab ?? 'area');
-  // The server's answer for an area: its listings, or why there are none (null = not for this reader).
-  const [homes, setHomes] = useState<{ pno: string; rows?: Listing[]; error?: string | null } | null>(null);
+  // The server's answer for an area: its listings, or why there are none.
+  const [homes, setHomes] = useState<{ pno: string; rows?: Listing[]; error?: string } | null>(null);
   const areaId = feature.properties?.pno as string;
   const answer = homes?.pno === areaId ? homes : null;
-  const canHomes = areaId === LISTING_PILOT && hasSession() && (answer ? answer.error !== null : sawListings());
+  const canHomes = areaId === LISTING_PILOT;
   const tab = chosen === 'homes' && !canHomes ? 'area' : chosen;
+  const wantHomes = tab === 'homes' && !answer?.rows;
+  // Asked for when the tab opens, and again on the next opening if that failed.
   useEffect(() => {
-    if (areaId !== LISTING_PILOT || !hasSession()) return;
+    if (!wantHomes) return;
     let alive = true;
-    const known = sawListings();
-    if (known) importListingsTab().catch(() => { /* asked for again when the tab opens */ });
-    getListings(areaId).then((r) => {
-      if (!alive) return;
-      const refused = r.status === 401 || r.status === 403;
-      if (r.data || refused) rememberListings(!!r.data);
-      // A failed request says so in a tab already shown; it never makes one appear.
-      setHomes({ pno: areaId, rows: r.data?.listings, error: r.data ? undefined : refused || !known ? null : r.error });
-    });
+    importListingsTab().catch(() => { /* asked for again when the list is drawn */ });
+    getListings(areaId).then((r) => { if (alive) setHomes({ pno: areaId, rows: r.data?.listings, error: r.error }); });
     return () => { alive = false; };
-  }, [areaId]);
+  }, [areaId, wantHomes]);
   const [pick, setPick] = useState<{ p: LngLat; label?: string } | null>(() => pointFromUrl(location.search));
   const picked = pick?.p ?? null;
   const setPicked = (p: LngLat | null) => setPick(p && { p });

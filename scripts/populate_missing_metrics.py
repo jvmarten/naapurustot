@@ -16,6 +16,8 @@ from pathlib import Path
 
 import requests
 
+from rental_yield import gross_yield
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s",
@@ -231,6 +233,7 @@ def main():
             ptr_count += 1
         else:
             props["price_to_rent_ratio"] = None
+        props["gross_rental_yield_pct"] = gross_yield(price, rent)
     logger.info("Computed price-to-rent ratio for %s/%s postal codes", ptr_count, len(features))
 
     # 4. Calculate walkability index

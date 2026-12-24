@@ -11,15 +11,16 @@ import { plan, ROUTING_ENABLED, MODE_COLOR, nextWeekdayMorning, type Itinerary, 
 import { drop, setGeo } from './mapUtil';
 import { Note, Panel, Pills, type TabProps } from './shared';
 import type { LngLat } from './geo';
+import { TZ, fromHelsinkiWall, toHelsinkiWall } from './time';
 
 type WhenKind = 'now' | 'depart' | 'arrive' | 'morning';
 
-const hm = (ms: number) => new Date(ms).toLocaleTimeString(getLang(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+// Finnish time whatever the visitor's own zone: that is what the stops' timetables say.
+const hm = (ms: number) => new Date(ms).toLocaleTimeString(getLang(), { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const mins = (s: number) => {
   const m = Math.round(s / 60);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 };
-const toInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 export const RouteTab: React.FC<TabProps> = ({ map, point, pointLabel, clickRef }) => {
   const [dest, setDest] = useState<{ p: LngLat; label: string } | null>(null);
@@ -27,7 +28,7 @@ export const RouteTab: React.FC<TabProps> = ({ map, point, pointLabel, clickRef 
   const [hits, setHits] = useState<GeocodeResult[]>([]);
   const [mode, setMode] = useState<TravelMode>('transit');
   const [whenKind, setWhenKind] = useState<WhenKind>('now');
-  const [at, setAt] = useState(() => toInput(new Date()));
+  const [at, setAt] = useState(() => toHelsinkiWall(new Date()));
   const [its, setIts] = useState<Itinerary[] | null | undefined>(undefined);
   const [sel, setSel] = useState(0);
   const searchAc = useRef<AbortController | null>(null);
@@ -51,9 +52,9 @@ export const RouteTab: React.FC<TabProps> = ({ map, point, pointLabel, clickRef 
     if (!dest || !ROUTING_ENABLED) return;
     const ac = new AbortController();
     setIts(undefined); setSel(0);
-    const when = whenKind === 'now' ? { kind: 'now' as const }
+    const when = whenKind === 'now' || (whenKind !== 'morning' && !at) ? { kind: 'now' as const }
       : whenKind === 'morning' ? { kind: 'depart' as const, at: nextWeekdayMorning(new Date()) }
-      : { kind: whenKind, at: new Date(at) };
+      : { kind: whenKind, at: fromHelsinkiWall(at) };
     plan(point, dest.p, mode, when, ac.signal).then(setIts, () => !ac.signal.aborted && setIts(null));
     return () => ac.abort();
   }, [point, dest, mode, whenKind, at]);

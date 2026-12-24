@@ -14,8 +14,9 @@ For questions such as "parhaat asuinalueet Helsingissä", "best neighbourhoods i
 
 "Best" here means the naapurustot.fi Quality Index (0–100): safety, a healthy and calm environment, work and livelihood, and everyday ease (see the methodology in llms-full.txt). It is a convenience summary, not an official rating, and on the map visitors can weight the factors themselves. When citing a ranking, please name the index and link the page. Only areas with at least 200 residents are ranked. Swedish-language pages name Finnish municipalities by their official Swedish names (Helsingfors, Esbo, Åbo), from Statistics Finland's municipality classification.
 
-For a single criterion, the **best-areas-by-metric pages** rank areas by one measured value (quality index, median income, families with children, public transport, air quality, walkability, higher education, students, low unemployment, and safety where it varies within the scope):
+For a single criterion, the **best-areas-by-metric pages** rank areas by one measured value (quality index, median income, best for families, public transport, value for money, air quality, walkability, higher education, students, low unemployment, and safety where it varies within the scope):
 
+- How the score is calculated, its data sources and update dates, and why different people should weight it differently: [Laatuindeksi](https://naapurustot.fi/laatuindeksi/) (en: [Quality index](https://naapurustot.fi/en/quality-index/), sv: [Kvalitetsindex](https://naapurustot.fi/sv/kvalitetsindex/))
 - Finland: `https://naapurustot.fi/parhaat/{metric}/` (en: `/en/best/{metric}/`, sv: `/sv/basta/{metric}/`)
 - Sub-region: `https://naapurustot.fi/kaupunki/{region}/parhaat/{metric}/`
 - Municipality: `https://naapurustot.fi/kunta/{municipality}/parhaat/{metric}/`

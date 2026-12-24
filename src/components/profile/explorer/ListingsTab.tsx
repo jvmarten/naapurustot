@@ -1,6 +1,6 @@
 /**
  * Asunnot: homes for sale and for rent, read weekly from Oikotie (scripts/import_oikotie.mjs).
- * An admin-only pilot in one area (listings.ts); the server decides who is admin.
+ * A public pilot in one area (listings.ts).
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -114,6 +114,8 @@ export const ListingsTab: React.FC<Pick<TabProps, 'map'> & { rows: Listing[] }> 
   const matching = useMemo(() => rows.filter((l) => isRental(l) === (kind === 'rent') && passes(l, filters)), [rows, kind, filters]);
   const shown = useMemo(() => (showHidden ? matching : matching.filter((l) => !hidden.has(l.url))), [matching, hidden, showHidden]);
   const nHidden = matching.filter((l) => hidden.has(l.url)).length;
+  // Whatever the filters: "restore all" takes in the other kind too, and says how many.
+  const allHidden = rows.filter((l) => hidden.has(l.url)).length;
   const filter = (f: Partial<Filters>) => { setOpened(null); setFilters((old) => ({ ...old, ...f })); };
   const cross = (l: Listing) => {
     const next = new Set(hidden);
@@ -124,6 +126,11 @@ export const ListingsTab: React.FC<Pick<TabProps, 'map'> & { rows: Listing[] }> 
     if (!next.size) setShowHidden(false);
     // The card goes with its last home; a building's other homes stay open.
     if (!showHidden && opened?.homes.every((h) => next.has(h.url))) setOpened(null);
+  };
+  const restoreAll = () => {
+    setHidden(new Set());
+    saveHidden([]);
+    setShowHidden(false);
   };
   const crossButton = (l: Listing) => (
     <button type="button" onClick={() => cross(l)} aria-label={`${t(hidden.has(l.url) ? 'explorer.homes_restore' : 'explorer.homes_hide')}: ${l.address}`}
@@ -192,11 +199,18 @@ export const ListingsTab: React.FC<Pick<TabProps, 'map'> & { rows: Listing[] }> 
           {(filters.rooms.length > 0 || filters.maxPrice > 0 || filters.minSize > 0) && (
             <button type="button" onClick={() => filter(NO_FILTERS)} className="text-xs text-brand-700 dark:text-brand-300 hover:underline">{t('explorer.homes_clear')}</button>
           )}
-          {nHidden > 0 && (
-            <label className="flex items-center gap-2 text-xs">
-              <input type="checkbox" checked={showHidden} onChange={(e) => { setOpened(null); setShowHidden(e.target.checked); }} className="h-4 w-4 accent-brand-600" />
-              {fillTemplate(t('explorer.homes_show_hidden'), { n: num(nHidden) })}
-            </label>
+          {allHidden > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs">
+              {nHidden > 0 && (
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={showHidden} onChange={(e) => { setOpened(null); setShowHidden(e.target.checked); }} className="h-4 w-4 accent-brand-600" />
+                  {fillTemplate(t('explorer.homes_show_hidden'), { n: num(nHidden) })}
+                </label>
+              )}
+              <button type="button" onClick={restoreAll} className="text-brand-700 dark:text-brand-300 hover:underline">
+                {fillTemplate(t('explorer.homes_restore_all'), { n: num(allHidden) })}
+              </button>
+            </div>
           )}
           {!matching.length && <p>{t('explorer.homes_no_match')}</p>}
         </div>
