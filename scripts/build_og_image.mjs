@@ -1,5 +1,6 @@
 /**
- * The site-wide social card (public/og-image.png, 1200×630): the
+ * The site-wide social cards (public/og-image.png and kindofplace.com's
+ * public/og-image-global.png, 1200×630): the
  * wordmark and what the site is beside a quality-index map of every area it covers —
  * Finland's postal-code areas and Sweden's DeSO areas, each coloured by the score the map
  * computes (computeQualityIndices with the app's own per-country ranges and calibration),
@@ -98,7 +99,7 @@ const stat = (x, value, label) =>
   `  <text x="${x}" y="432" font-family="${FONT}" font-weight="700" font-size="40" fill="#f8fafc">${value}</text>\n` +
   `  <text x="${x}" y="462" font-family="${FONT}" font-weight="500" font-size="19" fill="#94a3b8">${label}</text>`;
 
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+const card = (c) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="${W}" y2="${H}" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#0b1a30"/>
@@ -117,25 +118,41 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
 ${mapPaths}
   </g>
 
-  <text x="72" y="118" font-family="${FONT}" font-weight="800" font-size="46" letter-spacing="-1"><tspan fill="#ffffff">naapurustot</tspan><tspan fill="#36adf6">.fi</tspan></text>
+  <text x="72" y="118" font-family="${FONT}" font-weight="800" font-size="46" letter-spacing="-1"><tspan fill="#ffffff">${c.logo[0]}</tspan><tspan fill="#36adf6">${c.logo[1]}</tspan></text>
 
   <text font-family="${FONT}" font-weight="700" font-size="58" letter-spacing="-1.5" fill="#ffffff">
-    <tspan x="72" y="228">Löydä paras</tspan>
-    <tspan x="72" y="296">asuinalue kartalta</tspan>
+    <tspan x="72" y="228">${c.headline[0]}</tspan>
+    <tspan x="72" y="296">${c.headline[1]}</tspan>
   </text>
-  <text x="72" y="346" font-family="${FONT}" font-weight="500" font-size="23" fill="#cbd5e1">Hinnat, palvelut, koulut, turvallisuus – Suomi ja Ruotsi</text>
+  <text x="72" y="346" font-family="${FONT}" font-weight="500" font-size="23" fill="#cbd5e1">${c.line}</text>
 
-${stat(72, areas, 'aluetta')}
-${stat(290, '100+', 'karttatasoa')}
-${stat(470, '140', 'seutua')}
+${stat(72, c.areas, c.labels[0])}
+${stat(290, '100+', c.labels[1])}
+${stat(470, '140', c.labels[2])}
 
-  <text x="72" y="522" font-family="${FONT}" font-weight="600" font-size="16" letter-spacing="1.5" fill="#94a3b8">LAATUINDEKSI</text>
+  <text x="72" y="522" font-family="${FONT}" font-weight="600" font-size="16" letter-spacing="1.5" fill="#94a3b8">${c.index}</text>
   <rect x="72" y="536" width="272" height="10" rx="5" fill="url(#ramp)"/>
-  <text x="72" y="570" font-family="${FONT}" font-weight="500" font-size="15" fill="#64748b">heikompi</text>
-  <text x="344" y="570" font-family="${FONT}" font-weight="500" font-size="15" fill="#64748b" text-anchor="end">parempi</text>
+  <text x="72" y="570" font-family="${FONT}" font-weight="500" font-size="15" fill="#64748b">${c.worse}</text>
+  <text x="344" y="570" font-family="${FONT}" font-weight="500" font-size="15" fill="#64748b" text-anchor="end">${c.better}</text>
 </svg>
 `;
 
-const png = new Resvg(svg, { fitTo: { mode: 'width', value: W }, font: { loadSystemFonts: true, defaultFontFamily: 'Inter' } }).render().asPng();
-writeFileSync(join(ROOT, 'public', 'og-image.png'), png);
-console.log(`og-image: ${areas} areas, svg ${(svg.length / 1024).toFixed(0)} kB, png ${(png.length / 1024).toFixed(0)} kB`);
+const CARDS = {
+  'og-image.png': {
+    logo: ['naapurustot', '.fi'], headline: ['Löydä paras', 'asuinalue kartalta'],
+    line: 'Hinnat, palvelut, koulut, turvallisuus – Suomi ja Ruotsi', areas,
+    labels: ['aluetta', 'karttatasoa', 'seutua'], index: 'LAATUINDEKSI', worse: 'heikompi', better: 'parempi',
+  },
+  'og-image-global.png': {
+    logo: ['kindof', '.place'], headline: ['Find the best', 'place to live'],
+    line: 'Prices, services, schools, safety – Finland and Sweden', areas: (fi.length + se.length).toLocaleString('en-GB'),
+    labels: ['areas', 'map layers', 'regions'], index: 'QUALITY INDEX', worse: 'lower', better: 'higher',
+  },
+};
+
+for (const [file, c] of Object.entries(CARDS)) {
+  const svg = card(c);
+  const png = new Resvg(svg, { fitTo: { mode: 'width', value: W }, font: { loadSystemFonts: true, defaultFontFamily: 'Inter' } }).render().asPng();
+  writeFileSync(join(ROOT, 'public', file), png);
+  console.log(`${file}: svg ${(svg.length / 1024).toFixed(0)} kB, png ${(png.length / 1024).toFixed(0)} kB`);
+}

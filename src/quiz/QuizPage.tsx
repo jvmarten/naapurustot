@@ -32,6 +32,7 @@ import {
   MAX_POINTS, QUESTION_MS, READ_MS, QUESTIONS_PER_GAME, THEMES, DIFFICULTIES,
   type Difficulty, type Dict, type Grade, type Loc, type Question, type QuizLang, type SliderQuestion, type Term, type Theme,
 } from './questions';
+import { Wordmark } from '../components/Wordmark';
 
 const QuizMap = lazy(() => import('./QuizMap'));
 
@@ -626,7 +627,7 @@ export const QuizPage: React.FC = () => {
 
   const header = (
     <header className="flex items-center justify-between gap-3 border-b border-surface-200 px-4 py-3 dark:border-surface-800">
-      <Link to={home} className="font-display text-lg font-bold">naapurustot<span className="text-brand-600">.fi</span></Link>
+      <Link to={home} className="font-display text-lg font-bold"><Wordmark accent="text-brand-600" /></Link>
       <div className="flex items-center gap-3">
         <span className="hidden font-display font-semibold sm:inline">{L ? tr(L, 'title') : ''}</span>
         {/* The site's FI/EN/SV toggle, drawn here: importing the shared component split it

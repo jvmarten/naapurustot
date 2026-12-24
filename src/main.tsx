@@ -10,6 +10,7 @@ import { installPointerKindTracking } from './utils/pointerKind';
 import { isInjectedPageScriptError, isInjectedScriptSyntaxError } from './utils/sentryFilters';
 import { detectBrowserLang, getLang, setLang, loadFiExtra, loadFiDetail } from './utils/i18n';
 import { isGlobalSite } from './utils/site';
+import { Wordmark } from './components/Wordmark';
 import './index.css';
 
 // O2: first-visit language auto-detection. Runs only in the browser entry (tests
@@ -270,7 +271,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route path="/" element={
                 <Suspense fallback={
                   <div className="app-boot" aria-hidden="true">
-                    <div className="app-boot__mark">naapurustot<span>.fi</span></div>
+                    <div className="app-boot__mark"><Wordmark accent="" /></div>
                     <div className="app-boot__bar"></div>
                   </div>
                 }>

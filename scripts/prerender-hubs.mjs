@@ -28,7 +28,7 @@ import { buildSocialCardSvg } from './social-card.mjs';
 // doubled, the hreflang cluster broke, or a JSON-LD block is unparseable, instead
 // of silently shipping corrupted hub/ranking/directory/landing pages. htmlPage()
 // is the single choke point every hub builder returns through.
-import { assertHeadIntegrity } from './prerender-lib.mjs';
+import { assertHeadIntegrity, GLOBAL_NAME_SCRIPT } from './prerender-lib.mjs';
 // CF-12: reuse the app's data-processing so ranking pages score quality_index and
 // the quick-win metrics (child_ratio etc.) exactly as the map does. Type-only
 // imports → Node's TypeScript stripping (22.18+/24) loads them without a build.
@@ -440,7 +440,7 @@ ${body}
     <footer class="site-footer">
       <span>${footer}</span>
       <span><a href="${scorePath(lang)}">${discovery.score}</a> · <a href="${discovery.sourcesUrl}">${discovery.sources}</a> · <a href="/avoin-data/">${discovery.open}</a> · <a href="/">naapurustot.fi</a></span>
-    </footer>
+    </footer>${lang === 'fi' ? '' : GLOBAL_NAME_SCRIPT}
   </body>
 </html>
 `;

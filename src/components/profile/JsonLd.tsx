@@ -1,7 +1,7 @@
 import React from 'react';
 import type { NeighborhoodProperties } from '../../utils/metrics';
 import { t, type Lang } from '../../utils/i18n';
-import { SITE_ORIGINS } from '../../utils/site';
+import { BRAND, SITE_ORIGINS } from '../../utils/site';
 import {
   computeNeighbourhoodPercentiles,
   standingFromTop,
@@ -364,7 +364,7 @@ export const JsonLd: React.FC<JsonLdProps> = ({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: SITE_ORIGINS[lang] },
+      { '@type': 'ListItem', position: 1, name: BRAND.name, item: SITE_ORIGINS[lang] },
       { '@type': 'ListItem', position: 2, name: cityName, item: hubUrl },
       { '@type': 'ListItem', position: 3, name: displayName },
     ],

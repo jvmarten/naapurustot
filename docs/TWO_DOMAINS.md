@@ -10,7 +10,7 @@ Both were bought at Porkbun.
 |---|---|
 | 1. Domains bought, pointed at the droplet | done 2026-12-24 |
 | 2. Groundwork, nothing visible | done 2026-12-24 |
-| 3. kindofplace.com live but `noindex`, with its own name, cards and front page | serving since 2026-12-24, still under the old name |
+| 3. kindofplace.com live but `noindex`, with its own name, cards and front page | done 2026-12-24, waiting for the owner's check |
 | 4. The switch: canonicals move, 301s from the old addresses | after the owner has checked step 3 |
 
 ## Step 2: what is in place
@@ -37,15 +37,21 @@ Operator (web consoles):
 Code:
 1. *(done)* Caddy: a site block for kindofplace.com on the same release folder with `X-Robots-Tag: noindex`,
    redirects for www and `kindof.place`, and the API under both names.
-2. The name per site: page titles, `og:site_name`, JSON-LD names, social cards, header wordmark,
-   the locale strings with "naapurustot.fi" in them, manifest, favicon, `index.html`'s boot mark.
+2. *(done)* The name per site, decided by the visited address, not the language: `BRAND` in
+   `src/utils/site.ts` (the wordmark is `kindof.place`, in sentences "Kind of Place"). Write new
+   English and Swedish strings with "naapurustot.fi" as before: `rebrand()` swaps the name when
+   a dictionary loads. Hub pages do the same with a small script (`GLOBAL_NAME_SCRIPT`), so
+   their HTML still carries the old name until step 4.
 3. *(done)* The map's language at `/` on kindofplace.com: English, or Swedish for a Swedish
-   browser. Its HTML head is still the Finnish one: `/` there needs its own `index.html`.
+   browser. Its front page is `dist/index.global.html` (`scripts/build_global_home.mjs`), with
+   its own head, icon, manifest and card (`og-image-global.png`).
 4. Umami: count the new domain as its own website.
 
 ## Step 4: to do
 
-1. `SITE_ORIGINS.en` and `.sv` → `https://kindofplace.com`; drop the `noindex`. The alternates'
+1. `SITE_ORIGINS.en` and `.sv` → `https://kindofplace.com`; drop the `noindex`. Run the
+   prerendered en/sv pages (titles, `og:site_name`, JSON-LD, the hubs' wordmark) through
+   `rebrand()` at build time and drop `GLOBAL_NAME_SCRIPT`. The alternates'
    `x-default` should become the English page. Each domain needs a sitemap of its own pages.
    A trial build with the two flipped (2026-12-24) put every canonical, alternate and sitemap
    link on the right domain. What it left on naapurustot.fi all comes from `index.html`: its own

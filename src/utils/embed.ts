@@ -7,6 +7,7 @@
  * is intentionally not reactive — entering/leaving embed mode requires a reload.
  */
 import { DEFAULT_VIEW } from './regions';
+import { BRAND } from './site';
 
 function detectEmbed(): boolean {
   if (typeof window === 'undefined') return false;
@@ -76,7 +77,7 @@ export function buildEmbedSnippet(state: EmbedState & { origin?: string }): stri
     `var f=document.getElementById("${id}");if(f&&e.data.height){f.style.height=e.data.height+"px";}}});</script>`;
   return (
     `<iframe id="${id}" src="${url}" width="640" height="480" ` +
-    `style="border:0;border-radius:12px;max-width:100%;width:100%" loading="lazy" title="naapurustot.fi"></iframe>\n${script}`
+    `style="border:0;border-radius:12px;max-width:100%;width:100%" loading="lazy" title="${BRAND.name}"></iframe>\n${script}`
   );
 }
 
