@@ -1751,7 +1751,6 @@
   "quality_axis.livelihood": "Work & income",
   "quality_axis.mobility": "Mobility",
   "quality_axis.services": "Services",
-  "note.quality_radar": "Pull a corner outward if it matters to you, or push it in if it does not. The dashed line is the default, and the percentage is its share of the index.",
   "note.quality_signed": "Every slider runs both ways: + favours higher values, − favours lower ones. 0 leaves the metric out.",
   "layer.rental_yield": "Rental yield (gross)",
   "metric_explanation.gross_rental_yield_pct": "A year's rent as a percentage of the home's price, before the maintenance charge, empty months, tax and repairs. A high figure often comes from cheap homes, not from a safe return.",

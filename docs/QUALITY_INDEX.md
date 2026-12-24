@@ -309,8 +309,9 @@ placeholders.
 
 The weight editor opens on a radar with six directions (`src/utils/qualityAxes.ts`): safety,
 nature, quiet, work and income, mobility, services. Each stands for a bundle of factors.
-Level 50 is the default weight, so the untouched shape is a regular hexagon; 0 leaves the bundle
-out and 100 counts it four times over. The mix inside a bundle is kept, signs included. The radar
+A corner's distance from the centre is the bundle's summed weight, on one scale for all six: equal
+distances are equal shares of the index, and the default is as uneven as its weights are (the
+dashed shape). The centre leaves the bundle out. The mix inside a bundle is kept, signs included. The radar
 is only a view of the same per-factor weights: the advanced view has a slider for every factor,
 and share links, sync and the ready-made profiles are unchanged. While the weights differ from
 the default, the legend and the layer list say so and offer the way back.

@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { QualityRadar } from '../components/QualityRadar';
 import { CustomQualityPanel } from '../components/CustomQualityPanel';
-import { DEFAULT_LEVEL, QUALITY_AXES, axisLevel, axisShare, withAxisLevel } from '../utils/qualityAxes';
-import { FACTOR_DIMENSION, QUALITY_FACTORS, getDefaultWeights, getPersonaWeights, isCustomWeights } from '../utils/qualityIndex';
+import { QUALITY_AXES, axisScale, axisShare, axisWeight, defaultAxisWeight, withAxisWeight } from '../utils/qualityAxes';
+import { FACTOR_DIMENSION, QUALITY_FACTORS, QUALITY_PERSONAS, getDefaultWeights, getPersonaWeights, isCustomWeights } from '../utils/qualityIndex';
 import { t } from '../utils/i18n';
 
 const axis = (id: string) => QUALITY_AXES.find((a) => a.id === id)!;
@@ -18,31 +18,46 @@ describe('quality axes', () => {
     for (const f of QUALITY_FACTORS) if (f.defaultWeight) expect(all, f.id).toContain(f.id);
   });
 
-  it('show the default as a regular shape whose shares add up to 100', () => {
+  it('are as long as their share of the index, in every profile', () => {
+    for (const p of QUALITY_PERSONAS) {
+      const w = getPersonaWeights(p.id);
+      const perPoint = QUALITY_AXES.map((a) => axisShare(w, a) / axisWeight(w, a)).filter(Number.isFinite);
+      for (const k of perPoint) expect(k, p.id).toBeCloseTo(perPoint[0]);
+    }
     const w = getDefaultWeights();
-    for (const a of QUALITY_AXES) expect(axisLevel(w, a), a.id).toBe(DEFAULT_LEVEL);
+    expect(axisWeight(w, axis('livelihood'))).toBeGreaterThan(axisWeight(w, axis('services')) * 4);
     expect(QUALITY_AXES.reduce((s, a) => s + axisShare(w, a), 0)).toBeCloseTo(100);
   });
 
-  it('going back to 50 restores the default weights exactly', () => {
+  it('a regular hexagon means equal shares', () => {
+    const even = QUALITY_AXES.reduce((w, a) => withAxisWeight(w, a, 20), getDefaultWeights());
+    for (const a of QUALITY_AXES) expect(axisShare(even, a), a.id).toBeCloseTo(100 / 6);
+  });
+
+  it('no axis is cut off at the rim, however heavy the advanced sliders make it', () => {
+    expect(axisScale(getDefaultWeights())).toBe(45);
+    expect(axisScale({ ...getDefaultWeights(), income: 100, employment: 100 })).toBe(204);
+  });
+
+  it('going back to the default distance restores the default weights exactly', () => {
     const w = getDefaultWeights();
     for (const a of QUALITY_AXES) {
-      const moved = withAxisLevel(w, a, 90);
+      const moved = withAxisWeight(w, a, 40);
       expect(isCustomWeights(moved), a.id).toBe(true);
-      expect(isCustomWeights(withAxisLevel(moved, a, DEFAULT_LEVEL, w)), a.id).toBe(false);
+      expect(isCustomWeights(withAxisWeight(moved, a, defaultAxisWeight(a), w)), a.id).toBe(false);
     }
   });
 
   it('a harm stays a harm: more quiet weighs noise further below zero', () => {
-    const w = withAxisLevel(getDefaultWeights(), axis('quiet'), 100);
+    const w = withAxisWeight(getDefaultWeights(), axis('quiet'), 28);
     expect(w.noise_pollution).toBe(-28);
   });
 
   it('an axis pushed to zero comes back with its own mix', () => {
     const family = getPersonaWeights('family');
-    const off = withAxisLevel(family, axis('services'), 0);
+    const off = withAxisWeight(family, axis('services'), 0);
     expect(off.services).toBe(0);
-    const back = withAxisLevel(off, axis('services'), axisLevel(family, axis('services')), family);
+    const back = withAxisWeight(off, axis('services'), axisWeight(family, axis('services')), family);
     expect(back.services).toBeGreaterThan(back.school_quality);
     expect(back.school_quality).toBeGreaterThan(0);
   });
@@ -55,11 +70,11 @@ describe('QualityRadar', () => {
     render(<QualityRadar weights={getDefaultWeights()} onChange={onChange} />);
     const sliders = screen.getAllByRole('slider');
     expect(sliders).toHaveLength(6);
-    for (const s of sliders) expect(s.getAttribute('aria-valuenow')).toBe('50');
+    expect(sliders.map((s) => Number(s.getAttribute('aria-valuenow')))).toEqual(QUALITY_AXES.map(defaultAxisWeight));
     fireEvent.keyDown(sliders[0], { key: 'End' });
     act(() => { vi.runAllTimers(); });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect(onChange.mock.calls[0][0].safety).toBe(60);
+    expect(axisWeight(onChange.mock.calls[0][0], axis('safety'))).toBe(45);
   });
 
   it('does not lose the last move when it closes at once', () => {
@@ -77,5 +92,14 @@ describe('CustomQualityPanel', () => {
     expect(document.querySelector('input[type=range]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: t('custom_quality.advanced') }));
     expect(document.querySelectorAll('input[type=range]').length).toBeGreaterThan(6);
+  });
+
+  it('keeps the ready-made profiles folded, naming the one in use', () => {
+    render(<CustomQualityPanel weights={getDefaultWeights()} onChange={vi.fn()} onClose={vi.fn()} />);
+    const fold = screen.getByRole('button', { name: new RegExp(t('custom_quality.personas')) });
+    expect(fold.textContent).toContain('Oletus');
+    expect(screen.queryByRole('button', { name: 'Lapsiperhe' })).toBeNull();
+    fireEvent.click(fold);
+    expect(screen.getByRole('button', { name: 'Lapsiperhe' })).toBeTruthy();
   });
 });

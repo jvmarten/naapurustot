@@ -1,11 +1,11 @@
 /**
  * The simple weight editor's six directions (QualityRadar.tsx): each stands for a bundle of
- * quality-index factors, and a level 0–100 says how much the reader cares about it.
+ * quality-index factors, and its distance from the centre is the bundle's summed weight.
  *
- * 50 is the default weighting, on every axis, so the untouched shape is a regular hexagon;
- * 0 leaves the bundle out and 100 counts it four times over. Levels are only a view of the
- * ordinary per-factor weights: nothing new is stored, and the advanced sliders, profiles,
- * share links and sync keep working on the same map.
+ * One scale for all six, so equal distances are equal shares of the index and a regular
+ * hexagon means "all the same"; the default is as uneven as its weights are. This is only a
+ * view of the ordinary per-factor weights: nothing new is stored, and the advanced sliders,
+ * profiles, share links and sync keep working on the same map.
  */
 import { getDefaultWeights, type QualityWeights } from './qualityIndex';
 
@@ -23,20 +23,18 @@ export const QUALITY_AXES: readonly QualityAxis[] = [
   { id: 'services', factors: ['services', 'school_quality', 'grocery_access', 'restaurants'] },
 ];
 
-export const DEFAULT_LEVEL = 50;
-const MAX_FACTOR = 4;
+/** The rim's weight, unless some axis already weighs more. The profiles' weights total ~100. */
+const MIN_SCALE = 45;
 
 const sumAbs = (w: QualityWeights, ids: readonly string[]) => ids.reduce((s, id) => s + Math.abs(w[id] ?? 0), 0);
 
 const DEFAULTS = getDefaultWeights();
 
-/** Level → how many times the default the axis counts: 0 → 0, 50 → 1, 100 → 4. */
-const toFactor = (level: number) => (level <= 50 ? level / 50 : 1 + ((level - 50) / 50) * (MAX_FACTOR - 1));
-const toLevel = (f: number) => Math.round(f <= 1 ? f * 50 : Math.min(100, 50 + ((f - 1) / (MAX_FACTOR - 1)) * 50));
+export const axisWeight = (w: QualityWeights, axis: QualityAxis): number => sumAbs(w, axis.factors);
+export const defaultAxisWeight = (axis: QualityAxis): number => axisWeight(DEFAULTS, axis);
 
-export function axisLevel(w: QualityWeights, axis: QualityAxis): number {
-  return toLevel(sumAbs(w, axis.factors) / sumAbs(DEFAULTS, axis.factors));
-}
+/** The weight at the rim: grows so that no axis is ever cut off, which would hide a difference. */
+export const axisScale = (w: QualityWeights): number => Math.max(MIN_SCALE, ...QUALITY_AXES.map((a) => axisWeight(w, a)));
 
 /** The axis's share of the whole index, in per cent. */
 export function axisShare(w: QualityWeights, axis: QualityAxis): number {
@@ -45,14 +43,23 @@ export function axisShare(w: QualityWeights, axis: QualityAxis): number {
 }
 
 /**
- * `w` with one axis moved to `level`. The mix inside the axis comes from `mix` (the weights
- * before the reader began dragging), so a profile's own emphasis and signs survive, also
- * after the axis has been down at zero; an axis that had no weight takes the default mix.
+ * `w` with one axis moved to the summed weight `target` (a whole number). The mix inside the
+ * axis comes from `mix` (the weights before the reader began dragging), so a profile's own
+ * emphasis and signs survive, also after the axis has been down at zero; an axis that had no
+ * weight takes the default mix. Rounding leftovers go to the largest fractions, so the sum is
+ * exact and two axes can be made exactly equal.
  */
-export function withAxisLevel(w: QualityWeights, axis: QualityAxis, level: number, mix: QualityWeights = w): QualityWeights {
-  const base = sumAbs(mix, axis.factors) > 0 ? mix : DEFAULTS;
-  const scale = (toFactor(level) * sumAbs(DEFAULTS, axis.factors)) / sumAbs(base, axis.factors);
+export function withAxisWeight(w: QualityWeights, axis: QualityAxis, target: number, mix: QualityWeights = w): QualityWeights {
+  const base = axisWeight(mix, axis) > 0 ? mix : DEFAULTS;
+  const parts = axis.factors.map((id) => {
+    const exact = (Math.abs(base[id] ?? 0) * target) / axisWeight(base, axis);
+    return { id, whole: Math.floor(exact), rest: exact % 1 };
+  });
+  let left = target - parts.reduce((s, p) => s + p.whole, 0);
   const next = { ...w };
-  for (const id of axis.factors) next[id] = Math.max(-100, Math.min(100, Math.round((base[id] ?? 0) * scale))) || 0;
+  for (const p of parts.sort((a, b) => b.rest - a.rest)) {
+    const v = Math.min(100, p.whole + (left-- > 0 ? 1 : 0));
+    next[p.id] = v && (base[p.id] < 0 ? -v : v);
+  }
   return next;
 }
