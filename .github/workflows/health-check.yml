@@ -45,6 +45,10 @@ jobs:
             "https://naapurustot.fi/sitemap.xml" \
             "https://naapurustot.fi/sitemap-alue.xml.gz" \
             "https://naapurustot.fi/alue/00100-helsinki-keskusta-etu-toolo/" \
+            "https://kindofplace.com/" \
+            "https://kindofplace.com/sitemap.xml" \
+            "https://kindofplace.com/sitemap-alue.xml.gz" \
+            "https://kindofplace.com/area/00530-kallio/" \
             "https://naapurustot.fi/data/build_metadata.json"; do
             code=$(http "$url")
             [ "$code" = "200" ] || fails+=("$url returned HTTP $code")

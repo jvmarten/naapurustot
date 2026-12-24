@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getLang, setLang, t, useI18nVersion, type Lang } from '../utils/i18n';
+import { PATHS, ROOT_LANG, onOtherSite } from '../utils/site';
 import { solarFrame } from '../utils/sun';
 import {
   clearSkyUvi,
@@ -87,7 +88,7 @@ const BANDS: [string, number][] = [
 const bandKey = (v: number) => (v < 3 ? 0 : v < 6 ? 1 : v < 8 ? 2 : v < 11 ? 3 : 4);
 
 const LANGS: Lang[] = ['fi', 'en', 'sv'];
-const uvPath = (l: Lang) => (l === 'fi' ? '/live/uv/' : `/${l}/live/uv/`);
+const uvPath = (l: Lang) => `${PATHS.live[l]}/uv/`;
 
 /** A point the reader clicked on the map, waiting to be added. */
 interface Pick {
@@ -375,7 +376,7 @@ export function UvPage({ lang }: { lang?: Lang }) {
     'h-5 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-0 [&::-moz-range-thumb]:bg-white [&::-moz-range-track]:h-1.5 [&::-moz-range-track]:rounded-full [&::-moz-range-track]:bg-white/15 [&::-webkit-slider-runnable-track]:h-1.5 [&::-webkit-slider-runnable-track]:rounded-full [&::-webkit-slider-runnable-track]:bg-white/15 [&::-webkit-slider-thumb]:-mt-[5px] [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-[0_0_0_4px_rgba(245,158,11,.35)] ' +
     ring;
   const probeAlt = probe ? 90 - Math.abs(probe.lat - dec) : 0;
-  const livePath = lang && lang !== 'fi' ? `/${lang}/live/` : '/live/';
+  const livePath = `${PATHS.live[lang ?? ROOT_LANG]}/`;
   const peakOnEarth = noonUvi(dec);
   const pickName =
     pick && pick.place !== 'loading' && pick.place ? pick.place : null;
@@ -402,7 +403,7 @@ export function UvPage({ lang }: { lang?: Lang }) {
                 aria-pressed={lng === l}
                 onClick={() => {
                   void setLang(l);
-                  navigate(uvPath(l));
+                  if (!onOtherSite(l)) navigate(uvPath(l));
                 }}
                 className={`rounded-full px-3 py-1 text-[12px] font-semibold uppercase tracking-wide ${ring} ${
                   lng === l ? 'bg-white text-[#0b1016]' : 'text-[#9aa7b6] hover:text-white'

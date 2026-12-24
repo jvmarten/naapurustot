@@ -8,7 +8,7 @@ const DonateButton = lazy(() => import('./DonateButton').then(m => ({ default: m
 import type { ColorblindType } from '../utils/colorScales';
 import { QUALITY_SCALE_MODES, type QualityScaleMode } from '../utils/qualityScale';
 import { LanguagePicker } from './LanguagePicker';
-import { BRAND } from '../utils/site';
+import { BRAND, PATHS } from '../utils/site';
 
 interface SettingsDropdownProps {
   colorblind: ColorblindType;
@@ -463,7 +463,7 @@ export const SettingsDropdown: React.FC<SettingsDropdownProps> = React.memo(({
           {/* PO-14: privacy & data-handling notice (lang-aware prerendered page) */}
           <div className="border-t border-surface-100 dark:border-surface-700/40 my-1" />
           <a
-            href={lang === 'en' ? '/en/privacy' : lang === 'sv' ? '/sv/integritet' : '/tietosuoja'}
+            href={PATHS.privacy[lang]}
             className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-surface-700 dark:text-surface-200
                        hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"
@@ -477,7 +477,7 @@ export const SettingsDropdown: React.FC<SettingsDropdownProps> = React.memo(({
           {/* X1: Data Sources & Methodology — the desktop-only footer link is
               unreachable on mobile, so surface it here in the gear menu too. */}
           <a
-            href={lang === 'en' ? '/en/data-sources' : lang === 'sv' ? '/sv/datakallor' : '/tietolahteet'}
+            href={PATHS.sources[lang]}
             className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-surface-700 dark:text-surface-200
                        hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors
                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60"

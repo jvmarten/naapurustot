@@ -6,11 +6,10 @@
  */
 import { toSlug } from './slug';
 import { getLang } from './i18n';
+import { PATHS } from './site';
 
 /** Localized profile-page URL for a postal-code area (trailing slash included). */
 export function buildProfileUrl(pno: string, name: string): string {
   const slug = toSlug(pno, name || pno);
-  const lang = getLang();
-  const base = lang === 'en' ? '/en/area/' : lang === 'sv' ? '/sv/omrade/' : '/alue/';
-  return `${base}${slug}/`;
+  return `${PATHS.area[getLang()]}/${slug}/`;
 }

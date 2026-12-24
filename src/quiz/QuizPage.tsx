@@ -33,11 +33,11 @@ import {
   type Difficulty, type Dict, type Grade, type Loc, type Question, type QuizLang, type SliderQuestion, type Term, type Theme,
 } from './questions';
 import { Wordmark } from '../components/Wordmark';
+import { PATHS, langOfPath, onOtherSite } from '../utils/site';
 
 const QuizMap = lazy(() => import('./QuizMap'));
 
 /** The area profile pages, per language (`src/utils/profileUrl.ts`; slug from the Finnish name). */
-const PROFILE_BASE: Record<QuizLang, string> = { fi: '/alue/', en: '/en/area/', sv: '/sv/omrade/' };
 
 
 /** One game: everything needed to deal it again. */
@@ -307,7 +307,7 @@ export const QuizPage: React.FC = () => {
   const location = useLocation();
   // The language is the route's (/visa, /en/quiz, /sv/fragesport): read here rather than
   // passed as a prop, which keeps the three routes in main.tsx byte-identical and cheap.
-  const lang: QuizLang = location.pathname.startsWith('/en/') ? 'en' : location.pathname.startsWith('/sv/') ? 'sv' : 'fi';
+  const lang: QuizLang = langOfPath(location.pathname);
   const [table, setTable] = useState<QuizTable | null>(null);
   const [strings, setStrings] = useState<Partial<Record<QuizLang, Dict>>>({});
   const [loadError, setLoadError] = useState(false);
@@ -487,8 +487,8 @@ export const QuizPage: React.FC = () => {
   };
 
   const changeLang = useCallback((l: QuizLang) => {
-    navigate({ pathname: QUIZ_PATH[l], search: location.search }, { replace: true });
     void setSiteLang(l);
+    if (!onOtherSite(l)) navigate({ pathname: QUIZ_PATH[l], search: location.search }, { replace: true });
   }, [navigate, location.search]);
 
   // Each question: reset the clock and the slider. Keyed on the question's place in the
@@ -879,7 +879,7 @@ export const QuizPage: React.FC = () => {
                         if (!a) return null;
                         return (
                           <a
-                            key={a.pno} href={`${PROFILE_BASE[lang]}${quizSlug(a.pno, a.name)}/`} target="_blank" rel="noopener"
+                            key={a.pno} href={`${PATHS.area[lang]}/${quizSlug(a.pno, a.name)}/`} target="_blank" rel="noopener"
                             className="rounded-full border border-surface-200 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:border-brand-500 hover:bg-brand-50 dark:border-surface-700 dark:text-brand-300 dark:hover:bg-surface-800"
                           >
                             {pt.label} →

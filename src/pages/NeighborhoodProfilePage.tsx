@@ -7,7 +7,7 @@ import { computeMetroAverages, type NeighborhoodProperties } from '../utils/metr
 import type { NeighbourhoodPercentiles } from '../utils/percentileRanks';
 import type { RegionId } from '../utils/regions';
 import { t, getLang, setLang, loadFiExtra, useI18nVersion, type Lang } from '../utils/i18n';
-import { BRAND, SITE_ORIGINS } from '../utils/site';
+import { BRAND, PATHS, SITE_ORIGINS, langOfPath, onOtherSite } from '../utils/site';
 import { getFeatureCenter } from '../utils/geometryFilter';
 import { ContactMenu } from '../components/ContactMenu';
 import { LanguagePicker } from '../components/LanguagePicker';
@@ -45,13 +45,6 @@ interface EmbeddedProfile {
     planning?: { href: string; label: string };
   } | null;
 }
-
-/** CF-1: the directory ("all areas") hub, per language — always linked from a profile. */
-const DIRECTORY_URL: Record<Lang, string> = {
-  fi: '/kaupungit/',
-  en: '/en/cities/',
-  sv: '/sv/stader/',
-};
 
 /**
  * Read the data payload embedded by the prerenderer. Returns null when the page
@@ -140,29 +133,11 @@ export const NeighborhoodProfilePage: React.FC = () => {
   //   /sv/omrade/… → Swedish
   //   /en/area/…   → English
   //   /alue/…      → Finnish (default)
-  const pathLang: Lang = location.pathname.startsWith('/sv/')
-    ? 'sv'
-    : location.pathname.startsWith('/en/')
-      ? 'en'
-      : 'fi';
+  const pathLang = langOfPath(location.pathname);
   useEffect(() => {
     if (getLang() !== pathLang) void setLang(pathLang);
   }, [pathLang]);
 
-  // Path prefix per language for building neighborhood links from this page.
-  const langPathPrefix: Record<Lang, string> = {
-    fi: '/alue',
-    en: '/en/area',
-    sv: '/sv/omrade',
-  };
-  // QW-5: language-aware regional-hub path. The hubs are standalone prerendered
-  // HTML outside the SPA router, so the breadcrumb links to them with a plain
-  // <a> (a Link would 404 against react-router). Mirrors scripts/prerender-hubs.mjs.
-  const cityHubPrefix: Record<Lang, string> = {
-    fi: '/kaupunki',
-    en: '/en/city',
-    sv: '/sv/stad',
-  };
 
   const [lang, setLangState] = useState<Lang>(pathLang);
   // Sync local lang state when the URL language changes (e.g., navigating from /alue/ to /en/area/)
@@ -371,12 +346,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
       const existingCanonical = document.querySelector('link[rel="canonical"]');
       let prevCanonicalHref: string | null = null;
       let createdCanonical: HTMLLinkElement | null = null;
-      const canonicalByLang: Record<Lang, string> = {
-        fi: `${SITE_ORIGINS.fi}/alue/${slug}/`,
-        en: `${SITE_ORIGINS.en}/en/area/${slug}/`,
-        sv: `${SITE_ORIGINS.sv}/sv/omrade/${slug}/`,
-      };
-      const canonicalHref = canonicalByLang[lang];
+      const canonicalHref = `${SITE_ORIGINS[lang]}${PATHS.area[lang]}/${slug}/`;
       if (existingCanonical) {
         prevCanonicalHref = existingCanonical.getAttribute('href');
         existingCanonical.setAttribute('href', canonicalHref);
@@ -392,7 +362,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
       // duplicate set on the client-navigation/toggle path). Create only if truly absent.
       const hreflangCleanup: Array<() => void> = [];
       for (const hl of ['fi', 'en', 'sv'] as const) {
-        const href = canonicalByLang[hl];
+        const href = `${SITE_ORIGINS[hl]}${PATHS.area[hl]}/${slug}/`;
         const existing = document.querySelector(`link[rel="alternate"][hreflang="${hl}"]`);
         if (existing) {
           const prev = existing.getAttribute('href');
@@ -455,8 +425,9 @@ export const NeighborhoodProfilePage: React.FC = () => {
   const changeLang = (next: Lang) => {
     if (next === lang) return;
     void setLang(next);
+    if (onOtherSite(next)) return;
     setLangState(next);
-    if (slug) navigate(`${langPathPrefix[next]}/${slug}`, { replace: true });
+    if (slug) navigate(`${PATHS.area[next]}/${slug}`, { replace: true });
   };
 
 
@@ -510,7 +481,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
     : (d.namn && d.namn !== displayName ? d.namn : '');
 
   const profileSlug = toSlug(d.pno, d.nimi);
-  const canonicalUrl = `${SITE_ORIGINS[lang]}${langPathPrefix[lang]}/${profileSlug}/`;
+  const canonicalUrl = `${SITE_ORIGINS[lang]}${PATHS.area[lang]}/${profileSlug}/`;
 
   const intro = (
           <div className="space-y-2">
@@ -638,7 +609,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
           <nav className="mb-2">
             <Link to="/" className="hover:text-brand-600">{t('app.title')}</Link>
             <span className="mx-2">/</span>
-            <a href={`${cityHubPrefix[lang]}/${d.city ?? 'helsinki_metro'}/`} className="hover:text-brand-600">{cityName}</a>
+            <a href={`${PATHS.city[lang]}/${d.city ?? 'helsinki_metro'}/`} className="hover:text-brand-600">{cityName}</a>
             {prerenderedNav?.muni && (
               <>
                 <span className="mx-2">/</span>
@@ -655,7 +626,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
               not a second <nav> landmark — the breadcrumb above is the page's only nav landmark
               (two unlabelled navigation landmarks fail axe's landmark-unique / Lighthouse a11y). */}
           <div className="mb-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5">
-            <a href={DIRECTORY_URL[lang]} className="hover:text-brand-600">{t('profile.nav_all_areas')}</a>
+            <a href={`${PATHS.cities[lang]}/`} className="hover:text-brand-600">{t('profile.nav_all_areas')}</a>
             {prerenderedNav?.rankings && prerenderedNav.rankings.length > 0 && (
               <span>{t('profile.nav_rankings')}:{' '}
                 {prerenderedNav.rankings.slice(0, 6).map((r, i) => (
@@ -679,7 +650,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
               hardcoded four-source list (the app now ships ~59 layers from many sources). */}
           <p>
             <Link
-              to={lang === 'en' ? '/en/data-sources' : lang === 'sv' ? '/sv/datakallor' : '/tietolahteet'}
+              to={PATHS.sources[lang]}
               className="hover:text-brand-600"
             >
               {t('profile.data_sources')}

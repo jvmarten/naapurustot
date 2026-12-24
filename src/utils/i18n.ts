@@ -29,7 +29,7 @@ import fiExtraUrl from '../locales/fi-extra.json?url';
 // first paint, and it was ~8.6 kB gzipped of the map's critical-path JS: the cost of
 // most of a country's worth of layers. See `isDetailKey` for what shows meanwhile.
 import fiDetailUrl from '../locales/fi-detail.json?url';
-import { rebrand } from './site';
+import { onOtherSite, otherSiteUrl, rebrand } from './site';
 
 export type Lang = 'fi' | 'en' | 'sv';
 
@@ -137,6 +137,13 @@ try {
  * (it never rejects — check getLocaleLoadError instead).
  */
 export function setLang(lang: Lang): Promise<void> {
+  if (onOtherSite(lang)) {
+    // Finnish and the other languages are two sites: go to this page on the other one.
+    let kept = '';
+    try { kept = JSON.stringify(localStorage); } catch { /* unavailable */ }
+    location.assign(otherSiteUrl(lang, location, lang === 'fi' ? '' : kept));
+    return Promise.resolve();
+  }
   if (currentLang !== lang) {
     currentLang = lang;
     try { localStorage.setItem('lang', lang); } catch { /* unavailable */ }

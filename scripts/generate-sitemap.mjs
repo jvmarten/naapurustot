@@ -34,8 +34,9 @@
  * Run after prerendering:  node scripts/generate-sitemap.mjs
  */
 
-import { SITE_ORIGINS } from '../src/utils/site.ts';
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { GLOBAL_ORIGIN, HOME_ORIGIN, SITE_ORIGINS } from '../src/utils/site.ts';
+import { publicUrls } from './lib/two-sites.mjs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { gzipSync } from 'zlib';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -45,7 +46,6 @@ const ROOT = join(__dirname, '..');
 const DIST = join(ROOT, 'dist');
 const GEOJSON_PATH = join(ROOT, 'public', 'data', 'metro_neighborhoods.geojson');
 const BUILD_METADATA_PATH = join(ROOT, 'src', 'data', 'build_metadata.json');
-const ORIGIN = SITE_ORIGINS.fi;
 
 // Ceiling guard — headroom under the sitemaps.org 50,000-URL / 50 MB-per-file limits.
 const MAX_URLS_PER_CHILD = 45000;
@@ -136,7 +136,7 @@ pagesUrls.push({ loc: liveUv.en, priority: '0.4', changefreq: 'monthly', alterna
 pagesUrls.push({ loc: liveUv.sv, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
 
 // How the quality index is made (prerender-hubs.mjs, buildScorePage).
-const score = { fi: `${ORIGIN}/laatuindeksi/`, en: `${ORIGIN}/en/quality-index/`, sv: `${ORIGIN}/sv/kvalitetsindex/` };
+const score = { fi: `${SITE_ORIGINS.fi}/laatuindeksi/`, en: `${SITE_ORIGINS.en}/en/quality-index/`, sv: `${SITE_ORIGINS.sv}/sv/kvalitetsindex/` };
 pagesUrls.push({ loc: score.fi, priority: '0.8', changefreq: 'monthly', alternates: score });
 pagesUrls.push({ loc: score.en, priority: '0.7', changefreq: 'monthly', alternates: score });
 pagesUrls.push({ loc: score.sv, priority: '0.7', changefreq: 'monthly', alternates: score });
@@ -163,7 +163,7 @@ pagesUrls.push({ loc: dataSources.en, priority: '0.4', changefreq: 'monthly', al
 pagesUrls.push({ loc: dataSources.sv, priority: '0.4', changefreq: 'monthly', alternates: dataSources });
 
 // CF-14: open-data download/API landing page (single language, crawlable).
-pagesUrls.push({ loc: `${ORIGIN}/avoin-data/`, priority: '0.6', changefreq: 'monthly' });
+pagesUrls.push({ loc: `${HOME_ORIGIN}/avoin-data/`, priority: '0.6', changefreq: 'monthly' });
 
 // PO-14: privacy & data-handling notice page. CF-10: trailing slash (directory index).
 const privacy = {
@@ -311,50 +311,44 @@ ${urls
 }
 
 // --- Emit children + index ------------------------------------------------
-const indexEntries = [];
-for (const family of families) {
-  if (family.urls.length === 0) continue; // omit empty families (e.g. a manifest absent)
-  const xml = renderUrlset(family.urls);
-  const bytes = Buffer.byteLength(xml, 'utf-8');
-  if (bytes > MAX_CHILD_BYTES) {
-    throw new Error(
-      `Sitemap child sitemap-${family.name}.xml is ${(bytes / 1048576).toFixed(1)} MB uncompressed ` +
-        `(> ${MAX_CHILD_BYTES / 1048576} MB). Split this family so each child stays under the ` +
-        `sitemaps.org 50 MB limit.`,
-    );
+// One set per site: a sitemap may only list pages of its own domain. kindofplace.com's lies in
+// dist/_global/, which Caddy looks in first for that site.
+function emit(origin, dir) {
+  mkdirSync(dir, { recursive: true });
+  const indexEntries = [];
+  for (const family of families) {
+    const urls = family.urls.filter((u) => u.loc.startsWith(`${origin}/`));
+    if (urls.length === 0) continue; // omit empty families (e.g. a manifest absent)
+    const xml = publicUrls(renderUrlset(urls));
+    const bytes = Buffer.byteLength(xml, 'utf-8');
+    if (bytes > MAX_CHILD_BYTES) {
+      throw new Error(
+        `Sitemap child sitemap-${family.name}.xml is ${(bytes / 1048576).toFixed(1)} MB uncompressed ` +
+          `(> ${MAX_CHILD_BYTES / 1048576} MB). Split this family so each child stays under the ` +
+          `sitemaps.org 50 MB limit.`,
+      );
+    }
+    const childFile = `sitemap-${family.name}.xml.gz`;
+    writeFileSync(join(dir, childFile), gzipSync(Buffer.from(xml, 'utf-8')));
+    // Child lastmod = the newest lastmod among its URLs (today for the home in `pages`,
+    // dataLastmod for everything else) so the index reflects when the child last changed.
+    const lastmod = urls.reduce((max, u) => ((u.lastmod ?? dataLastmod) > max ? u.lastmod : max), dataLastmod);
+    indexEntries.push({ file: childFile, lastmod, count: urls.length });
   }
-  const childFile = `sitemap-${family.name}.xml.gz`;
-  writeFileSync(join(DIST, childFile), gzipSync(Buffer.from(xml, 'utf-8')));
-  // Child lastmod = the newest lastmod among its URLs (today for the home in `pages`,
-  // dataLastmod for everything else) so the index reflects when the child last changed.
-  const childLastmod = family.urls.reduce(
-    (max, u) => {
-      const d = u.lastmod ?? dataLastmod;
-      return d > max ? d : max;
-    },
-    dataLastmod,
-  );
-  indexEntries.push({ file: childFile, lastmod: childLastmod, count: family.urls.length });
-}
-
-const indexXml = `<?xml version="1.0" encoding="UTF-8"?>
+  writeFileSync(join(dir, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${indexEntries
   .map(
     (e) => `  <sitemap>
-    <loc>${ORIGIN}/${e.file}</loc>
+    <loc>${origin}/${e.file}</loc>
     <lastmod>${e.lastmod}</lastmod>
   </sitemap>`,
   )
   .join('\n')}
 </sitemapindex>
-`;
-
-writeFileSync(join(DIST, 'sitemap.xml'), indexXml);
-
-console.log(
-  `Generated sitemap index (${indexEntries.length} children, ${families.reduce((n, f) => n + f.urls.length, 0)} URLs total):`,
-);
-for (const e of indexEntries) {
-  console.log(`  ${e.file} — ${e.count} URLs`);
+`);
+  console.log(`Sitemap of ${origin}: ${indexEntries.length} children, ${indexEntries.reduce((n, e) => n + e.count, 0)} URLs.`);
+  for (const e of indexEntries) console.log(`  ${e.file} — ${e.count} URLs`);
 }
+emit(HOME_ORIGIN, DIST);
+emit(GLOBAL_ORIGIN, join(DIST, '_global'));

@@ -4,6 +4,7 @@
  * link previews and search engines read the head without running the app, and the Finnish
  * one belongs to naapurustot.fi. First step of `npm run build:pages`.
  */
+import { TAKE_OVER_SCRIPT } from './lib/two-sites.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,6 +55,11 @@ put(/<meta property="og:locale:alternate" content="en_US" \/>/, '<meta property=
 // The Finnish structured data goes; what replaces it says only what the site is.
 html = html.replace(/\s*(?:<!-- Structured Data[^>]*-->\s*)?<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '');
 const site = { '@context': 'https://schema.org', '@type': 'WebSite', name: brand.name, url, inLanguage: ['en', 'sv'] };
+for (const [l, href] of [['fi', 'https://naapurustot.fi/'], ['en', url], ['sv', `${url}sv/`], ['x-default', url]])
+  put(new RegExp(`<link rel="alternate" hreflang="${l}" href="[^"]*" \\/>`), `<link rel="alternate" hreflang="${l}" href="${href}" />`);
+
+put(/<meta charset="UTF-8" \/>/, `<meta charset="UTF-8" />\n    ${TAKE_OVER_SCRIPT}`);
+
 put(/<\/head>/, `  <script type="application/ld+json">${JSON.stringify(site)}</script>\n  </head>`);
 
 put(/<a class="skip-link" href="#main" lang="fi">[^<]*<\/a>/, '<a class="skip-link" href="#main">Skip to content</a>');
@@ -63,9 +69,9 @@ put(/<noscript>[\s\S]*?<\/noscript>/, `<noscript>
         <h1>${title}</h1>
         <p>${description}</p>
         <ul>
-          <li><a href="/en/cities/">All areas in Finland and Sweden</a></li>
-          <li><a href="/en/quality-index/">How the quality index is made</a></li>
-          <li><a href="/en/data-sources/">Data sources</a></li>
+          <li><a href="/cities/">All areas in Finland and Sweden</a></li>
+          <li><a href="/quality-index/">How the quality index is made</a></li>
+          <li><a href="/data-sources/">Data sources</a></li>
         </ul>
         <p>The map needs JavaScript.</p>
       </div>

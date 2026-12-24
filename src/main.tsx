@@ -9,7 +9,7 @@ import { installChunkReloadHandler, isChunkReloadPending } from './utils/chunkRe
 import { installPointerKindTracking } from './utils/pointerKind';
 import { isInjectedPageScriptError, isInjectedScriptSyntaxError } from './utils/sentryFilters';
 import { detectBrowserLang, getLang, setLang, loadFiExtra, loadFiDetail } from './utils/i18n';
-import { isGlobalSite } from './utils/site';
+import { PATHS, ROOT_LANG, isGlobalSite, onOtherSite } from './utils/site';
 import { Wordmark } from './components/Wordmark';
 import './index.css';
 
@@ -21,10 +21,14 @@ import './index.css';
 // no Finnish of its own, so everyone but a Swede starts in English there.
 try {
   const hasUrlLang = new URLSearchParams(window.location.search).get('lang');
-  if (window.location.pathname === '/' && !localStorage.getItem('lang') && !hasUrlLang) {
-    let detected = detectBrowserLang();
+  if (window.location.pathname === '/' && !hasUrlLang) {
+    const stored = localStorage.getItem('lang');
+    let detected = stored ? getLang() : detectBrowserLang();
+    // Once Finnish has its own site, that site is Finnish for everyone who has not picked
+    // another language on it: search engines read it with an English browser.
+    if (!stored && onOtherSite(detected ?? 'fi')) detected = 'fi';
     if (isGlobalSite(window.location.hostname) && detected !== 'sv') detected = 'en';
-    if (detected && detected !== getLang()) void setLang(detected);
+    if (detected && (detected !== getLang() || onOtherSite(detected))) void setLang(detected);
   }
 } catch { /* localStorage / URL unavailable */ }
 
@@ -283,10 +287,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   on memory-constrained mobile engines) degrades to a recoverable
                   fallback instead of an uncaught error + blank page. */}
               <Route path="/alue/:slug" element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
-              <Route path="/en/area/:slug" element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
+              <Route path={`${PATHS.area.en}/:slug`} element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
               <Route path="/sv/omrade/:slug" element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
               <Route path="/tietolahteet" element={<DataSourcesPage lang="fi" />} />
-              <Route path="/en/data-sources" element={<DataSourcesPage lang="en" />} />
+              <Route path={PATHS.sources.en} element={<DataSourcesPage lang="en" />} />
               <Route path="/sv/datakallor" element={<DataSourcesPage lang="sv" />} />
               {/* One route for all three languages — the email link carries ?lang. */}
               <Route path="/uusi-salasana" element={<ResetPasswordPage />} />
@@ -298,18 +302,18 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   English visitor arriving on /en/live/ from an English title and
                   description got a Finnish interface. Same `lang` prop the
                   privacy and data-source routes below already carry. */}
-              <Route path="/live" element={<LivePage lang="fi" />} />
+              <Route path="/live" element={<LivePage lang={ROOT_LANG} />} />
               <Route path="/en/live" element={<LivePage lang="en" />} />
               <Route path="/sv/live" element={<LivePage lang="sv" />} />
-              <Route path="/live/uv" element={<UvPage lang="fi" />} />
+              <Route path="/live/uv" element={<UvPage lang={ROOT_LANG} />} />
               <Route path="/en/live/uv" element={<UvPage lang="en" />} />
               <Route path="/sv/live/uv" element={<UvPage lang="sv" />} />
               {/* One element for all three: the page reads its language from the path. */}
               <Route path="/visa" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
-              <Route path="/en/quiz" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
+              <Route path={PATHS.quiz.en} element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
               <Route path="/sv/fragesport" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
               <Route path="/tietosuoja" element={<PrivacyPage lang="fi" />} />
-              <Route path="/en/privacy" element={<PrivacyPage lang="en" />} />
+              <Route path={PATHS.privacy.en} element={<PrivacyPage lang="en" />} />
               <Route path="/sv/integritet" element={<PrivacyPage lang="sv" />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

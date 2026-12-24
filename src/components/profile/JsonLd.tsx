@@ -1,7 +1,7 @@
 import React from 'react';
 import type { NeighborhoodProperties } from '../../utils/metrics';
 import { t, type Lang } from '../../utils/i18n';
-import { BRAND, SITE_ORIGINS } from '../../utils/site';
+import { BRAND, PATHS, SITE_ORIGINS } from '../../utils/site';
 import {
   computeNeighbourhoodPercentiles,
   standingFromTop,
@@ -270,8 +270,7 @@ export const JsonLd: React.FC<JsonLdProps> = ({
   // QW-5: language-aware regional-hub path, matching scripts/prerender.mjs's
   // CITY_PREFIX so the hydrated breadcrumb points at the same prerendered hub URL
   // the static markup does (was `/?city=`, a non-prerendered query-param route).
-  const cityPrefix = { fi: '/kaupunki', en: '/en/city', sv: '/sv/stad' }[lang];
-  const hubUrl = `${SITE_ORIGINS[lang]}${cityPrefix}/${properties.city ?? 'helsinki_metro'}/`;
+  const hubUrl = `${SITE_ORIGINS[lang]}${PATHS.city[lang]}/${properties.city ?? 'helsinki_metro'}/`;
   // Mirror the page's display-name rule and the prerenderer's getDisplayName so the
   // client-rendered JSON-LD matches the visible <h1> and the static prerendered markup
   // (previously it always emitted the Finnish name, diverging on the /sv/ route).

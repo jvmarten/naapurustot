@@ -1,18 +1,20 @@
 /**
- * The site's public address in each language, and the API's. The one place that knows
- * them: the app, the prerender scripts and the sitemap all read it.
- *
- * English and Swedish are moving to kindofplace.com; changing `SITE_ORIGINS` moves their
- * canonical, hreflang, sitemap and share links together. The API's copy of the list is
- * server/api/src/sites.ts.
+ * The two sites (docs/TWO_DOMAINS.md): naapurustot.fi is Finnish, kindofplace.com every other
+ * language. The one place that knows their addresses: the app, the prerender scripts and the
+ * sitemap all read it. The API's copy of the list is server/api/src/sites.ts.
  */
-export const SITE_ORIGINS: Record<'fi' | 'en' | 'sv', string> = {
-  fi: 'https://naapurustot.fi',
-  en: 'https://naapurustot.fi',
-  sv: 'https://naapurustot.fi',
-};
 
+export type SiteLang = 'fi' | 'en' | 'sv';
+
+export const HOME_ORIGIN = 'https://naapurustot.fi';
 export const GLOBAL_ORIGIN = 'https://kindofplace.com';
+
+/** The public address of each language. */
+export const SITE_ORIGINS: Record<SiteLang, string> = {
+  fi: HOME_ORIGIN,
+  en: GLOBAL_ORIGIN,
+  sv: GLOBAL_ORIGIN,
+};
 
 /** kindofplace.com, the site for every language but Finnish. */
 export function isGlobalSite(hostname: string): boolean {
@@ -59,4 +61,52 @@ export function rebrand(text: string, brand: Brand = BRAND): string {
   return text
     .replaceAll(HOME_BRAND.email, brand.email)
     .replace(/(^|[^\w/@.-])naapurustot(?:\.fi(:s)?)?(?!\.?\w|\/|-theme)/g, (_, before, genitive) => before + brand.name + (genitive ? 's' : ''));
+}
+
+/**
+ * The view an address without `city` opens: every country on kindofplace.com (`city=all`),
+ * Finland on naapurustot.fi (`city=fi`). The clean-URL serializers leave this value out.
+ */
+export const DEFAULT_VIEW: 'fi' | 'all' = BRAND.lang === 'en' ? 'all' : 'fi';
+
+/** English is kindofplace.com's own language: its addresses there carry no `/en`. */
+const EN = BRAND.lang === 'en' ? '' : '/en';
+
+/** The pages with an address per language. */
+export const PATHS = {
+  area: { fi: '/alue', en: `${EN}/area`, sv: '/sv/omrade' },
+  city: { fi: '/kaupunki', en: `${EN}/city`, sv: '/sv/stad' },
+  cities: { fi: '/kaupungit', en: `${EN}/cities`, sv: '/sv/stader' },
+  sources: { fi: '/tietolahteet', en: `${EN}/data-sources`, sv: '/sv/datakallor' },
+  privacy: { fi: '/tietosuoja', en: `${EN}/privacy`, sv: '/sv/integritet' },
+  live: { fi: '/live', en: `${EN}/live`, sv: '/sv/live' },
+  quiz: { fi: '/visa', en: `${EN}/quiz`, sv: '/sv/fragesport' },
+};
+
+/** The language an address without a language prefix is in. */
+export const ROOT_LANG: SiteLang = BRAND.lang;
+
+export function langOfPath(path: string): SiteLang {
+  return path.startsWith('/sv/') ? 'sv' : path.startsWith('/en/') ? 'en' : ROOT_LANG;
+}
+
+/** True when `lang` is read on the other site. Never on a development address or in an embed,
+ *  which stays on the page that holds it. */
+export function onOtherSite(lang: SiteLang): boolean {
+  return typeof location !== 'undefined' && SITE_ORIGINS[lang] !== location.origin
+    && Object.values(SITE_ORIGINS).includes(location.origin) && !/[?&]embed=1/.test(location.search);
+}
+
+/** This page in `lang` on the other site. `kept` is what this device has stored: the browser
+ *  keeps it per site, and the page takes it over from the fragment (scripts/lib/two-sites.mjs). */
+export function otherSiteUrl(lang: SiteLang, from: { pathname: string; search: string }, kept = ''): string {
+  let path = from.pathname;
+  const query = new URLSearchParams(from.search);
+  query.set('lang', lang);
+  for (const p of Object.values(PATHS)) {
+    const here = p[langOfPath(path)];
+    // These pages say their language in the path; the map and the password page cannot.
+    if (path.startsWith(here)) { path = p[lang] + path.slice(here.length); query.delete('lang'); break; }
+  }
+  return `${SITE_ORIGINS[lang]}${path}${query.size ? `?${query}` : ''}${kept && `#keep=${encodeURIComponent(kept)}`}`;
 }

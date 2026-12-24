@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { LayerId, ColorblindType } from '../utils/colorScales';
 import { LAYERS } from '../utils/colorScales';
-import { REGION_IDS, DEFAULT_VIEW, type RegionId } from '../utils/regions';
+import { REGION_IDS, type RegionId } from '../utils/regions';
 import { parseCityParam } from '../utils/regionSet';
 import type { Lang } from '../utils/i18n';
 import type { FilterCriterion } from '../utils/filterUtils';
@@ -19,7 +19,7 @@ import {
 import type { WizardAnswers } from './useWizardProfile';
 import { deserializeWizardProfile } from './useWizardProfile';
 import { isAreaId, type CountryId } from '../utils/areaId';
-import { BRAND } from '../utils/site';
+import { BRAND, DEFAULT_VIEW } from '../utils/site';
 
 // Bounds a URL-carried position must fall inside: Finland and Sweden, generously.
 const MAP_LNG_MIN = 10, MAP_LNG_MAX = 33, MAP_LAT_MIN = 55, MAP_LAT_MAX = 71;

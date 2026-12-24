@@ -53,8 +53,8 @@ describe('slug aliases (IN-8)', () => {
 
   it('buildStubHtml emits a noindex canonical + meta refresh to the new URL', () => {
     const html = buildStubHtml('00100-old', '00100-new', 'en');
-    expect(html).toContain('<link rel="canonical" href="https://naapurustot.fi/en/area/00100-new/" />');
-    expect(html).toContain('http-equiv="refresh" content="0; url=https://naapurustot.fi/en/area/00100-new/"');
+    expect(html).toContain('<link rel="canonical" href="https://kindofplace.com/en/area/00100-new/" />');
+    expect(html).toContain('http-equiv="refresh" content="0; url=https://kindofplace.com/en/area/00100-new/"');
     expect(html).toContain('noindex');
   });
 });
