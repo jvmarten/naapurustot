@@ -12,8 +12,13 @@ export const SITE_ORIGINS: Record<'fi' | 'en' | 'sv', string> = {
   sv: 'https://naapurustot.fi',
 };
 
+/** kindofplace.com, the site for every language but Finnish. */
+export function isGlobalSite(hostname: string): boolean {
+  return /(^|\.)kindofplace\.com$/.test(hostname);
+}
+
 /** The API under the visited site's own domain: browsers that block other sites' cookies
  *  (Safari) would otherwise drop the login. */
 export function apiOrigin(hostname: string): string {
-  return /(^|\.)kindofplace\.com$/.test(hostname) ? 'https://api.kindofplace.com' : 'https://api.naapurustot.fi';
+  return isGlobalSite(hostname) ? 'https://api.kindofplace.com' : 'https://api.naapurustot.fi';
 }

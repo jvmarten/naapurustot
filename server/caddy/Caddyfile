@@ -20,25 +20,14 @@ analytics.naapurustot.fi {
 # API_HOSTS comes from server/.env like SITE_HOSTS below. kindofplace.com needs the API under
 # its own name (api.kindofplace.com): Safari and others drop the login cookie of another site.
 # Add a host only once its DNS points here, or Caddy keeps failing to get its certificate.
-{$API_HOSTS:api.naapurustot.fi} {
+{$API_HOSTS:api.naapurustot.fi, api.kindofplace.com} {
 	reverse_proxy api:3001
 }
 
 # The static site, synced into /srv/naapurustot/releases/ by deploy.yml's
 # deploy-droplet job; `current` is a symlink switched to the newest release in one
-# step. GitHub Pages receives the same build and stays the standby.
-#
-# SITE_HOSTS comes from server/.env through docker-compose.yml and is substituted
-# before parsing, so it can hold several addresses. Until the cutover it is the test
-# address next.naapurustot.fi (noindex); at the cutover it becomes
-# "naapurustot.fi, www.naapurustot.fi". See docs/SERVER_MIGRATION.md, phase 2.
-{$SITE_HOSTS:next.naapurustot.fi} {
-	@next host next.naapurustot.fi
-	header @next X-Robots-Tag "noindex"
-
-	@www host www.naapurustot.fi
-	redir @www https://naapurustot.fi{uri} permanent
-
+# step. Every domain below serves this same folder.
+(site) {
 	root * /srv/naapurustot/current
 	encode zstd gzip
 
@@ -103,4 +92,34 @@ analytics.naapurustot.fi {
 		encode zstd gzip
 		file_server
 	}
+}
+
+# SITE_HOSTS comes from server/.env through docker-compose.yml and is substituted
+# before parsing, so it can hold several addresses. Until the cutover it is the test
+# address next.naapurustot.fi (noindex); at the cutover it becomes
+# "naapurustot.fi, www.naapurustot.fi". See docs/SERVER_MIGRATION.md, phase 2.
+{$SITE_HOSTS:next.naapurustot.fi} {
+	@next host next.naapurustot.fi
+	header @next X-Robots-Tag "noindex"
+
+	@www host www.naapurustot.fi
+	redir @www https://naapurustot.fi{uri} permanent
+
+	import site
+}
+
+# English, Swedish and every later language (docs/TWO_DOMAINS.md). Kept out of search engines
+# until the switch: its pages still name naapurustot.fi as their address.
+kindofplace.com, www.kindofplace.com {
+	header X-Robots-Tag "noindex"
+
+	@www host www.kindofplace.com
+	redir @www https://kindofplace.com{uri} permanent
+
+	import site
+}
+
+# The short link, for posts and profiles.
+kindof.place, www.kindof.place {
+	redir https://kindofplace.com{uri} permanent
 }
