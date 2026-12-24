@@ -4,9 +4,7 @@ import {
   getQualityCategory,
   QUALITY_CATEGORIES,
   QUALITY_FACTORS,
-  QUALITY_DIMENSIONS,
   FACTOR_DIMENSION,
-  getPersonaWeights,
 } from '../utils/qualityIndex';
 import type { Feature } from 'geojson';
 
@@ -207,27 +205,5 @@ describe('QW-2 opt-in health/climate factors', () => {
     const feats = [mk(base), mk(withHealth)];
     computeQualityIndices(feats);
     expect(feats[0].properties!.quality_index).toBe(feats[1].properties!.quality_index);
-  });
-});
-
-describe('PO-5 Balanced persona sums to exactly 100', () => {
-  const balanced = getPersonaWeights('balanced');
-  const evaluative = QUALITY_DIMENSIONS.filter((d) => d.defaultWeight !== 0).map((d) => d.id);
-  const target = Math.round(100 / evaluative.length);
-
-  it('all factor weights sum to exactly 100', () => {
-    // Magnitudes: the Balanced preset inherits the defaults' signs, so the two
-    // hazard-labelled factors contribute negatively.
-    const sum = Object.values(balanced).reduce((a, b) => a + Math.abs(b), 0);
-    expect(sum).toBe(100);
-  });
-
-  it('each evaluative dimension totals exactly the equal target (25)', () => {
-    for (const dim of evaluative) {
-      const dimSum = QUALITY_FACTORS
-        .filter((f) => (FACTOR_DIMENSION[f.id] ?? 'demographics') === dim)
-        .reduce((s, f) => s + Math.abs(balanced[f.id] ?? 0), 0);
-      expect(dimSum, `dimension ${dim}`).toBe(target);
-    }
   });
 });

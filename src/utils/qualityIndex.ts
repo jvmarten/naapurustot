@@ -1444,67 +1444,20 @@ function personaWeights(emphasis: Record<string, number>): QualityWeights {
   return { ...w, ...emphasis };
 }
 
-// CF-1: weights that give each of the four EVALUATIVE dimensions an equal share
-// (25 each), by scaling every factor's default weight so its dimension re-totals
-// to 25 while keeping the within-dimension factor proportions. Derived from the
-// live QUALITY_DIMENSIONS/FACTOR_DIMENSION so it can never drift from the model
-// (the previous hand-coded "Balanced" preset was stuck on a retired six-dimension
-// shape and contradicted its own "every dimension weighted equally" description).
-function equalDimensionWeights(): QualityWeights {
-  // PO-5: distribute each evaluative dimension's equal target (100 / #evaluative
-  // dimensions) across its factors in proportion to their defaultWeight, using
-  // LARGEST-REMAINDER rounding so each dimension totals EXACTLY the target and
-  // the evaluative dimensions sum to exactly 100. Naive per-factor Math.round let
-  // a dimension re-total to 24/26 and the four to ≠100 — this makes
-  // QUALITY_INDEX.md's "weighted exactly equally" claim literally true.
-  // Descriptive dimensions (housing/demographics, target 0) stay at 0.
-  const evaluativeDims = QUALITY_DIMENSIONS.filter((d) => d.defaultWeight !== 0).length;
-  const target = Math.round(100 / evaluativeDims); // 4 evaluative dimensions → 25 each
-  const evaluative = new Set<string>(
-    QUALITY_DIMENSIONS.filter((d) => d.defaultWeight !== 0).map((d) => d.id),
-  );
-  const byDim: Record<string, QualityFactor[]> = {};
-  for (const f of QUALITY_FACTORS) (byDim[getFactorDimension(f.id)] ??= []).push(f);
-
-  const w: QualityWeights = {};
-  for (const f of QUALITY_FACTORS) w[f.id] = 0;
-  for (const [dim, factors] of Object.entries(byDim)) {
-    // Proportions run on |defaultWeight| and the sign is reapplied afterwards.
-    // Hazard-labelled factors carry NEGATIVE defaults (traffic accidents -8, noise
-    // -7), so summing them signed would shrink a dimension's total — the Safety
-    // dimension would read 15 - 8 = 7 and hand safety triple its real share.
-    const dimTotal = factors.reduce((s, f) => s + Math.abs(f.defaultWeight ?? 0), 0);
-    if (!evaluative.has(dim) || dimTotal <= 0) continue;
-    const parts = factors.map((f) => {
-      const exact = (Math.abs(f.defaultWeight ?? 0) / dimTotal) * target;
-      return {
-        id: f.id,
-        sign: (f.defaultWeight ?? 0) < 0 ? -1 : 1,
-        base: Math.floor(exact),
-        rem: exact - Math.floor(exact),
-      };
-    });
-    const magnitude: Record<string, number> = {};
-    for (const p of parts) magnitude[p.id] = p.base;
-    let assigned = parts.reduce((s, p) => s + p.base, 0);
-    // Hand the leftover units (target − Σfloors) to the largest remainders.
-    const order = [...parts].sort((a, b) => b.rem - a.rem);
-    for (let i = 0; assigned < target && order.length; i++, assigned++) {
-      magnitude[order[i % order.length].id] += 1;
-    }
-    for (const p of parts) w[p.id] = p.sign * magnitude[p.id];
-  }
-  return w;
-}
-
 const PERSONA_WEIGHTS: Record<string, QualityWeights> = {
   // The documented default (Safety 30 · Health 28 · Livelihood 26 · Everyday 16).
   // This is the out-of-the-box index — distinct from "Balanced".
   default: getDefaultWeights(),
-  // Balanced = each of the four evaluative dimensions contributes an equal ~25,
-  // unlike the Default which leans into Safety/Health. Derived from the model so
-  // it stays honest to the persona's "every dimension weighted equally" claim.
-  balanced: equalDimensionWeights(),
+  // Balanced = the weight radar's six directions (qualityAxes.ts) at 17 each, an even hexagon,
+  // with the default's proportions inside each. qualityAxes.test.tsx fails if it drifts.
+  balanced: personaWeights({
+    safety: 11, traffic_accidents: -6,
+    air_quality: 7, tree_canopy: 7, water_proximity: 3,
+    noise_pollution: -17,
+    income: 6, employment: 8, education: 3,
+    walkability: 7, transit: 7, cycling: 3,
+    services: 17,
+  }),
   family: personaWeights({
     income: 6, employment: 6, education: 12, safety: 20,
     services: 24, school_quality: 8, transit: 12, air_quality: 12,
@@ -1535,7 +1488,7 @@ export const QUALITY_PERSONAS: QualityPersona[] = [
     description: { fi: 'Suositeltu painotus (hyvinvointi painottuu hieman).', en: 'Recommended weighting (Prosperity leans a little heavier).', sv: 'Rekommenderad viktning (välstånd väger något tyngre).' } },
   { id: 'balanced',
     label: { fi: 'Tasapainoinen', en: 'Balanced', sv: 'Balanserad' },
-    description: { fi: 'Kaikki ulottuvuudet täysin yhtä painavia.', en: 'Every dimension weighted exactly equally.', sv: 'Alla dimensioner exakt lika viktade.' } },
+    description: { fi: 'Kaikki kuusi suuntaa yhtä painavia.', en: 'All six directions weighted equally.', sv: 'Alla sex riktningar lika viktade.' } },
   { id: 'family',
     label: { fi: 'Lapsiperhe', en: 'Family with children', sv: 'Barnfamilj' },
     description: { fi: 'Painottaa palveluja, turvallisuutta ja koulutusta.', en: 'Emphasizes services, safety and education.', sv: 'Betonar tjänster, säkerhet och utbildning.' } },
