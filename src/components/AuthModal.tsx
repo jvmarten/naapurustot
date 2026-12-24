@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { t, getLang } from '../utils/i18n';
 import { api } from '../utils/api';
-import { Turnstile } from './Turnstile';
+import { useBotCheck, type BotCheckFields } from '../hooks/useBotCheck';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
 // PO-14: lang-aware path to the prerendered privacy & data-handling notice.
@@ -14,7 +14,7 @@ const PRIVACY_PATH: Record<string, string> = {
 interface AuthModalProps {
   onClose: () => void;
   onLogin: (username: string, password: string) => Promise<string | null>;
-  onSignup: (username: string, password: string, turnstileToken: string, email?: string, displayName?: string) => Promise<string | null>;
+  onSignup: (username: string, password: string, botCheck: BotCheckFields, email?: string, displayName?: string) => Promise<string | null>;
 }
 
 type Mode = 'login' | 'signup' | 'forgot';
@@ -36,8 +36,6 @@ const EyeIcon: React.FC<{ off: boolean }> = ({ off }) => (
   </svg>
 );
 
-const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
-
 export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin, onSignup }) => {
   const [mode, setMode] = useState<Mode>('login');
   // Set once a reset request has been sent. The confirmation it shows is
@@ -51,16 +49,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin, onSignup
   // AC-4: reveal both password fields together (no blind double-entry).
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState('');
-  const [turnstileToken, setTurnstileToken] = useState('');
-  // Bumped to remount the Turnstile widget (and thus mint a fresh, unredeemed
-  // token) after a failed signup, since tokens are single-use.
-  const [turnstileKey, setTurnstileKey] = useState(0);
-  // AC-3: widget lifecycle so the token-missing submit copy can distinguish
-  // "still loading" from "blocked and will never issue a token".
-  const [turnstileStatus, setTurnstileStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
-  // AC-3: count token-less submit attempts — repeated ones mean the challenge is
-  // silently never resolving (blocked script/frame), so stop saying "try again".
-  const emptyTokenAttemptsRef = useRef(0);
+  const { take, trap } = useBotCheck(mode === 'signup');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -119,44 +108,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin, onSignup
       return;
     }
 
-    // Block submit until the Turnstile challenge has produced a token. The server
-    // verifies the token AFTER the rate-limit middleware, so an empty-token submit
-    // still burns one of the 3 daily signup attempts for a guaranteed 403.
-    // AC-3: say what is actually happening instead of an infinite generic "try
-    // again" — the widget may still be loading, or it may be blocked and will
-    // never issue a token (the app is fully usable without an account).
-    if (mode === 'signup' && TURNSTILE_SITE_KEY && !turnstileToken) {
-      emptyTokenAttemptsRef.current += 1;
-      if (turnstileStatus === 'loading') {
-        setError(t('auth.error.bot_check_loading'));
-      } else if (turnstileStatus === 'failed' || emptyTokenAttemptsRef.current >= 3) {
-        setError(t('auth.error.bot_check_stuck'));
-      } else {
-        setError(t('auth.error.bot_check_failed'));
-      }
-      return;
-    }
-
     setSubmitting(true);
 
-    const err = mode === 'login'
-      ? await onLogin(username, password)
-      : await onSignup(username, password, turnstileToken, email || undefined);
+    let err: string | null;
+    if (mode === 'login') {
+      err = await onLogin(username, password);
+    } else {
+      // No answer, no request: a signup without one still burns one of the 3 daily attempts.
+      const botCheck = await take();
+      err = botCheck
+        ? await onSignup(username, password, botCheck, email || undefined)
+        : t('auth.error.bot_check_failed');
+    }
 
     setSubmitting(false);
     if (err) {
       setError(err);
-      // The server redeems the (single-use) Turnstile token even on a failed
-      // signup, so force a fresh widget before the user can resubmit — otherwise
-      // the next attempt re-sends a consumed token and always fails bot check.
-      if (mode === 'signup') {
-        setTurnstileToken('');
-        setTurnstileKey((k) => k + 1);
-      }
     } else {
       onClose();
     }
-  }, [mode, username, password, confirmPassword, email, turnstileToken, turnstileStatus, submitting, onLogin, onSignup, onClose]);
+  }, [mode, username, password, confirmPassword, email, take, submitting, onLogin, onSignup, onClose]);
 
   const switchMode = useCallback((newMode: Mode) => {
     setMode(newMode);
@@ -414,8 +385,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onClose, onLogin, onSignup
                 <p className="mt-1 text-[11px] text-surface-500 dark:text-surface-400">{t('auth.email_hint')}</p>
               </div>
 
-              {/* Turnstile */}
-              <Turnstile key={turnstileKey} onToken={setTurnstileToken} onStatus={setTurnstileStatus} />
+              {trap}
             </>
           )}
 

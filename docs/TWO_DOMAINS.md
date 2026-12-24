@@ -29,9 +29,9 @@ Operator (web consoles):
 1. *(done)* Porkbun: remove the URL forwarding; add A records for `kindofplace.com`, `www`, `api` and for
    `kindof.place`, `www`, all to the droplet. Leave the MX records: `info@kindofplace.com`
    forwards through them.
-2. Turnstile: add kindofplace.com to the widget's hostnames, and to `TURNSTILE_ALLOWED_HOSTNAMES`
-   if that is set.
-3. Resend: verify kindofplace.com. Until then its emails go out from noreply@naapurustot.fi.
+2. *(not needed)* Turnstile hostnames: the bot check is our own now (`server/api/src/altcha.ts`).
+3. *(records added 2026-12-24)* Resend: verify kindofplace.com. Until the mailer uses it, emails go
+   out from noreply@naapurustot.fi.
 4. Digitransit and any other key with an allowed-origin list: add the domain.
 
 Code:

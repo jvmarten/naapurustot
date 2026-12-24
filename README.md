@@ -117,7 +117,6 @@ public/data/
 | `VITE_DIGITRANSIT_ROUTER` | `finland` | Routing graph: `finland`, `hsl`, or `waltti` |
 | `VITE_SENTRY_DSN` | *(unset)* | Enables Sentry error tracking; unset tree-shakes Sentry out entirely |
 | `VITE_API_URL` | `https://api.naapurustot.fi` | Backend API base URL (code default, not in `.env.example`) |
-| `VITE_TURNSTILE_SITE_KEY` | *(unset)* | Cloudflare Turnstile site key for the signup widget |
 
 Sentry source-map upload happens only in CI: when `SENTRY_AUTH_TOKEN` (plus `SENTRY_ORG`, `SENTRY_PROJECT`) is set at build time, hidden source maps are emitted, uploaded, and deleted from `dist/`. Releases are tagged with the commit SHA via `VITE_SENTRY_RELEASE`.
 
@@ -131,8 +130,6 @@ Only needed when running the backend. Copy `server/.env.example`.
 | `APP_SECRET` | Umami application secret |
 | `API_DB_PASSWORD` | PostgreSQL password for the API database user |
 | `JWT_SECRET` | Signs JWT auth tokens — **required in production** (API refuses to start without it) |
-| `TURNSTILE_SECRET` | Cloudflare Turnstile secret; **empty silently disables bot protection** |
-| `TURNSTILE_ALLOWED_HOSTNAMES` | Optional CSV allowlist of hostnames Turnstile tokens may originate from |
 | `SENTRY_DSN` / `SENTRY_RELEASE` | Optional API error tracking (release SHA injected by `deploy-server.yml`) |
 | `BACKUP_RETENTION_DAYS` | Days of daily `pg_dump` backups to keep (default 14) |
 
@@ -147,7 +144,7 @@ Only needed when running the backend. Copy `server/.env.example`.
 | Testing | Vitest (jsdom) with coverage ratchet, Playwright (E2E + axe-core a11y + visual) |
 | PWA | vite-plugin-pwa / Workbox — NetworkFirst HTML, CacheFirst tiles, SWR geodata |
 | Quality gates | ESLint 9, bundle-size budget, Lighthouse CI, CodeQL, npm/pip audit |
-| Backend (optional) | Express 5, PostgreSQL 16, bcrypt, JWT, Cloudflare Turnstile |
+| Backend (optional) | Express 5, PostgreSQL 16, bcrypt, JWT, ALTCHA |
 | Analytics | Umami (self-hosted, cookieless) |
 | Hosting | DigitalOcean droplet + Caddy (site, API, analytics) |
 

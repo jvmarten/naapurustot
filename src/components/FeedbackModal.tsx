@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { t, getLang } from '../utils/i18n';
 import { api } from '../utils/api';
-import { Turnstile } from './Turnstile';
+import { useBotCheck } from '../hooks/useBotCheck';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 
-const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
 const CONTACT_EMAIL = 'info@naapurustot.fi';
 /** Mirrors the server's MAX_MESSAGE_LENGTH (server/api/src/feedback.ts). */
 const MAX_MESSAGE = 4000;
@@ -22,8 +21,7 @@ export const FeedbackModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   const [message, setMessage] = useState('');
   const [email, setEmail] = useState('');
   const [includePage, setIncludePage] = useState(true);
-  const [token, setToken] = useState('');
-  const [tokenKey, setTokenKey] = useState(0);
+  const { take, trap } = useBotCheck(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -52,29 +50,28 @@ export const FeedbackModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting || !message.trim()) return;
-    if (TURNSTILE_SITE_KEY && !token) {
-      setError(t('auth.error.bot_check_loading'));
-      return;
-    }
     setSubmitting(true);
     setError(null);
+    const botCheck = await take();
+    if (!botCheck) {
+      setSubmitting(false);
+      setError(t('auth.error.bot_check_failed'));
+      return;
+    }
     const res = await api.sendFeedback({
       message,
       email: email.trim() || undefined,
       page: includePage ? window.location.href : undefined,
       lang: getLang(),
-      turnstileToken: token,
+      ...botCheck,
     });
     setSubmitting(false);
     if (res.error) {
-      // A token is single-use: mint a fresh one for the retry.
-      setToken('');
-      setTokenKey((k) => k + 1);
       setError(res.error);
     } else {
       setSent(true);
     }
-  }, [submitting, message, email, includePage, token]);
+  }, [submitting, message, email, includePage, take]);
 
   return (
     <div
@@ -144,7 +141,7 @@ export const FeedbackModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
               <input type="checkbox" checked={includePage} onChange={(e) => setIncludePage(e.target.checked)} />
               {t('feedback.include_page')}
             </label>
-            <Turnstile key={tokenKey} onToken={setToken} />
+            {trap}
             {error && (
               <p role="alert" className="text-xs text-red-600 dark:text-red-400">
                 {error} {t('feedback.fallback').replace('{email}', CONTACT_EMAIL)}

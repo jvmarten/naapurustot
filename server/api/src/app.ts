@@ -14,6 +14,7 @@ import authRouter, { LARGE_BODY_ROUTES, httpErrorStatus } from './auth.js';
 import { stripeWebhookHandler } from './billing.js';
 import { lightningWebhookHandler } from './lightning.js';
 import assistRouter from './assist.js';
+import altchaRouter from './altcha.js';
 import feedbackRouter from './feedback.js';
 import quizRouter from './quiz.js';
 import { reviewsRouter } from './reviews.js';
@@ -136,8 +137,11 @@ export function createApp() {
   // ANTHROPIC_API_KEY set, and the frontend hides the feature accordingly.
   app.use('/assist', sameOriginOnly, assistRouter);
 
+  // The challenge signup and feedback answer to show they are not a bot (altcha.ts).
+  app.use('/altcha', altchaRouter);
+
   // Visitor feedback, emailed to the site inbox (feedback.ts). Same-origin guarded so a
-  // cross-site page can't relay mail through it; Turnstile and a per-IP limit inside.
+  // cross-site page can't relay mail through it; the bot check and a per-IP limit are inside.
   app.use('/feedback', sameOriginOnly, feedbackRouter);
 
   // Naapurustovisa's anonymous daily statistics (quiz.ts). Same-origin guarded so only

@@ -37,11 +37,6 @@ vi.mock('../utils/syncStatus', () => ({
   retryAllSyncs: vi.fn(),
 }));
 
-// Turnstile mounts a Cloudflare script; the signup tab isn't under test here.
-vi.mock('../components/Turnstile', () => ({
-  Turnstile: () => null,
-}));
-
 import { AuthModal } from '../components/AuthModal';
 import { ResetPasswordPage } from '../pages/ResetPasswordPage';
 import { UserMenu } from '../components/UserMenu';

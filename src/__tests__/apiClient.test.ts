@@ -70,9 +70,9 @@ describe('api.ts — HTTP client', () => {
   });
 
   describe('signup()', () => {
-    it('POSTs /auth/signup with username, password, turnstile token', async () => {
+    it('POSTs /auth/signup with the username, password and bot-check fields', async () => {
       mockFetchOnceOk({ user: { id: 'u1', username: 'alice', trustLevel: 0 } });
-      const result = await api.signup('alice', 'hunter2hunter2', 'ts-token');
+      const result = await api.signup('alice', 'hunter2hunter2', { altcha: 'answer', website: '' });
 
       const [url, init] = (fetch as FetchMock).mock.calls[0];
       expect(url).toMatch(/\/auth\/signup$/);
@@ -80,7 +80,8 @@ describe('api.ts — HTTP client', () => {
       const body = JSON.parse(init.body);
       expect(body.username).toBe('alice');
       expect(body.password).toBe('hunter2hunter2');
-      expect(body.turnstileToken).toBe('ts-token');
+      expect(body.altcha).toBe('answer');
+      expect(body.website).toBe('');
       // Optional fields must not be injected when omitted.
       expect(body).not.toHaveProperty('email.required');
       expect(result.data?.user.username).toBe('alice');
@@ -89,7 +90,7 @@ describe('api.ts — HTTP client', () => {
 
     it('passes optional email and displayName when provided', async () => {
       mockFetchOnceOk({ user: { id: 'u1', username: 'alice', trustLevel: 0 } });
-      await api.signup('alice', 'pw123456789012', 'ts', 'a@b.com', 'Alice A.');
+      await api.signup('alice', 'pw123456789012', { altcha: 'answer', website: '' }, 'a@b.com', 'Alice A.');
       const body = JSON.parse((fetch as FetchMock).mock.calls[0][1].body);
       expect(body.email).toBe('a@b.com');
       expect(body.displayName).toBe('Alice A.');
@@ -97,7 +98,7 @@ describe('api.ts — HTTP client', () => {
 
     it('maps the known server error "Username already taken" to an i18n key', async () => {
       mockFetchOnceError(409, { error: 'Username already taken' });
-      const result = await api.signup('alice', 'pw', 'ts');
+      const result = await api.signup('alice', 'pw', { altcha: 'answer', website: '' });
       expect(result.data).toBeUndefined();
       // English locale for auth.error.username_taken = "Username already taken"
       // The key is recognized in SERVER_ERROR_KEYS and localized through t().
@@ -107,13 +108,13 @@ describe('api.ts — HTTP client', () => {
 
     it('passes unknown server error strings through unchanged', async () => {
       mockFetchOnceError(400, { error: 'Some unexpected error' });
-      const result = await api.signup('alice', 'pw', 'ts');
+      const result = await api.signup('alice', 'pw', { altcha: 'answer', website: '' });
       expect(result.error).toBe('Some unexpected error');
     });
 
     it('uses the HTTP status as error when the body has no error field', async () => {
       mockFetchOnceError(500, {}); // no error property
-      const result = await api.signup('alice', 'pw', 'ts');
+      const result = await api.signup('alice', 'pw', { altcha: 'answer', website: '' });
       // body.error falsy → falls back to `${res.status}` = "500" (then localised if mapped)
       expect(result.error).toBe('500');
     });

@@ -53,7 +53,7 @@ Steps and checks: `docs/SERVER_MIGRATION.md`, phase 2.
 | Method | Path | Auth | Rate limit | Description |
 |--------|------|------|------------|-------------|
 | `GET` | `/health` | No | — | Health check |
-| `POST` | `/auth/signup` | No | 3/IP/day | Create account (requires Turnstile token) |
+| `POST` | `/auth/signup` | No | 3/IP/day | Create account (requires a solved `GET /altcha` challenge) |
 | `POST` | `/auth/login` | No | 10/IP/15min | Login (sets httpOnly JWT cookie) |
 | `POST` | `/auth/logout` | No | — | Clear auth cookie |
 | `POST` | `/auth/forgot-password` | No | 5/IP/hour | Email a reset link. **Always** answers `200 {ok:true}` (see below) |
@@ -392,8 +392,6 @@ docker compose logs -f
 | `API_DB_PASSWORD` | PostgreSQL password for the API database user |
 | `JWT_SECRET` | Secret for signing JWT auth tokens (must be set in production) |
 | `ADMIN_USERNAMES` | Optional — comma-separated usernames allowed into the private operator dashboard (`/auth/admin`). Empty disables it entirely (every request refused). Case-insensitive |
-| `TURNSTILE_SECRET` | Cloudflare Turnstile secret key (skip in dev to disable bot check) |
-| `TURNSTILE_ALLOWED_HOSTNAMES` | Optional — comma-separated hostnames a Turnstile token must have been solved on (e.g. `naapurustot.fi,www.naapurustot.fi`); empty disables the check |
 | `RESEND_API_KEY` | Optional — Resend "Sending access" key for password-reset mail; empty disables sending (the endpoint still answers 200). **Not** the `gmail-smtp` key — that one is Gmail's "Send mail as" SMTP password for info@naapurustot.fi |
 | `MAIL_FROM` | From address for reset mail (default `noreply@naapurustot.fi`); must be on a Resend-verified domain |
 | `APP_BASE_URL` | Origin used to build reset links **and** the Stripe Checkout success/cancel + customer-portal return URLs (default `https://naapurustot.fi`); must match the deployed frontend |

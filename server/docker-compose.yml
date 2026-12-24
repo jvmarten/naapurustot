@@ -35,10 +35,6 @@ services:
       # the container, silently disabling the feature even when set in server/.env.
       ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
       LISTINGS_IMPORT_TOKEN: ${LISTINGS_IMPORT_TOKEN:-}
-      TURNSTILE_SECRET: ${TURNSTILE_SECRET}
-      # IN-2: forward the anti-phishing hostname allowlist (turnstile.ts reads it).
-      # Without this it was unset in the container, silently disabling the check.
-      TURNSTILE_ALLOWED_HOSTNAMES: ${TURNSTILE_ALLOWED_HOSTNAMES:-}
       SENTRY_DSN: ${SENTRY_DSN:-}
       SENTRY_RELEASE: ${SENTRY_RELEASE:-}
       # Password-reset email (Resend). Unset → mailer.ts no-ops and

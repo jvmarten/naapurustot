@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api, type ApiUser } from '../utils/api';
 import { t } from '../utils/i18n';
+import type { BotCheckFields } from './useBotCheck';
 
 const AUTH_FLAG = 'has_session';
 
@@ -81,11 +82,11 @@ export function useAuth() {
   const signup = useCallback(async (
     username: string,
     password: string,
-    turnstileToken: string,
+    botCheck: BotCheckFields,
     email?: string,
     displayName?: string,
   ): Promise<string | null> => {
-    const { data, error } = await api.signup(username, password, turnstileToken, email, displayName);
+    const { data, error } = await api.signup(username, password, botCheck, email, displayName);
     if (data?.user) {
       setSessionFlag(true);
       setState({ user: data.user, loading: false });

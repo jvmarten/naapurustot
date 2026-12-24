@@ -66,7 +66,7 @@ test('POST /feedback: 400 on a bad body, 403 cross-origin, 503 when mail is not 
   const cross = await request(app).post('/feedback').set('Origin', 'https://evil.example').send({ message: 'hi' });
   assert.equal(cross.status, 403);
 
-  // No Turnstile secret outside production passes verification; no Resend key means
+  // Outside production a form with no bot-check answer passes; no Resend key means
   // the message cannot go anywhere, which must not be reported as sent.
   const off = await request(app).post('/feedback').set('Origin', ORIGIN).send({ message: 'hi' });
   assert.equal(off.status, 503);
