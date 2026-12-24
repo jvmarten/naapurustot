@@ -180,6 +180,7 @@ export const CustomQualityPanel: React.FC<Props> = ({ weights, onChange, onClose
   const [showMore, setShowMore] = useState(false);
   // The radar by default; every factor's own slider behind this switch.
   const [advanced, setAdvanced] = useState(false);
+  const [showPersonas, setShowPersonas] = useState(false);
 
   // Mobile bottom sheet state
   const [isMobile, setIsMobile] = useState(false);
@@ -225,6 +226,7 @@ export const CustomQualityPanel: React.FC<Props> = ({ weights, onChange, onClose
     [onChange],
   );
   const activePersona = useMemo(() => detectPersona(weights), [weights]);
+  const persona = QUALITY_PERSONAS.find((p) => p.id === activePersona);
 
   const handleReset = useCallback(() => {
     onChange(getDefaultWeights());
@@ -305,18 +307,31 @@ export const CustomQualityPanel: React.FC<Props> = ({ weights, onChange, onClose
       </div>
 
       {/* Description */}
-      <div className="px-5 pt-3 pb-1">
-        <p className="text-xs text-surface-500 dark:text-surface-400">
-          {t(advanced ? 'note.quality_signed' : 'note.quality_radar')}
+      {advanced && (
+        <p className="px-5 pt-3 pb-1 text-xs text-surface-500 dark:text-surface-400">
+          {t('note.quality_signed')}
         </p>
-      </div>
+      )}
 
       {/* CF-1: Persona presets — named lenses that reweight the dimensions */}
       <div className="px-5 pt-2 pb-1">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-surface-500 dark:text-surface-400 mb-1.5">
+        <button
+          type="button"
+          onClick={() => setShowPersonas(!showPersonas)}
+          aria-expanded={showPersonas}
+          className="flex w-full items-center gap-1.5 py-1 text-xs font-medium text-surface-500 dark:text-surface-400
+                     hover:text-surface-700 dark:hover:text-surface-200 transition-colors"
+        >
           {t('custom_quality.personas')}
-        </div>
-        <div className="flex flex-wrap gap-1.5">
+          {persona && <span className="text-brand-700 dark:text-brand-300">{persona.label[lang]}</span>}
+          <svg
+            className={`w-3.5 h-3.5 ml-auto transition-transform duration-200 ${showPersonas ? 'rotate-180' : ''}`}
+            fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+        {showPersonas && <div className="flex flex-wrap gap-1.5 pt-1.5">
           {QUALITY_PERSONAS.map((p) => (
             <button
               key={p.id}
@@ -331,7 +346,7 @@ export const CustomQualityPanel: React.FC<Props> = ({ weights, onChange, onClose
               {p.label[lang]}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
 
       {!advanced && (

@@ -1751,7 +1751,6 @@
   "quality_axis.livelihood": "Arbete & inkomst",
   "quality_axis.mobility": "Rörlighet",
   "quality_axis.services": "Tjänster",
-  "note.quality_radar": "Dra ett hörn utåt om det är viktigt för dig, eller inåt om det inte är det. Den streckade linjen är standard, och procenttalet är andelen av indexet.",
   "note.quality_signed": "Varje reglage går åt båda hållen: + föredrar högre värden, − lägre. 0 lämnar mätaren utanför.",
   "layer.rental_yield": "Hyresavkastning (brutto)",
   "metric_explanation.gross_rental_yield_pct": "Ett års hyra i procent av bostadens pris, före vederlag, tomma månader, skatt och renoveringar. Ett högt tal beror ofta på billiga bostäder, inte på säker avkastning.",
