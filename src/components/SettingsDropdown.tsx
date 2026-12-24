@@ -280,7 +280,7 @@ export const SettingsDropdown: React.FC<SettingsDropdownProps> = React.memo(({
             </div>
           </div>
 
-          {/* Language picker (FI / EN / SV) — shared LanguagePicker (also used by the
+          {/* Language picker — shared LanguagePicker (also used by the
               onboarding tour). */}
           <div className="px-4 py-2.5">
             <LanguagePicker lang={lang} onLangChange={onLangChange} />

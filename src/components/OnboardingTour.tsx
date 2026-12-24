@@ -185,6 +185,8 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ onComplete, skip
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // An open language list takes the Escape first (LanguagePicker closes itself).
+        if ((e.target as Element | null)?.closest?.('[data-lang-open]')) return;
         e.stopPropagation();
         finish('skipped');
       } else if (e.key === 'ArrowRight' || e.key === 'Enter') {
