@@ -47,7 +47,7 @@ function stateParams(s: EmbedState): URLSearchParams {
   if (s.scope && s.scope !== 'all') params.set('scope', s.scope);
   if (s.year != null) params.set('year', String(s.year));
   if (s.colorblind && s.colorblind !== 'off') params.set('cb', s.colorblind);
-  if (s.lang && s.lang !== 'fi') params.set('lang', s.lang);
+  if (s.lang && s.lang !== BRAND.lang) params.set('lang', s.lang);
   return params;
 }
 
@@ -69,6 +69,8 @@ export function buildFullViewUrl(state: EmbedState, origin?: string): string {
 export function buildEmbedSnippet(state: EmbedState & { origin?: string }): string {
   const params = stateParams(state);
   params.set('embed', '1');
+  // Said even where it is the site's default: an embed must not follow the reader's browser.
+  if (state.lang === 'en') params.set('lang', 'en');
   const url = `${originBase(state.origin)}/?${params.toString()}`;
   const id = 'naapurustot-embed';
   const script =
