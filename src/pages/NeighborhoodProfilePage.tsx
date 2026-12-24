@@ -608,9 +608,9 @@ export const NeighborhoodProfilePage: React.FC = () => {
         </Link>
         {/* The explorer portals its address / postal code / area search in here (its own chunk). */}
         <div id="profile-search" className="min-w-0 flex-1 max-w-md" />
-        {/* DX-1: the shared three-option picker, not a cycle-button. */}
-        <div className="shrink-0 w-36">
-          <LanguagePicker lang={lang} onLangChange={changeLang} showLabel={false} />
+        {/* DX-1: the shared picker, not a cycle-button. */}
+        <div className="shrink-0">
+          <LanguagePicker lang={lang} onLangChange={changeLang} compact />
         </div>
       </header>
 
