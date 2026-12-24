@@ -27,6 +27,8 @@ const SEND_TIMEOUT_MS = 10_000;
 /** Address replies land on: Cloudflare Email Routing forwards it to a real inbox. */
 const REPLY_TO = 'info@naapurustot.fi';
 
+const HOME_BRAND = 'naapurustot.fi';
+
 export interface MailResult {
   ok: boolean;
   /** Set when the send did not happen. `disabled` = no API key configured. */
@@ -40,11 +42,11 @@ export function isMailConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY);
 }
 
-function fromAddress(): string {
+function fromAddress(brand: string): string {
   // Display name + address. Falls back to the verified apex domain so a missing
   // MAIL_FROM cannot produce an unverified sender (which Resend would reject).
   const addr = process.env.MAIL_FROM || 'noreply@naapurustot.fi';
-  return `naapurustot.fi <${addr}>`;
+  return `${brand} <${addr}>`;
 }
 
 interface Copy {
@@ -59,7 +61,7 @@ interface Copy {
 
 const RESET_COPY: Record<MailLang, Copy> = {
   fi: {
-    subject: 'Salasanan palautus – naapurustot.fi',
+    subject: 'Salasanan palautus',
     heading: 'Palauta salasanasi',
     intro: 'Saimme pyynnön palauttaa tunnuksesi salasanan. Aseta uusi salasana alta.',
     button: 'Aseta uusi salasana',
@@ -68,7 +70,7 @@ const RESET_COPY: Record<MailLang, Copy> = {
     ignore: 'Jos et pyytänyt salasanan palautusta, voit jättää tämän viestin huomiotta — salasanasi ei muutu.',
   },
   en: {
-    subject: 'Password reset – naapurustot.fi',
+    subject: 'Password reset',
     heading: 'Reset your password',
     intro: 'We received a request to reset the password for your account. Set a new one below.',
     button: 'Set a new password',
@@ -77,7 +79,7 @@ const RESET_COPY: Record<MailLang, Copy> = {
     ignore: "If you didn't request a password reset, you can ignore this message — your password will not change.",
   },
   sv: {
-    subject: 'Återställning av lösenord – naapurustot.fi',
+    subject: 'Återställning av lösenord',
     heading: 'Återställ ditt lösenord',
     intro: 'Vi fick en begäran om att återställa lösenordet för ditt konto. Ange ett nytt nedan.',
     button: 'Ange ett nytt lösenord',
@@ -101,7 +103,7 @@ function escapeHtml(value: string): string {
 
 /** Render the reset email. Exported so a test can assert the link appears in both
  *  the HTML and the plain-text part without performing a network call. */
-export function renderResetEmail(resetUrl: string, username: string, lang: MailLang): {
+export function renderResetEmail(resetUrl: string, username: string, lang: MailLang, brand = HOME_BRAND): {
   subject: string;
   html: string;
   text: string;
@@ -114,7 +116,7 @@ export function renderResetEmail(resetUrl: string, username: string, lang: MailL
 <html lang="${lang}">
   <body style="margin:0;padding:24px;background:#f6f7f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2933">
     <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px">
-      <p style="margin:0 0 24px;font-size:15px;font-weight:600;color:#3b5bdb">naapurustot.fi</p>
+      <p style="margin:0 0 24px;font-size:15px;font-weight:600;color:#3b5bdb">${escapeHtml(brand)}</p>
       <h1 style="margin:0 0 16px;font-size:21px;line-height:1.3">${escapeHtml(c.heading)}</h1>
       <p style="margin:0 0 8px;font-size:15px;line-height:1.6">${escapeHtml(c.intro)}</p>
       <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#5c6773">${name}</p>
@@ -140,10 +142,10 @@ export function renderResetEmail(resetUrl: string, username: string, lang: MailL
     c.expiry,
     c.ignore,
     '',
-    'naapurustot.fi',
+    brand,
   ].join('\n');
 
-  return { subject: c.subject, html, text };
+  return { subject: `${c.subject} – ${brand}`, html, text };
 }
 
 /** POST one message to Resend. Never throws; the body of a failed send is for the
@@ -158,7 +160,7 @@ async function postEmail(payload: Record<string, unknown>): Promise<MailResult> 
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ from: fromAddress(), ...payload }),
+      body: JSON.stringify({ from: fromAddress(HOME_BRAND), ...payload }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
 
@@ -182,9 +184,10 @@ export async function sendPasswordResetEmail(
   resetUrl: string,
   username: string,
   lang: MailLang,
+  brand = HOME_BRAND,
 ): Promise<MailResult> {
-  const { subject, html, text } = renderResetEmail(resetUrl, username, lang);
-  return postEmail({ to: [to], reply_to: REPLY_TO, subject, html, text });
+  const { subject, html, text } = renderResetEmail(resetUrl, username, lang, brand);
+  return postEmail({ from: fromAddress(brand), to: [to], reply_to: REPLY_TO, subject, html, text });
 }
 
 export interface Feedback {

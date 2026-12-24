@@ -1,6 +1,7 @@
 import type { NeighborhoodProperties } from './metrics';
 import { formatEuro, formatPct, formatEuroSqm, formatDiff, formatFineDensity, escapeHtml } from './formatting';
-import { t } from './i18n';
+import { t, getLang } from './i18n';
+import { SITE_ORIGINS } from './site';
 import { getQualityCategory } from './qualityIndex';
 import { getLayerById, getInterpolatedColor, readableTextColor } from './colorScales';
 import { buildFullViewUrl } from './embed';
@@ -150,7 +151,7 @@ export async function generateComparisonCard(pinned: NeighborhoodProperties[]): 
       city: (pinned[0].city as string | null) ?? null,
       compare: pinned.slice(1).map((p) => p.pno),
     },
-    'https://naapurustot.fi',
+    SITE_ORIGINS[getLang()],
   );
 
   const th = 'padding:8px 6px;font-size:13px;font-weight:700;color:#0f172a;text-align:center;border-bottom:2px solid #e2e8f0;';
@@ -316,7 +317,7 @@ export async function generateCorrelationCard(input: CorrelationCardInput): Prom
   container.style.cssText = `width:${VB_W + 64}px;padding:32px;background:#ffffff;`
     + `font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;border-radius:16px;box-sizing:border-box;`;
   const rText = r == null ? '—' : r.toFixed(2);
-  const deepLink = 'https://naapurustot.fi';
+  const deepLink = SITE_ORIGINS[getLang()];
   container.innerHTML = `
     <div style="font-size:13px;color:#64748b;margin-bottom:6px;font-weight:600;">naapurustot.fi · ${escapeHtml(t('correlation.title'))}</div>
     <div style="font-size:18px;color:#0f172a;font-weight:700;margin-bottom:2px;">${escapeHtml(labelX)} <span style="color:#94a3b8;font-weight:400;">/</span> ${escapeHtml(labelY)}</div>

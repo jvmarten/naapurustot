@@ -32,6 +32,7 @@ import { assertHeadIntegrity } from './prerender-lib.mjs';
 // CF-12: reuse the app's data-processing so ranking pages score quality_index and
 // the quick-win metrics (child_ratio etc.) exactly as the map does. Type-only
 // imports → Node's TypeScript stripping (22.18+/24) loads them without a build.
+import { SITE_ORIGINS } from '../src/utils/site.ts';
 import {
   computeQualityIndices, getDefaultWeights, getPersonaWeights, factorProperties, getFactorDimension,
   QUALITY_DIMENSIONS, QUALITY_FACTORS, QUALITY_PERSONAS,
@@ -135,7 +136,6 @@ const AREA_PREFIX = { fi: '/alue', en: '/en/area', sv: '/sv/omrade' };
 const CITY_PREFIX = { fi: '/kaupunki', en: '/en/city', sv: '/sv/stad' };
 const DIRECTORY_PATH = { fi: '/kaupungit/', en: '/en/cities/', sv: '/sv/stader/' };
 
-const ORIGIN = 'https://naapurustot.fi';
 
 function slugify(text) {
   return text
@@ -218,7 +218,7 @@ const safeJson = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
 /** What the Swedish hubs borrow from this file (a function: some of it is defined below). */
 function seHubHelpers() {
   return { escapeHtml, fmtNum, getRegionName, toSlug, htmlPage, safeJson, cityUrl, dirUrl,
-    muniUrl, LOCALES, LOCALE_TAG, ORIGIN, TEXT, AREA_PREFIX, CITY_PREFIX, DIRECTORY_PATH, MUNI_PREFIX,
+    muniUrl, LOCALES, LOCALE_TAG, TEXT, AREA_PREFIX, CITY_PREFIX, DIRECTORY_PATH, MUNI_PREFIX,
     bestRegionNav: (region, lang) => buildRegionBestNav(region, lang, seBestScopes, seBestScopeByName, 'se'),
     bestLink: (name, lang) => buildBestLink(name, lang, seBestScopeByName, 'se') };
 }
@@ -285,7 +285,7 @@ function buildHubDataset(lang, regionName, url, center) {
     // Google's Dataset spec only accepts URL or Dataset for `isPartOf`; a WebSite
     // there triggers "Invalid object type for field 'isPartOf'". Express the
     // catalog membership with `includedInDataCatalog` → DataCatalog instead.
-    includedInDataCatalog: { '@type': 'DataCatalog', name: 'naapurustot.fi', url: ORIGIN },
+    includedInDataCatalog: { '@type': 'DataCatalog', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
   };
   if (TEMPORAL_COVERAGE) ds.temporalCoverage = TEMPORAL_COVERAGE;
   return ds;
@@ -355,12 +355,12 @@ function emitRegionCard(region, regionName, lang) {
   mkdirSync(CARD_DIR, { recursive: true });
   const hash = createHash('sha256').update(svg).digest('hex').slice(0, 10);
   writeFileSync(join(CARD_DIR, `region-${region.id}-${lang}.${hash}.svg`), svg);
-  return `${ORIGIN}/og/region-${region.id}-${lang}.${hash}.png`;
+  return `${SITE_ORIGINS[lang]}/og/region-${region.id}-${lang}.${hash}.png`;
 }
 
 function htmlPage({ lang, title, description, canonical, alternates, jsonLd, body, ogImage, expectFaq, footer: footerOverride, rights }) {
   // CF-11: per-page social card (PNG) when provided, else the shared static image.
-  const ogImg = ogImage || `${ORIGIN}/og-image.png`;
+  const ogImg = ogImage || `${SITE_ORIGINS[lang]}/og-image.png`;
   const langLinks = LANGS.map((l) => {
     const label = { fi: 'FI', en: 'EN', sv: 'SV' }[l];
     const current = l === lang ? ' aria-current="true"' : '';
@@ -401,7 +401,7 @@ function htmlPage({ lang, title, description, canonical, alternates, jsonLd, bod
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${canonical}" />
-    <link rel="alternate" type="application/atom+xml" title="naapurustot.fi data updates" href="${ORIGIN}/data-updates.atom" />
+    <link rel="alternate" type="application/atom+xml" title="naapurustot.fi data updates" href="${SITE_ORIGINS[lang]}/data-updates.atom" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="DC.title" content="${escapeHtml(title)}" />
     <meta name="DC.creator" content="naapurustot.fi" />
@@ -700,7 +700,7 @@ for (const m of municipalities) {
 
 const MUNI_PREFIX = { fi: '/kunta', en: '/en/municipality', sv: '/sv/kommun' };
 function muniPath(slug, lang) { return `${MUNI_PREFIX[lang]}/${slug}/`; }
-function muniUrl(slug, lang) { return `${ORIGIN}${muniPath(slug, lang)}`; }
+function muniUrl(slug, lang) { return `${SITE_ORIGINS[lang]}${muniPath(slug, lang)}`; }
 function muniAlternates(slug) { return Object.fromEntries(LANGS.map((l) => [l, muniUrl(slug, l)])); }
 const MUNI_OUT = {
   fi: (slug) => join(DIST, 'kunta', slug),
@@ -713,8 +713,8 @@ const MUNI_OUT = {
 const seMunicipalities = loadSeMunicipalities(seRegions, slugify,
   new Set([...muniSlugCounts.keys(), ...municipalities.map((m) => m.slug)]));
 
-function cityUrl(id, lang) { return `${ORIGIN}${CITY_PREFIX[lang]}/${id}/`; }
-function dirUrl(lang) { return `${ORIGIN}${DIRECTORY_PATH[lang]}`; }
+function cityUrl(id, lang) { return `${SITE_ORIGINS[lang]}${CITY_PREFIX[lang]}/${id}/`; }
+function dirUrl(lang) { return `${SITE_ORIGINS[lang]}${DIRECTORY_PATH[lang]}`; }
 
 // ---------------------------------------------------------------------------
 // CF-12: prerendered "best areas by metric" ranking pages.
@@ -850,7 +850,7 @@ function rankPath(metricSlug, scope, lang) {
   return `${CITY_PREFIX[lang]}/${scope.id}/${RANK_SEGMENT[lang]}/${metricSlug}/`;
 }
 function rankAlternates(metricSlug, scope) {
-  return Object.fromEntries(LANGS.map((l) => [l, `${ORIGIN}${rankPath(metricSlug, scope, l)}`]));
+  return Object.fromEntries(LANGS.map((l) => [l, `${SITE_ORIGINS[l]}${rankPath(metricSlug, scope, l)}`]));
 }
 
 /**
@@ -1003,18 +1003,18 @@ ${rows}
       '@type': 'ListItem',
       position: i + 1,
       name: getDisplayName(f.properties, lang),
-      url: `${ORIGIN}${AREA_PREFIX[lang]}/${toSlug(f.properties.pno, f.properties.nimi)}/`,
+      url: `${SITE_ORIGINS[lang]}${AREA_PREFIX[lang]}/${toSlug(f.properties.pno, f.properties.nimi)}/`,
     })),
   };
   let crumbList;
   if (national) {
     crumbList = [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: T.crumbBest },
     ];
   } else if (isMuni) {
     crumbList = [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: T.crumbAll, item: dirUrl(lang) },
       { '@type': 'ListItem', position: 3, name: getRegionName(scope.regionId, lang), item: cityUrl(scope.regionId, lang) },
       { '@type': 'ListItem', position: 4, name: locationName, item: muniUrl(scope.slug, lang) },
@@ -1022,7 +1022,7 @@ ${rows}
     ];
   } else {
     crumbList = [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: T.crumbAll, item: dirUrl(lang) },
       { '@type': 'ListItem', position: 3, name: locationName, item: cityUrl(scope.id, lang) },
       { '@type': 'ListItem', position: 4, name: T.crumbBest },
@@ -1069,7 +1069,7 @@ const BEST_SIDE_SLUGS = ['families', 'transit', 'value', 'walkability'];
 const CHILD_SHARE = { slug: 'children', property: 'child_ratio', higherIsBetter: true, fmt: (v, lang) => `${fmtDec(v, lang, 1)} %` };
 
 function bestPath(slug, lang) { return slug ? `${BEST_PREFIX[lang]}/${slug}/` : `${BEST_PREFIX[lang]}/`; }
-function bestUrl(slug, lang) { return `${ORIGIN}${bestPath(slug, lang)}`; }
+function bestUrl(slug, lang) { return `${SITE_ORIGINS[lang]}${bestPath(slug, lang)}`; }
 function bestAlternates(slug) { return Object.fromEntries(LANGS.map((l) => [l, bestUrl(slug, l)])); }
 
 // Finnish genitive of each municipality name, for "Helsingin parhaat asuinalueet" — the form
@@ -1459,10 +1459,10 @@ ${buildCiteSection(lang, title, canonical)}`;
       '@type': 'ListItem',
       position: i + 1,
       name: nameOf(f),
-      url: `${ORIGIN}${AREA_PREFIX[lang]}/${toSlug(f.properties.pno, f.properties.nimi)}/`,
+      url: `${SITE_ORIGINS[lang]}${AREA_PREFIX[lang]}/${toSlug(f.properties.pno, f.properties.nimi)}/`,
     })),
   };
-  const crumbList = [{ '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` }];
+  const crumbList = [{ '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` }];
   if (countryId === 'fi') {
     crumbList.push(national ? { '@type': 'ListItem', position: 2, name: T.crumb } : { '@type': 'ListItem', position: 2, name: T.crumb, item: bestUrl(null, lang) });
   } else {
@@ -1563,11 +1563,11 @@ ${scoreSourcesTable(lang)}
 /** The standalone methodology page. */
 function buildScorePage(lang) {
   const S = SCORE_TEXT[lang];
-  const alternates = Object.fromEntries(LANGS.map((l) => [l, `${ORIGIN}${scorePath(l)}`]));
+  const alternates = Object.fromEntries(LANGS.map((l) => [l, `${SITE_ORIGINS[l]}${scorePath(l)}`]));
   const lead = S.lead(dimensionShares(lang));
   const jsonLd = [
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: S.h1 },
     ] },
     { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [[S.how, `${lead} ${S.steps}`], [S.why, S.whyLead.replace(/:$/, '.')]]
@@ -1657,13 +1657,13 @@ ${buildCiteSection(lang, T.dirTitle, alternates[lang])}`;
     description: T.dirDesc(regions.length),
     url: alternates[lang],
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: ORIGIN },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
   };
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: T.dirCrumb },
     ],
   };
@@ -1740,7 +1740,7 @@ ${buildCiteSection(lang, T.cityTitle(regionName), alternates[lang])}
     description: T.cityDesc(regionName, region.count),
     url: alternates[lang],
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: ORIGIN },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
     about: {
       '@type': 'Place',
       name: regionName,
@@ -1756,7 +1756,7 @@ ${buildCiteSection(lang, T.cityTitle(regionName), alternates[lang])}
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: T.dirCrumb, item: dirUrl(lang) },
       { '@type': 'ListItem', position: 3, name: regionName },
     ],
@@ -1874,7 +1874,7 @@ ${buildCiteSection(lang, M.title(muniLabel), alternates[lang])}
     description: M.desc(muniLabel, muni.count),
     url: alternates[lang],
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: ORIGIN },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
     about: {
       '@type': 'Place',
       name: muniLabel,
@@ -1885,7 +1885,7 @@ ${buildCiteSection(lang, M.title(muniLabel), alternates[lang])}
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: T.dirCrumb, item: dirUrl(lang) },
       { '@type': 'ListItem', position: 3, name: regionName, item: cityUrl(muni.regionId, lang) },
       { '@type': 'ListItem', position: 4, name: muniLabel },
@@ -1952,7 +1952,7 @@ const LANDING_TEXT = {
 
 function buildLanding(lang) {
   const L = LANDING_TEXT[lang];
-  const alternates = { fi: `${ORIGIN}/`, en: `${ORIGIN}/en/`, sv: `${ORIGIN}/sv/` };
+  const alternates = { fi: `${SITE_ORIGINS.fi}/`, en: `${SITE_ORIGINS.en}/en/`, sv: `${SITE_ORIGINS.sv}/sv/` };
   const topRegions = regions.slice(0, 8);
   const hubLinks = topRegions
     .map((r) => `<li><a href="${CITY_PREFIX[lang]}/${escapeHtml(r.id)}/">${escapeHtml(getRegionName(r.id, lang))}</a></li>`)
@@ -1977,7 +1977,7 @@ ${buildCiteSection(lang, L.title, alternates[lang])}`;
     description: L.description,
     url: alternates[lang],
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: ORIGIN },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
   };
   const breadcrumb = {
     '@context': 'https://schema.org',
@@ -2009,7 +2009,7 @@ const PLANNING_CITIES = (PLANNING_MANIFEST.plans?.cities || []).join(', ');
 
 const PLANNING_PREFIX = { fi: '/kaavoitus', en: '/en/planning', sv: '/sv/planlaggning' };
 function planningPath(slug, lang) { return `${PLANNING_PREFIX[lang]}/${slug}/`; }
-function planningUrl(slug, lang) { return `${ORIGIN}${planningPath(slug, lang)}`; }
+function planningUrl(slug, lang) { return `${SITE_ORIGINS[lang]}${planningPath(slug, lang)}`; }
 function planningAlternates(slug) {
   return Object.fromEntries(LANGS.map((l) => [l, planningUrl(slug, l)]));
 }
@@ -2184,18 +2184,18 @@ ${areaItems}
     description: T.desc(muni, n),
     url: alternates[lang],
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: ORIGIN },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
     about: { '@type': 'Place', name: muni, address: { '@type': 'PostalAddress', addressCountry: 'FI' } },
     mainEntity: itemList,
   };
   const crumbList = regionName
     ? [
-        { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+        { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
         { '@type': 'ListItem', position: 2, name: regionName, item: cityUrl(agg.regionId, lang) },
         { '@type': 'ListItem', position: 3, name: T.crumb },
       ]
     : [
-        { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
+        { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
         { '@type': 'ListItem', position: 2, name: T.crumb },
       ];
   const breadcrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: crumbList };
@@ -2521,7 +2521,7 @@ const COMPARE_OUT = {
   sv: (slug) => join(DIST, 'sv', 'jamfor', slug),
 };
 function comparePath(slug, lang) { return `${COMPARE_PREFIX[lang]}/${slug}/`; }
-function compareUrl(slug, lang) { return `${ORIGIN}${comparePath(slug, lang)}`; }
+function compareUrl(slug, lang) { return `${SITE_ORIGINS[lang]}${comparePath(slug, lang)}`; }
 function compareAlternates(slug) { return Object.fromEntries(LANGS.map((l) => [l, compareUrl(slug, l)])); }
 
 // Comparison stats — inline mirror of src/utils/comparisonStats.ts ALL_STATS (keys +
@@ -2627,17 +2627,17 @@ ${rows}
     name: T.h1(nameA, nameB),
     numberOfItems: 2,
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: nameA, url: `${ORIGIN}${AREA_PREFIX[lang]}/${toSlug(a.pno, a.nimi)}/` },
-      { '@type': 'ListItem', position: 2, name: nameB, url: `${ORIGIN}${AREA_PREFIX[lang]}/${toSlug(b.pno, b.nimi)}/` },
+      { '@type': 'ListItem', position: 1, name: nameA, url: `${SITE_ORIGINS[lang]}${AREA_PREFIX[lang]}/${toSlug(a.pno, a.nimi)}/` },
+      { '@type': 'ListItem', position: 2, name: nameB, url: `${SITE_ORIGINS[lang]}${AREA_PREFIX[lang]}/${toSlug(b.pno, b.nimi)}/` },
     ],
   };
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${ORIGIN}/` },
-      { '@type': 'ListItem', position: 2, name: TEXT[lang].dirCrumb, item: `${ORIGIN}${DIRECTORY_PATH[lang]}` },
-      { '@type': 'ListItem', position: 3, name: getRegionName(a.city, lang), item: `${ORIGIN}${CITY_PREFIX[lang]}/${a.city}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
+      { '@type': 'ListItem', position: 2, name: TEXT[lang].dirCrumb, item: `${SITE_ORIGINS[lang]}${DIRECTORY_PATH[lang]}` },
+      { '@type': 'ListItem', position: 3, name: getRegionName(a.city, lang), item: `${SITE_ORIGINS[lang]}${CITY_PREFIX[lang]}/${a.city}/` },
       { '@type': 'ListItem', position: 4, name: T.h1(nameA, nameB) },
     ],
   };

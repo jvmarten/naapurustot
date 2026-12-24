@@ -82,6 +82,7 @@ import { readInitialUrlState, useSyncUrlState, buildViewportShareUrl, buildShort
 import type { NeighborhoodProperties } from './utils/metrics';
 import { computeMetroAverages, timeSeriesYearProp, getAvailableYears } from './utils/metrics';
 import { t, getLang, setLang, useI18nVersion, getLocaleLoadError, retryLocaleLoad, type Lang } from './utils/i18n';
+import { SITE_ORIGINS } from './utils/site';
 import { computeQualityIndices, getDefaultWeights, isCustomWeights, type QualityWeights } from './utils/qualityIndex';
 import { applyQualityScale, getQualityScaleMode, setQualityScaleMode, type QualityScaleMode } from './utils/qualityScale';
 import { getCountryRanges } from './utils/nationalRanges';
@@ -2439,14 +2440,14 @@ const App: React.FC = () => {
         en: `/en/area/${slug}/`,
         sv: `/sv/omrade/${slug}/`,
       };
-      const profileUrl = `https://naapurustot.fi${profilePathByLang[lang]}`;
+      const profileUrl = `${SITE_ORIGINS[lang]}${profilePathByLang[lang]}`;
       if (canonical) canonical.setAttribute('href', profileUrl);
       if (ogUrl) ogUrl.setAttribute('content', profileUrl);
     } else {
       document.title = 'naapurustot — naapurustot kartalla | naapurustot.fi';
       if (desc) desc.setAttribute('content', t('meta.site_description'));
-      if (canonical) canonical.setAttribute('href', 'https://naapurustot.fi/');
-      if (ogUrl) ogUrl.setAttribute('content', 'https://naapurustot.fi/');
+      if (canonical) canonical.setAttribute('href', `${SITE_ORIGINS[lang]}/`);
+      if (ogUrl) ogUrl.setAttribute('content', `${SITE_ORIGINS[lang]}/`);
     }
     // i18nVersion in deps so the description re-renders when the lazy en/sv
     // dictionary arrives — otherwise non-FI first paint keeps the FI fallback.
@@ -3715,7 +3716,7 @@ const App: React.FC = () => {
               colorblind,
               lang,
             },
-            'https://naapurustot.fi',
+            SITE_ORIGINS[lang],
           )}
           target="_top"
           rel="noopener"

@@ -17,7 +17,10 @@ analytics.naapurustot.fi {
 	}
 }
 
-api.naapurustot.fi {
+# API_HOSTS comes from server/.env like SITE_HOSTS below. kindofplace.com needs the API under
+# its own name (api.kindofplace.com): Safari and others drop the login cookie of another site.
+# Add a host only once its DNS points here, or Caddy keeps failing to get its certificate.
+{$API_HOSTS:api.naapurustot.fi} {
 	reverse_proxy api:3001
 }
 

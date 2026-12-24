@@ -10,6 +10,8 @@ services:
       # Address(es) of the static-site block in caddy/Caddyfile. Never empty: an empty
       # value would leave that site block with no address.
       SITE_HOSTS: ${SITE_HOSTS:-next.naapurustot.fi}
+      # Address(es) of the API block; never empty, for the same reason.
+      API_HOSTS: ${API_HOSTS:-api.naapurustot.fi}
     volumes:
       # The directory, not the file: `git pull` replaces Caddyfile with a new inode,
       # and a single-file bind mount keeps showing the container the old one. A

@@ -35,6 +35,7 @@ import { loadSwedishAreas, generateSePage } from './prerender-se.mjs';
 // The app's data-processing functions, reused at build time so each page can
 // embed a render-ready payload. Both modules have type-only imports, so Node's
 // TypeScript stripping (Node 22.18+/24) loads them without a build step.
+import { SITE_ORIGINS } from '../src/utils/site.ts';
 import { computeQualityIndices } from '../src/utils/qualityIndex.ts';
 import { loadCountryRanges } from './lib/countryRanges.mjs';
 import {
@@ -1290,13 +1291,13 @@ function buildJsonLd(props, center, url, lang) {
       latitude: center[1],
       longitude: center[0],
     },
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: 'https://naapurustot.fi' },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
   };
   if (props.city) {
     place.containedInPlace = {
       '@type': 'Place',
       name: region,
-      url: `https://naapurustot.fi${CITY_PREFIX[lang]}/${props.city}/`,
+      url: `${SITE_ORIGINS[lang]}${CITY_PREFIX[lang]}/${props.city}/`,
     };
   }
   // #3: machine-readable cross-region relatedness — the same top-6 nationwide
@@ -1311,7 +1312,7 @@ function buildJsonLd(props, center, url, lang) {
       sim.push({
         '@type': 'Place',
         name: getDisplayName(sp, lang),
-        url: `https://naapurustot.fi${AREA_PREFIX[lang]}/${toSlug(sPno, sp.nimi)}/`,
+        url: `${SITE_ORIGINS[lang]}${AREA_PREFIX[lang]}/${toSlug(sPno, sp.nimi)}/`,
       });
     }
     if (sim.length > 0) place.isSimilarTo = sim;
@@ -1368,10 +1369,10 @@ function buildJsonLd(props, center, url, lang) {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: 'https://naapurustot.fi/' },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       {
         '@type': 'ListItem', position: 2, name: region,
-        item: `https://naapurustot.fi${CITY_PREFIX[lang]}/${props.city ?? 'helsinki_metro'}/`,
+        item: `${SITE_ORIGINS[lang]}${CITY_PREFIX[lang]}/${props.city ?? 'helsinki_metro'}/`,
       },
       { '@type': 'ListItem', position: 3, name },
     ],
@@ -1402,7 +1403,6 @@ function buildJsonLd(props, center, url, lang) {
 // PO-13: emit one templated SVG social card per profile into the build output
 // (dist/og/), as a content-hashed static asset — never committed to the repo.
 const CARD_DIR = join(DIST, 'og');
-const ORIGIN = 'https://naapurustot.fi';
 let cardsWritten = 0;
 
 /**
@@ -1458,22 +1458,22 @@ function emitCard(props, slug, lang) {
   mkdirSync(CARD_DIR, { recursive: true });
   writeFileSync(join(CARD_DIR, fileName), svg);
   cardsWritten++;
-  return `${ORIGIN}/og/${fileName}`;
+  return `${SITE_ORIGINS[lang]}/og/${fileName}`;
 }
 
 // CF-11: oEmbed discovery — lets WordPress / Discourse / newsroom CMSes auto-embed
 // the live interactive map from a pasted profile link. type:"rich" with the same
 // iframe `buildEmbedSnippet` produces in-app. One endpoint per (area, language).
 function oembedHref(slug, lang) {
-  return `${ORIGIN}/oembed/${slug}.${lang}.json`;
+  return `${SITE_ORIGINS[lang]}/oembed/${slug}.${lang}.json`;
 }
 function buildOembedJson(props, lang, displayName) {
   const params = new URLSearchParams({ pno: String(props.pno), embed: '1' });
   if (lang !== 'fi') params.set('lang', lang);
-  const url = `${ORIGIN}/?${params.toString()}`;
+  const url = `${SITE_ORIGINS[lang]}/?${params.toString()}`;
   const html = `<iframe src="${url}" width="640" height="480" style="border:0;border-radius:12px;max-width:100%;width:100%" loading="lazy" title="naapurustot.fi"></iframe>`;
   return JSON.stringify({
-    version: '1.0', type: 'rich', provider_name: 'naapurustot.fi', provider_url: ORIGIN,
+    version: '1.0', type: 'rich', provider_name: 'naapurustot.fi', provider_url: SITE_ORIGINS[lang],
     title: `${displayName} (${props.pno})`, width: 640, height: 480, html,
   });
 }
@@ -1495,9 +1495,9 @@ function generatePage(feature, lang) {
   const title = `${displayName} (${props.pno}) – ${muniPart}${TEXT[lang].titleCat} – naapurustot.fi`;
   const description = buildDescription(props, lang, displayName, region);
 
-  const fiUrl = `https://naapurustot.fi/alue/${slug}/`;
-  const enUrl = `https://naapurustot.fi/en/area/${slug}/`;
-  const svUrl = `https://naapurustot.fi/sv/omrade/${slug}/`;
+  const fiUrl = `${SITE_ORIGINS.fi}/alue/${slug}/`;
+  const enUrl = `${SITE_ORIGINS.en}/en/area/${slug}/`;
+  const svUrl = `${SITE_ORIGINS.sv}/sv/omrade/${slug}/`;
   const canonicalUrl = lang === 'fi' ? fiUrl : lang === 'sv' ? svUrl : enUrl;
   const jsonLd = buildJsonLd(props, center, canonicalUrl, lang);
   const noscriptContent = buildNoscriptContent(props, lang);
@@ -1654,9 +1654,9 @@ function generatePage(feature, lang) {
 const SOURCES_ROUTES = {
   // CF-10: trailing slash — the page is served as a directory index, and a request
   // without the slash 301-redirects to it; canonicalise to the redirect target.
-  fi: { path: 'tietolahteet', url: 'https://naapurustot.fi/tietolahteet/' },
-  en: { path: 'en/data-sources', url: 'https://naapurustot.fi/en/data-sources/' },
-  sv: { path: 'sv/datakallor', url: 'https://naapurustot.fi/sv/datakallor/' },
+  fi: { path: 'tietolahteet', url: `${SITE_ORIGINS.fi}/tietolahteet/` },
+  en: { path: 'en/data-sources', url: `${SITE_ORIGINS.en}/en/data-sources/` },
+  sv: { path: 'sv/datakallor', url: `${SITE_ORIGINS.sv}/sv/datakallor/` },
 };
 
 /**
@@ -1812,13 +1812,13 @@ function buildSourcesJsonLd(lang, canonicalUrl) {
     description: tr('sources.subtitle'),
     url: canonicalUrl,
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: 'https://naapurustot.fi' },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
   };
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: 'https://naapurustot.fi/' },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: tr('sources.title') },
     ],
   };
@@ -1833,9 +1833,9 @@ function buildSourcesJsonLd(lang, canonicalUrl) {
 // semantic HTML; a PrivacyPolicy JSON-LD node makes it machine-readable.
 const PRIVACY_ROUTES = {
   // CF-10: trailing slash — served as a directory index (see SOURCES_ROUTES).
-  fi: { path: 'tietosuoja', url: 'https://naapurustot.fi/tietosuoja/' },
-  en: { path: 'en/privacy', url: 'https://naapurustot.fi/en/privacy/' },
-  sv: { path: 'sv/integritet', url: 'https://naapurustot.fi/sv/integritet/' },
+  fi: { path: 'tietosuoja', url: `${SITE_ORIGINS.fi}/tietosuoja/` },
+  en: { path: 'en/privacy', url: `${SITE_ORIGINS.en}/en/privacy/` },
+  sv: { path: 'sv/integritet', url: `${SITE_ORIGINS.sv}/sv/integritet/` },
 };
 
 // Section keys must match src/pages/PrivacyPage.tsx (SECTION_KEYS), each with a
@@ -1879,13 +1879,13 @@ function buildPrivacyJsonLd(lang, canonicalUrl) {
     description: tr('privacy.subtitle'),
     url: canonicalUrl,
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: 'https://naapurustot.fi' },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
   };
   const breadcrumb = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: 'https://naapurustot.fi/' },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
       { '@type': 'ListItem', position: 2, name: tr('privacy.title') },
     ],
   };
@@ -2085,9 +2085,9 @@ console.log('Prerendered 3 privacy pages (/tietosuoja, /en/privacy, /sv/integrit
 // `/`, and the homepage's title. Unlike the reset page this one IS indexable —
 // it is a public page people should be able to find.
 const LIVE_ROUTES = {
-  fi: { path: 'live', url: 'https://naapurustot.fi/live/' },
-  en: { path: 'en/live', url: 'https://naapurustot.fi/en/live/' },
-  sv: { path: 'sv/live', url: 'https://naapurustot.fi/sv/live/' },
+  fi: { path: 'live', url: `${SITE_ORIGINS.fi}/live/` },
+  en: { path: 'en/live', url: `${SITE_ORIGINS.en}/en/live/` },
+  sv: { path: 'sv/live', url: `${SITE_ORIGINS.sv}/sv/live/` },
 };
 
 function generateLivePage(lang, routes = LIVE_ROUTES, keys = { title: 'live.page.title', description: 'live.page.description' }) {
@@ -2132,9 +2132,9 @@ console.log('Prerendered 3 live pages (/live, /en/live, /sv/live).');
 // /live/uv/ — the theoretical-UV year view. Same shell, its own title and
 // description; prerendered for the same 200-not-404 reason as /live/ itself.
 const LIVE_UV_ROUTES = {
-  fi: { path: 'live/uv', url: 'https://naapurustot.fi/live/uv/' },
-  en: { path: 'en/live/uv', url: 'https://naapurustot.fi/en/live/uv/' },
-  sv: { path: 'sv/live/uv', url: 'https://naapurustot.fi/sv/live/uv/' },
+  fi: { path: 'live/uv', url: `${SITE_ORIGINS.fi}/live/uv/` },
+  en: { path: 'en/live/uv', url: `${SITE_ORIGINS.en}/en/live/uv/` },
+  sv: { path: 'sv/live/uv', url: `${SITE_ORIGINS.sv}/sv/live/uv/` },
 };
 for (const [lang, route] of Object.entries(LIVE_UV_ROUTES)) {
   const html = generateLivePage(lang, LIVE_UV_ROUTES, { title: 'live.uvp.title', description: 'live.uvp.description' });
@@ -2151,9 +2151,9 @@ console.log('Prerendered 3 live UV pages (/live/uv, /en/live/uv, /sv/live/uv).')
 // the quiz's own locale files (src/quiz/locales), not the site's. The old /peli/ gets the
 // Finnish page too, with a meta refresh to /visa/ and its canonical pointing there.
 const QUIZ_ROUTES = {
-  fi: { path: 'visa', url: 'https://naapurustot.fi/visa/' },
-  en: { path: 'en/quiz', url: 'https://naapurustot.fi/en/quiz/' },
-  sv: { path: 'sv/fragesport', url: 'https://naapurustot.fi/sv/fragesport/' },
+  fi: { path: 'visa', url: `${SITE_ORIGINS.fi}/visa/` },
+  en: { path: 'en/quiz', url: `${SITE_ORIGINS.en}/en/quiz/` },
+  sv: { path: 'sv/fragesport', url: `${SITE_ORIGINS.sv}/sv/fragesport/` },
 };
 const QUIZ_STRINGS = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [
   l, JSON.parse(readFileSync(join(ROOT, 'src', 'quiz', 'locales', `${l}.json`), 'utf-8')),
@@ -2180,7 +2180,7 @@ function generateQuizPage(lang) {
   html = html.replace(/<meta name="twitter:description" content="[^"]*" \/>/, `<meta name="twitter:description" content="${escapeHtml(description)}" />`);
   html = localizeOgLocale(html, lang, title);
   // Its own card (scripts/build_quiz_og.mjs): most visitors arrive from a shared link.
-  const card = `https://naapurustot.fi/og-quiz-${lang}.png`;
+  const card = `${SITE_ORIGINS[lang]}/og-quiz-${lang}.png`;
   html = html.replace(/<meta property="og:image" content="[^"]*" \/>/, `<meta property="og:image" content="${card}" />`);
   html = html.replace(/<meta name="twitter:image" content="[^"]*" \/>/, `<meta name="twitter:image" content="${card}" />`);
   html = html.replace(
@@ -2229,7 +2229,7 @@ const RESET_ROUTE = 'uusi-salasana';
 function generateResetPage() {
   const title = 'Uusi salasana – naapurustot.fi';
   const description = 'Aseta uusi salasana naapurustot.fi-tunnuksellesi.';
-  const canonicalUrl = `https://naapurustot.fi/${RESET_ROUTE}/`;
+  const canonicalUrl = `${SITE_ORIGINS.fi}/${RESET_ROUTE}/`;
 
   let html = template;
   html = html.replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`);

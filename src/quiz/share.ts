@@ -6,10 +6,10 @@
  * by its date instead, so the friend gets that day's quiz rather than today's.
  */
 import { formatDay, formatNumber, tr, MAX_POINTS, THEMES, DIFFICULTIES, type Difficulty, type Grade, type Loc, type QuizLang, type Theme } from './questions';
+import { SITE_ORIGINS } from '../utils/site';
 
 export type Mode = 'daily' | 'free';
 
-const ORIGIN = 'https://naapurustot.fi';
 /** The quiz's address in each language (the old `/peli/` redirects to the Finnish one). */
 export const QUIZ_PATH: Record<QuizLang, string> = { fi: '/visa', en: '/en/quiz', sv: '/sv/fragesport' };
 
@@ -72,7 +72,7 @@ export function parseGameQuery(search: string): GameRef | null {
 }
 
 export function shareUrl(lang: QuizLang, ref: GameRef): string {
-  return `${ORIGIN}${QUIZ_PATH[lang]}/${gameQuery(ref)}`;
+  return `${SITE_ORIGINS[lang]}${QUIZ_PATH[lang]}/${gameQuery(ref)}`;
 }
 
 export function shareText(L: Loc, mode: Mode, ref: GameRef, points: number, grades: Grade[]): string {

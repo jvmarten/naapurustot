@@ -19,10 +19,10 @@ import quizRouter from './quiz.js';
 import { reviewsRouter } from './reviews.js';
 import { importListings, listingsRouter } from './listings.js';
 import { rateLimit } from './rateLimit.js';
+import { SITE_ORIGINS } from './sites.js';
 
 export const ALLOWED_ORIGINS = [
-  'https://naapurustot.fi',
-  'https://www.naapurustot.fi',
+  ...SITE_ORIGINS,
   'https://jvmarten.github.io',
 ];
 
