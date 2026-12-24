@@ -122,12 +122,12 @@ analytics.naapurustot.fi {
 		path_regexp en ^/en(?:/(.*))?$
 		import split
 	}
-	redir @english https://kindofplace.com/{re.en.1}{?query} permanent
+	redir @english https://kindofplace.com/{re.en.1}{?query} temporary
 	@swedish {
 		path /sv /sv/*
 		import split
 	}
-	redir @swedish https://kindofplace.com{uri} permanent
+	redir @swedish https://kindofplace.com{uri} temporary
 
 	import site /404.html
 }
@@ -137,11 +137,9 @@ kindofplace.com, www.kindofplace.com {
 	@www host www.kindofplace.com
 	redir @www https://kindofplace.com{uri} permanent
 
-	# A release from before the split still names naapurustot.fi as its pages' address.
-	@unsplit not {
-		import split
-	}
-	header @unsplit X-Robots-Tag "noindex"
+	# Hidden from search engines, and the redirects between the sites temporary, until the
+	# sites are split by country (docs/TWO_DOMAINS.md).
+	header X-Robots-Tag "noindex"
 
 	# English is this site's own language and carries no prefix; Finnish has its own site.
 	@english {
@@ -153,7 +151,7 @@ kindofplace.com, www.kindofplace.com {
 		path_regexp fi ^/(alue|kaupungit|kaupunki|kunta|kaavoitus|laatuindeksi|parhaat|parhaat-asuinalueet|peli|tietolahteet|tietosuoja|vertaa|visa|avoin-data)(/.*)?$
 		import split
 	}
-	redir @finnish https://naapurustot.fi{uri} permanent
+	redir @finnish https://naapurustot.fi{uri} temporary
 
 	# Where a page comes from, first match wins: the front page (the map under an English
 	# head, scripts/build_global_home.mjs), this site's own robots.txt and sitemaps
