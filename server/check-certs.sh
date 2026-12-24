@@ -1,11 +1,10 @@
 #!/bin/bash
 # Every address Caddy serves must answer over HTTPS. Run by deploy-server.yml, last.
 #
-# On 2026-12-24 four new hosts got their certificates from Let's Encrypt and Caddy never served
-# them, while the deploy was green: HTTPS failed for all four, most likely because the deploy
-# reloaded Caddy a second after starting it. A restart makes Caddy read its stored certificates
-# again. One restart only: Let's Encrypt issues five identical certificates
-# a week, so a loop could lock a host out.
+# On 2026-12-24 Let's Encrypt issued certificates for four new hosts and then answered 404
+# ("Certificate not found") when Caddy downloaded them. Caddy gave up after two tries, so HTTPS
+# failed for all four while the deploy was green. A restart makes it ask again. One restart only:
+# Let's Encrypt issues five identical certificates a week, so a loop could lock a host out.
 #
 # The hosts come from the running config, so a new site block needs no change here.
 set -u
