@@ -34,8 +34,8 @@
  * Run after prerendering:  node scripts/generate-sitemap.mjs
  */
 
-import { GLOBAL_ORIGIN, HOME_ORIGIN, SITE_ORIGINS } from '../src/utils/site.ts';
-import { publicUrls } from './lib/two-sites.mjs';
+import { GLOBAL_ORIGIN, HOME_ORIGIN } from '../src/utils/site.ts';
+import { globalPath, twoSites } from './lib/two-sites.mjs';
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { gzipSync } from 'zlib';
 import { join, dirname } from 'path';
@@ -98,16 +98,16 @@ const pagesUrls = [];
 // now real prerendered pages, so each gets its own sitemap entry and the hreflang
 // cluster maps the three locales to distinct URLs). Keeps the build date since the
 // landing content changes every deploy.
-const homeAlts = { fi: `${SITE_ORIGINS.fi}/`, en: `${SITE_ORIGINS.en}/en/`, sv: `${SITE_ORIGINS.sv}/sv/` };
+const homeAlts = { fi: `${HOME_ORIGIN}/`, en: `${HOME_ORIGIN}/en/`, sv: `${HOME_ORIGIN}/sv/` };
 pagesUrls.push({ loc: homeAlts.fi, priority: '1.0', changefreq: 'weekly', lastmod: today, alternates: homeAlts });
 pagesUrls.push({ loc: homeAlts.en, priority: '0.9', changefreq: 'weekly', lastmod: today, alternates: homeAlts });
 pagesUrls.push({ loc: homeAlts.sv, priority: '0.9', changefreq: 'weekly', lastmod: today, alternates: homeAlts });
 
 // All-areas directory.
 const directory = {
-  fi: `${SITE_ORIGINS.fi}/kaupungit/`,
-  en: `${SITE_ORIGINS.en}/en/cities/`,
-  sv: `${SITE_ORIGINS.sv}/sv/stader/`,
+  fi: `${HOME_ORIGIN}/kaupungit/`,
+  en: `${HOME_ORIGIN}/en/cities/`,
+  sv: `${HOME_ORIGIN}/sv/stader/`,
 };
 pagesUrls.push({ loc: directory.fi, priority: '0.9', changefreq: 'weekly', alternates: directory });
 pagesUrls.push({ loc: directory.en, priority: '0.8', changefreq: 'weekly', alternates: directory });
@@ -117,9 +117,9 @@ pagesUrls.push({ loc: directory.sv, priority: '0.8', changefreq: 'weekly', alter
 // would not be for the static pages above — the page's whole content is the
 // current sun position and today's shadows.
 const live = {
-  fi: `${SITE_ORIGINS.fi}/live/`,
-  en: `${SITE_ORIGINS.en}/en/live/`,
-  sv: `${SITE_ORIGINS.sv}/sv/live/`,
+  fi: `${HOME_ORIGIN}/live/`,
+  en: `${HOME_ORIGIN}/en/live/`,
+  sv: `${HOME_ORIGIN}/sv/live/`,
 };
 pagesUrls.push({ loc: live.fi, priority: '0.7', changefreq: 'daily', alternates: live });
 pagesUrls.push({ loc: live.en, priority: '0.6', changefreq: 'daily', alternates: live });
@@ -127,25 +127,25 @@ pagesUrls.push({ loc: live.sv, priority: '0.6', changefreq: 'daily', alternates:
 // /live/uv/ — the theoretical-UV year view. Computed, so its content changes
 // only with the code: monthly.
 const liveUv = {
-  fi: `${SITE_ORIGINS.fi}/live/uv/`,
-  en: `${SITE_ORIGINS.en}/en/live/uv/`,
-  sv: `${SITE_ORIGINS.sv}/sv/live/uv/`,
+  fi: `${HOME_ORIGIN}/live/uv/`,
+  en: `${HOME_ORIGIN}/en/live/uv/`,
+  sv: `${HOME_ORIGIN}/sv/live/uv/`,
 };
 pagesUrls.push({ loc: liveUv.fi, priority: '0.5', changefreq: 'monthly', alternates: liveUv });
 pagesUrls.push({ loc: liveUv.en, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
 pagesUrls.push({ loc: liveUv.sv, priority: '0.4', changefreq: 'monthly', alternates: liveUv });
 
 // How the quality index is made (prerender-hubs.mjs, buildScorePage).
-const score = { fi: `${SITE_ORIGINS.fi}/laatuindeksi/`, en: `${SITE_ORIGINS.en}/en/quality-index/`, sv: `${SITE_ORIGINS.sv}/sv/kvalitetsindex/` };
+const score = { fi: `${HOME_ORIGIN}/laatuindeksi/`, en: `${HOME_ORIGIN}/en/quality-index/`, sv: `${HOME_ORIGIN}/sv/kvalitetsindex/` };
 pagesUrls.push({ loc: score.fi, priority: '0.8', changefreq: 'monthly', alternates: score });
 pagesUrls.push({ loc: score.en, priority: '0.7', changefreq: 'monthly', alternates: score });
 pagesUrls.push({ loc: score.sv, priority: '0.7', changefreq: 'monthly', alternates: score });
 
 // /visa/ — Naapurustovisa, in three languages; a new daily quiz every day.
 const quiz = {
-  fi: `${SITE_ORIGINS.fi}/visa/`,
-  en: `${SITE_ORIGINS.en}/en/quiz/`,
-  sv: `${SITE_ORIGINS.sv}/sv/fragesport/`,
+  fi: `${HOME_ORIGIN}/visa/`,
+  en: `${HOME_ORIGIN}/en/quiz/`,
+  sv: `${HOME_ORIGIN}/sv/fragesport/`,
 };
 pagesUrls.push({ loc: quiz.fi, priority: '0.6', changefreq: 'daily', alternates: quiz });
 pagesUrls.push({ loc: quiz.en, priority: '0.5', changefreq: 'daily', alternates: quiz });
@@ -154,9 +154,9 @@ pagesUrls.push({ loc: quiz.sv, priority: '0.5', changefreq: 'daily', alternates:
 // CF-9: data sources & methodology page. CF-10: trailing slash to match the
 // prerendered canonical (served as a directory index).
 const dataSources = {
-  fi: `${SITE_ORIGINS.fi}/tietolahteet/`,
-  en: `${SITE_ORIGINS.en}/en/data-sources/`,
-  sv: `${SITE_ORIGINS.sv}/sv/datakallor/`,
+  fi: `${HOME_ORIGIN}/tietolahteet/`,
+  en: `${HOME_ORIGIN}/en/data-sources/`,
+  sv: `${HOME_ORIGIN}/sv/datakallor/`,
 };
 pagesUrls.push({ loc: dataSources.fi, priority: '0.5', changefreq: 'monthly', alternates: dataSources });
 pagesUrls.push({ loc: dataSources.en, priority: '0.4', changefreq: 'monthly', alternates: dataSources });
@@ -167,9 +167,9 @@ pagesUrls.push({ loc: `${HOME_ORIGIN}/avoin-data/`, priority: '0.6', changefreq:
 
 // PO-14: privacy & data-handling notice page. CF-10: trailing slash (directory index).
 const privacy = {
-  fi: `${SITE_ORIGINS.fi}/tietosuoja/`,
-  en: `${SITE_ORIGINS.en}/en/privacy/`,
-  sv: `${SITE_ORIGINS.sv}/sv/integritet/`,
+  fi: `${HOME_ORIGIN}/tietosuoja/`,
+  en: `${HOME_ORIGIN}/en/privacy/`,
+  sv: `${HOME_ORIGIN}/sv/integritet/`,
 };
 pagesUrls.push({ loc: privacy.fi, priority: '0.4', changefreq: 'yearly', alternates: privacy });
 pagesUrls.push({ loc: privacy.en, priority: '0.3', changefreq: 'yearly', alternates: privacy });
@@ -182,9 +182,9 @@ const kaupunkiUrls = [];
 const regionIds = [...new Set(features.map((f) => f.properties.city).filter(Boolean))].sort();
 for (const id of regionIds) {
   const alt = {
-    fi: `${SITE_ORIGINS.fi}/kaupunki/${id}/`,
-    en: `${SITE_ORIGINS.en}/en/city/${id}/`,
-    sv: `${SITE_ORIGINS.sv}/sv/stad/${id}/`,
+    fi: `${HOME_ORIGIN}/kaupunki/${id}/`,
+    en: `${HOME_ORIGIN}/en/city/${id}/`,
+    sv: `${HOME_ORIGIN}/sv/stad/${id}/`,
   };
   kaupunkiUrls.push({ loc: alt.fi, priority: '0.8', changefreq: 'monthly', alternates: alt });
   kaupunkiUrls.push({ loc: alt.en, priority: '0.7', changefreq: 'monthly', alternates: alt });
@@ -196,9 +196,9 @@ const alueUrls = [];
 for (const feature of features) {
   const slug = toSlug(feature.properties.pno, feature.properties.nimi);
   const alt = {
-    fi: `${SITE_ORIGINS.fi}/alue/${slug}/`,
-    en: `${SITE_ORIGINS.en}/en/area/${slug}/`,
-    sv: `${SITE_ORIGINS.sv}/sv/omrade/${slug}/`,
+    fi: `${HOME_ORIGIN}/alue/${slug}/`,
+    en: `${HOME_ORIGIN}/en/area/${slug}/`,
+    sv: `${HOME_ORIGIN}/sv/omrade/${slug}/`,
   };
   alueUrls.push({ loc: alt.fi, priority: '0.7', changefreq: 'monthly', alternates: alt });
   alueUrls.push({ loc: alt.en, priority: '0.6', changefreq: 'monthly', alternates: alt });
@@ -212,9 +212,9 @@ if (existsSync(sePath)) {
   for (const feature of JSON.parse(readFileSync(sePath, 'utf-8')).features) {
     const slug = toSlug(feature.properties.pno, feature.properties.nimi);
     const alt = {
-      fi: `${SITE_ORIGINS.fi}/alue/${slug}/`,
-      en: `${SITE_ORIGINS.en}/en/area/${slug}/`,
-      sv: `${SITE_ORIGINS.sv}/sv/omrade/${slug}/`,
+      fi: `${HOME_ORIGIN}/alue/${slug}/`,
+      en: `${HOME_ORIGIN}/en/area/${slug}/`,
+      sv: `${HOME_ORIGIN}/sv/omrade/${slug}/`,
     };
     alueSeUrls.push({ loc: alt.fi, priority: '0.5', changefreq: 'monthly', alternates: alt });
     alueSeUrls.push({ loc: alt.en, priority: '0.5', changefreq: 'monthly', alternates: alt });
@@ -223,7 +223,7 @@ if (existsSync(sePath)) {
   // Sweden's FA25 region hubs (prerender-hubs-se.mjs), in the same family as Finland's.
   const seRegionIds = [...new Set(JSON.parse(readFileSync(sePath, 'utf-8')).features.map((f) => f.properties.city).filter(Boolean))].sort();
   for (const id of seRegionIds) {
-    const alt = { fi: `${SITE_ORIGINS.fi}/kaupunki/${id}/`, en: `${SITE_ORIGINS.en}/en/city/${id}/`, sv: `${SITE_ORIGINS.sv}/sv/stad/${id}/` };
+    const alt = { fi: `${HOME_ORIGIN}/kaupunki/${id}/`, en: `${HOME_ORIGIN}/en/city/${id}/`, sv: `${HOME_ORIGIN}/sv/stad/${id}/` };
     kaupunkiUrls.push({ loc: alt.fi, priority: '0.6', changefreq: 'monthly', alternates: alt });
     kaupunkiUrls.push({ loc: alt.en, priority: '0.6', changefreq: 'monthly', alternates: alt });
     kaupunkiUrls.push({ loc: alt.sv, priority: '0.7', changefreq: 'monthly', alternates: alt });
@@ -311,15 +311,27 @@ ${urls
 }
 
 // --- Emit children + index ------------------------------------------------
-// One set per site: a sitemap may only list pages of its own domain. kindofplace.com's lies in
-// dist/_global/, which Caddy looks in first for that site.
+// One set per site: a sitemap may only list pages of its own domain (lib/two-sites.mjs says
+// whose a page is). kindofplace.com's lies in dist/_global/, which Caddy looks in first there.
+const { kindOf } = twoSites(JSON.parse(readFileSync(join(DIST, 'pages-abroad.json'), 'utf-8')));
+const pathOf = (url) => new URL(url).pathname;
+const GLOBAL_HOME = { fi: `${GLOBAL_ORIGIN}/?lang=fi`, en: `${GLOBAL_ORIGIN}/`, sv: `${GLOBAL_ORIGIN}/?lang=sv` };
+function onGlobal(u) {
+  if (u.alternates === homeAlts) {
+    const lang = Object.keys(homeAlts).find((l) => homeAlts[l] === u.loc);
+    return { ...u, loc: GLOBAL_HOME[lang], alternates: GLOBAL_HOME };
+  }
+  const move = (url) => GLOBAL_ORIGIN + globalPath(pathOf(url));
+  return { ...u, loc: move(u.loc), alternates: u.alternates && Object.fromEntries(Object.entries(u.alternates).map(([l, url]) => [l, move(url)])) };
+}
 function emit(origin, dir) {
+  const other = origin === HOME_ORIGIN ? 'abroad' : 'home';
   mkdirSync(dir, { recursive: true });
   const indexEntries = [];
   for (const family of families) {
-    const urls = family.urls.filter((u) => u.loc.startsWith(`${origin}/`));
+    const urls = family.urls.filter((u) => kindOf(pathOf(u.loc)) !== other).map((u) => (origin === GLOBAL_ORIGIN ? onGlobal(u) : u));
     if (urls.length === 0) continue; // omit empty families (e.g. a manifest absent)
-    const xml = publicUrls(renderUrlset(urls));
+    const xml = renderUrlset(urls);
     const bytes = Buffer.byteLength(xml, 'utf-8');
     if (bytes > MAX_CHILD_BYTES) {
       throw new Error(

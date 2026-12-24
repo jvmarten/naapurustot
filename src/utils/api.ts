@@ -185,6 +185,12 @@ export const api = {
   logout: () =>
     request<{ ok: boolean }>('/auth/logout', { method: 'POST' }),
 
+  // A login for the other site: a one-time code made here, redeemed there.
+  handoff: () =>
+    request<{ code: string }>('/auth/handoff', { method: 'POST' }),
+  redeemHandoff: (code: string) =>
+    request<{ user: ApiUser }>('/auth/handoff/redeem', { method: 'POST', body: JSON.stringify({ code }) }),
+
   me: () =>
     request<{ user: ApiUser }>('/auth/me'),
 

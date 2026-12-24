@@ -7,7 +7,7 @@ import { computeMetroAverages, type NeighborhoodProperties } from '../utils/metr
 import type { NeighbourhoodPercentiles } from '../utils/percentileRanks';
 import type { RegionId } from '../utils/regions';
 import { t, getLang, setLang, loadFiExtra, useI18nVersion, type Lang } from '../utils/i18n';
-import { BRAND, PATHS, SITE_ORIGINS, langOfPath, onOtherSite } from '../utils/site';
+import { BRAND, PATHS, langOfPath, pageUrl } from '../utils/site';
 import { getFeatureCenter } from '../utils/geometryFilter';
 import { ContactMenu } from '../components/ContactMenu';
 import { LanguagePicker } from '../components/LanguagePicker';
@@ -346,7 +346,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
       const existingCanonical = document.querySelector('link[rel="canonical"]');
       let prevCanonicalHref: string | null = null;
       let createdCanonical: HTMLLinkElement | null = null;
-      const canonicalHref = `${SITE_ORIGINS[lang]}${PATHS.area[lang]}/${slug}/`;
+      const canonicalHref = pageUrl('area', lang, slug);
       if (existingCanonical) {
         prevCanonicalHref = existingCanonical.getAttribute('href');
         existingCanonical.setAttribute('href', canonicalHref);
@@ -362,7 +362,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
       // duplicate set on the client-navigation/toggle path). Create only if truly absent.
       const hreflangCleanup: Array<() => void> = [];
       for (const hl of ['fi', 'en', 'sv'] as const) {
-        const href = `${SITE_ORIGINS[hl]}${PATHS.area[hl]}/${slug}/`;
+        const href = pageUrl('area', hl, slug);
         const existing = document.querySelector(`link[rel="alternate"][hreflang="${hl}"]`);
         if (existing) {
           const prev = existing.getAttribute('href');
@@ -425,7 +425,6 @@ export const NeighborhoodProfilePage: React.FC = () => {
   const changeLang = (next: Lang) => {
     if (next === lang) return;
     void setLang(next);
-    if (onOtherSite(next)) return;
     setLangState(next);
     if (slug) navigate(`${PATHS.area[next]}/${slug}`, { replace: true });
   };
@@ -481,7 +480,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
     : (d.namn && d.namn !== displayName ? d.namn : '');
 
   const profileSlug = toSlug(d.pno, d.nimi);
-  const canonicalUrl = `${SITE_ORIGINS[lang]}${PATHS.area[lang]}/${profileSlug}/`;
+  const canonicalUrl = pageUrl('area', lang, profileSlug);
 
   const intro = (
           <div className="space-y-2">

@@ -50,8 +50,8 @@ const squares = ['#22c55e', '#22c55e', '#facc15', '#22c55e', '#334155', '#22c55e
   .map((c, i) => `<rect x="${72 + i * 52}" y="470" width="42" height="42" rx="8" fill="${c}"/>`).join('');
 
 for (const [lang, t] of Object.entries(TEXT)) {
-  // English and Swedish are kindofplace.com's.
-  const logo = lang === 'fi' ? ['naapurustot', '.fi'] : ['kindof', '.place'];
+  // The quiz is about Finland: naapurustot.fi's in every language.
+  const logo = ['naapurustot', '.fi'];
   const title = JSON.parse(readFileSync(join(ROOT, 'src', 'quiz', 'locales', `${lang}.json`), 'utf-8')).title;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
 <rect width="${W}" height="${H}" fill="#0b1a30"/>

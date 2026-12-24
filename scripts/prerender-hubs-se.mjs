@@ -12,7 +12,7 @@
  * from region_aggregates.json (computeMetroAverages, the same numbers the map shows for
  * the region). Nothing here is put on a scale with Finland's.
  */
-import { SITE_ORIGINS } from '../src/utils/site.ts';
+import { HOME_ORIGIN } from '../src/utils/site.ts';
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
 
@@ -308,7 +308,7 @@ ${h.bestLink?.(muni.name, lang) ?? ''}
     description: M.desc(muni.name, muni.count),
     url: alternates[lang],
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: HOME_ORIGIN },
     about: {
       '@type': 'Place',
       name: muni.name,
@@ -319,7 +319,7 @@ ${h.bestLink?.(muni.name, lang) ?? ''}
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${HOME_ORIGIN}/` },
       { '@type': 'ListItem', position: 2, name: h.TEXT[lang].dirCrumb, item: h.dirUrl(lang) },
       { '@type': 'ListItem', position: 3, name: regionName, item: h.cityUrl(muni.regionId, lang) },
       { '@type': 'ListItem', position: 4, name: muni.name },
@@ -392,7 +392,7 @@ ${rows}
     description: T.desc(name, region.count),
     url: alternates[lang],
     inLanguage: lang,
-    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: SITE_ORIGINS[lang] },
+    isPartOf: { '@type': 'WebSite', name: 'naapurustot.fi', url: HOME_ORIGIN },
     about: {
       '@type': 'Place',
       name,
@@ -404,7 +404,7 @@ ${rows}
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${SITE_ORIGINS[lang]}/` },
+      { '@type': 'ListItem', position: 1, name: 'naapurustot.fi', item: `${HOME_ORIGIN}/` },
       { '@type': 'ListItem', position: 2, name: h.TEXT[lang].dirCrumb, item: h.dirUrl(lang) },
       { '@type': 'ListItem', position: 3, name },
     ],

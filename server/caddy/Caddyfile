@@ -24,15 +24,6 @@ analytics.naapurustot.fi {
 	reverse_proxy api:3001
 }
 
-# True for a release split into the two sites. Not next to a `file` matcher of
-# one's own: Caddy merges the two lists of files, and this one always matches.
-(split) {
-	file {
-		root /srv/naapurustot/current
-		try_files /_global/robots.txt
-	}
-}
-
 # The static site, synced into /srv/naapurustot/releases/ by deploy.yml's
 # deploy-droplet job; `current` is a symlink switched to the newest release in one
 # step. Every domain below serves this same folder. The argument is the page that answers
@@ -115,48 +106,139 @@ analytics.naapurustot.fi {
 	@www host www.naapurustot.fi
 	redir @www https://naapurustot.fi{uri} permanent
 
-	# English and Swedish pages live on kindofplace.com, English without its /en. Only once the
-	# release is split (dist/_global, scripts/split_sites.mjs), so rolling back to an older
-	# release also undoes the redirects. /?embed=1 stays: embeds sit on other people's pages.
-	@english {
-		path_regexp en ^/en(?:/(.*))?$
-		import split
+	# This site is Finland. Another country's page lies under _global/ (scripts/split_sites.mjs)
+	# and is kindofplace.com's: English without its /en there, Finnish under /fi. Which pages
+	# those are is read from the folder. In a release from before the split they are still here.
+	# (A map, because matchers of one set run in no fixed order: `file` could look before a
+	# path_regexp beside it has matched.)
+	map {path} {unprefixed} {
+		~^/en(/.+)$ "${1}"
+		default /none
 	}
-	redir @english https://kindofplace.com/{re.en.1}{?query} temporary
-	@swedish {
-		path /sv /sv/*
-		import split
+	@abroadEnglish {
+		not file {path}/index.html {
+			root /srv/naapurustot/current
+		}
+		file {
+			root /srv/naapurustot/current
+			try_files /_global{unprefixed}/index.html
+		}
 	}
-	redir @swedish https://kindofplace.com{uri} temporary
+	redir @abroadEnglish https://kindofplace.com{unprefixed}{?query} permanent
+	@abroadSwedish {
+		path /sv/*
+		not file {path}/index.html {
+			root /srv/naapurustot/current
+		}
+		file {
+			root /srv/naapurustot/current
+			try_files /_global{path}/index.html
+		}
+	}
+	redir @abroadSwedish https://kindofplace.com{uri} permanent
+	@abroadFinnish {
+		not path / /en/* /sv/* /_global/*
+		not file {path}/index.html {
+			root /srv/naapurustot/current
+		}
+		file {
+			root /srv/naapurustot/current
+			try_files /_global/fi{path}/index.html
+		}
+	}
+	redir @abroadFinnish https://kindofplace.com/fi{uri} permanent
+	# A bare DeSO code (see @bareArea) finds its name there.
+	@bareAbroad path_regexp code ^/(alue|en/area|sv/omrade)/([0-9]{4}[a-z][0-9]{4})/?$
+	map {re.code.1} {abroad_area} {
+		alue /fi/alue
+		en/area /area
+		sv/omrade /sv/omrade
+	}
+	redir @bareAbroad https://kindofplace.com{abroad_area}/{re.code.2}/{?query} permanent
 
 	import site /404.html
 }
 
-# English, Swedish and every later language (docs/TWO_DOMAINS.md), from the same folder.
+# Every country, in every language (docs/TWO_DOMAINS.md), from the same folder.
 kindofplace.com, www.kindofplace.com {
 	@www host www.kindofplace.com
 	redir @www https://kindofplace.com{uri} permanent
 
-	# Hidden from search engines, and the redirects between the sites temporary, until the
-	# sites are split by country (docs/TWO_DOMAINS.md).
-	header X-Robots-Tag "noindex"
+	# A release from before the split by country has the wrong addresses in its pages.
+	@unsplit not file /_global/cities/index.html {
+		root /srv/naapurustot/current
+	}
+	header @unsplit X-Robots-Tag "noindex"
 
-	# English is this site's own language and carries no prefix; Finnish has its own site.
-	@english {
-		path_regexp en ^/en(?:/(.*))?$
-		import split
-	}
+	# English is this site's own language and carries no prefix.
+	@english path_regexp en ^/en(?:/(.*))?$
 	redir @english https://kindofplace.com/{re.en.1}{?query} permanent
-	@finnish {
-		path_regexp fi ^/(alue|kaupungit|kaupunki|kunta|kaavoitus|laatuindeksi|parhaat|parhaat-asuinalueet|peli|tietolahteet|tietosuoja|vertaa|visa|avoin-data)(/.*)?$
-		import split
+
+	# Finland's pages are naapurustot.fi's. Its areas and the quiz are pages of the app and open
+	# here too (their canonical names naapurustot.fi); the plain ones, such as rankings and
+	# municipalities, are there. Temporary, so that a page may still move here.
+	map {path} {finnish} {
+		~^/fi(/.+)$ "${1}"
+		default /none
 	}
-	redir @finnish https://naapurustot.fi{uri} temporary
+	@homeEnglish {
+		not path / /area/* /quiz /quiz/* /_global/*
+		not file /_global{path}/index.html {
+			root /srv/naapurustot/current
+		}
+		file {
+			root /srv/naapurustot/current
+			try_files /en{path}/index.html
+		}
+	}
+	redir @homeEnglish https://naapurustot.fi/en{uri} temporary
+	@homeFinnish {
+		not path /fi/alue/* /fi/visa /fi/visa/*
+		not file /_global{path}/index.html {
+			root /srv/naapurustot/current
+		}
+		file {
+			root /srv/naapurustot/current
+			try_files {finnish}/index.html
+		}
+	}
+	redir @homeFinnish https://naapurustot.fi{finnish}{?query} temporary
+	@homeAsIs {
+		not path / /sv/omrade/* /sv/fragesport /sv/fragesport/* /_global/* /sv /sv/
+		not file /_global{path}/index.html {
+			root /srv/naapurustot/current
+		}
+		file {
+			root /srv/naapurustot/current
+			try_files {path}/index.html
+		}
+	}
+	redir @homeAsIs https://naapurustot.fi{uri} temporary
+	@front path_regexp front ^/(fi|sv)/?$
+	redir @front /?lang={re.front.1} permanent
+	@bareHome path_regexp bfi ^/fi/(alue/[0-9]{5})/?$
+	redir @bareHome https://naapurustot.fi/{re.bfi.1}/ temporary
+
+	# A bare area id, as in (site) below: among this site's own pages, then Finland's.
+	@bareGlobal path_regexp area ^/(area|sv/omrade|fi/alue)/([0-9a-z]+)/?$
+	handle @bareGlobal {
+		@page file {
+			try_files /_global/{re.area.1}/{re.area.2}-*/index.html /en/{re.area.1}/{re.area.2}-*/index.html /{re.area.1}/{re.area.2}-*/index.html
+			try_policy largest_size
+		}
+		map {file_match.relative} {area_page} {
+			~^/?_global(/.*/)index\.html$ "${1}"
+			~^/?en(/area/.*/)index\.html$ "${1}"
+			~^/?(sv/omrade/.*/)index\.html$ "/${1}"
+		}
+		redir @page {area_page}{?query} permanent
+		error 404
+	}
 
 	# Where a page comes from, first match wins: the front page (the map under an English
-	# head, scripts/build_global_home.mjs), this site's own robots.txt and sitemaps
-	# (_global/), an English page (en/). Everything else, such as /assets/ and /sv/, is
-	# where the address says.
+	# head, scripts/build_global_home.mjs), this site's own pages, robots.txt and sitemaps
+	# (_global/), an English page (en/), a Finnish one. Everything else, such as /assets/ and
+	# /sv/, is where the address says.
 	@home {
 		path /
 		file {
@@ -169,25 +251,18 @@ kindofplace.com, www.kindofplace.com {
 		not path / /index.global.html
 		file {
 			root /srv/naapurustot/current
-			try_files /_global{path} /en{path}/index.html
+			try_files /_global{path}/index.html /_global{path} /en{path}/index.html
 		}
 	}
 	rewrite @own {file_match.relative}
-
-	# A bare area id, as in (site) below, for the addresses without /en.
-	@bareEnglish path_regexp area ^/area/([0-9a-z]+)/?$
-	handle @bareEnglish {
-		@enPage file {
+	@finnish {
+		path /fi/alue/* /fi/visa /fi/visa/*
+		file {
 			root /srv/naapurustot/current
-			try_files /en/area/{re.area.1}-*/index.html
-			try_policy largest_size
+			try_files {finnish}/index.html
 		}
-		map {file_match.relative} {area_page} {
-			~^/?en(/area/.*/)index\.html$ "${1}"
-		}
-		redir @enPage {area_page}{?query} permanent
-		error 404
 	}
+	rewrite @finnish {file_match.relative}
 
 	import site /index.global.html
 }

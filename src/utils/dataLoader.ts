@@ -19,6 +19,7 @@ import { getCountryRanges } from './nationalRanges';
 import { filterSmallIslands } from './geometryFilter';
 import type { RegionId } from './regions';
 import { countryOfId } from './areaId';
+import { HOME_ONLY } from './site';
 
 // Vite resolves these glob imports at build time into asset URLs.
 //
@@ -319,7 +320,8 @@ export function loadSearchIndex(): Promise<FeatureCollection> {
     })
     .then((rows) => ({
       type: 'FeatureCollection',
-      features: rows.map((properties) => ({ type: 'Feature', properties, geometry: null })),
+      // naapurustot.fi finds Finland's areas only (site.ts).
+      features: (HOME_ONLY ? rows.filter((r) => countryOfId(r.pno) === HOME_COUNTRY) : rows).map((properties) => ({ type: 'Feature', properties, geometry: null })),
     }) as unknown as FeatureCollection)
     .catch((err) => {
       searchIndexCache = null;

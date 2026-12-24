@@ -18,7 +18,8 @@ interface RegionSwitchPromptProps {
   /** How many regions are on the map now — 1 offers "show both", more "add to map". */
   shownCount: number;
   onSwitch: () => void;
-  onAdd: () => void;
+  /** Left out for a country that is on the other site: the card then only offers to go there. */
+  onAdd?: () => void;
   onClose: () => void;
 }
 
@@ -50,17 +51,18 @@ export function RegionSwitchPrompt({ region, name, shownCount, onSwitch, onAdd, 
           {CLOSE_ICON}
         </button>
       </div>
+      {!onAdd && <p className="px-1 pb-2 text-xs text-surface-600 dark:text-surface-300">{t('region_switch.global_note')}</p>}
       <div className="flex gap-2">
         <button type="button" onClick={onSwitch} className={`${BTN} bg-brand-600 hover:bg-brand-700 text-white`}>
-          {t('region_switch.switch')}
+          {t(onAdd ? 'region_switch.switch' : 'region_switch.open_global')}
         </button>
-        <button
+        {onAdd && <button
           type="button"
           onClick={onAdd}
           className={`${BTN} bg-surface-100 hover:bg-surface-200 text-surface-700 dark:bg-surface-800 dark:hover:bg-surface-700 dark:text-surface-200`}
         >
           {t(shownCount > 1 ? 'region_switch.add' : 'region_switch.show_both')}
-        </button>
+        </button>}
       </div>
     </div>
   );

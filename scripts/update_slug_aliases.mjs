@@ -17,7 +17,7 @@
  *
  * Usage: node scripts/update_slug_aliases.mjs
  */
-import { SITE_ORIGINS } from '../src/utils/site.ts';
+import { HOME_ORIGIN } from '../src/utils/site.ts';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -75,7 +75,7 @@ function aliasTargetSlug(currentSlugs, oldSlug) {
 
 /** Tiny stub page for a retired URL: canonical + instant refresh to the new URL. */
 export function buildStubHtml(oldSlug, newSlug, lang) {
-  const newUrl = `${SITE_ORIGINS[lang]}/${AREA_PREFIX[lang]}/${newSlug}/`;
+  const newUrl = `${HOME_ORIGIN}/${AREA_PREFIX[lang]}/${newSlug}/`;
   return `<!doctype html>
 <html lang="${lang}">
   <head>

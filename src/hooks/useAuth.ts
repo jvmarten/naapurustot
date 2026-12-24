@@ -37,7 +37,18 @@ export function useAuth() {
   const [state, setState] = useState<AuthState>({ user: null, loading: hasSession() });
 
   useEffect(() => {
-    if (!hasSession()) return;
+    if (!hasSession()) {
+      // Arriving signed in from the other site (openGlobal.ts): one use, so take it at once.
+      const w = window as { __login?: string };
+      const code = w.__login;
+      delete w.__login;
+      if (code) void api.redeemHandoff(code).then(({ data }) => {
+        if (!data?.user) return;
+        setSessionFlag(true);
+        setState({ user: data.user, loading: false });
+      });
+      return;
+    }
     let cancelled = false;
     api.me().then(({ data, error, status }) => {
       if (cancelled) return;

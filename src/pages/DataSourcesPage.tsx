@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { LAYERS } from '../utils/colorScales';
 import { getMetricSource, getCoveragePct, formatCoveragePct, isLowCoverage, vintageFreshness, DATA_SOURCE_PUBLISHERS } from '../utils/metrics';
 import { t, getLang, setLang, useI18nVersion, type Lang } from '../utils/i18n';
-import { BRAND } from '../utils/site';
+import { BRAND, HOME_ONLY } from '../utils/site';
 
 /**
  * CF-9: Public Data Sources & Methodology page (FI/EN/SV, prerendered).
@@ -53,12 +53,12 @@ export const DataSourcesPage: React.FC<{ lang: Lang }> = ({ lang }) => {
 
   // Distinct publishers actually referenced by the shown layers.
   const usedPublishers = Array.from(
-    new Set(LAYERS.flatMap((l) => [getMetricSource(l.property)?.publisher, getMetricSource(l.property, 'se')?.publisher])
+    new Set(LAYERS.flatMap((l) => [getMetricSource(l.property)?.publisher, HOME_ONLY ? undefined : getMetricSource(l.property, 'se')?.publisher])
       .filter(Boolean) as string[]),
   ).map((id) => ({ id, ...DATA_SOURCE_PUBLISHERS[id] }));
   // Sweden's layers, each with SCB's own source row (data_sources.json countries.se).
   const seRows = LAYERS.flatMap((layer) => {
-    const s = getMetricSource(layer.property, 'se');
+    const s = HOME_ONLY ? undefined : getMetricSource(layer.property, 'se');
     return s ? [{ layer, s }] : [];
   });
 

@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { REGION_IDS, type RegionId } from '../utils/regions';
 import type { CountryId } from '../utils/areaId';
+import { HOME_COUNTRY, regionCountry } from '../utils/countries';
+import { HOME_ONLY } from '../utils/site';
 import { t, useI18nVersion, type Lang } from '../utils/i18n';
 import { fold } from '../utils/slug';
 import coverageManifest from '../data/region_coverage.json';
@@ -34,13 +36,14 @@ interface CitySelectorProps {
  * searching — the popover lists them only once something is typed (plus the regions
  * already on the map, so the current view is always visible). Computed once at module level.
  */
-const SCOPES: { id: ScopeId; labelKey: string }[] = [
-  { id: 'all', labelKey: 'city.all' },
+const SCOPES: { id: ScopeId; labelKey: string; suffix?: string }[] = [
+  // On naapurustot.fi World is the way to the other site (App's handleScope), and says so.
+  { id: 'all', labelKey: 'city.all', suffix: HOME_ONLY ? ' · kindofplace.com ↗' : '' },
   { id: 'fi', labelKey: 'city.scope.fi' },
-  { id: 'se', labelKey: 'city.scope.se' },
+  ...(HOME_ONLY ? [] : [{ id: 'se' as const, labelKey: 'city.scope.se' }]),
 ];
 const REGION_OPTIONS: { id: RegionId; labelKey: string }[] =
-  REGION_IDS.map((id) => ({ id, labelKey: `city.${id}` }));
+  REGION_IDS.filter((id) => !HOME_ONLY || regionCountry(id) === HOME_COUNTRY).map((id) => ({ id, labelKey: `city.${id}` }));
 /** Desktop select value for a country row — never a valid region id. */
 const SCOPE_VALUE_PREFIX = 'scope:';
 
@@ -126,6 +129,7 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
         onChange={(e) => {
           const v = e.target.value;
           if (v.startsWith(SCOPE_VALUE_PREFIX)) pickScope(v.slice(SCOPE_VALUE_PREFIX.length) as ScopeId);
+          else if (v === 'all') pickScope(v);
           else onChange(v as CityFilter);
         }}
         // Neutral, like the other header controls: as a solid brand-blue fill it was the
@@ -142,7 +146,7 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
             top-level rows. A country row narrows the national view to that country. */}
         {scopes.map((s) => (
           <option key={s.id} value={s.id === 'all' ? 'all' : SCOPE_VALUE_PREFIX + s.id}>
-            {t(s.labelKey)}
+            {t(s.labelKey)}{s.suffix}
           </option>
         ))}
         {REGION_OPTIONS.map((opt) => (
@@ -240,7 +244,7 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
                         : 'text-surface-700 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800/60'
                     }`}
                   >
-                    {t(s.labelKey)}
+                    {t(s.labelKey)}{s.suffix}
                   </button>
                 );
               })}

@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BRAND, brandFor, rebrand } from '../utils/site';
 import en from '../locales/en.json';
 import sv from '../locales/sv.json';
+import fi from '../locales/fi.json';
+import fiExtra from '../locales/fi-extra.json';
 import quizEn from '../quiz/locales/en.json';
 import quizSv from '../quiz/locales/sv.json';
 
@@ -34,6 +36,16 @@ describe('the site name', () => {
       const out = JSON.parse(rebrand(JSON.stringify(dict), global)) as Record<string, string>;
       expect(Object.keys(out)).toEqual(Object.keys(dict));
       expect(Object.entries(out).filter(([, v]) => /naapurustot/i.test(v))).toEqual([]);
+    }
+  });
+
+  it('is replaced in Finnish too, where naapurustot is also a word', () => {
+    expect(rebrand('Helsingin naapurustot', global, true)).toBe('Helsingin naapurustot');
+    for (const dict of [fi, fiExtra]) {
+      const out = JSON.parse(rebrand(JSON.stringify(dict), global, true)) as Record<string, string>;
+      expect(Object.keys(out)).toEqual(Object.keys(dict));
+      // What names both sites, and mail addresses aside, no text names naapurustot.fi.
+      expect(Object.entries(out).filter(([, v]) => /naapurustot(\.fi|-tili| PRO)/i.test(v))).toEqual([]);
     }
   });
 });

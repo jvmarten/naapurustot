@@ -1,6 +1,6 @@
 /**
  * The site's public addresses. One build and one API serve two names: naapurustot.fi
- * (Finnish) and kindofplace.com (every other language). A browser's Origin header says
+ * (Finland) and kindofplace.com (every country). A browser's Origin header says
  * which one a request came from, and emails and payment return links go back to it.
  */
 interface Site {
@@ -20,7 +20,7 @@ export const SITE_ORIGINS = [
   'https://www.kindofplace.com',
 ];
 
-/** The Finnish site: APP_BASE_URL, so a staging server can point its links at itself. */
+/** Finland's site: APP_BASE_URL, so a staging server can point its links at itself. */
 function homeSite(): Site {
   return { origin: (process.env.APP_BASE_URL || 'https://naapurustot.fi').replace(/\/+$/, ''), brand: 'naapurustot.fi' };
 }

@@ -9,7 +9,7 @@ import { installChunkReloadHandler, isChunkReloadPending } from './utils/chunkRe
 import { installPointerKindTracking } from './utils/pointerKind';
 import { isInjectedPageScriptError, isInjectedScriptSyntaxError } from './utils/sentryFilters';
 import { detectBrowserLang, getLang, setLang, loadFiExtra, loadFiDetail } from './utils/i18n';
-import { PATHS, ROOT_LANG, isGlobalSite, onOtherSite } from './utils/site';
+import { HOME_ONLY, PATHS, ROOT_LANG, beyondHome } from './utils/site';
 import { Wordmark } from './components/Wordmark';
 import './index.css';
 
@@ -17,18 +17,16 @@ import './index.css';
 // render <App/> directly, so they keep the Finnish default) and only on the map
 // route, when the visitor has neither a stored choice nor an explicit ?lang — so a
 // non-Finnish first-timer isn't dropped into Finnish-only onboarding. A stored
-// choice or ?lang always wins (both are applied before this point). kindofplace.com has
-// no Finnish of its own, so everyone but a Swede starts in English there.
+// choice or ?lang always wins (both are applied before this point). An address asking
+// naapurustot.fi for another country goes on to kindofplace.com.
 try {
-  const hasUrlLang = new URLSearchParams(window.location.search).get('lang');
-  if (window.location.pathname === '/' && !hasUrlLang) {
-    const stored = localStorage.getItem('lang');
-    let detected = stored ? getLang() : detectBrowserLang();
-    // Once Finnish has its own site, that site is Finnish for everyone who has not picked
-    // another language on it: search engines read it with an English browser.
-    if (!stored && onOtherSite(detected ?? 'fi')) detected = 'fi';
-    if (isGlobalSite(window.location.hostname) && detected !== 'sv') detected = 'en';
-    if (detected && (detected !== getLang() || onOtherSite(detected))) void setLang(detected);
+  const { pathname, search } = window.location;
+  if (pathname === '/') {
+    if (HOME_ONLY && beyondHome(search)) void import('./utils/openGlobal').then((m) => m.openGlobal(search));
+    if (!localStorage.getItem('lang') && !new URLSearchParams(search).get('lang')) {
+      const detected = detectBrowserLang() ?? ROOT_LANG;
+      if (detected !== getLang()) void setLang(detected);
+    }
   }
 } catch { /* localStorage / URL unavailable */ }
 
@@ -50,7 +48,11 @@ installPointerKindTracking();
 // injectHomePreloads plugin in vite.config.ts), which prerender.mjs then strips from the
 // profile pages that don't need them.
 // eslint-disable-next-line react-refresh/only-export-components
-const App = lazy(() => import('./App'));
+const App = lazy(() => import('./App').then(async (m) => {
+  // The names of Sweden's regions are in the detail file, and naapurustot.fi shows none.
+  if (!HOME_ONLY && getLang() === 'fi') await loadFiDetail();
+  return m;
+}));
 
 // Lazy-load route-specific pages — most users only interact with the main map.
 // NeighborhoodProfilePage (~21KB source) imports dataLoader, similarity, qualityIndex,
@@ -286,10 +288,10 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   crash (e.g. a "Maximum call stack size exceeded" RangeError seen
                   on memory-constrained mobile engines) degrades to a recoverable
                   fallback instead of an uncaught error + blank page. */}
-              <Route path="/alue/:slug" element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
+              <Route path={`${PATHS.area.fi}/:slug`} element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
               <Route path={`${PATHS.area.en}/:slug`} element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
               <Route path="/sv/omrade/:slug" element={<RouteErrorBoundary><NeighborhoodProfilePage /></RouteErrorBoundary>} />
-              <Route path="/tietolahteet" element={<DataSourcesPage lang="fi" />} />
+              <Route path={PATHS.sources.fi} element={<DataSourcesPage lang="fi" />} />
               <Route path={PATHS.sources.en} element={<DataSourcesPage lang="en" />} />
               <Route path="/sv/datakallor" element={<DataSourcesPage lang="sv" />} />
               {/* One route for all three languages — the email link carries ?lang. */}
@@ -302,17 +304,17 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                   English visitor arriving on /en/live/ from an English title and
                   description got a Finnish interface. Same `lang` prop the
                   privacy and data-source routes below already carry. */}
-              <Route path="/live" element={<LivePage lang={ROOT_LANG} />} />
-              <Route path="/en/live" element={<LivePage lang="en" />} />
+              <Route path={PATHS.live.fi} element={<LivePage lang="fi" />} />
+              <Route path={PATHS.live.en} element={<LivePage lang="en" />} />
               <Route path="/sv/live" element={<LivePage lang="sv" />} />
-              <Route path="/live/uv" element={<UvPage lang={ROOT_LANG} />} />
-              <Route path="/en/live/uv" element={<UvPage lang="en" />} />
+              <Route path={`${PATHS.live.fi}/uv`} element={<UvPage lang="fi" />} />
+              <Route path={`${PATHS.live.en}/uv`} element={<UvPage lang="en" />} />
               <Route path="/sv/live/uv" element={<UvPage lang="sv" />} />
               {/* One element for all three: the page reads its language from the path. */}
-              <Route path="/visa" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
+              <Route path={PATHS.quiz.fi} element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
               <Route path={PATHS.quiz.en} element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
               <Route path="/sv/fragesport" element={<RouteErrorBoundary><QuizPage /></RouteErrorBoundary>} />
-              <Route path="/tietosuoja" element={<PrivacyPage lang="fi" />} />
+              <Route path={PATHS.privacy.fi} element={<PrivacyPage lang="fi" />} />
               <Route path={PATHS.privacy.en} element={<PrivacyPage lang="en" />} />
               <Route path="/sv/integritet" element={<PrivacyPage lang="sv" />} />
               <Route path="*" element={<NotFoundPage />} />

@@ -154,6 +154,21 @@ test('favorites accept Swedish DeSO area ids and still reject junk', async () =>
   assert.equal(bad.status, 400);
 });
 
+test('a login moves to the other site with a one-time code', async () => {
+  const GLOBAL = 'https://kindofplace.com';
+  assert.equal((await request(app).post('/auth/handoff').set('Origin', ORIGIN)).status, 401);
+  const made = await request(app).post('/auth/handoff').set('Cookie', authCookie()).set('Origin', ORIGIN);
+  assert.equal(made.status, 200);
+  const redeem = () => request(app).post('/auth/handoff/redeem').set('Origin', GLOBAL).send({ code: made.body.code });
+  const first = await redeem();
+  assert.equal(first.status, 200);
+  assert.equal(first.body.user.id, USER_ID);
+  const cookie = first.headers['set-cookie'][0].split(';')[0];
+  assert.equal((await request(app).get('/auth/me').set('Cookie', cookie)).body.user.id, USER_ID);
+  assert.equal((await redeem()).status, 401);
+  assert.equal((await request(app).post('/auth/handoff/redeem').set('Origin', GLOBAL).send({ code: 'nope' })).status, 401);
+});
+
 test('GET without a valid token is rejected with 401', async () => {
   const res = await request(app).get('/auth/favorites');
   assert.equal(res.status, 401);
