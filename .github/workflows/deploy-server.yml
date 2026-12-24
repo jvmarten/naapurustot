@@ -47,13 +47,18 @@ jobs:
             unset LISTINGS_IMPORT_TOKEN
             export SENTRY_DSN SENTRY_RELEASE
             docker compose build api
+            caddy_before=$(docker compose ps -q caddy)
             docker compose up -d
             # Caddy reads its config only at start, and `up -d` recreates the container
             # only when docker-compose.yml changes, so a Caddyfile edit used to reach the
             # running proxy never. The config directory is bind-mounted, so the pull above
             # already shows the container the new file; reload applies it. A no-op when
             # nothing changed; an invalid config fails here and Caddy keeps the old one.
-            docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+            # Not when `up -d` has just recreated the container: it started on the new file, and a
+            # reload a second later interrupted it while it was fetching new certificates.
+            if [ "$(docker compose ps -q caddy)" = "$caddy_before" ]; then
+              docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+            fi
             # backup.sh is a bind mount (docker-compose.yml: ./backup.sh:/backup.sh:ro),
             # so editing it changes no service config and `up -d` will NOT recreate
             # db-backup — the running container stays inside its `while true; sleep
@@ -99,6 +104,8 @@ jobs:
             docker image prune -f
             docker builder prune -f --filter until=168h
             df -h /
+            # Last, so a missing certificate fails the run without undoing anything above.
+            bash check-certs.sh
 
   # Nothing anywhere watched these workflows. There is no PR to annotate and no
   # webhook, and the only two `if: failure()` steps in the whole tree were an
