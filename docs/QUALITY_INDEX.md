@@ -179,7 +179,7 @@ preferences sync):
 | Persona | Emphasis |
 |---------|----------|
 | **Default** (the out-of-the-box index) | The OECD-anchored weighting in the table above — Prosperity leans a little heavier (30). |
-| **Balanced** | Every evaluative dimension weighted *exactly equally* (25 each across the four evaluative dimensions, summing to exactly 100 via largest-remainder allocation) — distinct from Default. |
+| **Balanced** | The weight radar's six directions (safety, nature, quiet, work and income, mobility, services) weighted *exactly equally*, 17 each, with the default's proportions inside each: an even hexagon. |
 | **Family with children** | Services, safety, education |
 | **Young professional (car-free)** | Mobility (transit/cycling/walking), services, prosperity |
 | **Student** | Mobility, services, quiet |

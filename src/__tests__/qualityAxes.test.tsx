@@ -34,6 +34,11 @@ describe('quality axes', () => {
     for (const a of QUALITY_AXES) expect(axisShare(even, a), a.id).toBeCloseTo(100 / 6);
   });
 
+  it('the Balanced profile is that hexagon, with the default mix inside each axis', () => {
+    expect(getPersonaWeights('balanced'))
+      .toEqual(QUALITY_AXES.reduce((w, a) => withAxisWeight(w, a, 17), getDefaultWeights()));
+  });
+
   it('no axis is cut off at the rim, however heavy the advanced sliders make it', () => {
     expect(axisScale(getDefaultWeights())).toBe(45);
     expect(axisScale({ ...getDefaultWeights(), income: 100, employment: 100 })).toBe(204);
