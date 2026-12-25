@@ -57,6 +57,12 @@ Caddy goes by which folder holds a page: naapurustot.fi redirects to kindofplace
 `_global/` has; kindofplace.com looks in `_global/` first and redirects Finland's plain pages
 back. A release from before the split keeps kindofplace.com `noindex`.
 
+## Link-preview images
+
+`public/og-image.png` is naapurustot.fi's and draws Finland alone; `public/og-image-global.png`
+is kindofplace.com's and draws every country. `node scripts/build_og_image.mjs` makes both, by
+hand: run it when a country is added, and put the country in the global card's text line.
+
 ## Left for the owner
 
 1. Search Console: add kindofplace.com and submit `https://kindofplace.com/sitemap.xml`.
