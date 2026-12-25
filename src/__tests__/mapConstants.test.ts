@@ -6,6 +6,7 @@
  * switching to that city. This guards against that by asserting every region
  * has a viewport, plus sanity bounds.
  */
+import { regionCountry } from '../utils/countries';
 import { describe, it, expect } from 'vitest';
 import { CITY_VIEWPORTS, DEFAULT_CENTER, DEFAULT_ZOOM } from '../utils/mapConstants';
 import { REGION_IDS, REGIONS } from '../utils/regions';
@@ -36,12 +37,12 @@ describe('CITY_VIEWPORTS', () => {
       const [minLng, minLat, maxLng, maxLat] = CITY_VIEWPORTS[id].bounds;
       expect(minLng).toBeLessThan(maxLng);
       expect(minLat).toBeLessThan(maxLat);
-      // Finland roughly spans [19, 59] → [32, 71]; Sweden [10.5, 55] → [24.5, 69.5]
-      const se = id.startsWith('se_');
-      expect(minLng).toBeGreaterThan(se ? 10.5 : 18);
-      expect(maxLng).toBeLessThan(se ? 24.5 : 33);
-      expect(minLat).toBeGreaterThan(se ? 55 : 58);
-      expect(maxLat).toBeLessThan(se ? 69.5 : 71);
+      // The longitude / latitude range of the region's country.
+      const [w, e, so, n] = { fi: [18, 33, 58, 71], se: [10.5, 24.5, 55, 69.5], no: [4, 32, 57.5, 71.5] }[regionCountry(id)];
+      expect(minLng).toBeGreaterThan(w);
+      expect(maxLng).toBeLessThan(e);
+      expect(minLat).toBeGreaterThan(so);
+      expect(maxLat).toBeLessThan(n);
     }
   });
 

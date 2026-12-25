@@ -11,6 +11,8 @@ const NOT_COMPARABLE = [
   'unemployment', 'education', 'ownership', 'rental', 'detached_houses', 'families_with_children',
   'single_parent_hh', 'violent_crime', 'property_crime', 'crime_rate', 'traffic_accidents', 'party_diversity',
 ].sort();
+// Norway's: the same, and where its ages, basis or offence classes differ from both.
+const NOT_COMPARABLE_NO = [...NOT_COMPARABLE, 'elderly_ratio', 'employment_rate'].sort();
 
 const seStops = (l: { byCountry?: { se?: { stops?: number[] } } }) => l.byCountry?.se?.stops;
 
@@ -55,5 +57,17 @@ describe('cross-country scales', () => {
     const l = getLayerById('crime_rate');
     expect(getColorForValue(l, seStops(l)![0], 'se')).toBe(l.colors[0]);
     expect(getColorForValue(l, seStops(l)![0], 'fi')).not.toBe(l.colors[0]);
+  });
+
+  it('flags exactly the not-comparable shared layers with Norway\'s own stops', () => {
+    const shared = LAYERS.filter((l) => layerInCountry(l.id, 'no') && !ONLY_LAYERS.no!.has(l.id));
+    expect(shared.filter((l) => l.byCountry?.no?.stops).map((l) => l.id).sort()).toEqual(NOT_COMPARABLE_NO);
+  });
+
+  it('colours three countries in one expression, each on its own scale', () => {
+    const l = getLayerById('unemployment');
+    const at = (city: string, v: number) => fill('unemployment', { city, unemployment_rate: v });
+    expect(at('no_oslo', l.byCountry!.no!.stops![0])).toBe(at('helsinki_metro', l.stops[0]));
+    expect(at('no_oslo', 3)).not.toBe(at('se_stockholm_solna', 3));
   });
 });

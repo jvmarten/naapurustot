@@ -558,5 +558,345 @@
   "se_kiruna": {
     "present": 85,
     "total": 86
+  },
+  "no_oslo": {
+    "present": 56,
+    "total": 56
+  },
+  "no_dalane": {
+    "present": 56,
+    "total": 56
+  },
+  "no_stavanger_sandnes": {
+    "present": 56,
+    "total": 56
+  },
+  "no_haugaland": {
+    "present": 56,
+    "total": 56
+  },
+  "no_jaeren": {
+    "present": 56,
+    "total": 56
+  },
+  "no_indre_ryfylke": {
+    "present": 56,
+    "total": 56
+  },
+  "no_kristiansund": {
+    "present": 56,
+    "total": 56
+  },
+  "no_molde": {
+    "present": 56,
+    "total": 56
+  },
+  "no_alesund": {
+    "present": 56,
+    "total": 56
+  },
+  "no_sore_sunnmore": {
+    "present": 56,
+    "total": 56
+  },
+  "no_orsta_volda": {
+    "present": 54,
+    "total": 56
+  },
+  "no_alesund_omland": {
+    "present": 56,
+    "total": 56
+  },
+  "no_sunndal_surnadal": {
+    "present": 56,
+    "total": 56
+  },
+  "no_bodo": {
+    "present": 56,
+    "total": 56
+  },
+  "no_ofoten": {
+    "present": 56,
+    "total": 56
+  },
+  "no_bronnoysund": {
+    "present": 55,
+    "total": 56
+  },
+  "no_sandnessjoen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_mosjoen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_mo_i_rana": {
+    "present": 56,
+    "total": 56
+  },
+  "no_salten": {
+    "present": 56,
+    "total": 56
+  },
+  "no_vesteralen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_lofoten": {
+    "present": 56,
+    "total": 56
+  },
+  "no_halden": {
+    "present": 56,
+    "total": 56
+  },
+  "no_moss": {
+    "present": 56,
+    "total": 56
+  },
+  "no_fredrikstad_sarpsborg": {
+    "present": 56,
+    "total": 56
+  },
+  "no_indre_ostfold": {
+    "present": 56,
+    "total": 56
+  },
+  "no_asker_baerum": {
+    "present": 56,
+    "total": 56
+  },
+  "no_lillestrom": {
+    "present": 56,
+    "total": 56
+  },
+  "no_follo": {
+    "present": 56,
+    "total": 56
+  },
+  "no_ullensaker_eidsvoll": {
+    "present": 56,
+    "total": 56
+  },
+  "no_drammen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_kongsberg": {
+    "present": 56,
+    "total": 56
+  },
+  "no_honefoss": {
+    "present": 56,
+    "total": 56
+  },
+  "no_hallingdal": {
+    "present": 56,
+    "total": 56
+  },
+  "no_kongsvinger": {
+    "present": 56,
+    "total": 56
+  },
+  "no_hamar": {
+    "present": 56,
+    "total": 56
+  },
+  "no_lillehammer": {
+    "present": 56,
+    "total": 56
+  },
+  "no_gjovik": {
+    "present": 56,
+    "total": 56
+  },
+  "no_elverum": {
+    "present": 56,
+    "total": 56
+  },
+  "no_tynset": {
+    "present": 56,
+    "total": 56
+  },
+  "no_nord_gudbrandsdal": {
+    "present": 55,
+    "total": 56
+  },
+  "no_midt_gudbrandsdal": {
+    "present": 56,
+    "total": 56
+  },
+  "no_valdres": {
+    "present": 56,
+    "total": 56
+  },
+  "no_tonsberg_horten": {
+    "present": 56,
+    "total": 56
+  },
+  "no_holmestrand": {
+    "present": 56,
+    "total": 56
+  },
+  "no_sandefjord_larvik": {
+    "present": 56,
+    "total": 56
+  },
+  "no_porsgrunn_skien": {
+    "present": 56,
+    "total": 56
+  },
+  "no_ost_telemark": {
+    "present": 56,
+    "total": 56
+  },
+  "no_grenland": {
+    "present": 56,
+    "total": 56
+  },
+  "no_midt_telemark": {
+    "present": 56,
+    "total": 56
+  },
+  "no_vest_telemark": {
+    "present": 56,
+    "total": 56
+  },
+  "no_ostregionen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_arendal": {
+    "present": 56,
+    "total": 56
+  },
+  "no_kristiansand": {
+    "present": 56,
+    "total": 56
+  },
+  "no_mandal": {
+    "present": 56,
+    "total": 56
+  },
+  "no_lyngdal_farsund": {
+    "present": 56,
+    "total": 56
+  },
+  "no_flekkefjord": {
+    "present": 56,
+    "total": 56
+  },
+  "no_kristiansand_omland": {
+    "present": 56,
+    "total": 56
+  },
+  "no_setesdal_og_sirdal": {
+    "present": 55,
+    "total": 56
+  },
+  "no_bergen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_nordfjord_og_kinn": {
+    "present": 56,
+    "total": 56
+  },
+  "no_sunnhordland_aust": {
+    "present": 56,
+    "total": 56
+  },
+  "no_stord": {
+    "present": 56,
+    "total": 56
+  },
+  "no_indre_hardanger": {
+    "present": 56,
+    "total": 56
+  },
+  "no_voss": {
+    "present": 56,
+    "total": 56
+  },
+  "no_midthordland": {
+    "present": 56,
+    "total": 56
+  },
+  "no_nordhordland": {
+    "present": 56,
+    "total": 56
+  },
+  "no_sunnfjord_og_ytre_sogn": {
+    "present": 56,
+    "total": 56
+  },
+  "no_indre_sogn": {
+    "present": 56,
+    "total": 56
+  },
+  "no_trondheim": {
+    "present": 56,
+    "total": 56
+  },
+  "no_steinkjer": {
+    "present": 56,
+    "total": 56
+  },
+  "no_namdal": {
+    "present": 56,
+    "total": 56
+  },
+  "no_orkland_og_oyregionen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_fosen": {
+    "present": 56,
+    "total": 56
+  },
+  "no_trondelag_sor": {
+    "present": 56,
+    "total": 56
+  },
+  "no_trondheim_forstad": {
+    "present": 56,
+    "total": 56
+  },
+  "no_vaernes": {
+    "present": 56,
+    "total": 56
+  },
+  "no_levanger_verdalsora": {
+    "present": 56,
+    "total": 56
+  },
+  "no_tromso": {
+    "present": 56,
+    "total": 56
+  },
+  "no_sor_troms": {
+    "present": 56,
+    "total": 56
+  },
+  "no_midt_troms": {
+    "present": 56,
+    "total": 56
+  },
+  "no_nord_troms": {
+    "present": 56,
+    "total": 56
+  },
+  "no_vest_finnmark": {
+    "present": 56,
+    "total": 56
+  },
+  "no_midt_finnmark": {
+    "present": 56,
+    "total": 56
+  },
+  "no_ost_finnmark": {
+    "present": 56,
+    "total": 56
   }
 }

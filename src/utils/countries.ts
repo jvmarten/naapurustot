@@ -5,14 +5,14 @@
  * area ids and the prefix of its region ids. Code that needs to know "which country is
  * this" asks this file (directly or through areaId.ts / regions.ts); code that needs a
  * per-country value keys a `Partial<Record<CountryId, …>>` by the id. Nothing outside
- * this file should spell out `'se'` to decide what a feature is.
+ * this file should spell out `'se'` or `'no'` to decide what a feature is.
  *
  * The HOME country is Finland: its area ids are the bare postal codes every existing
  * URL carries, its regions have no prefix, and its data is the default for anything a
  * per-country table leaves out (national ranges, stops, labels, quality-index inputs).
  */
 
-export type CountryId = 'fi' | 'se';
+export type CountryId = 'fi' | 'se' | 'no';
 
 export interface CountryDef {
   id: CountryId;
@@ -31,6 +31,8 @@ export const COUNTRIES: readonly CountryDef[] = [
   { id: 'fi', iso3: 'FIN', area: /^\d{5}$/, regionPrefix: '' },
   // SCB DeSO 2025: 4-digit municipality, a letter A–C, 4 digits, e.g. 0180C1090.
   { id: 'se', iso3: 'SWE', area: /^\d{4}[A-C]\d{4}$/, regionPrefix: 'se_' },
+  // SSB delområde: 4-digit municipality, 2-digit tract, then 00, e.g. 03010100.
+  { id: 'no', iso3: 'NOR', area: /^\d{6}00$/, regionPrefix: 'no_' },
 ];
 
 export const COUNTRY_IDS: readonly CountryId[] = COUNTRIES.map((c) => c.id);

@@ -112,9 +112,9 @@ describe('Swedish quality index', () => {
     expect(run(only('employment'))).toBe(50);
   });
 
-  it('the shipped calibration curves ascend and give both countries the same quantiles', () => {
+  it('the shipped calibration curves ascend and give every country the same quantiles', () => {
     const c = getCountryRanges().calibration!;
-    for (const curve of [c.fi!, c.se!]) {
+    for (const curve of [c.fi!, c.se!, c.no!]) {
       expect(curve.length).toBe(21);
       for (let i = 1; i < curve.length; i++) expect(curve[i]).toBeGreaterThanOrEqual(curve[i - 1]);
     }

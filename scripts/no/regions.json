@@ -1,0 +1,954 @@
+[
+ {
+  "code": "03001",
+  "id": "no_oslo",
+  "kommuner": [
+   "0301"
+  ],
+  "name": "Oslo"
+ },
+ {
+  "code": "11001",
+  "id": "no_dalane",
+  "kommuner": [
+   "1101",
+   "1111",
+   "1112",
+   "1114"
+  ],
+  "name": "Dalane"
+ },
+ {
+  "code": "11002",
+  "id": "no_stavanger_sandnes",
+  "kommuner": [
+   "1103",
+   "1108"
+  ],
+  "name": "Stavanger/Sandnes"
+ },
+ {
+  "code": "11003",
+  "id": "no_jaeren",
+  "kommuner": [
+   "1119",
+   "1120",
+   "1121",
+   "1122",
+   "1124",
+   "1127",
+   "1130",
+   "1144"
+  ],
+  "name": "Jæren"
+ },
+ {
+  "code": "11004",
+  "id": "no_indre_ryfylke",
+  "kommuner": [
+   "1133",
+   "1134",
+   "1135"
+  ],
+  "name": "Indre Ryfylke"
+ },
+ {
+  "code": "11005",
+  "id": "no_haugaland",
+  "kommuner": [
+   "1106",
+   "1145",
+   "1146",
+   "1149",
+   "1151",
+   "1160"
+  ],
+  "name": "Haugaland"
+ },
+ {
+  "code": "15001",
+  "id": "no_orsta_volda",
+  "kommuner": [
+   "1520",
+   "1577"
+  ],
+  "name": "Ørsta/Volda"
+ },
+ {
+  "code": "15002",
+  "id": "no_sore_sunnmore",
+  "kommuner": [
+   "1511",
+   "1514",
+   "1515",
+   "1516",
+   "1517"
+  ],
+  "name": "Søre Sunnmøre"
+ },
+ {
+  "code": "15003",
+  "id": "no_alesund",
+  "kommuner": [
+   "1508"
+  ],
+  "name": "Ålesund"
+ },
+ {
+  "code": "15004",
+  "id": "no_alesund_omland",
+  "kommuner": [
+   "1525",
+   "1528",
+   "1531",
+   "1532",
+   "1578",
+   "1580"
+  ],
+  "name": "Ålesund omland"
+ },
+ {
+  "code": "15005",
+  "id": "no_molde",
+  "kommuner": [
+   "1506",
+   "1535",
+   "1539",
+   "1547",
+   "1557",
+   "1579"
+  ],
+  "name": "Molde"
+ },
+ {
+  "code": "15006",
+  "id": "no_kristiansund",
+  "kommuner": [
+   "1505",
+   "1554",
+   "1560",
+   "1573",
+   "1576"
+  ],
+  "name": "Kristiansund"
+ },
+ {
+  "code": "15007",
+  "id": "no_sunndal_surnadal",
+  "kommuner": [
+   "1563",
+   "1566"
+  ],
+  "name": "Sunndal/Surnadal"
+ },
+ {
+  "code": "18001",
+  "id": "no_bronnoysund",
+  "kommuner": [
+   "1811",
+   "1812",
+   "1813",
+   "1815",
+   "1816"
+  ],
+  "name": "Brønnøysund"
+ },
+ {
+  "code": "18002",
+  "id": "no_mosjoen",
+  "kommuner": [
+   "1824",
+   "1825",
+   "1826"
+  ],
+  "name": "Mosjøen"
+ },
+ {
+  "code": "18003",
+  "id": "no_sandnessjoen",
+  "kommuner": [
+   "1818",
+   "1820",
+   "1822",
+   "1827",
+   "1834",
+   "1835",
+   "1836"
+  ],
+  "name": "Sandnessjøen"
+ },
+ {
+  "code": "18004",
+  "id": "no_mo_i_rana",
+  "kommuner": [
+   "1828",
+   "1832",
+   "1833"
+  ],
+  "name": "Mo i Rana"
+ },
+ {
+  "code": "18005",
+  "id": "no_bodo",
+  "kommuner": [
+   "1804"
+  ],
+  "name": "Bodø"
+ },
+ {
+  "code": "18006",
+  "id": "no_salten",
+  "kommuner": [
+   "1837",
+   "1838",
+   "1839",
+   "1840",
+   "1841",
+   "1845",
+   "1848",
+   "1875"
+  ],
+  "name": "Salten"
+ },
+ {
+  "code": "18007",
+  "id": "no_ofoten",
+  "kommuner": [
+   "1806",
+   "1853"
+  ],
+  "name": "Ofoten"
+ },
+ {
+  "code": "18008",
+  "id": "no_lofoten",
+  "kommuner": [
+   "1856",
+   "1857",
+   "1859",
+   "1860",
+   "1865",
+   "1874"
+  ],
+  "name": "Lofoten"
+ },
+ {
+  "code": "18009",
+  "id": "no_vesteralen",
+  "kommuner": [
+   "1851",
+   "1866",
+   "1867",
+   "1868",
+   "1870",
+   "1871"
+  ],
+  "name": "Vesterålen"
+ },
+ {
+  "code": "31001",
+  "id": "no_halden",
+  "kommuner": [
+   "3101",
+   "3124"
+  ],
+  "name": "Halden"
+ },
+ {
+  "code": "31002",
+  "id": "no_fredrikstad_sarpsborg",
+  "kommuner": [
+   "3105",
+   "3107",
+   "3110",
+   "3112"
+  ],
+  "name": "Fredrikstad/Sarpsborg"
+ },
+ {
+  "code": "31003",
+  "id": "no_moss",
+  "kommuner": [
+   "3103",
+   "3114"
+  ],
+  "name": "Moss"
+ },
+ {
+  "code": "31004",
+  "id": "no_indre_ostfold",
+  "kommuner": [
+   "3116",
+   "3118",
+   "3120",
+   "3122"
+  ],
+  "name": "Indre Østfold"
+ },
+ {
+  "code": "32001",
+  "id": "no_follo",
+  "kommuner": [
+   "3207",
+   "3212",
+   "3214",
+   "3216",
+   "3218",
+   "3220"
+  ],
+  "name": "Follo"
+ },
+ {
+  "code": "32002",
+  "id": "no_lillestrom",
+  "kommuner": [
+   "3205",
+   "3222",
+   "3224",
+   "3226",
+   "3228",
+   "3230",
+   "3232",
+   "3234",
+   "3236"
+  ],
+  "name": "Lillestrøm"
+ },
+ {
+  "code": "32003",
+  "id": "no_ullensaker_eidsvoll",
+  "kommuner": [
+   "3209",
+   "3238",
+   "3240",
+   "3242"
+  ],
+  "name": "Ullensaker/Eidsvoll"
+ },
+ {
+  "code": "32004",
+  "id": "no_asker_baerum",
+  "kommuner": [
+   "3201",
+   "3203"
+  ],
+  "name": "Asker/Bærum"
+ },
+ {
+  "code": "33001",
+  "id": "no_honefoss",
+  "kommuner": [
+   "3305",
+   "3310",
+   "3318"
+  ],
+  "name": "Hønefoss"
+ },
+ {
+  "code": "33002",
+  "id": "no_drammen",
+  "kommuner": [
+   "3301",
+   "3312",
+   "3314",
+   "3316",
+   "3332"
+  ],
+  "name": "Drammen"
+ },
+ {
+  "code": "33003",
+  "id": "no_kongsberg",
+  "kommuner": [
+   "3303",
+   "3334",
+   "3336",
+   "3338"
+  ],
+  "name": "Kongsberg"
+ },
+ {
+  "code": "33004",
+  "id": "no_hallingdal",
+  "kommuner": [
+   "3320",
+   "3322",
+   "3324",
+   "3326",
+   "3328",
+   "3330"
+  ],
+  "name": "Hallingdal"
+ },
+ {
+  "code": "34001",
+  "id": "no_kongsvinger",
+  "kommuner": [
+   "3401",
+   "3414",
+   "3415",
+   "3416",
+   "3417"
+  ],
+  "name": "Kongsvinger"
+ },
+ {
+  "code": "34002",
+  "id": "no_hamar",
+  "kommuner": [
+   "3403",
+   "3411",
+   "3412",
+   "3413"
+  ],
+  "name": "Hamar"
+ },
+ {
+  "code": "34003",
+  "id": "no_elverum",
+  "kommuner": [
+   "3418",
+   "3419",
+   "3420",
+   "3421",
+   "3422",
+   "3425"
+  ],
+  "name": "Elverum"
+ },
+ {
+  "code": "34004",
+  "id": "no_tynset",
+  "kommuner": [
+   "3423",
+   "3424",
+   "3426",
+   "3427",
+   "3428",
+   "3429",
+   "3430"
+  ],
+  "name": "Tynset"
+ },
+ {
+  "code": "34005",
+  "id": "no_nord_gudbrandsdal",
+  "kommuner": [
+   "3431",
+   "3432",
+   "3433",
+   "3434",
+   "3435",
+   "3437"
+  ],
+  "name": "Nord-Gudbrandsdal"
+ },
+ {
+  "code": "34006",
+  "id": "no_midt_gudbrandsdal",
+  "kommuner": [
+   "3436",
+   "3438",
+   "3439"
+  ],
+  "name": "Midt-Gudbrandsdal"
+ },
+ {
+  "code": "34007",
+  "id": "no_lillehammer",
+  "kommuner": [
+   "3405",
+   "3440",
+   "3441"
+  ],
+  "name": "Lillehammer"
+ },
+ {
+  "code": "34008",
+  "id": "no_gjovik",
+  "kommuner": [
+   "3407",
+   "3442",
+   "3443",
+   "3446",
+   "3447",
+   "3448"
+  ],
+  "name": "Gjøvik"
+ },
+ {
+  "code": "34009",
+  "id": "no_valdres",
+  "kommuner": [
+   "3449",
+   "3450",
+   "3451",
+   "3452",
+   "3453",
+   "3454"
+  ],
+  "name": "Valdres"
+ },
+ {
+  "code": "39001",
+  "id": "no_holmestrand",
+  "kommuner": [
+   "3903"
+  ],
+  "name": "Holmestrand"
+ },
+ {
+  "code": "39002",
+  "id": "no_tonsberg_horten",
+  "kommuner": [
+   "3901",
+   "3905",
+   "3911"
+  ],
+  "name": "Tønsberg/Horten"
+ },
+ {
+  "code": "39003",
+  "id": "no_sandefjord_larvik",
+  "kommuner": [
+   "3907",
+   "3909"
+  ],
+  "name": "Sandefjord/Larvik"
+ },
+ {
+  "code": "40001",
+  "id": "no_porsgrunn_skien",
+  "kommuner": [
+   "4001",
+   "4003"
+  ],
+  "name": "Porsgrunn/Skien"
+ },
+ {
+  "code": "40002",
+  "id": "no_grenland",
+  "kommuner": [
+   "4010",
+   "4012",
+   "4014",
+   "4016"
+  ],
+  "name": "Grenland"
+ },
+ {
+  "code": "40003",
+  "id": "no_midt_telemark",
+  "kommuner": [
+   "4018",
+   "4020"
+  ],
+  "name": "Midt-Telemark"
+ },
+ {
+  "code": "40004",
+  "id": "no_ost_telemark",
+  "kommuner": [
+   "4005",
+   "4024",
+   "4026"
+  ],
+  "name": "Øst-Telemark"
+ },
+ {
+  "code": "40005",
+  "id": "no_vest_telemark",
+  "kommuner": [
+   "4022",
+   "4028",
+   "4030",
+   "4032",
+   "4034",
+   "4036"
+  ],
+  "name": "Vest-Telemark"
+ },
+ {
+  "code": "42001",
+  "id": "no_ostregionen",
+  "kommuner": [
+   "4201",
+   "4211",
+   "4212",
+   "4213",
+   "4217"
+  ],
+  "name": "Østregionen"
+ },
+ {
+  "code": "42002",
+  "id": "no_arendal",
+  "kommuner": [
+   "4202",
+   "4203",
+   "4214"
+  ],
+  "name": "Arendal"
+ },
+ {
+  "code": "42003",
+  "id": "no_kristiansand",
+  "kommuner": [
+   "4204"
+  ],
+  "name": "Kristiansand"
+ },
+ {
+  "code": "42004",
+  "id": "no_kristiansand_omland",
+  "kommuner": [
+   "4215",
+   "4216",
+   "4218",
+   "4223"
+  ],
+  "name": "Kristiansand omland"
+ },
+ {
+  "code": "42005",
+  "id": "no_mandal",
+  "kommuner": [
+   "4205"
+  ],
+  "name": "Mandal"
+ },
+ {
+  "code": "42006",
+  "id": "no_lyngdal_farsund",
+  "kommuner": [
+   "4206",
+   "4225",
+   "4226"
+  ],
+  "name": "Lyngdal/Farsund"
+ },
+ {
+  "code": "42007",
+  "id": "no_flekkefjord",
+  "kommuner": [
+   "4207",
+   "4227"
+  ],
+  "name": "Flekkefjord"
+ },
+ {
+  "code": "42008",
+  "id": "no_setesdal_og_sirdal",
+  "kommuner": [
+   "4219",
+   "4220",
+   "4221",
+   "4222",
+   "4224",
+   "4228"
+  ],
+  "name": "Setesdal og Sirdal"
+ },
+ {
+  "code": "46001",
+  "id": "no_stord",
+  "kommuner": [
+   "4612",
+   "4613",
+   "4614",
+   "4615"
+  ],
+  "name": "Stord"
+ },
+ {
+  "code": "46002",
+  "id": "no_sunnhordland_aust",
+  "kommuner": [
+   "4611",
+   "4616",
+   "4617"
+  ],
+  "name": "Sunnhordland Aust"
+ },
+ {
+  "code": "46003",
+  "id": "no_indre_hardanger",
+  "kommuner": [
+   "4618",
+   "4619"
+  ],
+  "name": "Indre Hardanger"
+ },
+ {
+  "code": "46004",
+  "id": "no_voss",
+  "kommuner": [
+   "4620",
+   "4621",
+   "4622",
+   "4628"
+  ],
+  "name": "Voss"
+ },
+ {
+  "code": "46005",
+  "id": "no_bergen",
+  "kommuner": [
+   "4601"
+  ],
+  "name": "Bergen"
+ },
+ {
+  "code": "46006",
+  "id": "no_midthordland",
+  "kommuner": [
+   "4623",
+   "4624",
+   "4625",
+   "4626",
+   "4627",
+   "4630"
+  ],
+  "name": "Midthordland"
+ },
+ {
+  "code": "46007",
+  "id": "no_nordhordland",
+  "kommuner": [
+   "4629",
+   "4631",
+   "4632",
+   "4633",
+   "4634",
+   "4635"
+  ],
+  "name": "Nordhordland"
+ },
+ {
+  "code": "46008",
+  "id": "no_indre_sogn",
+  "kommuner": [
+   "4639",
+   "4640",
+   "4641",
+   "4642",
+   "4643",
+   "4644"
+  ],
+  "name": "Indre Sogn"
+ },
+ {
+  "code": "46009",
+  "id": "no_sunnfjord_og_ytre_sogn",
+  "kommuner": [
+   "4636",
+   "4637",
+   "4638",
+   "4645",
+   "4646",
+   "4647"
+  ],
+  "name": "Sunnfjord og Ytre Sogn"
+ },
+ {
+  "code": "46010",
+  "id": "no_nordfjord_og_kinn",
+  "kommuner": [
+   "4602",
+   "4648",
+   "4649",
+   "4650",
+   "4651"
+  ],
+  "name": "Nordfjord og Kinn"
+ },
+ {
+  "code": "50001",
+  "id": "no_trondelag_sor",
+  "kommuner": [
+   "5021",
+   "5022",
+   "5025",
+   "5026",
+   "5027"
+  ],
+  "name": "Trøndelag sør"
+ },
+ {
+  "code": "50002",
+  "id": "no_orkland_og_oyregionen",
+  "kommuner": [
+   "5014",
+   "5055",
+   "5056",
+   "5059",
+   "5061"
+  ],
+  "name": "Orkland og øyregionen"
+ },
+ {
+  "code": "50003",
+  "id": "no_trondheim",
+  "kommuner": [
+   "5001"
+  ],
+  "name": "Trondheim"
+ },
+ {
+  "code": "50004",
+  "id": "no_trondheim_forstad",
+  "kommuner": [
+   "5028",
+   "5029",
+   "5031"
+  ],
+  "name": "Trondheim forstad"
+ },
+ {
+  "code": "50005",
+  "id": "no_vaernes",
+  "kommuner": [
+   "5032",
+   "5033",
+   "5034",
+   "5035"
+  ],
+  "name": "Værnes"
+ },
+ {
+  "code": "50006",
+  "id": "no_levanger_verdalsora",
+  "kommuner": [
+   "5036",
+   "5037",
+   "5038"
+  ],
+  "name": "Levanger/Verdalsøra"
+ },
+ {
+  "code": "50007",
+  "id": "no_steinkjer",
+  "kommuner": [
+   "5006",
+   "5041",
+   "5053"
+  ],
+  "name": "Steinkjer"
+ },
+ {
+  "code": "50008",
+  "id": "no_fosen",
+  "kommuner": [
+   "5020",
+   "5054",
+   "5057",
+   "5058"
+  ],
+  "name": "Fosen"
+ },
+ {
+  "code": "50009",
+  "id": "no_namdal",
+  "kommuner": [
+   "5007",
+   "5042",
+   "5043",
+   "5044",
+   "5045",
+   "5046",
+   "5047",
+   "5049",
+   "5052",
+   "5060"
+  ],
+  "name": "Namdal"
+ },
+ {
+  "code": "55001",
+  "id": "no_sor_troms",
+  "kommuner": [
+   "5503",
+   "5510",
+   "5512",
+   "5514",
+   "5516",
+   "5518",
+   "5522"
+  ],
+  "name": "Sør-Troms"
+ },
+ {
+  "code": "55002",
+  "id": "no_midt_troms",
+  "kommuner": [
+   "5520",
+   "5524",
+   "5526",
+   "5528",
+   "5530"
+  ],
+  "name": "Midt-Troms"
+ },
+ {
+  "code": "55003",
+  "id": "no_tromso",
+  "kommuner": [
+   "5501"
+  ],
+  "name": "Tromsø"
+ },
+ {
+  "code": "55004",
+  "id": "no_nord_troms",
+  "kommuner": [
+   "5532",
+   "5534",
+   "5536",
+   "5538",
+   "5540",
+   "5542",
+   "5544",
+   "5546"
+  ],
+  "name": "Nord-Troms"
+ },
+ {
+  "code": "56001",
+  "id": "no_vest_finnmark",
+  "kommuner": [
+   "5601",
+   "5612",
+   "5614",
+   "5616"
+  ],
+  "name": "Vest-Finnmark"
+ },
+ {
+  "code": "56002",
+  "id": "no_midt_finnmark",
+  "kommuner": [
+   "5603",
+   "5610",
+   "5618",
+   "5620",
+   "5622",
+   "5624",
+   "5626"
+  ],
+  "name": "Midt-Finnmark"
+ },
+ {
+  "code": "56003",
+  "id": "no_ost_finnmark",
+  "kommuner": [
+   "5605",
+   "5607",
+   "5628",
+   "5630",
+   "5632",
+   "5634",
+   "5636"
+  ],
+  "name": "Øst-Finnmark"
+ }
+]

@@ -17,7 +17,9 @@
  */
 
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync, existsSync } from 'fs';
-import { loadSeRegions, loadSeMunicipalities, buildSeRegionHub, buildSeMunicipalityHub, buildSeDirectorySection } from './prerender-hubs-se.mjs';
+import { loadCountryRegions, loadCountryMunicipalities, buildCountryRegionHub, buildCountryMunicipalityHub, buildCountryDirectorySection } from './prerender-hubs-countries.mjs';
+import { ABROAD } from './lib/country-files.mjs';
+import { regionCountry } from '../src/utils/countries.ts';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { createHash } from 'crypto';
@@ -144,6 +146,8 @@ function slugify(text) {
     .replace(/ä/g, 'a')
     .replace(/ö/g, 'o')
     .replace(/å/g, 'a')
+    .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '-')
@@ -216,12 +220,13 @@ function featureCenter(feature) {
 // out of the inline <script type="application/ld+json"> element.
 const safeJson = (obj) => JSON.stringify(obj).replace(/</g, '\\u003c');
 
-/** What the Swedish hubs borrow from this file (a function: some of it is defined below). */
-function seHubHelpers() {
+/** What the other countries' hubs borrow from this file (a function: some of it is defined below). */
+function countryHubHelpers(country) {
+  const scopes = () => abroadBestScopes[country];
   return { escapeHtml, fmtNum, getRegionName, toSlug, htmlPage, safeJson, cityUrl, dirUrl,
     muniUrl, LOCALES, LOCALE_TAG, TEXT, AREA_PREFIX, CITY_PREFIX, DIRECTORY_PATH, MUNI_PREFIX,
-    bestRegionNav: (region, lang) => buildRegionBestNav(region, lang, seBestScopes, seBestScopeByName, 'se'),
-    bestLink: (name, lang) => buildBestLink(name, lang, seBestScopeByName, 'se') };
+    bestRegionNav: (region, lang) => buildRegionBestNav(region, lang, scopes(), country),
+    bestLink: (name, lang) => buildBestLink(name, lang, scopes(), country) };
 }
 
 // CF-11b: localized Dataset name/description for the hub-page Dataset JSON-LD.
@@ -372,7 +377,7 @@ function htmlPage({ lang, title, description, canonical, alternates, jsonLd, bod
     .map((l) => `    <link rel="alternate" hreflang="${l}" href="${alternates[l]}" />`)
     .join('\n');
 
-  // Sweden's hubs name their own sources (prerender-hubs-se.mjs).
+  // The other countries' hubs name their own sources (prerender-hubs-countries.mjs).
   const footer = footerOverride ?? {
     fi: 'Tiedot: Tilastokeskus (Paavo), HSL, HSY, OpenStreetMap ja muut avoimet julkiset lähteet.',
     en: 'Data: Statistics Finland (Paavo), HSL, HSY, OpenStreetMap and other open public sources.',
@@ -645,9 +650,9 @@ const regions = [...byRegion.entries()]
   })
   .sort((a, b) => b.count - a.count);
 
-// Sweden's FA25 regions get hub pages too (prerender-hubs-se.mjs): region hubs only.
-const seRegions = loadSeRegions(ROOT);
-computeQualityIndices(seRegions.flatMap((r) => r.features), undefined, COUNTRY_RANGES);
+// The other countries' regions get hub pages too (prerender-hubs-countries.mjs).
+const abroadRegions = Object.fromEntries(ABROAD.map((c) => [c, loadCountryRegions(ROOT, c)]));
+for (const c of ABROAD) computeQualityIndices(abroadRegions[c].flatMap((r) => r.features), undefined, COUNTRY_RANGES);
 
 const TOTAL_AREAS = regions.reduce((s, r) => s + r.count, 0);
 const TOTAL_POP = regions.reduce((s, r) => s + r.totalPop, 0);
@@ -709,10 +714,17 @@ const MUNI_OUT = {
   sv: (slug) => join(DIST, 'sv', 'kommun', slug),
 };
 
-// Sweden's kommun pages share the /kunta/ routes; a slug a Finnish municipality already
-// uses (or could, before its collision suffix) is never handed to a Swedish kommun.
-const seMunicipalities = loadSeMunicipalities(seRegions, slugify,
-  new Set([...muniSlugCounts.keys(), ...municipalities.map((m) => m.slug)]));
+// The other countries' municipality pages share the /kunta/ routes; a slug a Finnish
+// municipality already uses (or could, before its collision suffix), or one a country before
+// it in the registry uses, is never handed out again.
+const abroadMunicipalities = {};
+{
+  const taken = new Set([...muniSlugCounts.keys(), ...municipalities.map((m) => m.slug)]);
+  for (const c of ABROAD) {
+    abroadMunicipalities[c] = loadCountryMunicipalities(abroadRegions[c], slugify, taken);
+    for (const m of abroadMunicipalities[c]) taken.add(m.slug);
+  }
+}
 
 function cityUrl(id, lang) { return `${HOME_ORIGIN}${CITY_PREFIX[lang]}/${id}/`; }
 function dirUrl(lang) { return `${HOME_ORIGIN}${DIRECTORY_PATH[lang]}`; }
@@ -1232,97 +1244,160 @@ const BEST_TEXT = {
 const QI_METRIC = RANKING_METRICS.find((m) => m.slug === 'quality-index');
 const BEST_SIDE_METRICS = BEST_SIDE_SLUGS.map((s) => RANKING_METRICS.find((m) => m.slug === s));
 
-// Sweden's pages: the same layout over SCB's figures. What differs is a table — the area
-// code (DeSO, not a postal code), the income column (SCB's median economic standard), the
-// families measure (households with children under 25 living at home, SCB's definition;
-// Finland's is the share of children 0–6) and the prose naming the sources. No Swedish
-// per-metric ranking pages exist, so the side lists carry no "full list" link.
-const SE_SIDE_METRICS = [
+// The other countries' pages: the same layout over their own figures. What differs is a
+// table — the area code, the income column (SCB's median economic standard, SSB's median
+// household income), the families measure (households with children: under 25 and living at
+// home in Sweden, under 18 in Norway; Finland's is the share of children 0–6) and the prose
+// naming the sources. They have no per-metric ranking pages, so the side lists carry no
+// "full list" link.
+const ABROAD_SIDE_METRICS = [
   { slug: 'families', property: 'families_with_children_pct', higherIsBetter: true, fmt: (v, lang) => `${fmtDec(v, lang, 1)} %` },
   { slug: 'transit', property: 'transit_stop_density', higherIsBetter: true, fmt: (v, lang) => fmtFineDensity(v, lang) },
   { slug: 'walkability', property: 'walkability_index', higherIsBetter: true, fmt: (v, lang) => fmtNum(Math.round(v), lang) },
 ];
 // Finnish exonyms where Finnish has one in everyday use, for the Finnish-language pages.
-const SE_FI_NAME = { Stockholm: 'Tukholma' };
-const SE_FI_GENITIVE = { Tukholma: 'Tukholman', Göteborg: 'Göteborgin', Malmö: 'Malmön', Uppsala: 'Uppsalan' };
+const ABROAD_FI_NAME = { Stockholm: 'Tukholma' };
+const ABROAD_FI_GENITIVE = { Tukholma: 'Tukholman', Göteborg: 'Göteborgin', Malmö: 'Malmön', Uppsala: 'Uppsalan',
+  Oslo: 'Oslon', Bergen: 'Bergenin', Trondheim: 'Trondheimin', Stavanger: 'Stavangerin' };
 
-const BEST_SE_TEXT = {
+/** Headings and questions, the same in every country but for its name. */
+const abroadBestText = (country) => ({
   fi: {
-    country: 'Ruotsi',
-    best: (place) => !place ? 'Ruotsin parhaat asuinalueet'
-      : SE_FI_GENITIVE[place] ? `${SE_FI_GENITIVE[place]} parhaat asuinalueet` : `Parhaat asuinalueet kunnassa ${place}`,
-    bestLower: (place) => !place ? 'Ruotsin parhaat asuinalueet'
-      : SE_FI_GENITIVE[place] ? `${SE_FI_GENITIVE[place]} parhaat asuinalueet` : `parhaat asuinalueet kunnassa ${place}`,
-    qBest: (place) => !place ? 'Mikä on Ruotsin paras asuinalue?'
-      : SE_FI_GENITIVE[place] ? `Mikä on ${SE_FI_GENITIVE[place]} paras asuinalue?` : `Mikä on paras asuinalue kunnassa ${place}?`,
-    qFamilies: (place) => !place ? 'Millä Ruotsin asuinalueilla on eniten lapsiperheitä?'
-      : SE_FI_GENITIVE[place] ? `Millä ${SE_FI_GENITIVE[place]} asuinalueella asuu eniten lapsiperheitä?` : `Millä asuinalueella kunnassa ${place} asuu eniten lapsiperheitä?`,
-    scope: (n) => `Vertailussa on ${n} DeSO-tilastoaluetta. Luvut ovat Ruotsin tilastokeskuksen SCB:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
-    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Ruotsin alueet pisteytetään Ruotsin omaa vaihteluväliä vasten ja sovitetaan sitten Suomen asteikolle, joten pisteet ovat vertailukelpoisia rajan yli. Vertailussa on ${n} DeSO-tilastoaluetta; lähteet ovat SCB, Brå, Trafikanalys, EEA, Copernicus ja OpenStreetMap.`,
-    tableCaption: (place) => `${BEST_SE_TEXT.fi.best(place)} laatuindeksillä`,
-    colCode: 'DeSO-koodi', colIncome: 'Taloudellinen standardi (mediaani)',
+    country: country.fi,
+    best: (place) => !place ? `${country.fiGen} parhaat asuinalueet`
+      : ABROAD_FI_GENITIVE[place] ? `${ABROAD_FI_GENITIVE[place]} parhaat asuinalueet` : `Parhaat asuinalueet kunnassa ${place}`,
+    bestLower: (place) => !place ? `${country.fiGen} parhaat asuinalueet`
+      : ABROAD_FI_GENITIVE[place] ? `${ABROAD_FI_GENITIVE[place]} parhaat asuinalueet` : `parhaat asuinalueet kunnassa ${place}`,
+    qBest: (place) => !place ? `Mikä on ${country.fiGen} paras asuinalue?`
+      : ABROAD_FI_GENITIVE[place] ? `Mikä on ${ABROAD_FI_GENITIVE[place]} paras asuinalue?` : `Mikä on paras asuinalue kunnassa ${place}?`,
+    qFamilies: (place) => !place ? `Millä ${country.fiGen} asuinalueilla on eniten lapsiperheitä?`
+      : ABROAD_FI_GENITIVE[place] ? `Millä ${ABROAD_FI_GENITIVE[place]} asuinalueella asuu eniten lapsiperheitä?` : `Millä asuinalueella kunnassa ${place} asuu eniten lapsiperheitä?`,
     side: {
       families: 'Lapsiperheille – suurin lapsiperheiden osuus kotitalouksista',
       transit: 'Joukkoliikenne – tihein pysäkkiverkko',
       walkability: 'Käveltävyys – korkein käveltävyysindeksi',
     },
-    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. SCB laskee lapsiksi kotona asuvat alle 25-vuotiaat.`,
     muniHeading: 'Parhaat asuinalueet kunnittain',
-    countryLink: 'Ruotsin parhaat asuinalueet →',
-    footer: 'Tiedot: Statistiska centralbyrån (SCB), Brå, Trafikanalys, EEA, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+    countryLink: `${country.fiGen} parhaat asuinalueet →`,
+    lead: (b, top) => `naapurustot.fi:n laatuindeksin mukaan ${b} ovat ${top}.`,
   },
   en: {
-    country: 'Sweden',
-    best: (place) => `Best neighbourhoods in ${place || 'Sweden'}`,
-    bestLower: (place) => `the best neighbourhoods in ${place || 'Sweden'}`,
-    qBest: (place) => `What is the best neighbourhood in ${place || 'Sweden'}?`,
-    qFamilies: (place) => place ? `Which neighbourhood in ${place} has the most families with children?` : 'Which neighbourhoods in Sweden have the most families with children?',
-    scope: (n) => `${n} DeSO statistical areas are compared. The figures are open public data from Statistics Sweden (SCB) and other sources – the method is explained below.`,
-    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Swedish areas are scored against Sweden's own spread and then calibrated onto the Finnish scale, so scores compare across the border. ${n} DeSO statistical areas are compared; sources are SCB, Brå, Trafikanalys, the EEA, Copernicus and OpenStreetMap.`,
-    tableCaption: (place) => `Best DeSO areas in ${place || 'Sweden'} by quality index`,
-    colCode: 'DeSO code', colIncome: 'Economic standard (median)',
+    country: country.en,
+    best: (place) => `Best neighbourhoods in ${place || country.en}`,
+    bestLower: (place) => `the best neighbourhoods in ${place || country.en}`,
+    qBest: (place) => `What is the best neighbourhood in ${place || country.en}?`,
+    qFamilies: (place) => place ? `Which neighbourhood in ${place} has the most families with children?` : `Which neighbourhoods in ${country.en} have the most families with children?`,
     side: {
       families: 'Families – highest share of households with children',
       transit: 'Public transport – densest stop network',
       walkability: 'Walkability – highest walkability index',
     },
-    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. SCB counts children under 25 living at home.`,
     muniHeading: 'Best neighbourhoods by municipality',
-    countryLink: 'Best neighbourhoods in Sweden →',
-    footer: 'Data: Statistics Sweden (SCB), Brå, Trafikanalys, EEA, Copernicus, OpenStreetMap and other open public sources.',
+    countryLink: `Best neighbourhoods in ${country.en} →`,
+    lead: (b, top) => `By the naapurustot.fi quality index, ${b} are ${top}.`,
   },
   sv: {
-    country: 'Sverige',
-    best: (place) => `Bästa bostadsområdena i ${place || 'Sverige'}`,
-    bestLower: (place) => `de bästa bostadsområdena i ${place || 'Sverige'}`,
-    qBest: (place) => `Vilket är det bästa bostadsområdet i ${place || 'Sverige'}?`,
-    qFamilies: (place) => place ? `Vilket bostadsområde i ${place} har flest barnfamiljer?` : 'Vilka bostadsområden i Sverige har flest barnfamiljer?',
-    scope: (n) => `${n} DeSO-områden jämförs. Siffrorna är öppna offentliga data från Statistiska centralbyrån (SCB) och andra källor – beräkningen förklaras nedan.`,
-    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Svenska områden poängsätts mot Sveriges egen spridning och kalibreras sedan till den finländska skalan, så att poängen går att jämföra över gränsen. ${n} DeSO-områden jämförs; källorna är SCB, Brå, Trafikanalys, EEA, Copernicus och OpenStreetMap.`,
-    tableCaption: (place) => `Bästa DeSO-områdena i ${place || 'Sverige'} enligt kvalitetsindex`,
-    colCode: 'DeSO-kod', colIncome: 'Ekonomisk standard (median)',
+    country: country.sv,
+    best: (place) => `Bästa bostadsområdena i ${place || country.sv}`,
+    bestLower: (place) => `de bästa bostadsområdena i ${place || country.sv}`,
+    qBest: (place) => `Vilket är det bästa bostadsområdet i ${place || country.sv}?`,
+    qFamilies: (place) => place ? `Vilket bostadsområde i ${place} har flest barnfamiljer?` : `Vilka bostadsområden i ${country.sv} har flest barnfamiljer?`,
     side: {
       families: 'Barnfamiljer – största andelen hushåll med barn',
       transit: 'Kollektivtrafik – tätast hållplatsnät',
       walkability: 'Gångvänlighet – högst gångvänlighetsindex',
     },
-    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. SCB räknar hemmaboende barn under 25 år.`,
     muniHeading: 'Bästa bostadsområdena per kommun',
-    countryLink: 'Bästa bostadsområdena i Sverige →',
+    countryLink: `Bästa bostadsområdena i ${country.sv} →`,
+    lead: (b, top) => `Enligt naapurustot.fi:s kvalitetsindex är ${b} ${top}.`,
+  },
+});
+
+const BEST_SE_TEXT = {
+  fi: {
+    scope: (n) => `Vertailussa on ${n} DeSO-tilastoaluetta. Luvut ovat Ruotsin tilastokeskuksen SCB:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Ruotsin alueet pisteytetään Ruotsin omaa vaihteluväliä vasten ja sovitetaan sitten Suomen asteikolle, joten pisteet ovat vertailukelpoisia rajan yli. Vertailussa on ${n} DeSO-tilastoaluetta; lähteet ovat SCB, Brå, Trafikanalys, EEA, Copernicus ja OpenStreetMap.`,
+    tableCaption: (place) => `${abroadBestText(BEST_NAMES.se).fi.best(place)} laatuindeksillä`,
+    colCode: 'DeSO-koodi', colIncome: 'Taloudellinen standardi (mediaani)',
+    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. SCB laskee lapsiksi kotona asuvat alle 25-vuotiaat.`,
+    footer: 'Tiedot: Statistiska centralbyrån (SCB), Brå, Trafikanalys, EEA, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+  },
+  en: {
+    scope: (n) => `${n} DeSO statistical areas are compared. The figures are open public data from Statistics Sweden (SCB) and other sources – the method is explained below.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Swedish areas are scored against Sweden's own spread and then calibrated onto the Finnish scale, so scores compare across the border. ${n} DeSO statistical areas are compared; sources are SCB, Brå, Trafikanalys, the EEA, Copernicus and OpenStreetMap.`,
+    tableCaption: (place) => `Best DeSO areas in ${place || 'Sweden'} by quality index`,
+    colCode: 'DeSO code', colIncome: 'Economic standard (median)',
+    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. SCB counts children under 25 living at home.`,
+    footer: 'Data: Statistics Sweden (SCB), Brå, Trafikanalys, EEA, Copernicus, OpenStreetMap and other open public sources.',
+  },
+  sv: {
+    scope: (n) => `${n} DeSO-områden jämförs. Siffrorna är öppna offentliga data från Statistiska centralbyrån (SCB) och andra källor – beräkningen förklaras nedan.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Svenska områden poängsätts mot Sveriges egen spridning och kalibreras sedan till den finländska skalan, så att poängen går att jämföra över gränsen. ${n} DeSO-områden jämförs; källorna är SCB, Brå, Trafikanalys, EEA, Copernicus och OpenStreetMap.`,
+    tableCaption: (place) => `Bästa DeSO-områdena i ${place || 'Sverige'} enligt kvalitetsindex`,
+    colCode: 'DeSO-kod', colIncome: 'Ekonomisk standard (median)',
+    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. SCB räknar hemmaboende barn under 25 år.`,
     footer: 'Data: Statistiska centralbyrån (SCB), Brå, Trafikanalys, EEA, Copernicus, OpenStreetMap och andra öppna offentliga källor.',
   },
 };
 
-function C_SE_LEAD(lang, place, top) {
-  const b = BEST_SE_TEXT[lang].bestLower(place);
-  return lang === 'fi' ? `naapurustot.fi:n laatuindeksin mukaan ${b} ovat ${top}.`
-    : lang === 'en' ? `By the naapurustot.fi quality index, ${b} are ${top}.`
-    : `Enligt naapurustot.fi:s kvalitetsindex är ${b} ${top}.`;
+const BEST_NO_TEXT = {
+  fi: {
+    scope: (n) => `Vertailussa on ${n} tilastoaluetta. Luvut ovat Norjan tilastokeskuksen SSB:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Norjan alueet pisteytetään Norjan omaa vaihteluväliä vasten ja sovitetaan sitten Suomen asteikolle. Rikokset, onnettomuudet, työllisyys ja koulutus ovat Norjassa kunnan tai kaupunginosan lukuja, joten ne eivät erottele saman kunnan alueita yhtä tarkasti kuin tulot, palvelut ja ympäristö. Vertailussa on ${n} tilastoaluetta; lähteet ovat SSB, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
+    tableCaption: (place) => `${abroadBestText(BEST_NAMES.no).fi.best(place)} laatuindeksillä`,
+    colCode: 'Aluekoodi', colIncome: 'Kotitalouden tulot verojen jälkeen (mediaani)',
+    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. SSB laskee lapsiksi alle 18-vuotiaat.`,
+    footer: 'Tiedot: Statistisk sentralbyrå (SSB), Utdanningsdirektoratet, Miljødirektoratet, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+  },
+  en: {
+    scope: (n) => `${n} statistical tracts are compared. The figures are open public data from Statistics Norway (SSB) and other sources – the method is explained below.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Norwegian areas are scored against Norway's own spread and then calibrated onto the Finnish scale. In Norway crime, accidents, employment and education are the municipality's or city district's figures, so they tell areas of one municipality apart less sharply than income, services and the environment do. ${n} statistical tracts are compared; sources are SSB, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
+    tableCaption: (place) => `Best areas in ${place || 'Norway'} by quality index`,
+    colCode: 'Tract code', colIncome: 'Household income after tax (median)',
+    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. SSB counts children under 18.`,
+    footer: 'Data: Statistics Norway (SSB), Utdanningsdirektoratet, Miljødirektoratet, Copernicus, OpenStreetMap and other open public sources.',
+  },
+  sv: {
+    scope: (n) => `${n} statistikområden jämförs. Siffrorna är öppna offentliga data från Statistisk sentralbyrå (SSB) och andra källor – beräkningen förklaras nedan.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Norska områden poängsätts mot Norges egen spridning och kalibreras sedan till den finländska skalan. Brott, olyckor, sysselsättning och utbildning är i Norge kommunens eller stadsdelens siffror, så de skiljer områden i samma kommun åt mindre tydligt än inkomst, service och miljö gör. ${n} statistikområden jämförs; källorna är SSB, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
+    tableCaption: (place) => `Bästa områdena i ${place || 'Norge'} enligt kvalitetsindex`,
+    colCode: 'Områdeskod', colIncome: 'Hushållsinkomst efter skatt (median)',
+    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. SSB räknar barn under 18 år.`,
+    footer: 'Data: Statistisk sentralbyrå (SSB), Utdanningsdirektoratet, Miljødirektoratet, Copernicus, OpenStreetMap och andra öppna offentliga källor.',
+  },
+};
+
+const BEST_NAMES = {
+  se: { fi: 'Ruotsi', fiGen: 'Ruotsin', en: 'Sweden', sv: 'Sverige' },
+  no: { fi: 'Norja', fiGen: 'Norjan', en: 'Norway', sv: 'Norge' },
+};
+
+/** One other country's entry in BEST_COUNTRY: its own words, income column and scopes. */
+function abroadBest(id, { slug, ownText, incomeProp, rights }) {
+  const text = Object.fromEntries(LANGS.map((lang) => {
+    const own = { ...abroadBestText(BEST_NAMES[id])[lang], ...ownText[lang] };
+    const lead = (place, top) => own.lead(own.bestLower(place), top);
+    return [lang, { ...BEST_TEXT[lang], ...own, lead, desc: lead, aMethod: (n) => own.method(n), unit: { transit: BEST_TEXT[lang].unit.transit } }];
+  }));
+  return {
+    slug,
+    mapCity: id,
+    text: (lang) => text[lang],
+    side: ABROAD_SIDE_METRICS,
+    title: (h, y) => `${h} ${y} | naapurustot.fi`,
+    codeCol: (lang) => text[lang].colCode,
+    incomeCol: (lang) => text[lang].colIncome,
+    income: (p, lang) => (typeof p[incomeProp] === 'number' && p[incomeProp] > 0 ? `${fmtNum(p[incomeProp], lang)} kr` : null),
+    scopes: () => abroadBestScopes[id],
+    fullList: () => null,
+    footer: (lang) => text[lang].footer,
+    rights,
+  };
 }
 
 /**
  * Per-country page config. `scopes` is read lazily (the scope lists are built further down).
- * The two countries' pages share one builder; nothing here puts a Swedish figure on a
+ * The countries' pages share one builder; nothing here puts another country's figure on a
  * Finnish scale except the quality index, which the map itself calibrates.
  */
 const BEST_COUNTRY = {
@@ -1337,25 +1412,8 @@ const BEST_COUNTRY = {
     scopes: () => bestScopes,
     fullList: (scope, metric, lang) => (scope ? scope.rankPathFor(metric, lang) : rankPath(metric.slug, null, lang)),
   },
-  se: {
-    slug: 'sverige',
-    mapCity: 'se',
-    text: (lang) => ({ ...BEST_TEXT[lang], ...BEST_SE_TEXT[lang],
-      lead: (place, top) => C_SE_LEAD(lang, place, top),
-      aMethod: (n) => BEST_SE_TEXT[lang].method(n),
-      desc: (place, top) => C_SE_LEAD(lang, place, top),
-      unit: { transit: BEST_TEXT[lang].unit.transit },
-    }),
-    side: SE_SIDE_METRICS,
-    title: (h, y) => `${h} ${y} | naapurustot.fi`,
-    codeCol: (lang) => BEST_SE_TEXT[lang].colCode,
-    incomeCol: (lang) => BEST_SE_TEXT[lang].colIncome,
-    income: (p, lang) => (typeof p.economic_standard_median === 'number' && p.economic_standard_median > 0 ? `${fmtNum(p.economic_standard_median, lang)} kr` : null),
-    scopes: () => seBestScopes,
-    fullList: () => null,
-    footer: (lang) => BEST_SE_TEXT[lang].footer,
-    rights: 'Data: Statistics Sweden (SCB), CC0, and other public sources',
-  },
+  se: abroadBest('se', { slug: 'sverige', ownText: BEST_SE_TEXT, incomeProp: 'economic_standard_median', rights: 'Data: Statistics Sweden (SCB), CC0, and other public sources' }),
+  no: abroadBest('no', { slug: 'norge', ownText: BEST_NO_TEXT, incomeProp: 'household_income_nok', rights: 'Data: Statistics Norway (SSB), CC BY 4.0, and other public sources' }),
 };
 
 /**
@@ -1378,7 +1436,7 @@ function buildBestPage(lang, countryId, scope, features, ranked, rankableCount) 
   const topNames = joinNames(ranked.slice(0, 3).map((f) => `${nameOf(f)} (${f.properties.pno})`), lang);
   const popFloor = fmtNum(MIN_RANKED_POPULATION, lang);
   const areaHref = (f) => `${AREA_PREFIX[lang]}/${escapeHtml(toSlug(f.properties.pno, f.properties.nimi))}/`;
-  const muniLabelOf = (p) => (countryId === 'fi' ? muniName(p.municipality || '', lang) : seMuniLabel(p.municipality || '', lang));
+  const muniLabelOf = (p) => (countryId === 'fi' ? muniName(p.municipality || '', lang) : abroadMuniLabel(p.municipality || '', lang));
 
   const muniCol = national ? `<th scope="col">${escapeHtml(T.colMuni)}</th>` : '';
   const rows = ranked.map((f, i) => {
@@ -1418,7 +1476,7 @@ function buildBestPage(lang, countryId, scope, features, ranked, rankableCount) 
   const faqHtml = faqs.map((x) => `      <h3>${escapeHtml(x.q)}</h3>\n      <p>${escapeHtml(x.a)}</p>`).join('\n');
 
   const mapHref = `/?city=${escapeHtml(national ? C.mapCity : scope.regionId)}&amp;layer=quality_index`;
-  // Finland's national page is the family's root; Sweden's sits under it.
+  // Finland's national page is the family's root; the other countries' sit under it.
   const rootCrumb = `<a href="${bestPath(null, lang)}">${escapeHtml(BEST_TEXT[lang].crumb)}</a>`;
   const countryCrumb = countryId === 'fi' ? '' : (national ? ` / ${escapeHtml(T.country)}` : ` / <a href="${countryPath}">${escapeHtml(T.country)}</a>`);
   const crumbs = national && countryId === 'fi'
@@ -1426,11 +1484,11 @@ function buildBestPage(lang, countryId, scope, features, ranked, rankableCount) 
     : `<p class="crumbs"><a href="/">naapurustot.fi</a> / ${rootCrumb}${countryCrumb}${national ? '' : ` / ${escapeHtml(place)}`}</p>`;
 
   // A country page indexes every municipality page (the internal-link hub for the family);
-  // Finland's also links Sweden's.
+  // Finland's also links the other countries'.
   const scopes = C.scopes();
   const muniIndex = national
     ? `      <h2>${escapeHtml(T.muniHeading)}</h2>\n      <p>${scopes.map((x) => `<a href="${bestPath(x.slug, lang)}">${escapeHtml(x.label(lang))}</a>`).join(' · ')}</p>` +
-      (countryId === 'fi' && seBestScopes.length ? `\n      <p><a href="${bestPath(BEST_COUNTRY.se.slug, lang)}">${escapeHtml(BEST_SE_TEXT[lang].countryLink)}</a></p>` : '')
+      (countryId === 'fi' ? ABROAD.map((c) => `\n      <p><a href="${bestPath(BEST_COUNTRY[c].slug, lang)}">${escapeHtml(BEST_COUNTRY[c].text(lang).countryLink)}</a></p>`).join('') : '')
     : `      <p><a href="${scope.hubPath(lang)}">${escapeHtml(T.hubLink(place))}</a> · <a href="${countryPath}">${escapeHtml(T.best(null))} →</a></p>`;
 
   const body = `      ${crumbs}
@@ -1589,24 +1647,24 @@ ${buildCiteSection(lang, S.title, alternates[lang])}`;
   return htmlPage({ lang, title: `${S.title} | naapurustot.fi`, description: S.desc(SCORE_FACTORS.length), canonical: alternates[lang], alternates, jsonLd, body, expectFaq: true });
 }
 
-/** A Swedish kommun's name in `lang` (Finnish pages use a Finnish exonym where one exists). */
-function seMuniLabel(name, lang) {
-  return lang === 'fi' ? SE_FI_NAME[name] ?? name : name;
+/** Another country's municipality's name in `lang` (Finnish pages use a Finnish exonym where one exists). */
+function abroadMuniLabel(name, lang) {
+  return lang === 'fi' ? ABROAD_FI_NAME[name] ?? name : name;
 }
 
 /** Link to a municipality's "parhaat asuinalueet" page, for hubs (empty when it has none).
- *  `byName` is the country's scope index, keyed by the municipality's own name. */
-function buildBestLink(key, lang, byName = bestScopeByName, countryId = 'fi') {
-  const s = byName.get(key);
+ *  `key` is the municipality's own name. */
+function buildBestLink(key, lang, scopes = bestScopes, countryId = 'fi') {
+  const s = scopes.find((x) => x.name === key);
   if (!s) return '';
   return `      <p><a href="${bestPath(s.slug, lang)}">${escapeHtml(BEST_COUNTRY[countryId].text(lang).best(s.label(lang)))} →</a></p>`;
 }
 
 /** Region hub → its municipalities' "parhaat asuinalueet" pages. */
-function buildRegionBestNav(region, lang, scopes = bestScopes, byName = bestScopeByName, countryId = 'fi') {
+function buildRegionBestNav(region, lang, scopes = bestScopes, countryId = 'fi') {
   const list = scopes.filter((s) => s.regionId === region.id);
   if (list.length === 0) return '';
-  if (list.length === 1) return buildBestLink(list[0].name, lang, byName, countryId);
+  if (list.length === 1) return buildBestLink(list[0].name, lang, scopes, countryId);
   const links = list.map((s) => `<a href="${bestPath(s.slug, lang)}">${escapeHtml(s.label(lang))}</a>`).join(' · ');
   return `      <h2>${escapeHtml(BEST_COUNTRY[countryId].text(lang).muniHeading)}</h2>\n      <p>${links}</p>`;
 }
@@ -1634,7 +1692,7 @@ function buildDirectory(lang) {
 ${rows}
         </tbody>
       </table>
-<!--abroad-->${buildSeDirectorySection(seRegions, lang, seHubHelpers())}<!--/abroad-->
+<!--abroad-->${ABROAD.map((c) => buildCountryDirectorySection(abroadRegions[c], lang, countryHubHelpers(c))).join('\n')}<!--/abroad-->
       <p><a href="${bestPath(null, lang)}">${escapeHtml(BEST_TEXT[lang].best(null))} →</a></p>
 ${buildDirectoryRankingNav(lang)}
 ${buildCiteSection(lang, T.dirTitle, alternates[lang])}`;
@@ -2322,19 +2380,20 @@ const bestScopes = [...byMunicipality.values()]
     };
   })
   .sort((a, b) => b.totalPop - a.totalPop || a.name.localeCompare(b.name, 'fi'));
-const bestScopeByName = new Map(bestScopes.map((s) => [s.name, s]));
 {
   const slugs = new Set(bestScopes.map((s) => s.slug));
   if (slugs.size !== bestScopes.length) throw new Error('prerender-hubs: duplicate parhaat-asuinalueet slug');
 }
 
-// Sweden's: every kommun with enough DeSOs whose score varies. A kommun with its own
-// /kunta/ page keeps that page's slug; any other takes the same rule as kommun pages (the
-// kommun code on a slug two kommuner share, or one Finland already uses).
-const seKommunPageByName = new Map(seMunicipalities.map((m) => [m.name, m]));
-const seBestScopes = (() => {
+// The other countries': every kommun with enough areas whose score varies. A kommun with its
+// own /kunta/ page keeps that page's slug; any other takes the same rule as kommun pages (the
+// kommun code on a slug two kommuner share, or one an earlier country already uses).
+const usedBestSlugs = new Set([...bestScopes.map((x) => x.slug), ...muniSlugCounts.keys(),
+  ...ABROAD.map((c) => BEST_COUNTRY[c].slug), ...ABROAD.flatMap((c) => abroadMunicipalities[c].map((m) => m.slug))]);
+const abroadBestScopes = Object.fromEntries(ABROAD.map((country) => {
+  const pageByName = new Map(abroadMunicipalities[country].map((m) => [m.name, m]));
   const byName = new Map();
-  for (const region of seRegions) {
+  for (const region of abroadRegions[country]) {
     for (const f of region.features) {
       const n = f.properties.municipality;
       if (!n) continue;
@@ -2342,21 +2401,20 @@ const seBestScopes = (() => {
       byName.get(n).features.push(f);
     }
   }
-  const taken = new Set([...bestScopes.map((x) => x.slug), ...muniSlugCounts.keys(), BEST_COUNTRY.se.slug]);
   const baseCounts = new Map();
   for (const n of byName.keys()) baseCounts.set(slugify(n), (baseCounts.get(slugify(n)) || 0) + 1);
-  return [...byName.values()]
+  const scopes = [...byName.values()]
     .filter((m) => hasRankableSpread(m.features, QI_METRIC, BEST_MIN_RANKED))
     .map((m) => {
-      const page = seKommunPageByName.get(m.name);
+      const page = pageByName.get(m.name);
       const base = slugify(m.name);
       const code = String(m.features[0].properties.kunta || '');
-      const slug = page ? page.slug : ((baseCounts.get(base) > 1 || taken.has(base)) && code ? `${base}-${code}` : base);
+      const slug = page ? page.slug : ((baseCounts.get(base) > 1 || usedBestSlugs.has(base)) && code ? `${base}-${code}` : base);
       let totalPop = 0;
       for (const f of m.features) if (typeof f.properties.he_vakiy === 'number') totalPop += f.properties.he_vakiy;
       return {
         name: m.name,
-        label: (lang) => seMuniLabel(m.name, lang),
+        label: (lang) => abroadMuniLabel(m.name, lang),
         slug,
         regionId: m.regionId,
         features: m.features,
@@ -2366,18 +2424,19 @@ const seBestScopes = (() => {
       };
     })
     .sort((a, b) => b.totalPop - a.totalPop || a.name.localeCompare(b.name, 'sv'));
-})();
-const seBestScopeByName = new Map(seBestScopes.map((x) => [x.name, x]));
+  for (const s of scopes) usedBestSlugs.add(s.slug);
+  return [country, scopes];
+}));
 {
-  const all = [...bestScopes, ...seBestScopes].map((x) => x.slug);
-  if (new Set(all).size !== all.length || all.includes(BEST_COUNTRY.se.slug)) throw new Error('prerender-hubs: duplicate parhaat-asuinalueet slug across countries');
+  const all = [...bestScopes.map((x) => x.slug), ...ABROAD.flatMap((c) => [BEST_COUNTRY[c].slug, ...abroadBestScopes[c].map((x) => x.slug)])];
+  if (new Set(all).size !== all.length) throw new Error('prerender-hubs: duplicate parhaat-asuinalueet slug across countries');
 }
 
-// Sweden's pages move to kindofplace.com (split_sites.mjs). An area's or a region's page says so
+// The other countries' pages move to kindofplace.com (split_sites.mjs). An area's or a region's page says so
 // in its address; for these the list does.
 writeFileSync(join(DIST, 'pages-abroad.json'), JSON.stringify([
-  ...seMunicipalities.map((m) => LANGS.map((l) => muniPath(m.slug, l))),
-  ...[BEST_COUNTRY.se, ...seBestScopes].map((m) => LANGS.map((l) => bestPath(m.slug, l))),
+  ...ABROAD.flatMap((c) => abroadMunicipalities[c]).map((m) => LANGS.map((l) => muniPath(m.slug, l))),
+  ...ABROAD.flatMap((c) => [BEST_COUNTRY[c], ...abroadBestScopes[c]]).map((m) => LANGS.map((l) => bestPath(m.slug, l))),
 ].flat()));
 
 for (const lang of LANGS) {
@@ -2405,14 +2464,14 @@ for (const region of regions) {
 
 console.log(`Prerendered ${cityCount} regional hubs + 3 directory pages (${cityCount * 3 + 3} HTML files).`);
 
-for (const region of seRegions) {
+for (const country of ABROAD) for (const region of abroadRegions[country]) {
   for (const lang of LANGS) {
     const dir = CITY_OUT[lang](region.id);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'index.html'), buildSeRegionHub(region, lang, seHubHelpers()));
+    writeFileSync(join(dir, 'index.html'), buildCountryRegionHub(region, lang, countryHubHelpers(country)));
   }
 }
-console.log(`Prerendered ${seRegions.length} Swedish regional hubs (${seRegions.length * 3} HTML files).`);
+console.log(`Prerendered regional hubs abroad: ${ABROAD.map((c) => `${abroadRegions[c].length} ${c}`).join(', ')} (×3 HTML files).`);
 
 // Municipality (kunta) hubs (×3 languages). People search by municipality, but a
 // seutukunta hub bundles several — so each multi-municipality region's municipalities
@@ -2431,16 +2490,17 @@ for (const muni of municipalities) {
 }
 console.log(`Prerendered ${muniCount} municipality hubs (${muniCount * 3} HTML files).`);
 
-for (const muni of seMunicipalities) {
+const muniPagesAbroad = ABROAD.flatMap((c) => abroadMunicipalities[c]);
+for (const muni of muniPagesAbroad) {
   for (const lang of LANGS) {
     const dir = MUNI_OUT[lang](muni.slug);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'index.html'), buildSeMunicipalityHub(muni, lang, seHubHelpers()));
+    writeFileSync(join(dir, 'index.html'), buildCountryMunicipalityHub(muni, lang, countryHubHelpers(regionCountry(muni.regionId))));
   }
   muniManifest.push(muniAlternates(muni.slug));
 }
 writeFileSync(join(DIST, 'kunnat-pages.json'), JSON.stringify(muniManifest));
-console.log(`Prerendered ${seMunicipalities.length} Swedish kommun pages (${seMunicipalities.length * 3} HTML files; manifest → dist/kunnat-pages.json).`);
+console.log(`Prerendered ${muniPagesAbroad.length} municipality pages abroad (${muniPagesAbroad.length * 3} HTML files; manifest → dist/kunnat-pages.json).`);
 
 // CF-12: ranking pages — national top-50 + per-region top-15 per metric (×3 langs).
 // Emits a manifest of {fi,en,sv} alternates so generate-sitemap.mjs lists exactly
@@ -2501,9 +2561,9 @@ for (const lang of LANGS) {
   writeFileSync(join(dir, 'index.html'), buildScorePage(lang));
 }
 for (const scope of bestScopes) writeBestSet('fi', scope, scope.features, BEST_TOP_N);
-if (seBestScopes.length) {
-  writeBestSet('se', null, seRegions.flatMap((r) => r.features), BEST_NATIONAL_TOP_N);
-  for (const scope of seBestScopes) writeBestSet('se', scope, scope.features, BEST_TOP_N);
+for (const c of ABROAD) {
+  writeBestSet(c, null, abroadRegions[c].flatMap((r) => r.features), BEST_NATIONAL_TOP_N);
+  for (const scope of abroadBestScopes[c]) writeBestSet(c, scope, scope.features, BEST_TOP_N);
 }
 writeFileSync(join(DIST, 'parhaat-asuinalueet-pages.json'), JSON.stringify(bestManifest));
 console.log(`Prerendered ${bestManifest.length} "parhaat asuinalueet" page sets (${bestManifest.length * 3} HTML files; manifest → dist/parhaat-asuinalueet-pages.json).`);

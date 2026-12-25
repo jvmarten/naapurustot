@@ -29,6 +29,8 @@ export function slugify(text) {
     .replace(/ä/g, 'a')
     .replace(/ö/g, 'o')
     .replace(/å/g, 'a')
+    .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '-')

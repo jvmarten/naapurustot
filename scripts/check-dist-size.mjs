@@ -65,7 +65,7 @@ const MiB = 1024 * 1024;
 //     that broke the deploy.
 //
 // 2026-10-27, Sweden (docs/SWEDEN_EXPANSION.md): 6,160 DeSO areas × 3 languages = 18,480
-// profile pages at ~15 KB (scripts/prerender-se.mjs — no social card, no oEmbed, so neither
+// profile pages at ~15 KB (scripts/prerender-countries.mjs — no social card, no oEmbed, so neither
 // the card rasterization nor the PNG bytes grow). Measured pages profile 845 MB / 58,936
 // files. Both budgets raised to hold that with headroom; the file budget stays below the
 // ~65,000 that crossed the old 10-minute Pages timeout, and deploy-pages now has 20 minutes.
@@ -85,17 +85,21 @@ const MiB = 1024 * 1024;
 // 2026-12-22, static data shards: the service shards (~4,300 files with their .gz) had brought
 // the mesh to ~65,700 files, and the Aurinko tab's 921 tree-height tiles (22 MB) took it to a
 // measured 66,622. File budgets raised 66,000 → 73,000, ~10 % over, as above: ~2 s more sync.
+//
+// 2026-12-25, Norway (docs/NORWAY_EXPANSION.md): 1,547 delområder, 85 regions and their
+// kommuner × 3 languages, no cards. Measured pages profile 1,160.6 MB / 73,248 files; the
+// deploy profile adds ~430 MB of Finnish card PNGs. All budgets set ~10 % over: ~15 s more sync.
 const PROFILES = {
   pages: {
     hard: true,
-    budget: 1060 * MiB,
-    fileBudget: 73_000,
+    budget: 1280 * MiB,
+    fileBudget: 81_000,
     label: 'Prerendered page mesh (pre-rasterize)',
   },
   deploy: {
     hard: true,
-    budget: 1450 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
-    fileBudget: 73_000, // same file count as `pages` — sync time tracks this more than bytes
+    budget: 1750 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
+    fileBudget: 81_000, // same file count as `pages` — sync time tracks this more than bytes
     label: 'Full published site (post-rasterize)',
   },
 };

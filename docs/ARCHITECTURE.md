@@ -2,7 +2,7 @@
 
 ## Overview
 
-naapurustot is a React + TypeScript SPA that visualizes postal-code-level statistics for all of Finland — 3,018 postal-code areas across 69 sub-regions (*seutukunnat*) — and all of Sweden (6,160 SCB DeSO areas in 71 FA25 regions, see `docs/SWEDEN_EXPANSION.md`) — on an interactive MapLibre GL map. The frontend is fully static: all data ships as pre-built TopoJSON/JSON assets and every computation (quality index, filtering, similarity, correlation, aggregation) happens client-side. An optional Express backend provides user accounts and sync of favorites, shortlist, notes, and preferences.
+naapurustot is a React + TypeScript SPA that visualizes postal-code-level statistics for all of Finland — 3,018 postal-code areas across 69 sub-regions (*seutukunnat*) — all of Sweden (6,160 SCB DeSO areas in 71 FA25 regions, see `docs/SWEDEN_EXPANSION.md`) and mainland Norway (1,547 SSB delområder in 85 economic regions, see `docs/NORWAY_EXPANSION.md`) — on an interactive MapLibre GL map. The frontend is fully static: all data ships as pre-built TopoJSON/JSON assets and every computation (quality index, filtering, similarity, correlation, aggregation) happens client-side. An optional Express backend provides user accounts and sync of favorites, shortlist, notes, and preferences.
 
 The default landing view is the whole country (`DEFAULT_CITY = 'all'` in `src/utils/regions.ts`); individual regions load lazily as separate TopoJSON assets when selected. SEO-critical pages (~9,000 area profiles, region hubs) are pre-rendered to static HTML at build time.
 
@@ -49,7 +49,8 @@ Server (Docker Compose on a DigitalOcean droplet; the API is optional)
    - Single region:  src/data/regions/{id}.topojson (one of 69 lazy
      assets via import.meta.glob)
    - 'all' view:     region_properties.json — geometry-stripped
-     properties of all 3,018 Finnish + 6,160 Swedish areas; region outline
+     properties of all 3,018 Finnish, 6,160 Swedish and 1,547
+     Norwegian areas; region outline
      geometry comes separately from src/data/region_outlines.topojson
    - Each fetch is cached as a Promise (dedup); rejected promises are
      evicted so navigation retries after a transient failure
@@ -99,7 +100,7 @@ There is no external state library. App.tsx owns the map/UI state; persistence i
 
 ### URL state
 
-`useUrlState.ts` is the single codec for shareable state. `readInitialUrlState()` runs once at module scope; `useSyncUrlState()` writes changes through a 100 ms-debounced `history.replaceState`, suppressed until initial restoration has consumed the inbound params. Params: `pno`, `layer`, `compare`, `city`, `scope`, `year`, `cb`, `lang`, `ref`, `filter`, `qp`/`qw` (quality persona / weight diff), `iso`, `v` (viewport — only on explicitly built share links, never during sync), `sl` (shortlist), `aff`, `simw`, `draw`, `wp` (wizard), plus `_v` (schema version, currently 2; stamped only when a structured param is present, and future-versioned links drop structured params but keep primitives). Hand-edited values are clamped (viewport to Finland's bbox, draw polygons to 60 vertices, etc.). Legacy `#hash` links are migrated to query params on load. The version key is `_v`, deliberately not `sv` — that's the Swedish value of `lang`.
+`useUrlState.ts` is the single codec for shareable state. `readInitialUrlState()` runs once at module scope; `useSyncUrlState()` writes changes through a 100 ms-debounced `history.replaceState`, suppressed until initial restoration has consumed the inbound params. Params: `pno`, `layer`, `compare`, `city`, `scope`, `year`, `cb`, `lang`, `ref`, `filter`, `qp`/`qw` (quality persona / weight diff), `iso`, `v` (viewport — only on explicitly built share links, never during sync), `sl` (shortlist), `aff`, `simw`, `draw`, `wp` (wizard), plus `_v` (schema version, currently 2; stamped only when a structured param is present, and future-versioned links drop structured params but keep primitives). Hand-edited values are clamped (viewport to the Nordic bbox, draw polygons to 60 vertices, etc.). Legacy `#hash` links are migrated to query params on load. The version key is `_v`, deliberately not `sv` — that's the Swedish value of `lang`.
 
 ### The server-sync hook pattern
 
@@ -143,7 +144,7 @@ MapLibre gotchas this file works around (don't regress them):
 
 ### All-Finland view (metro areas)
 
-`metroAreas.ts` no longer dissolves polygons with `@turf/union`. Region geometry is **pre-baked** into `src/data/region_outlines.topojson` (`scripts/build_region_outlines.mjs` merges `seutukunnat.topojson`, built by `scripts/build_seutukunta_boundaries.mjs` from the official Tilastokeskus seutukunta boundaries, with Sweden's FA25 outlines from `scripts/se/`) and fetched lazily; the runtime fallback while it loads is raw MultiPolygon concatenation. The cache (`metroAreaCache`) records whether it was built with outlines (`usedOutlines`) and rebuilds when they arrive — do not remove that check, or the all-Finland view can lock onto the fallback that shows internal postal borders. `ensureOutlinesLoaded` also resets its promise on failure *and* on an empty parse for the same reason. Both `Map.tsx` and `SplitMapView.tsx` must keep filtering `_isMetroArea` features out of the regular line/no-data layers. Dataless regions are emitted into the same source as `_noData: true` features so they share hover/click behavior. `clearMetroAreaCache({ qualityIndexOnly: true })` recomputes only per-region quality averages — the dominant cost of dragging a quality-weight slider in the all-Finland view.
+`metroAreas.ts` no longer dissolves polygons with `@turf/union`. Region geometry is **pre-baked** into `src/data/region_outlines.topojson` (`scripts/build_region_outlines.mjs` merges `seutukunnat.topojson`, built by `scripts/build_seutukunta_boundaries.mjs` from the official Tilastokeskus seutukunta boundaries, with Sweden's FA25 outlines from `scripts/se/` and Norway's economic regions from `scripts/no/`) and fetched lazily; the runtime fallback while it loads is raw MultiPolygon concatenation. The cache (`metroAreaCache`) records whether it was built with outlines (`usedOutlines`) and rebuilds when they arrive — do not remove that check, or the all-Finland view can lock onto the fallback that shows internal postal borders. `ensureOutlinesLoaded` also resets its promise on failure *and* on an empty parse for the same reason. Both `Map.tsx` and `SplitMapView.tsx` must keep filtering `_isMetroArea` features out of the regular line/no-data layers. Dataless regions are emitted into the same source as `_noData: true` features so they share hover/click behavior. `clearMetroAreaCache({ qualityIndexOnly: true })` recomputes only per-region quality averages — the dominant cost of dragging a quality-weight slider in the all-Finland view.
 
 ### Region switching and the multi-region view
 

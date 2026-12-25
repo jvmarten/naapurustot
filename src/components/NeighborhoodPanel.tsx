@@ -20,7 +20,7 @@ import type { IsochroneMode } from '../utils/isochrone';
 import { findSimilarNeighborhoods, AVAILABLE_SIMILARITY_METRICS, SIMILARITY_WEIGHT_MIN, SIMILARITY_WEIGHT_MAX, SIMILARITY_WEIGHT_DEFAULT } from '../utils/similarity';
 import { resolveNeighborPnos } from '../utils/adjacency';
 import { getFeatureCenter } from '../utils/geometryFilter';
-import { formatNoise, getLayerById, getInterpolatedColor, TIME_SERIES_LAYERS, rampGradientCss, readableTextColor, type LayerId } from '../utils/colorScales';
+import { formatNoise, getLayerById, layerForCountry, layerInCountry, getInterpolatedColor, TIME_SERIES_LAYERS, rampGradientCss, readableTextColor, type LayerId } from '../utils/colorScales';
 import { histogram, percentileRank, binIndexOf } from '../utils/correlation';
 import { toSlug } from '../utils/slug';
 import { useNavigate } from 'react-router-dom';
@@ -36,7 +36,7 @@ import { useNotes } from '../hooks/useNotes';
 import { FitForYouBadge } from './FitForYouBadge';
 import type { WizardAnswers } from '../hooks/useWizardProfile';
 import { countryOfId, type CountryId } from '../utils/areaId';
-import { regionCountry } from '../utils/countries';
+import { HOME_COUNTRY, regionCountry } from '../utils/countries';
 import { PATHS } from '../utils/site';
 
 /** QW-5: per-language profile-page path so EN/SV users reach the localized URL
@@ -1041,7 +1041,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
             <span className="text-surface-600 dark:text-surface-400">{t('panel.quality_scope_label')}:</span>{' '}
             {/* National scope means the area's OWN country: a Swedish area is scored against Sweden. */}
             {t(scope === 'region' ? (multi ? 'scope.region_multi' : 'panel.quality_scope_region')
-              : countryOfId(props.pno) === 'se' ? 'panel.quality_scope_national_se' : 'panel.quality_scope_national')}
+              : countryOfId(props.pno) === HOME_COUNTRY ? 'panel.quality_scope_national' : `panel.quality_scope_national_${countryOfId(props.pno)}`)}
           </p>
           {coverage.dimensions.map((dim) => {
             const score = dimScores[dim.id];
@@ -1478,7 +1478,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   const economicStandardHistory = useMemo(() => parseTrendSeries(d.economic_standard_history), [d.economic_standard_history]);
   // CF-7: property-price and crime time-series.
   const propertyPriceHistory = useMemo(() => parseTrendSeries(d.property_price_history), [d.property_price_history]);
-  const fiAvg = useNationalAverages(countryOfId(d.pno) !== 'se');
+  const fiAvg = useNationalAverages(countryOfId(d.pno) === HOME_COUNTRY);
   const crimeHistory = useMemo(() => parseTrendSeries(d.crime_index_history), [d.crime_index_history]);
 
   // Memoize sparkline prop objects so StatRow (React.memo) doesn't re-render
@@ -1619,14 +1619,15 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
     return list;
   }, [neighborPnos, allFeatures]);
 
-  // Sweden: SCB publishes a different set of metrics, so a Swedish area gets its own
-  // rows (one per layer Sweden has, formatted by that layer) in place of the Paavo-shaped
-  // breakdowns, which would otherwise render as rows of dashes or measured-looking zeros.
-  const isSe = countryOfId(d.pno) === 'se';
-  const seRows = (ids: LayerId[]) => (
+  // Another country's publisher has a different set of metrics, so its areas get their own
+  // rows (one per layer that country has, formatted by that layer) in place of the
+  // Paavo-shaped breakdowns, which would render as dashes or measured-looking zeros.
+  const country = countryOfId(d.pno);
+  const isAbroad = country !== HOME_COUNTRY;
+  const layerRows = (ids: LayerId[]) => (
     <div className="divide-y divide-surface-200 dark:divide-surface-800/50">
-      {ids.map((id) => {
-        const layer = getLayerById(id);
+      {ids.filter((id) => layerInCountry(id, country)).map((id) => {
+        const layer = layerForCountry(getLayerById(id), country);
         const v = toNum((d as unknown as Record<string, unknown>)[layer.property]);
         const text = v == null ? '—' : id === 'noise_pollution' ? formatNoise(v, d.noise_floor_db) : layer.format(v);
         return <StatRow key={id} label={t(layer.labelKey)} value={text} property={layer.property} />;
@@ -1683,7 +1684,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
 
 {!slim && <>
       {/* Housing prices, moved up from the collapsed quality-of-life rows. */}
-      {!isSe && !d._isMetroArea && (
+      {!isAbroad && !d._isMetroArea && (
         <PriceCard d={d} avg={avg} fi={fiAvg} baselineLabel={refActive ? String(referenceName) : (regionName || t('panel.vs_metro'))} estimate={propertyPriceFallback} history={propertyPriceHistory}>
           {/* €/m² by dwelling type (ashi 13mu); a type StatFin suppresses (<6 sales) is left out. */}
           {PRICE_TYPE_ROWS.map(([prop, labelKey]) => d[prop] != null && (
@@ -1697,7 +1698,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
 
       {/* Local school: the published catchment for the searched address, or the ones this
           postal area overlaps (Helsinki, Espoo, Turku, Tampere). */}
-      {full ? extra : !d._isMetroArea && !isSe && <SchoolCatchmentCard kunta={d.kunta} pno={d.pno} address={addressPin} />}
+      {full ? extra : !d._isMetroArea && !isAbroad && <SchoolCatchmentCard kunta={d.kunta} pno={d.pno} address={addressPin} />}
 
 </>}
       {/* CF-5: travel-time isochrone controls (real neighborhoods only; needs a Digitransit key) */}
@@ -1713,16 +1714,16 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         />
       )}
 
-      {isSe && (
+      {isAbroad && (
         <div className="divide-y divide-surface-200 dark:divide-surface-800/50">
           <StatRow label={t('panel.population')} value={formatNumber(d.he_vakiy)} property="he_vakiy" sparkline={populationSparkline} />
-          {seRows(['economic_standard', 'unemployment', 'foreign_background'])}
+          {layerRows(['economic_standard', 'household_income_no', 'unemployment', 'foreign_background'])}
         </div>
       )}
-      {/* The radar on Sweden's own ranges, income read as economic standard (rangeKeys.ts). */}
-      {isSe && <RadarChart data={d} metroAverages={avg} />}
+      {/* The radar on the country's own ranges and income measure (rangeKeys.ts). */}
+      {isAbroad && <RadarChart data={d} metroAverages={avg} />}
 
-      {!isSe && <>
+      {!isAbroad && <>
       {/* Key stats */}
       <div>
         <div className="divide-y divide-surface-200 dark:divide-surface-800/50">
@@ -1867,33 +1868,33 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   );
   const sectionOverview = overview(false);
 
-  const sectionStatsSe = (
+  const sectionStatsAbroad = (
     <>
       <CollapsibleSection title={t('layers.economy')} defaultOpen>
-        {seRows(['economic_standard', 'low_economic_standard', 'unemployment', 'employment_rate', 'education', 'job_self_sufficiency'])}
+        {layerRows(['economic_standard', 'household_income_no', 'low_economic_standard', 'unemployment', 'employment_rate', 'education', 'job_self_sufficiency'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('panel.housing')} defaultOpen>
-        {seRows(['rent_se', 'house_price_se', 'house_price_change_se', 'ownership', 'rental', 'detached_houses', 'building_age', 'new_buildings_se', 'construction_activity', 'planned_homes_se', 'avg_household_size'])}
+        {layerRows(['rent_se', 'house_price_no', 'house_price_se', 'house_price_change_se', 'ownership', 'rental', 'detached_houses', 'building_age', 'new_buildings_se', 'construction_activity', 'planned_homes_se', 'population_projection', 'avg_household_size'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.demographics')} defaultOpen>
-        {seRows(['population_density', 'avg_age', 'foreign_background', 'elderly_ratio', 'pensioners_se', 'gender_ratio', 'families_with_children', 'single_parent_hh', 'single_person_hh', 'sickness_se'])}
+        {layerRows(['population_density', 'avg_age', 'foreign_background', 'elderly_ratio', 'pensioners_se', 'gender_ratio', 'families_with_children', 'single_parent_hh', 'single_person_hh', 'sickness_se'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.services')} defaultOpen>
-        {seRows(['walkability', 'transit_access', 'transit_reachability', 'school_density', 'school_grades_se', 'healthcare_access', 'grocery_access', 'restaurant_density', 'cycling_infra', 'ev_charging_density', 'broadband_coverage'])}
+        {layerRows(['walkability', 'transit_access', 'transit_reachability', 'school_density', 'school_grades_se', 'daycare_density', 'healthcare_access', 'grocery_access', 'restaurant_density', 'cycling_infra', 'ev_charging_density', 'broadband_coverage'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.environment')} defaultOpen>
-        {seRows(['air_quality', 'noise_pollution', 'light_pollution', 'tree_canopy', 'water_proximity'])}
+        {layerRows(['air_quality', 'noise_pollution', 'light_pollution', 'tree_canopy', 'water_proximity'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.safety')} defaultOpen>
-        {seRows(['violent_crime', 'property_crime', 'crime_rate', 'traffic_accidents'])}
+        {layerRows(['violent_crime', 'property_crime', 'crime_rate', 'traffic_accidents'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.voting')}>
-        {seRows(['voter_turnout', 'political_lean', 'party_diversity', 'party_se_s', 'party_se_sd', 'party_se_m', 'party_se_v', 'party_se_c', 'party_se_kd', 'party_se_mp', 'party_se_l'])}
+        {layerRows(['voter_turnout', 'political_lean', 'party_diversity', 'party_se_s', 'party_se_sd', 'party_se_m', 'party_se_v', 'party_se_c', 'party_se_kd', 'party_se_mp', 'party_se_l'])}
       </CollapsibleSection>
     </>
   );
 
-  const sectionStats = isSe ? sectionStatsSe : (
+  const sectionStats = isAbroad ? sectionStatsAbroad : (
     <>
       {/* Housing section — PO-2: collapsible, default open */}
       <CollapsibleSection title={t('panel.housing')} defaultOpen>
@@ -2223,8 +2224,9 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   );
 
   // Sweden: SCB's series exist only for DeSOs whose boundary did not move in the 2025
-  // revision (scripts/se/fetch_se_history.py); the rest say why they have none.
-  const sectionTrends = isSe ? (
+  // revision (scripts/se/fetch_se_history.py); the rest, and
+  // all of Norway (its tracts were redrawn in 2024), say why they have none.
+  const sectionTrends = isAbroad ? (
     populationHistory || economicStandardHistory || unemploymentHistory ? (
       <TrendSection
         incomeData={economicStandardHistory}
@@ -2236,7 +2238,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         crimeData={null}
       />
     ) : (
-      <p className="text-xs text-surface-600 dark:text-surface-400">{t('panel.se_no_trends')}</p>
+      <p className="text-xs text-surface-600 dark:text-surface-400">{t(`panel.${country}_no_trends`)}</p>
     )
   ) : (
     <TrendSection
@@ -2445,8 +2447,8 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
       </svg>
-      {/* Sweden's areas are SCB DeSOs, not postal codes: name them by what they are. */}
-      {t(regionCountry(String(d.city)) === 'se' ? 'panel.explore_postal_codes_se' : 'panel.explore_postal_codes')}
+      {/* Other countries' areas are statistical tracts, not postal codes. */}
+      {t(regionCountry(String(d.city)) !== HOME_COUNTRY ? 'panel.explore_postal_codes_se' : 'panel.explore_postal_codes')}
     </button>
   ) : null;
 

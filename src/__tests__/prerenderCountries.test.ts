@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error — plain .mjs build script with no type declarations
-import { generateSePage } from '../../scripts/prerender-se.mjs';
+import { generateCountryPage } from '../../scripts/prerender-countries.mjs';
 // @ts-expect-error — plain .mjs build script with no type declarations
 import { escapeHtml, assertHeadIntegrity } from '../../scripts/prerender-lib.mjs';
 import template from '../../index.html?raw';
@@ -9,7 +9,7 @@ import en from '../locales/en.json';
 import sv from '../locales/sv.json';
 
 /**
- * Sweden's profile pages (scripts/prerender-se.mjs): 18,480 pages cloned from the same
+ * The other countries' profile pages (scripts/prerender-countries.mjs): 23,121 pages cloned from the same
  * template as Finland's, so the same head-integrity guard has to hold — and none of the
  * Finland-derived parts (FAQ, percentiles, Statistics Finland attribution) may leak in.
  */
@@ -35,7 +35,7 @@ const ctx = {
 describe('Swedish profile pages', () => {
   for (const lang of ['fi', 'en', 'sv'] as const) {
     it(`builds a well-formed ${lang} page`, () => {
-      const html: string = generateSePage(feature, lang, ctx);
+      const html: string = generateCountryPage(feature, lang, ctx);
       expect(() => assertHeadIntegrity(html, { context: lang, expectProfilePayload: true })).not.toThrow();
       expect(html).toContain(`<html lang="${lang}">`);
       expect(html).toMatch(/hreflang="fi" href="https:\/\/naapurustot\.fi\/alue\/0180c1090-farsta-5\/"/);
@@ -44,7 +44,7 @@ describe('Swedish profile pages', () => {
   }
 
   it('attributes SCB, places the area in Sweden, and carries nothing derived from Finland', () => {
-    const html: string = generateSePage(feature, 'en', ctx);
+    const html: string = generateCountryPage(feature, 'en', ctx);
     expect(html).toContain('Data: Statistics Sweden (SCB), CC0');
     expect(html).toContain('"addressCountry":"SE"');
     expect(html).not.toContain('FAQPage');
@@ -55,11 +55,30 @@ describe('Swedish profile pages', () => {
   });
 
   it("embeds the area and its region's averages for the client page", () => {
-    const html: string = generateSePage(feature, 'fi', ctx);
+    const html: string = generateCountryPage(feature, 'fi', ctx);
     const m = html.match(/<script id="__naapurustot_profile__" type="application\/json">([\s\S]*?)<\/script>/);
     const payload = JSON.parse(m![1]);
     expect(payload.p.pno).toBe('0180C1090');
     expect(payload.avg.he_vakiy).toBe(2952877);
     expect(payload.pct).toBeNull();
+  });
+});
+
+describe('Norwegian profile pages', () => {
+  const norwegian = {
+    properties: {
+      pno: '03010100', nimi: 'Sentrum 1', namn: 'Sentrum 1', municipality: 'Oslo', city: 'no_oslo',
+      lat: 59.9, lon: 10.7, he_vakiy: 1194, household_income_nok: 466000, elderly_ratio_pct: 2.8,
+    },
+  };
+
+  it('attribute SSB, place the area in Norway and say the elderly share is 67+', () => {
+    const html: string = generateCountryPage(norwegian, 'en', ctx);
+    expect(() => assertHeadIntegrity(html, { context: 'no', expectProfilePayload: true })).not.toThrow();
+    expect(html).toContain('Data: Statistics Norway (SSB), CC BY 4.0');
+    expect(html).toContain('"addressCountry":"NO"');
+    expect(html).toContain('466,000 kr');
+    expect(html).toContain('Elderly (67+)');
+    expect(html).not.toMatch(/SCB|Sweden/);
   });
 });

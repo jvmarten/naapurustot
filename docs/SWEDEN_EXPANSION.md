@@ -177,7 +177,7 @@ pipeline handles the whole country as cheaply as one region. Differences from th
   Σ numerator / Σ denominator, which is at most half a person per area, so they are not
   biased by leaving those areas out.
 - **Profile pages (step 8):** all 18,480 (fi/en/sv), at the same routes as Finland's,
-  from `scripts/prerender-se.mjs`, plus their own sitemap child (`sitemap-alue-se`). They
+  from `scripts/prerender-countries.mjs`, plus their own sitemap child (`sitemap-alue-se`). They
   are about 15 KB each, with no per-area social card or oEmbed, so the published tree grew
   in pages but not in rasterizing time: 58,936 files (guard raised to 66,000), kept under
   the ~65,000 that once broke the Pages sync. The region link in the breadcrumb opens the
@@ -488,7 +488,7 @@ joins the two only where a 2025 area IS its 2018 namesake, decided from SCB's ow
 
 ## 18. Region hubs (2026-11-03)
 
-`scripts/prerender-hubs-se.mjs`, called from `prerender-hubs.mjs` with its page shell, writes
+`scripts/prerender-hubs-countries.mjs`, called from `prerender-hubs.mjs` with its page shell, writes
 one hub per FA25 region in three languages at Finland's hub routes (`/kaupunki/se_<id>/`,
 `/en/city/…`, `/sv/stad/…`): 213 pages, 5.1 MB. Each carries the region's SCB figures
 (from `region_aggregates.json`, the numbers the map shows), its municipalities, and every
@@ -504,7 +504,7 @@ to the profile pages.
 
 ## 19. Kommun pages (2026-11-04)
 
-`buildSeMunicipalityHub` in `scripts/prerender-hubs-se.mjs` writes one page per kommun at
+`buildSeMunicipalityHub` in `scripts/prerender-hubs-countries.mjs` writes one page per kommun at
 Finland's municipality routes (`/kunta/<slug>/`, `/en/municipality/…`, `/sv/kommun/…`):
 265 kommuner × 3 = 795 pages, listed in `kunnat-pages.json` and so in the `kunta` sitemap.
 The published tree went from 59,157 to 59,952 files (budget 66,000).

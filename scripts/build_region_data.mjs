@@ -24,12 +24,11 @@ import { computeDataUpdateEvents, mergeDataUpdates } from './lib/data-updates.mj
 import { encodeColumnar } from './lib/columnar.mjs';
 // Node's TypeScript stripping loads it (same path build_region_aggregates.mjs uses).
 import { addNeighbourEstimates, isEstimateKey } from '../src/utils/spatialEstimate.ts';
+import { COUNTRY_IDS, regionCountry } from '../src/utils/countries.ts';
+import { ABROAD, readCountryFile } from './lib/country-files.mjs';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const geojsonPath = resolve(rootDir, 'public', 'data', 'metro_neighborhoods.geojson');
-// Sweden's DeSO areas (scripts/se/build_se_geojson.py). Same role as the Finnish file:
-// a build input that never ships. Its regions carry an `se_` id prefix.
-const seGeojsonPath = resolve(rootDir, 'public', 'data', 'se_deso.geojson');
 const regionsDir = resolve(rootDir, 'src', 'data', 'regions');
 const propertiesOutput = resolve(rootDir, 'src', 'data', 'region_properties.json');
 const payloadManifestPath = resolve(rootDir, 'src', 'data', 'region_payload_manifest.json');
@@ -46,11 +45,14 @@ console.log('Reading source GeoJSON...');
 const geojsonRaw = readFileSync(geojsonPath, 'utf-8');
 const geojson = JSON.parse(geojsonRaw);
 const fiFeatures = geojson.features;
-const seGeojsonRaw = existsSync(seGeojsonPath) ? readFileSync(seGeojsonPath, 'utf-8') : null;
-const seFeatures = seGeojsonRaw ? JSON.parse(seGeojsonRaw).features : [];
-const features = [...fiFeatures, ...seFeatures];
-const countryOfRegion = (regionId) => (regionId.startsWith('se_') ? 'se' : 'fi');
-console.log(`  ${features.length} features total (${fiFeatures.length} Finland, ${seFeatures.length} Sweden)`);
+// The other countries' areas: build inputs like the Finnish file, never shipped. Their
+// regions carry the country's id prefix (countries.ts).
+const abroad = ABROAD.map((id) => {
+  const raw = readCountryFile(rootDir, id);
+  return { id, raw, features: JSON.parse(raw).features };
+});
+const features = [...fiFeatures, ...abroad.flatMap((c) => c.features)];
+console.log(`  ${features.length} features total (${fiFeatures.length} fi, ${abroad.map((c) => `${c.features.length} ${c.id}`).join(', ')})`);
 
 // Neighbour estimates (src/utils/spatialEstimate.ts): areas a price/rent layer has no
 // measured value for get `<property>_est` from the nearest measured areas. Written
@@ -270,7 +272,7 @@ function isMeaningful(value) {
 const presentByRegion = new Map();
 // The metric universe is per country: Sweden publishes a different set, and a shared
 // denominator would quietly lower every Finnish region's "present/total" figure.
-const allMetricKeys = { fi: new Set(), se: new Set() };
+const allMetricKeys = Object.fromEntries(COUNTRY_IDS.map((c) => [c, new Set()]));
 
 for (const [regionId, regionFeatures] of byRegion) {
   if (regionId === 'other' || regionId === 'unknown') continue;
@@ -293,7 +295,7 @@ for (const [regionId, regionFeatures] of byRegion) {
   for (const [key, count] of propCounts) {
     if (count / total >= COVERAGE_THRESHOLD) {
       present.add(key);
-      allMetricKeys[countryOfRegion(regionId)].add(key);
+      allMetricKeys[regionCountry(regionId)].add(key);
     }
   }
   presentByRegion.set(regionId, present);
@@ -304,7 +306,7 @@ const coverageManifest = {};
 for (const [regionId, present] of presentByRegion) {
   coverageManifest[regionId] = {
     present: present.size,
-    total: allMetricKeys[countryOfRegion(regionId)].size,
+    total: allMetricKeys[regionCountry(regionId)].size,
   };
 }
 
@@ -352,7 +354,6 @@ function provenanceFor(registryMetrics, rows) {
   return sorted;
 }
 const sortedProvenanceMetrics = provenanceFor(registry.metrics, fiFeatures);
-const seProvenanceMetrics = provenanceFor(registry.countries?.se?.metrics, seFeatures);
 
 const metadataPath = resolve(rootDir, 'src', 'data', 'build_metadata.json');
 // IN-5: derive `generated` from a hash of the source GeoJSON content instead of
@@ -364,7 +365,9 @@ const metadataPath = resolve(rootDir, 'src', 'data', 'build_metadata.json');
 // when the underlying data actually changes. The timestamp is captured the first
 // time a given dataset is built (during the data refresh) and then preserved across
 // rebuilds of the same data.
-const sourceHash = createHash('sha256').update(geojsonRaw).update(seGeojsonRaw ?? '').digest('hex').slice(0, 16);
+const hash = createHash('sha256').update(geojsonRaw);
+for (const c of abroad) hash.update(c.raw);
+const sourceHash = hash.digest('hex').slice(0, 16);
 let prevMetadata = {};
 try { prevMetadata = JSON.parse(readFileSync(metadataPath, 'utf-8')); } catch { /* first build */ }
 const generated =
@@ -376,7 +379,10 @@ const buildMetadata = {
   source_hash: sourceHash,
   rows_total: fiFeatures.length,
   metrics: sortedProvenanceMetrics,
-  countries: { se: { rows_total: seFeatures.length, metrics: seProvenanceMetrics } },
+  countries: Object.fromEntries(abroad.map((c) => [c.id, {
+    rows_total: c.features.length,
+    metrics: provenanceFor(registry.countries?.[c.id]?.metrics, c.features),
+  }])),
 };
 // PO-5: append real data-change events (vintage/coverage shifts vs the PREVIOUS
 // build_metadata, read before we overwrite it) to the committed data_updates.json,

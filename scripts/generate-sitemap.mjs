@@ -36,7 +36,8 @@
 
 import { GLOBAL_ORIGIN, HOME_ORIGIN } from '../src/utils/site.ts';
 import { globalPath, twoSites } from './lib/two-sites.mjs';
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
+import { ABROAD, loadCountryFeatures } from './lib/country-files.mjs';
+import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { gzipSync } from 'zlib';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -80,6 +81,8 @@ function slugify(text) {
     .replace(/ä/g, 'a')
     .replace(/ö/g, 'o')
     .replace(/å/g, 'a')
+    .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '-')
@@ -205,24 +208,25 @@ for (const feature of features) {
   alueUrls.push({ loc: alt.sv, priority: '0.6', changefreq: 'monthly', alternates: alt });
 }
 
-// --- Family: Sweden's DeSO profile pages (scripts/prerender-se.mjs) ---------
-const alueSeUrls = [];
-const sePath = join(ROOT, 'public', 'data', 'se_deso.geojson');
-if (existsSync(sePath)) {
-  for (const feature of JSON.parse(readFileSync(sePath, 'utf-8')).features) {
+// --- Families: the other countries' profile pages (scripts/prerender-countries.mjs) ------
+const alueAbroadUrls = {};
+for (const country of ABROAD) {
+  const urls = alueAbroadUrls[country] = [];
+  const countryFeatures = loadCountryFeatures(ROOT, country);
+  for (const feature of countryFeatures) {
     const slug = toSlug(feature.properties.pno, feature.properties.nimi);
     const alt = {
       fi: `${HOME_ORIGIN}/alue/${slug}/`,
       en: `${HOME_ORIGIN}/en/area/${slug}/`,
       sv: `${HOME_ORIGIN}/sv/omrade/${slug}/`,
     };
-    alueSeUrls.push({ loc: alt.fi, priority: '0.5', changefreq: 'monthly', alternates: alt });
-    alueSeUrls.push({ loc: alt.en, priority: '0.5', changefreq: 'monthly', alternates: alt });
-    alueSeUrls.push({ loc: alt.sv, priority: '0.6', changefreq: 'monthly', alternates: alt });
+    urls.push({ loc: alt.fi, priority: '0.5', changefreq: 'monthly', alternates: alt });
+    urls.push({ loc: alt.en, priority: '0.5', changefreq: 'monthly', alternates: alt });
+    urls.push({ loc: alt.sv, priority: '0.6', changefreq: 'monthly', alternates: alt });
   }
-  // Sweden's FA25 region hubs (prerender-hubs-se.mjs), in the same family as Finland's.
-  const seRegionIds = [...new Set(JSON.parse(readFileSync(sePath, 'utf-8')).features.map((f) => f.properties.city).filter(Boolean))].sort();
-  for (const id of seRegionIds) {
+  // The country's region hubs (prerender-hubs-countries.mjs), in the same family as Finland's.
+  const regionIds = [...new Set(countryFeatures.map((f) => f.properties.city).filter(Boolean))].sort();
+  for (const id of regionIds) {
     const alt = { fi: `${HOME_ORIGIN}/kaupunki/${id}/`, en: `${HOME_ORIGIN}/en/city/${id}/`, sv: `${HOME_ORIGIN}/sv/stad/${id}/` };
     kaupunkiUrls.push({ loc: alt.fi, priority: '0.6', changefreq: 'monthly', alternates: alt });
     kaupunkiUrls.push({ loc: alt.en, priority: '0.6', changefreq: 'monthly', alternates: alt });
@@ -264,7 +268,7 @@ const parhaatAsuinalueetUrls = loadManifestFamily('parhaat-asuinalueet-pages.jso
 const families = [
   { name: 'pages', urls: pagesUrls },
   { name: 'alue', urls: alueUrls },
-  { name: 'alue-se', urls: alueSeUrls },
+  ...ABROAD.map((country) => ({ name: `alue-${country}`, urls: alueAbroadUrls[country] })),
   { name: 'kaupunki', urls: kaupunkiUrls },
   { name: 'parhaat', urls: parhaatUrls },
   { name: 'kaavoitus', urls: kaavoitusUrls },

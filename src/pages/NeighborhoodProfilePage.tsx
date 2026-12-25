@@ -15,6 +15,7 @@ import { JsonLd } from '../components/profile/JsonLd';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useFavorites } from '../hooks/useFavorites';
 import { countryOfId } from '../utils/areaId';
+import { HOME_COUNTRY } from '../utils/countries';
 
 // Its strings are page-only (fi-extra.json), so the chunk waits for them like the other page routes do.
 const NeighborhoodPanel = lazy(() => import('../components/NeighborhoodPanel').then((m) => ({ default: m.NeighborhoodPanel })));
@@ -462,9 +463,9 @@ export const NeighborhoodProfilePage: React.FC = () => {
   }
 
   const d = state.feature.properties as NeighborhoodProperties;
-  // Sweden: SCB's metrics, not Paavo's — its own sections below and no fit score. The
-  // region link goes to its FA25 hub (scripts/prerender-hubs-se.mjs), as Finland's does.
-  const isSe = countryOfId(d.pno) === 'se';
+  // Another country: its publisher's metrics, not Paavo's — its own sections below and no
+  // fit score. The region link goes to its hub (scripts/prerender-hubs-se.mjs), as Finland's does.
+  const isAbroad = countryOfId(d.pno) !== HOME_COUNTRY;
   const saved = isFavorite(d.pno);
   const avg = state.metroAverages;
   const center = getFeatureCenter(state.geoFeature ?? state.feature);
@@ -524,7 +525,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
                 </svg>
               </Link>
               {/* The finder ranks Finland's areas only. */}
-              {!isSe && (
+              {!isAbroad && (
               <Link
                 to="/?finder=1"
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-surface-300 dark:border-surface-700 text-surface-700 dark:text-surface-200 hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors font-medium"
@@ -568,7 +569,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
           <div className="animate-pulse text-surface-600 dark:text-surface-300">{t('loading')}</div>
         </div>
       )}
-      {!isSe && <JsonLd properties={d} center={center} url={canonicalUrl} lang={lang} percentiles={state.percentiles} nationalFeatures={state.allFeatures} regionFeatures={state.regionFeatures} />}
+      {!isAbroad && <JsonLd properties={d} center={center} url={canonicalUrl} lang={lang} percentiles={state.percentiles} nationalFeatures={state.allFeatures} regionFeatures={state.regionFeatures} />}
 
       {/* Header: one slim full-width bar, so the area explorer under it fills the view. */}
       <header className="border-b border-surface-200 dark:border-surface-800 md:h-16 px-4 md:px-6 py-2 md:py-0 flex items-center justify-between gap-3">
@@ -592,7 +593,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
         {state.geoFeature ? (
           <ErrorBoundary fallback={explorerShell}>
             <Suspense fallback={explorerShell}>
-              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isSe} props={d as unknown as Record<string, unknown>} intro={intro} details={details} national={isSe ? undefined : avg} />
+              <AreaExplorer feature={state.geoFeature} regionFeatures={state.regionFeatures} region={d.city ?? undefined} finnish={!isAbroad} props={d as unknown as Record<string, unknown>} intro={intro} details={details} national={isAbroad ? undefined : avg} />
             </Suspense>
           </ErrorBoundary>
         ) : (!mapResolved && d.city != null) && explorerShell}
@@ -678,7 +679,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
             <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
           </svg>
         </Link>
-        {!isSe && (
+        {!isAbroad && (
         <Link
           to="/?finder=1"
           className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-surface-300 dark:border-surface-700 text-surface-700 dark:text-surface-200 font-medium text-sm hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors"

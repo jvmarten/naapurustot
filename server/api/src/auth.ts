@@ -965,7 +965,7 @@ router.put('/favorites', async (req: Request, res: Response): Promise<void> => {
     return;
   }
   // Validate that each entry is a plausible identifier (an area id such as
-  // "00100" or the Swedish DeSO "0180C1090", or a region ID like "helsinki_metro").
+  // "00100", the Swedish DeSO "0180C1090" or the Norwegian tract "03010100", or a region ID like "helsinki_metro").
   // Reject arbitrary strings to prevent storing XSS payloads or other junk data
   // that might be rendered by future features.
   const FAVORITE_RE = /^[A-Za-z0-9_]{1,30}$/;
@@ -1036,8 +1036,8 @@ router.put('/shortlist', async (req: Request, res: Response): Promise<void> => {
 
 // ── Notes sync (QW-6) ──
 
-// Area id: a Finnish postal code or a Swedish DeSO code. Mirrors src/utils/areaId.ts.
-const AREA_ID_RE = /^(?:\d{5}|\d{4}[A-C]\d{4})$/;
+// Area id: a Finnish postal code, a Swedish DeSO code or a Norwegian delområde code. Mirrors src/utils/areaId.ts.
+const AREA_ID_RE = /^(?:\d{5}|\d{4}[A-C]\d{4}|\d{6}00)$/;
 const MAX_NOTE_LEN = 5000;
 const MAX_NOTES = 500;
 

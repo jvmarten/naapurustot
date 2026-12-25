@@ -160,6 +160,53 @@
         "population_projection_pct": 2022,
         "transit_reachability_score": 2026
       }
+    },
+    "no": {
+      "vintages": {
+        "he_vakiy": 2026,
+        "population_density": 2026,
+        "elderly_ratio_pct": 2026,
+        "gender_ratio": 2026,
+        "foreign_background_pct": 2026,
+        "foreign_share_pct": 2026,
+        "household_income_nok": 2024,
+        "avg_household_size": 2024,
+        "single_person_hh_pct": 2024,
+        "families_with_children_pct": 2024,
+        "single_parent_hh_pct": 2024,
+        "ownership_rate": 2025,
+        "rental_rate": 2025,
+        "detached_house_share": 2025,
+        "higher_education_rate": 2025,
+        "employment_rate": 2025,
+        "unemployment_rate": 2025,
+        "job_self_sufficiency": 2025,
+        "he_kika": 2026,
+        "house_price_sqm_nok": 2025,
+        "avg_construction_year": 2026,
+        "construction_activity": "2020–2025",
+        "population_projection_pct": 2026,
+        "violent_crime_rate": "2024–2025",
+        "property_crime_rate": "2024–2025",
+        "crime_index": "2024–2025",
+        "traffic_accident_rate": "2023–2025",
+        "voter_turnout_pct": 2025,
+        "party_diversity_index": 2025,
+        "healthcare_density": 2026,
+        "grocery_density": 2026,
+        "restaurant_density": 2026,
+        "cycling_density": 2026,
+        "ev_charging_density": 2026,
+        "transit_stop_density": 2026,
+        "school_density": 2026,
+        "daycare_density": 2026,
+        "air_quality_index": 2026,
+        "walkability_index": 2026,
+        "water_proximity_m": 2026,
+        "tree_canopy_pct": 2024,
+        "light_pollution": 2024,
+        "noise_pollution": 2022
+      }
     }
   }
 }
