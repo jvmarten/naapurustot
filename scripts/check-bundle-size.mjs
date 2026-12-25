@@ -219,7 +219,11 @@ import { join } from 'node:path';
 // panel chunk shrank 1.2 kB, and usePlanningData's chunk took the manifest. Measured
 // 349,592 → ~350,600; map visitors already downloaded every one of those modules, the
 // extra is the chunk boundary.)
-const BUDGET = 351_000;
+// → 359300 B (2026-12-25: Norway, by Q3's rule — 85 regions' names, bounds and data-file URLs,
+// a third column in the per-country tables (stops, labels, quality-factor properties, source
+// registry, ranges) and its two money layers in kroner. Measured 350,290 → 357,816, +7,526;
+// Sweden's same step cost 8,288. Norwegian area data stays out of JS.)
+const BUDGET = 359_300;
 const ASSETS_DIR = 'dist/assets';
 
 // Second budget: the /live/ realtime sub-app.

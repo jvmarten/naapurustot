@@ -25,8 +25,8 @@ describe('REGIONS configuration integrity', () => {
       const r = REGIONS[id];
       expect(r.labelKey).toBeTruthy();
       expect(r.center).toHaveLength(2);
-      // Finland's or Sweden's longitude / latitude range, by the region's country.
-      const [w, e, s, n] = regionCountry(id) === 'se' ? [10.5, 24.5, 55, 69.5] : [19, 32, 59, 71];
+      // The longitude / latitude range of the region's country.
+      const [w, e, s, n] = { fi: [19, 32, 59, 71], se: [10.5, 24.5, 55, 69.5], no: [4, 32, 57.5, 71.5] }[regionCountry(id)];
       expect(r.center[0]).toBeGreaterThan(w);
       expect(r.center[0]).toBeLessThan(e);
       expect(r.center[1]).toBeGreaterThan(s);

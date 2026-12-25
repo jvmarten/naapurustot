@@ -1,21 +1,24 @@
 /**
- * Profile pages for Sweden's 6,160 DeSO areas, in all three languages (FI/EN/SV), at the
- * same /alue/, /en/area/ and /sv/omrade/ routes as Finland's. Called from prerender.mjs.
+ * Profile pages for the areas of the countries other than Finland, in all three languages
+ * (FI/EN/SV), at the same /alue/, /en/area/ and /sv/omrade/ routes: Sweden's 6,160 DeSO
+ * areas and Norway's 1,547 delområder. Called from prerender.mjs.
  *
- * Deliberately leaner than the Finnish page, because a Swedish area carries SCB's 15
- * metrics rather than Paavo's ~200, and because the page count matters: 18,480 pages.
- *   - Content: SCB's metrics in three sections, region and municipality, with SCB's
- *     definitions linked from the sources page. No quality index, percentiles, FAQ or
- *     "similar areas" — each is computed against Finland's national distribution.
+ * Deliberately leaner than the Finnish page, because the page count matters (23,121 pages):
+ *   - Content: the country's metrics in five sections, region and municipality, with its
+ *     own statistics office named and the sources page linked. No quality index,
+ *     percentiles, FAQ or "similar areas".
  *   - No per-area social card: the cards are rasterized on every deploy (~3m50s for
- *     Finland's), and 18,480 more would multiply that and the published tree. Swedish
- *     pages keep the template's site-wide og:image.
+ *     Finland's), and these would multiply that and the published tree. The pages keep
+ *     the template's site-wide og:image.
  *   - No oEmbed endpoint, for the same file-count reason.
  * The client page (NeighborhoodProfilePage) renders the same sections from the payload.
+ * A country is one entry in PAGES.
  */
 import { HOME_ORIGIN } from '../src/utils/site.ts';
-import { readFileSync, existsSync } from 'fs';
+import { areaCountry } from '../src/utils/countries.ts';
+import { readFileSync } from 'fs';
 import { join } from 'path';
+import { loadCountryFeatures } from './lib/country-files.mjs';
 
 const SECTIONS_SE = [
   { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
@@ -85,27 +88,100 @@ const TEXT_SE = {
   },
 };
 
+const SECTIONS_NO = [
+  { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
+    { prop: 'household_income_nok', label: 'layer.household_income_no', fmt: 'nok', schema: 'Median household income after tax (NOK/year)' },
+    { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct', schema: 'Registered unemployment, 20–66 labour force (%, municipality)' },
+    { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct', schema: 'Employment, 20–66 (%, municipality)' },
+    { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct', schema: 'Higher education, 16+ (%, municipality or city district)' },
+  ] },
+  { title: { fi: 'Väestö', en: 'Population', sv: 'Befolkning' }, metrics: [
+    { prop: 'he_vakiy', label: { fi: 'Väkiluku', en: 'Population', sv: 'Folkmängd' }, fmt: 'int', schema: 'Population' },
+    { prop: 'population_density', label: 'layer.population_density', fmt: 'density', schema: 'Population density (per km² of land)' },
+    { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct', schema: 'Immigrants and Norwegian-born to immigrant parents (%, municipality or Oslo city district)' },
+    { prop: 'elderly_ratio_pct', label: 'layer.elderly_67', fmt: 'pct', schema: 'Aged 67+ (%)' },
+    { prop: 'gender_ratio', label: 'layer.gender_ratio', fmt: 'dec2', schema: 'Women per man' },
+  ] },
+  { title: { fi: 'Asuminen', en: 'Housing', sv: 'Boende' }, metrics: [
+    { prop: 'house_price_sqm_nok', label: 'layer.house_price_no', fmt: 'nokm2', schema: 'Average home price per m² (NOK, municipality)' },
+    { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct', schema: 'Households owning their home (%, municipality or city district)' },
+    { prop: 'rental_rate', label: 'layer.rental', fmt: 'pct', schema: 'Households renting (%, municipality or city district)' },
+    { prop: 'detached_house_share', label: 'layer.detached_houses', fmt: 'pct', schema: 'Residents in small houses (%, municipality or city district)' },
+    { prop: 'avg_household_size', label: 'layer.avg_household_size', fmt: 'dec2', schema: 'Average household size' },
+    { prop: 'families_with_children_pct', label: 'layer.families_with_children', fmt: 'pct', schema: 'Households with children (%)' },
+    { prop: 'single_parent_hh_pct', label: 'layer.single_parent_hh', fmt: 'pct', schema: 'Single-parent households (%)' },
+  ] },
+  { title: { fi: 'Palvelut', en: 'Services', sv: 'Service' }, metrics: [
+    { prop: 'transit_stop_density', label: 'layer.transit_access', fmt: 'poi', schema: 'Public transport stops per km² (OpenStreetMap)' },
+    { prop: 'school_density', label: 'layer.school_density', fmt: 'poi', schema: 'Schools per km² (Udir)' },
+    { prop: 'daycare_density', label: 'layer.daycare_density', fmt: 'poi', schema: 'Kindergartens per km² (Udir)' },
+    { prop: 'healthcare_density', label: 'layer.healthcare_access', fmt: 'poi', schema: 'Healthcare facilities per km² (OpenStreetMap)' },
+    { prop: 'grocery_density', label: 'layer.grocery_access', fmt: 'poi', schema: 'Grocery stores per km² (OpenStreetMap)' },
+    { prop: 'restaurant_density', label: 'layer.restaurant_density', fmt: 'poi', schema: 'Restaurants and cafés per km² (OpenStreetMap)' },
+    { prop: 'cycling_density', label: 'layer.cycling_infra', fmt: 'poi', schema: 'Cycleway segments per km² (OpenStreetMap)' },
+    { prop: 'walkability_index', label: 'layer.walkability', fmt: 'int', schema: 'Walkability (0–100, standing among Norwegian areas)' },
+  ] },
+  { title: { fi: 'Ympäristö', en: 'Environment', sv: 'Miljö' }, metrics: [
+    { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index (FMI SILAM; higher is worse)' },
+    { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'm', schema: 'Residents\' mean distance to water (m)' },
+  ] },
+];
+
+const TEXT_NO = {
+  fi: {
+    country: 'Norja',
+    titleCat: 'asuinalue ja tilastot',
+    intro: (n, m, r) => `${n} on tilastoalue (delområde) kunnassa ${m}, alue ${r}, Norjassa. Tiedot: Norjan tilastokeskus SSB.`,
+    desc: (n, m) => `${n}, ${m}, Norja: väkiluku, kotitalouksien tulot, työllisyys, koulutus ja asuminen. Lähde: SSB.`,
+    sources: 'Lähde: Statistisk sentralbyrå (SSB), CC BY 4.0. Koulut ja päiväkodit: Utdanningsdirektoratet (NLOD). Muut palvelut: © OpenStreetMap-tekijät (ODbL). Aluerajat: © Kartverket. Koulutus, asuminen, työ, hinnat ja ulkomaalaistausta ovat kunnan tai kaupunginosan lukuja. Määritelmät noudattavat SSB:tä.',
+    mapLink: 'Avaa kartalla',
+    sourcesLink: 'Tietolähteet',
+  },
+  en: {
+    country: 'Norway',
+    titleCat: 'neighbourhood & statistics',
+    intro: (n, m, r) => `${n} is a statistical tract (delområde) in ${m} municipality (${r}), Norway. Data: Statistics Norway (SSB).`,
+    desc: (n, m) => `${n}, ${m}, Norway: population, household income, employment, education and housing. Source: SSB.`,
+    sources: 'Source: Statistics Norway (SSB), CC BY 4.0. Schools and kindergartens: Utdanningsdirektoratet (NLOD). Other services: © OpenStreetMap contributors (ODbL). Boundaries: © Kartverket. Education, housing, work, prices and foreign background are the municipality\'s or city district\'s figures. Definitions follow SSB.',
+    mapLink: 'Open on the map',
+    sourcesLink: 'Data sources',
+  },
+  sv: {
+    country: 'Norge',
+    titleCat: 'bostadsområde och statistik',
+    intro: (n, m, r) => `${n} är ett statistikområde (delområde) i ${m} kommun (${r}), Norge. Data: Statistisk sentralbyrå (SSB).`,
+    desc: (n, m) => `${n}, ${m}, Norge: folkmängd, hushållsinkomst, sysselsättning, utbildning och boende. Källa: SSB.`,
+    sources: 'Källa: Statistisk sentralbyrå (SSB), CC BY 4.0. Skolor och förskolor: Utdanningsdirektoratet (NLOD). Övrig service: © OpenStreetMaps bidragsgivare (ODbL). Gränser: © Kartverket. Utbildning, boende, arbete, priser och utländsk bakgrund är kommunens eller stadsdelens siffror. Definitionerna följer SSB.',
+    mapLink: 'Öppna på kartan',
+    sourcesLink: 'Datakällor',
+  },
+};
+
+/** One entry per country other than Finland. */
+const PAGES = {
+  se: { sections: SECTIONS_SE, text: TEXT_SE, iso: 'SE', rights: 'Data: Statistics Sweden (SCB), CC0' },
+  no: { sections: SECTIONS_NO, text: TEXT_NO, iso: 'NO', rights: 'Data: Statistics Norway (SSB), CC BY 4.0' },
+};
+
 const SOURCES_PATH = { fi: '/tietolahteet/', en: '/en/data-sources/', sv: '/sv/datakallor/' };
-// The area's FA25 region hub (prerender-hubs-se.mjs), at Finland's hub routes.
+// The area's region hub (prerender-hubs-countries.mjs), at Finland's hub routes.
 const HUB_PREFIX = { fi: '/kaupunki', en: '/en/city', sv: '/sv/stad' };
 
-/** Load Sweden's areas (the build input) and its region averages; empty when absent. */
-export function loadSwedishAreas(root) {
-  const path = join(root, 'public', 'data', 'se_deso.geojson');
-  if (!existsSync(path)) return { features: [], regionAverages: {} };
-  const features = JSON.parse(readFileSync(path, 'utf-8')).features;
-  const aggregates = JSON.parse(readFileSync(join(root, 'src', 'data', 'region_aggregates.json'), 'utf-8'));
-  return { features, regionAverages: aggregates.regions ?? {} };
-}
+/** Every region's averages (region_aggregates.json), for the pages' payload. */
+export const loadRegionAverages = (root) =>
+  JSON.parse(readFileSync(join(root, 'src', 'data', 'region_aggregates.json'), 'utf-8')).regions ?? {};
+
+export { loadCountryFeatures };
 
 /**
- * Build one Swedish profile page from the cloned template.
+ * Build one profile page from the cloned template.
  * `ctx` carries prerender.mjs's own helpers so the head rewrites stay identical to Finland's.
  */
-export function generateSePage(feature, lang, ctx) {
+export function generateCountryPage(feature, lang, ctx) {
   const { template, LOCALES, LOCALE_TAG, escapeHtml, toSlug, getRegionName, localizeOgLocale, BUILD_DATE, regionAverages } = ctx;
   const p = feature.properties;
-  const T = TEXT_SE[lang];
+  const { sections, text, iso, rights } = PAGES[areaCountry(p.pno)];
+  const T = text[lang];
   const name = p.nimi;
   const muni = p.municipality || '';
   const region = getRegionName(p.city, lang);
@@ -120,7 +196,8 @@ export function generateSePage(feature, lang, ctx) {
   const fmt = (v, f) => {
     if (v == null || !Number.isFinite(Number(v))) return null;
     switch (f) {
-      case 'sek': return `${num(v, 0)} kr`;
+      case 'sek': case 'nok': return `${num(v, 0)} kr`;
+      case 'nokm2': return `${num(v, 0)} kr/m²`;
       case 'pct': return `${num(v, 1)} %`;
       case 'int': return num(v, 0);
       case 'density': return `${num(v, v < 10 ? 2 : 0)} /km²`;
@@ -135,7 +212,7 @@ export function generateSePage(feature, lang, ctx) {
   };
 
   // Noscript: the full statistics, readable without JavaScript.
-  const sectionsHtml = SECTIONS_SE.map((s) => {
+  const sectionsHtml = sections.map((s) => {
     const rows = s.metrics
       .map((m) => [label(m.label), fmt(p[m.prop], m.fmt)])
       .filter(([, v]) => v != null)
@@ -154,7 +231,7 @@ export function generateSePage(feature, lang, ctx) {
   // Structured data: the place, its values, and a breadcrumb — nothing derived from
   // Finland's national distribution.
   const additionalProperty = [];
-  for (const s of SECTIONS_SE) for (const m of s.metrics) {
+  for (const s of sections) for (const m of s.metrics) {
     const v = p[m.prop];
     if (v != null && Number.isFinite(Number(v))) additionalProperty.push({ '@type': 'PropertyValue', name: m.schema, value: v });
   }
@@ -164,7 +241,7 @@ export function generateSePage(feature, lang, ctx) {
     name,
     description: T.intro(name, muni, region),
     url: canonicalUrl,
-    address: { '@type': 'PostalAddress', addressLocality: muni, addressRegion: region, addressCountry: 'SE' },
+    address: { '@type': 'PostalAddress', addressLocality: muni, addressRegion: region, addressCountry: iso },
     geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon },
     containedInPlace: { '@type': 'AdministrativeArea', name: muni },
     additionalProperty,
@@ -211,15 +288,15 @@ export function generateSePage(feature, lang, ctx) {
     `<meta name="DC.identifier" content="${canonicalUrl}" />`,
     `<meta name="DC.language" content="${lang}" />`,
     `<meta name="DC.type" content="Dataset" />`,
-    `<meta name="DC.rights" content="Data: Statistics Sweden (SCB), CC0" />`,
+    `<meta name="DC.rights" content="${rights}" />`,
   ].filter(Boolean).map((m) => `    ${m}`).join('\n');
   html = html.replace('</head>', `${dcMeta}\n    ${jsonLd}\n  </head>`);
   html = html.replace(
     /<noscript>[\s\S]*?<\/noscript>/,
     `<noscript>\n    <div style="max-width:820px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.55">\n${noscript}\n    </div>\n  </noscript>`,
   );
-  // The client page paints from this payload. `avg` is the area's own FA25 region —
-  // Sweden has no national averages here, and Finland's would not describe it.
+  // The client page paints from this payload. `avg` is the area's own region: there are no
+  // national averages for these countries here, and Finland's would not describe them.
   const payload = JSON.stringify({ p, avg: regionAverages[p.city] ?? {}, pct: null, nav: null }).replace(/</g, '\\u003c');
   html = html.replace('</body>', `    <script id="__naapurustot_profile__" type="application/json">${payload}</script>\n  </body>`);
   return html;

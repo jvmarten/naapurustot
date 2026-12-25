@@ -174,6 +174,21 @@
       "name": "Kolada (RKA)",
       "url": "https://www.kolada.se/",
       "license": "Fri att använda, källa Kolada och ursprunglig källa"
+    },
+    "ssb": {
+      "name": "Statistisk sentralbyrå (SSB)",
+      "url": "https://www.ssb.no/",
+      "license": "CC BY 4.0"
+    },
+    "udir": {
+      "name": "Utdanningsdirektoratet (Udir)",
+      "url": "https://www.udir.no/om-udir/data/",
+      "license": "NLOD"
+    },
+    "miljodirektoratet": {
+      "name": "Miljødirektoratet",
+      "url": "https://kartkatalog.miljodirektoratet.no/Dataset/Details/1006",
+      "license": "NLOD 1.0"
     }
   },
   "metrics": {
@@ -1372,6 +1387,350 @@
           "granularity": "deso",
           "is_proxy": true,
           "note": "note.se_projection"
+        }
+      }
+    },
+    "no": {
+      "metrics": {
+        "he_vakiy": {
+          "source": "SSB (befolkning per grunnkrets, tabell 04362)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false
+        },
+        "population_density": {
+          "source": "SSB (befolkning og landareal, tabell 04362, 06198)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_population_density"
+        },
+        "elderly_ratio_pct": {
+          "source": "SSB (befolkning per grunnkrets etter alder, tabell 04362)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_elderly"
+        },
+        "gender_ratio": {
+          "source": "SSB (befolkning per grunnkrets etter kjønn, tabell 04362)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false
+        },
+        "foreign_background_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_foreign_background"
+        },
+        "foreign_share_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "stored": false,
+          "note": "note.no_foreign_background"
+        },
+        "household_income_nok": {
+          "source": "SSB (husholdningsinntekt etter skatt, median, delområde, tabell 06944)",
+          "publisher": "ssb",
+          "vintage": 2024,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_income"
+        },
+        "avg_household_size": {
+          "source": "SSB (befolkning og husholdninger, tabell 04362, 06944)",
+          "publisher": "ssb",
+          "vintage": 2024,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_household_size"
+        },
+        "single_person_hh_pct": {
+          "source": "SSB (husholdninger etter type, delområde, tabell 06944)",
+          "publisher": "ssb",
+          "vintage": 2024,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_households"
+        },
+        "families_with_children_pct": {
+          "source": "SSB (husholdninger etter type, delområde, tabell 06944)",
+          "publisher": "ssb",
+          "vintage": 2024,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_households"
+        },
+        "single_parent_hh_pct": {
+          "source": "SSB (husholdninger etter type, delområde, tabell 06944)",
+          "publisher": "ssb",
+          "vintage": 2024,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_households"
+        },
+        "ownership_rate": {
+          "source": "SSB (eierstatus; kommune og bydel, tabell 14891)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_tenure"
+        },
+        "rental_rate": {
+          "source": "SSB (eierstatus; kommune og bydel, tabell 14891)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_tenure"
+        },
+        "detached_house_share": {
+          "source": "SSB (bosatte etter bygningstype; kommune og bydel, tabell 14916)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_detached"
+        },
+        "higher_education_rate": {
+          "source": "SSB (utdanningsnivå; kommune og bydel, tabell 09429, 09434)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_education"
+        },
+        "employment_rate": {
+          "source": "SSB (arbeidsstyrkestatus, kommune, tabell 13563)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_employment"
+        },
+        "unemployment_rate": {
+          "source": "SSB (arbeidsstyrkestatus, kommune, tabell 13563)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_unemployment"
+        },
+        "job_self_sufficiency": {
+          "source": "SSB (sysselsatte etter bosted og arbeidssted, kommune, tabell 11618)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_jobs"
+        },
+        "he_kika": {
+          "source": "SSB (gjennomsnittsalder, kommune, tabell 13536)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_avg_age"
+        },
+        "house_price_sqm_nok": {
+          "source": "SSB (gjennomsnittlig kvadratmeterpris, kommune, tabell 14545)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_house_price"
+        },
+        "avg_construction_year": {
+          "source": "SSB (boliger etter byggeår, kommune, tabell 06266)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_building_age"
+        },
+        "construction_activity": {
+          "source": "SSB (fullførte boliger, kommune, tabell 05940)",
+          "publisher": "ssb",
+          "vintage": "2020–2025",
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_construction"
+        },
+        "population_projection_pct": {
+          "source": "SSB (befolkningsframskrivinger, hovedalternativet, kommune, tabell 14746)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_projection"
+        },
+        "violent_crime_rate": {
+          "source": "SSB (anmeldte lovbrudd, kommune, tabell 08487)",
+          "publisher": "ssb",
+          "vintage": "2024–2025",
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_violent_crime"
+        },
+        "property_crime_rate": {
+          "source": "SSB (anmeldte lovbrudd, kommune, tabell 08487)",
+          "publisher": "ssb",
+          "vintage": "2024–2025",
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_property_crime"
+        },
+        "crime_index": {
+          "source": "SSB (anmeldte lovbrudd, kommune, tabell 08487)",
+          "publisher": "ssb",
+          "vintage": "2024–2025",
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_crime_index"
+        },
+        "traffic_accident_rate": {
+          "source": "SSB (trafikkulykker med personskade, kommune, tabell 12044)",
+          "publisher": "ssb",
+          "vintage": "2023–2025",
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_accidents"
+        },
+        "voter_turnout_pct": {
+          "source": "SSB (stortingsvalget, valgdeltakelse, kommune, tabell 08243)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_election"
+        },
+        "party_diversity_index": {
+          "source": "SSB (stortingsvalget, godkjente stemmer etter parti, kommune, tabell 08092)",
+          "publisher": "ssb",
+          "vintage": 2025,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_election"
+        },
+        "healthcare_density": {
+          "source": "OpenStreetMap (Norge, 2026-12-25)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "grocery_density": {
+          "source": "OpenStreetMap (Norge, 2026-12-25)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "restaurant_density": {
+          "source": "OpenStreetMap (Norge, 2026-12-25)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "cycling_density": {
+          "source": "OpenStreetMap (Norge, 2026-12-25)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "ev_charging_density": {
+          "source": "OpenStreetMap (Norge, 2026-12-25)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false
+        },
+        "transit_stop_density": {
+          "source": "OpenStreetMap (Norge, 2026-12-25)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_transit_stops"
+        },
+        "school_density": {
+          "source": "Udir (Nasjonalt skoleregister, 2026-12-25)",
+          "publisher": "udir",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_schools"
+        },
+        "daycare_density": {
+          "source": "Udir (Nasjonalt barnehageregister, 2026-12-25)",
+          "publisher": "udir",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_daycare"
+        },
+        "air_quality_index": {
+          "source": "FMI SILAM (Eurooppa, PM2.5 + NO2)",
+          "publisher": "fmi",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_air_quality"
+        },
+        "walkability_index": {
+          "source": "OpenStreetMap + Udir (koostettu)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.no_walkability"
+        },
+        "water_proximity_m": {
+          "source": "OpenStreetMap (vesistöt) / SSB (befolkning på rutenett 250 m, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": false
+        },
+        "tree_canopy_pct": {
+          "source": "Copernicus HRL Tree Cover Density (10 m)",
+          "publisher": "copernicus",
+          "vintage": 2024,
+          "granularity": "delomrade",
+          "is_proxy": false
+        },
+        "light_pollution": {
+          "source": "NASA VIIRS Black Marble (VNP46A4 nighttime radiance, 2024 annual composite)",
+          "publisher": "nasa",
+          "vintage": 2024,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_light"
+        },
+        "noise_pollution": {
+          "source": "Miljødirektoratet (strategisk støykartlegging 2022, END runde 4, veg Lden)",
+          "publisher": "miljodirektoratet",
+          "vintage": 2022,
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.no_noise"
         }
       }
     }

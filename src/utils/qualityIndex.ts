@@ -179,7 +179,7 @@ export const QUALITY_FACTORS: QualityFactor[] = [
     label: { fi: 'Tulotaso', en: 'Income', sv: 'Inkomst' },
     defaultWeight: 10,
     properties: ['hr_mtu'],
-    byCountry: { se: ['economic_standard_median'] },
+    byCountry: { se: ['economic_standard_median'], no: ['household_income_nok'] },
     invert: false,
     primary: true,
   },

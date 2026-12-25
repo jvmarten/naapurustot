@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error — plain .mjs build script with no type declarations
-import { loadSeRegions, loadSeMunicipalities, buildSeRegionHub, buildSeMunicipalityHub, buildSeDirectorySection } from '../../scripts/prerender-hubs-se.mjs';
+import { loadCountryRegions, loadCountryMunicipalities, buildCountryRegionHub, buildCountryMunicipalityHub, buildCountryDirectorySection } from '../../scripts/prerender-hubs-countries.mjs';
 // @ts-expect-error — plain .mjs build script with no type declarations
 import { escapeHtml } from '../../scripts/prerender-lib.mjs';
 import fi from '../locales/fi.json';
@@ -8,9 +8,9 @@ import en from '../locales/en.json';
 import sv from '../locales/sv.json';
 
 /**
- * Sweden's FA25 region hubs (scripts/prerender-hubs-se.mjs). The page shell is
+ * The other countries' region hubs (scripts/prerender-hubs-countries.mjs). The page shell is
  * prerender-hubs.mjs's own (stubbed here to return its inputs); what is tested is what
- * the Swedish module puts in it.
+ * the module puts in it.
  */
 type Lang = 'fi' | 'en' | 'sv';
 type Region = { id: string; count: number; totalPop: number; features: { properties: Record<string, unknown> }[] };
@@ -37,11 +37,11 @@ const h = {
 };
 // prerender-hubs.mjs's slugify.
 const slugify = (t: string) => t.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/å/g, 'a')
-  .normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  .replace(/ø/g, 'o').replace(/æ/g, 'ae').normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-const regions: Region[] = loadSeRegions(ROOT);
+const regions: Region[] = loadCountryRegions(ROOT, 'se');
 type Muni = { name: string; code: string; slug: string; regionId: string; count: number; kommun: Record<string, number> };
-const munis: Muni[] = loadSeMunicipalities(regions, slugify, new Set(['espoo']));
+const munis: Muni[] = loadCountryMunicipalities(regions, slugify, new Set(['espoo']));
 
 describe('Swedish region hubs', () => {
   it('cover all 71 FA25 regions and every DeSO once', () => {
@@ -53,7 +53,7 @@ describe('Swedish region hubs', () => {
   it('link every area of the region to its profile page, in each language', () => {
     const r = regions.find((x) => x.id === 'se_lulea')!;
     for (const lang of ['fi', 'en', 'sv'] as Lang[]) {
-      const page = buildSeRegionHub(r, lang, h) as { body: string; canonical: string; alternates: Record<Lang, string>; footer: string };
+      const page = buildCountryRegionHub(r, lang, h) as { body: string; canonical: string; alternates: Record<Lang, string>; footer: string };
       expect(page.canonical).toBe(`https://naapurustot.fi${PREFIX[lang]}/se_lulea/`);
       expect(page.alternates.sv).toBe('https://naapurustot.fi/sv/stad/se_lulea/');
       const links = page.body.match(new RegExp(`href="${AREA[lang]}/[^"]+/"`, 'g')) ?? [];
@@ -66,7 +66,7 @@ describe('Swedish region hubs', () => {
   });
 
   it('list the Swedish regions on the directory page', () => {
-    const html = buildSeDirectorySection(regions, 'en', h);
+    const html = buildCountryDirectorySection(regions, 'en', h);
     expect(html.match(/href="\/en\/city\/se_[^"]+\/"/g)).toHaveLength(71);
   });
 });
@@ -97,13 +97,38 @@ describe('Swedish kommun pages', () => {
     const m = munis.find((x) => x.name === 'Solna')!;
     const region = regions.find((r) => r.id === m.regionId)!;
     for (const lang of ['fi', 'en', 'sv'] as Lang[]) {
-      const page = buildSeMunicipalityHub(m, lang, h) as { body: string; canonical: string };
+      const page = buildCountryMunicipalityHub(m, lang, h) as { body: string; canonical: string };
       expect(page.canonical).toBe(`https://naapurustot.fi${MUNI[lang]}/${m.slug}/`);
       expect(page.body.match(new RegExp(`href="${AREA[lang]}/[^"]+/"`, 'g'))).toHaveLength(m.count);
       expect(page.body).toContain(`href="${PREFIX[lang]}/${m.regionId}/"`);
       expect(page.body).not.toMatch(/€/);
-      const hub = buildSeRegionHub(region, lang, h) as { body: string };
+      const hub = buildCountryRegionHub(region, lang, h) as { body: string };
       expect(hub.body).toContain(`href="${MUNI[lang]}/${m.slug}/"`);
     }
+  });
+});
+
+describe('Norwegian hubs', () => {
+  const no: Region[] = loadCountryRegions(ROOT, 'no');
+  const kommuner: Muni[] = loadCountryMunicipalities(no, slugify, new Set(munis.map((m) => m.slug)));
+
+  it('cover all 85 economic regions and every tract once', () => {
+    expect(no).toHaveLength(85);
+    expect(no.reduce((s, r) => s + r.count, 0)).toBe(1547);
+  });
+
+  it('keep slugs unique, also against Sweden, and spell ø and æ out', () => {
+    const slugs = kommuner.map((m) => m.slug);
+    expect(new Set([...slugs, ...munis.map((m) => m.slug)]).size).toBe(slugs.length + munis.length);
+    expect(slugs).toContain('baerum');
+    expect(slugs).toContain('lodingen');
+    expect(slugs.filter((s) => s.startsWith('heroy')).sort()).toEqual(['heroy-more-og-romsdal', 'heroy-nordland']);
+  });
+
+  it('credit SSB in kroner, with nothing of Sweden\'s or Finland\'s', () => {
+    const page = buildCountryRegionHub(no.find((r) => r.id === 'no_bergen')!, 'en', h) as { body: string; footer: string; rights: string };
+    expect(page.body).toMatch(/ kr</);
+    expect(page.body).not.toMatch(/€|SCB|DeSO/);
+    expect(page.rights).toMatch(/Statistics Norway/);
   });
 });

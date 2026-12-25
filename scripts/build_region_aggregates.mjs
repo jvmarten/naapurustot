@@ -46,7 +46,10 @@ const propsArray = decodeColumnar(JSON.parse(readFileSync(propertiesPath, 'utf-8
 // getCountryRanges(): each country's areas are scored against their own country.
 const rangesFile = JSON.parse(readFileSync(rangesPath, 'utf-8'));
 const toMap = (raw) => new Map(Object.entries(raw ?? {}).map(([k, r]) => [k, { min: r.min, max: r.max, avg: r.avg }]));
-const countryRanges = { fi: toMap(rangesFile.ranges), se: toMap(rangesFile.countries?.se?.ranges) };
+const countryRanges = {
+  fi: toMap(rangesFile.ranges),
+  ...Object.fromEntries(Object.entries(rangesFile.countries ?? {}).map(([c, r]) => [c, toMap(r.ranges)])),
+};
 
 // Wrap into features and process EXACTLY as the runtime processProperties does
 // (geometry: null; quality against national ranges; change + quick-win metrics).

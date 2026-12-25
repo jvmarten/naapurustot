@@ -30,6 +30,8 @@ export function fold(text: string): string {
     .replace(/ä/g, 'a')
     .replace(/ö/g, 'o')
     .replace(/å/g, 'a')
+    .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, ''); // remove combining diacritical marks
 }

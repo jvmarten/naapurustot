@@ -26,7 +26,7 @@ describe('Data-source registry (IN-2)', () => {
     for (const layer of LAYERS) {
       // A Sweden-only layer is registered under countries.se instead.
       expect(
-        DATA_SOURCE_METRICS[layer.property] ?? getMetricSource(layer.property, 'se'),
+        DATA_SOURCE_METRICS[layer.property] ?? getMetricSource(layer.property, 'se') ?? getMetricSource(layer.property, 'no'),
         `Layer "${layer.id}" (property "${layer.property}") has no row in data_sources.json`,
       ).toBeDefined();
     }

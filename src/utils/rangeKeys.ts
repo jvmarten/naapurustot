@@ -4,6 +4,8 @@
  * bundled ranges file carries only these plus the quality index's factors.
  */
 
+import type { CountryId } from './countries.ts';
+
 /** Each radar axis's metrics; a composite axis averages its constituents' bounds. */
 export const RADAR_METRICS = {
   'radar.income': ['hr_mtu'],
@@ -15,10 +17,11 @@ export const RADAR_METRICS = {
 } as const satisfies Record<string, readonly string[]>;
 
 /** A country's own metric for an axis, where its publisher measures the concept
- *  differently (Sweden's income is SCB's ekonomisk standard). An axis a country has no
+ *  differently (Sweden's income is SCB's ekonomisk standard, Norway's household income). An axis a country has no
  *  metric for keeps HOME's, which its areas lack, so the radar marks it "no data". */
-export const RADAR_METRICS_BY_COUNTRY: Partial<Record<'se', Partial<Record<keyof typeof RADAR_METRICS, readonly string[]>>>> = {
+export const RADAR_METRICS_BY_COUNTRY: Partial<Record<CountryId, Partial<Record<keyof typeof RADAR_METRICS, readonly string[]>>>> = {
   se: { 'radar.income': ['economic_standard_median'] },
+  no: { 'radar.income': ['household_income_nok'], 'radar.housing': ['house_price_sqm_nok'] },
 };
 
 /** The metrics the fit scorer normalizes against. */

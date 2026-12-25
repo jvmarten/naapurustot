@@ -24,6 +24,7 @@
  */
 
 import { SE_REGION_ROWS, type SeRegionId } from './regionsSe.ts';
+import { NO_REGION_ROWS, type NoRegionId } from './regionsNo.ts';
 
 /** A Finnish region (seutukunta) identifier. */
 type FiRegionId =
@@ -99,7 +100,7 @@ type FiRegionId =
   | 'ylivieska';
 
 /** A region identifier: a Finnish seutukunta or a Swedish FA25 region (`se_…`). */
-export type RegionId = FiRegionId | SeRegionId;
+export type RegionId = FiRegionId | SeRegionId | NoRegionId;
 
 export interface RegionConfig {
   /** Display name i18n key */
@@ -109,7 +110,7 @@ export interface RegionConfig {
   zoom: number;
   bounds: [number, number, number, number];
   /** Municipality codes belonging to this region (canonical seutukunta extent).
-   *  Empty for Sweden, whose codes are not shipped (see regionsSe.ts). */
+   *  Empty outside Finland, whose codes are not shipped (see regionsSe.ts). */
   municipalityCodes: string[];
   /** Number of municipalities, when the codes themselves are not shipped. */
   municipalityCount?: number;
@@ -762,8 +763,9 @@ function zoomFor(w: number, s: number, e: number, n: number): number {
   return Math.min(11, Math.max(5, Math.round((8.05 - Math.log2(span)) * 10) / 10));
 }
 
-const SE_REGIONS = Object.fromEntries(
-  SE_REGION_ROWS.map(([id, w, s, e, n, municipalityCount]) => [id, {
+/** Another country's generated region table (regionsSe.ts, regionsNo.ts) as configs. */
+const fromRows = <T extends string>(rows: readonly (readonly [T, number, number, number, number, number])[]) => Object.fromEntries(
+  rows.map(([id, w, s, e, n, municipalityCount]) => [id, {
     labelKey: `city.${id}`,
     center: [(w + e) / 2, (s + n) / 2],
     zoom: zoomFor(w, s, e, n),
@@ -772,10 +774,10 @@ const SE_REGIONS = Object.fromEntries(
     municipalityCount,
     dataFile: `${id}.topojson`,
   }]),
-) as unknown as Record<SeRegionId, RegionConfig>;
+) as unknown as Record<T, RegionConfig>;
 
-/** All regions: Finland's, then Sweden's. Order determines display order in the selector. */
-export const REGIONS: Record<RegionId, RegionConfig> = { ...FI_REGIONS, ...SE_REGIONS };
+/** All regions: Finland's, then Sweden's, then Norway's. Order determines display order in the selector. */
+export const REGIONS: Record<RegionId, RegionConfig> = { ...FI_REGIONS, ...fromRows(SE_REGION_ROWS), ...fromRows(NO_REGION_ROWS) };
 
 /** All region IDs in display order. */
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

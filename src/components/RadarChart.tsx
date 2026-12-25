@@ -4,7 +4,6 @@ import { t, useI18nVersion } from '../utils/i18n';
 import { getNationalRanges } from '../utils/nationalRanges';
 import { RADAR_METRICS, RADAR_METRICS_BY_COUNTRY } from '../utils/rangeKeys';
 import { countryOfId, type CountryId } from '../utils/areaId';
-import { HOME_COUNTRY } from '../utils/countries';
 
 interface RadarChartProps {
   data: NeighborhoodProperties;
@@ -53,7 +52,7 @@ function axesFor(country: CountryId): AxisDef[] {
   const hit = axesCache.get(country);
   if (hit) return hit;
   const ranges = getNationalRanges(country);
-  const own = country === HOME_COUNTRY ? undefined : RADAR_METRICS_BY_COUNTRY[country as 'se'];
+  const own = RADAR_METRICS_BY_COUNTRY[country];
   const axes = AXIS_SPECS.map((spec) => {
     const metrics = own?.[spec.key] ?? RADAR_METRICS[spec.key];
     let minSum = 0;

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { REGION_IDS, type RegionId } from '../utils/regions';
 import type { CountryId } from '../utils/areaId';
-import { HOME_COUNTRY, regionCountry } from '../utils/countries';
+import { HOME_COUNTRY, PREFIXED_COUNTRIES, regionCountry } from '../utils/countries';
 import { HOME_ONLY } from '../utils/site';
 import { t, useI18nVersion, type Lang } from '../utils/i18n';
 import { fold } from '../utils/slug';
@@ -32,7 +32,7 @@ interface CitySelectorProps {
 
 /**
  * The top level of the list: World (the national view of both countries) and one row
- * per country. With 140 regions across two countries the region rows are reached by
+ * per country. With over 200 regions across three countries the region rows are reached by
  * searching — the popover lists them only once something is typed (plus the regions
  * already on the map, so the current view is always visible). Computed once at module level.
  */
@@ -40,7 +40,7 @@ const SCOPES: { id: ScopeId; labelKey: string; suffix?: string }[] = [
   // On naapurustot.fi World is the way to the other site (App's handleScope), and says so.
   { id: 'all', labelKey: 'city.all', suffix: HOME_ONLY ? ' · kindofplace.com ↗' : '' },
   { id: 'fi', labelKey: 'city.scope.fi' },
-  ...(HOME_ONLY ? [] : [{ id: 'se' as const, labelKey: 'city.scope.se' }]),
+  ...(HOME_ONLY ? [] : PREFIXED_COUNTRIES.map((c) => ({ id: c.id, labelKey: `city.scope.${c.id}` }))),
 ];
 const REGION_OPTIONS: { id: RegionId; labelKey: string }[] =
   REGION_IDS.filter((id) => !HOME_ONLY || regionCountry(id) === HOME_COUNTRY).map((id) => ({ id, labelKey: `city.${id}` }));

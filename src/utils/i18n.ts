@@ -48,7 +48,7 @@ let fiDetailLoaded = false;
 
 /** Keys that live in fi-detail.json rather than the bundled fi.json. */
 export function isDetailKey(key: string): boolean {
-  return /^(note|metric_explanation)\.|^city\.se_/.test(key);
+  return /^(note|metric_explanation)\.|^city\.(se|no)_/.test(key);
 }
 
 /** Lang whose dictionary fetch failed (so a banner can offer a retry), else null. */

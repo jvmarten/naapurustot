@@ -2,7 +2,8 @@
  * Statistical-area identifiers, for every country the map covers.
  *
  * An area id is the publisher's own code, stored bare — Finland's 5-digit Paavo postal
- * code (`00100`), Sweden's SCB DeSO code (`0180C1090`). The formats live in
+ * code (`00100`), Sweden's SCB DeSO code (`0180C1090`), Norway's SSB delområde code
+ * (`03010100`). The formats live in
  * `countries.ts` (`CountryDef.area`) and are disjoint, so an id names its country
  * without a prefix and every Finnish URL, favourite, note and indexed page stays valid.
  *

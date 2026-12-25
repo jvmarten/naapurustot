@@ -6,15 +6,16 @@ import { describe, it, expect } from 'vitest';
 import { isAreaId, normalizeAreaId, countryOf } from '../utils/areaId';
 
 describe('isAreaId', () => {
-  it('accepts Finnish postal codes and Swedish DeSO codes', () => {
+  it('accepts Finnish postal codes, Swedish DeSO codes and Norwegian delområde codes', () => {
     expect(isAreaId('00100')).toBe(true);
     expect(isAreaId('99999')).toBe(true);
     expect(isAreaId('0180C1090')).toBe(true);
     expect(isAreaId('2584A0010')).toBe(true);
+    expect(isAreaId('03010100')).toBe(true);
   });
 
   it('rejects near misses', () => {
-    for (const s of ['0010', '001000', '0180D1090', '0180c1090', '0180C109', 'helsinki_metro', '', ' 00100']) {
+    for (const s of ['0010', '001000', '0180D1090', '0180c1090', '0180C109', '03010101', '0301010', 'helsinki_metro', '', ' 00100']) {
       expect(isAreaId(s)).toBe(false);
     }
   });
@@ -32,5 +33,6 @@ describe('countryOf', () => {
   it('derives the country from the id format', () => {
     expect(countryOf('00100')).toBe('fi');
     expect(countryOf('0180C1090')).toBe('se');
+    expect(countryOf('03010100')).toBe('no');
   });
 });

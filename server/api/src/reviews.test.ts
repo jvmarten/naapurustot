@@ -65,6 +65,7 @@ test('everyone reads them, with a name and nothing else about the writer', async
   const { reviews } = await list('0180C1090');
   assert.deepEqual(Object.keys(reviews[0]).sort(), ['comment', 'id', 'name', 'rating', 'updatedAt']);
   assert.equal(reviews[0].name, 'Pro Käyttäjä');
+  assert.equal((await list('03010800')).average, null);
   assert.equal((await list('00100')).average, null);
 });
 

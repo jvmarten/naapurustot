@@ -2,14 +2,14 @@
  * The site-wide social cards (public/og-image.png and kindofplace.com's
  * public/og-image-global.png, 1200×630): the
  * wordmark and what the site is beside a quality-index map of every area it covers —
- * Finland's postal-code areas and Sweden's DeSO areas, each coloured by the score the map
+ * Finland's postal-code areas, Sweden's DeSO areas and Norway's delområder, each coloured by the score the map
  * computes (computeQualityIndices with the app's own per-country ranges and calibration),
  * on the app's quality ramp stretched over the 2nd–98th percentile of those scores — the
  * map's "winsorized" display scale — so the legend says worse / better, not numbers.
  * Nothing on it is decorative stand-in data.
  *
- * Run by hand when the coverage or the wording changes (it reads the two ~40 MB build
- * inputs, so it is not part of build:data):
+ * Run by hand when the coverage or the wording changes (it reads the build
+ * inputs, ~40 MB each, so it is not part of build:data):
  *   node scripts/build_og_image.mjs
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -18,14 +18,15 @@ import { fileURLToPath } from 'node:url';
 import { Resvg } from '@resvg/resvg-js';
 import { computeQualityIndices } from '../src/utils/qualityIndex.ts';
 import { loadCountryRanges } from './lib/countryRanges.mjs';
+import { ABROAD, loadCountryFeatures } from './lib/country-files.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const W = 1200, H = 630;
 
 const read = (f) => JSON.parse(readFileSync(join(ROOT, 'public', 'data', f), 'utf-8'));
 const fi = read('metro_neighborhoods.geojson').features;
-const se = read('se_deso.geojson').features;
-const features = [...fi, ...se].filter((f) => f.geometry);
+const abroad = ABROAD.flatMap((c) => loadCountryFeatures(ROOT, c));
+const features = [...fi, ...abroad].filter((f) => f.geometry);
 computeQualityIndices(features, undefined, loadCountryRanges(ROOT));
 
 // Web Mercator, fitted into the map box on the card's right.
@@ -89,7 +90,7 @@ const mapPaths = [...byColour].map(([c, d]) =>
   `    <path d="${d}" fill="${c}" stroke="${c}" stroke-width="0.6" stroke-linejoin="round"/>`).join('\n');
 
 const fmt = (n) => n.toLocaleString('fi-FI').replace(/\u00a0/g, '\u2009');
-const areas = fmt(fi.length + se.length);
+const areas = fmt(fi.length + abroad.length);
 const FONT = "Inter, 'Segoe UI', system-ui, sans-serif";
 
 // The ramp again, as the legend under the headline figures.
@@ -128,7 +129,7 @@ ${mapPaths}
 
 ${stat(72, c.areas, c.labels[0])}
 ${stat(290, '100+', c.labels[1])}
-${stat(470, '140', c.labels[2])}
+${stat(470, '225', c.labels[2])}
 
   <text x="72" y="522" font-family="${FONT}" font-weight="600" font-size="16" letter-spacing="1.5" fill="#94a3b8">${c.index}</text>
   <rect x="72" y="536" width="272" height="10" rx="5" fill="url(#ramp)"/>
@@ -140,12 +141,12 @@ ${stat(470, '140', c.labels[2])}
 const CARDS = {
   'og-image.png': {
     logo: ['naapurustot', '.fi'], headline: ['Löydä paras', 'asuinalue kartalta'],
-    line: 'Hinnat, palvelut, koulut, turvallisuus – Suomi ja Ruotsi', areas,
+    line: 'Hinnat, palvelut, koulut, turvallisuus – Suomi, Ruotsi ja Norja', areas,
     labels: ['aluetta', 'karttatasoa', 'seutua'], index: 'LAATUINDEKSI', worse: 'heikompi', better: 'parempi',
   },
   'og-image-global.png': {
     logo: ['kindof', '.place'], headline: ['Find the best', 'place to live'],
-    line: 'Prices, services, schools, safety – Finland and Sweden', areas: (fi.length + se.length).toLocaleString('en-GB'),
+    line: 'Prices, services, schools, safety – Finland, Sweden and Norway', areas: (fi.length + abroad.length).toLocaleString('en-GB'),
     labels: ['areas', 'map layers', 'regions'], index: 'QUALITY INDEX', worse: 'lower', better: 'higher',
   },
 };

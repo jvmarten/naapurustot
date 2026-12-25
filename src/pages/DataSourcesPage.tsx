@@ -1,9 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { LAYERS } from '../utils/colorScales';
+import { LAYERS, countryLabelKey, layerInCountry } from '../utils/colorScales';
 import { getMetricSource, getCoveragePct, formatCoveragePct, isLowCoverage, vintageFreshness, DATA_SOURCE_PUBLISHERS } from '../utils/metrics';
 import { t, getLang, setLang, useI18nVersion, type Lang } from '../utils/i18n';
 import { BRAND, HOME_ONLY } from '../utils/site';
+import { PREFIXED_COUNTRIES, type CountryId } from '../utils/countries';
+
+/** The countries this site shows besides Finland: none on naapurustot.fi. */
+const ABROAD: readonly CountryId[] = HOME_ONLY ? [] : PREFIXED_COUNTRIES.map((c) => c.id);
 
 /**
  * CF-9: Public Data Sources & Methodology page (FI/EN/SV, prerendered).
@@ -53,14 +57,14 @@ export const DataSourcesPage: React.FC<{ lang: Lang }> = ({ lang }) => {
 
   // Distinct publishers actually referenced by the shown layers.
   const usedPublishers = Array.from(
-    new Set(LAYERS.flatMap((l) => [getMetricSource(l.property)?.publisher, HOME_ONLY ? undefined : getMetricSource(l.property, 'se')?.publisher])
+    new Set(LAYERS.flatMap((l) => [getMetricSource(l.property)?.publisher, ...ABROAD.map((c) => getMetricSource(l.property, c)?.publisher)])
       .filter(Boolean) as string[]),
   ).map((id) => ({ id, ...DATA_SOURCE_PUBLISHERS[id] }));
-  // Sweden's layers, each with SCB's own source row (data_sources.json countries.se).
-  const seRows = LAYERS.flatMap((layer) => {
-    const s = HOME_ONLY ? undefined : getMetricSource(layer.property, 'se');
+  // Each other country's layers with its publishers' own source rows (data_sources.json countries).
+  const abroadRows = ABROAD.map((country) => ({ country, rows: LAYERS.flatMap((layer) => {
+    const s = layerInCountry(layer.id, country) ? getMetricSource(layer.property, country) : undefined;
     return s ? [{ layer, s }] : [];
-  });
+  }) }));
 
   // PO-3: optional recency sort. null keeps the original LAYERS order; 'newest'/'oldest'
   // orders by the freshest year in each layer's vintage (yearless rows sort last).
@@ -271,10 +275,12 @@ export const DataSourcesPage: React.FC<{ lang: Lang }> = ({ lang }) => {
           </table>
         </div>
 
+        {abroadRows.map(({ country, rows }) => (
+        <React.Fragment key={country}>
         <h2 className="mt-10 mb-3 text-lg font-semibold text-surface-900 dark:text-white">
-          {t('sources.se_heading')}
+          {t(`city.scope.${country}`)}
         </h2>
-        <p className="mb-3 text-sm text-surface-600 dark:text-surface-400">{t('sources.se_intro')}</p>
+        <p className="mb-3 text-sm text-surface-600 dark:text-surface-400">{t(`sources.${country}_intro`)}</p>
         <div className="overflow-x-auto rounded-xl border border-surface-200 dark:border-surface-800">
           <table className="w-full text-sm border-collapse">
             <thead>
@@ -287,11 +293,11 @@ export const DataSourcesPage: React.FC<{ lang: Lang }> = ({ lang }) => {
               </tr>
             </thead>
             <tbody>
-              {seRows.map(({ layer, s }) => {
-                const cov = getCoveragePct(layer.property, 'se');
+              {rows.map(({ layer, s }) => {
+                const cov = getCoveragePct(layer.property, country);
                 return (
                   <tr key={layer.id} className="border-t border-surface-100 dark:border-surface-800/70 align-top">
-                    <td className="px-3 py-2 text-surface-800 dark:text-surface-200">{t(layer.labelKey)}</td>
+                    <td className="px-3 py-2 text-surface-800 dark:text-surface-200">{t(countryLabelKey(layer, country))}</td>
                     <td className="px-3 py-2">
                       <a href={s.url} target="_blank" rel="noopener noreferrer" className="text-brand-600 dark:text-brand-400 hover:underline">
                         {s.source}
@@ -311,6 +317,8 @@ export const DataSourcesPage: React.FC<{ lang: Lang }> = ({ lang }) => {
             </tbody>
           </table>
         </div>
+        </React.Fragment>
+        ))}
 
         <h2 className="mt-10 mb-3 text-lg font-semibold text-surface-900 dark:text-white">
           {t('sources.publishers_heading')}

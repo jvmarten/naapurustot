@@ -925,90 +925,106 @@ def check_pno_format(features: list) -> list[str]:
     return errors
 
 
-# ── Sweden (scripts/se/) ─────────────────────────────────────────────
-SE_GEOJSON_PATH = GEOJSON_PATH.parent / "se_deso.geojson"
-SE_FEATURE_COUNT = 6160  # DeSO 2025, a fixed SCB classification
-SE_REQUIRED = ["pno", "nimi", "namn", "kunta", "municipality", "city", "lat", "lon", "he_vakiy"]
-SE_PCT_PROPS = [
+# ── The other countries (scripts/se/, scripts/no/) ───────────────────
+# Shares both countries' files may carry; a key a country lacks is simply absent.
+COUNTRY_PCT_PROPS = [
     "elderly_ratio_pct", "foreign_background_pct", "families_with_children_pct",
-    "single_parent_hh_pct", "ownership_rate", "rental_rate", "detached_house_share",
+    "single_person_hh_pct", "single_parent_hh_pct", "ownership_rate", "rental_rate", "detached_house_share",
     "low_economic_standard_pct", "employment_rate", "unemployment_rate", "higher_education_rate",
     "voter_turnout_pct", "party_vote_se_s_pct", "party_vote_se_m_pct", "party_vote_se_sd_pct",
     "party_vote_se_v_pct", "party_vote_se_c_pct", "party_vote_se_kd_pct", "party_vote_se_mp_pct",
     "party_vote_se_l_pct", "broadband_coverage_pct", "new_buildings_pct", "pensioners_6574_pct",
+    "tree_canopy_pct", "walkability_index",
+]
+COUNTRY_REQUIRED = ["pno", "nimi", "namn", "kunta", "municipality", "city", "lat", "lon", "he_vakiy"]
+COUNTRY_COUNTED_DENSITIES = [
+    ("school_count", "school_density"), ("daycare_count", "daycare_density"),
+    ("healthcare_count", "healthcare_density"), ("grocery_count", "grocery_density"),
+    ("restaurant_count", "restaurant_density"),
 ]
 
+COUNTRY_DATASETS = {
+    "se": {
+        "file": "se_deso.geojson",
+        "count": 6160,  # DeSO 2025, a fixed SCB classification
+        "pno": r"\d{4}[A-C]\d{4}",
+        # Brå publishes crime per municipality (fetch_se_crime.py), and rent, house prices,
+        # broadband and road accidents are municipal too (fetch_se_kommun_layers.py); every
+        # DeSO carries its kommun's figure, so these are proxies, as Finland's are on postal.
+        "municipal": ["violent_crime_rate", "property_crime_rate", "crime_index", "crime_index_change_pct",
+                      "rent_sqm_month_sek", "house_price_sek", "house_price_change_pct", "broadband_coverage_pct",
+                      "traffic_accident_rate", "construction_activity", "population_projection_pct",
+                      "job_self_sufficiency", "he_kika", "sickness_days",
+                      "pensioners_6574_pct", "planned_homes_per_1000"],
+    },
+    "no": {
+        "file": "no_tracts.geojson",
+        "count": 1547,  # delområder 2024 on the mainland (Svalbard's one has no geometry)
+        "pno": r"\d{6}00",
+        # SSB publishes these per kommune, some per city district (build_no_geojson.py).
+        "municipal": ["foreign_background_pct", "ownership_rate", "rental_rate", "detached_house_share",
+                      "higher_education_rate", "employment_rate", "unemployment_rate", "job_self_sufficiency",
+                      "he_kika", "house_price_sqm_nok", "avg_construction_year", "construction_activity",
+                      "population_projection_pct", "violent_crime_rate", "property_crime_rate", "crime_index",
+                      "traffic_accident_rate", "voter_turnout_pct", "party_diversity_index"],
+    },
+}
 
-SE_COUNTED_DENSITIES = [
-    ("school_count", "school_density"), ("healthcare_count", "healthcare_density"),
-    ("grocery_count", "grocery_density"), ("restaurant_count", "restaurant_density"),
-]
 
-
-# Brå publishes crime per municipality (fetch_se_crime.py), and rent, house prices,
-# broadband and road accidents are municipal too (fetch_se_kommun_layers.py); every DeSO
-# carries its kommun's figure, so these are proxies on DeSO geometry, as Finland's are on postal.
-SE_MUNICIPAL_PROXIES = ["violent_crime_rate", "property_crime_rate", "crime_index", "crime_index_change_pct",
-                        "rent_sqm_month_sek", "house_price_sek", "house_price_change_pct", "broadband_coverage_pct",
-                        "traffic_accident_rate", "construction_activity", "population_projection_pct",
-                        "job_self_sufficiency", "he_kika", "sickness_days",
-                        "pensioners_6574_pct", "planned_homes_per_1000"]
-
-
-def check_se_registry_provenance(_features: list) -> list[str]:
-    """Sweden's registry section (data_sources.json countries.se.metrics) must match
-    provenance.json countries.se.vintages exactly, both ways, like the Finnish check."""
+def check_country_registry_provenance(country: str) -> list[str]:
+    """A country's registry section (data_sources.json countries.<id>.metrics) must match
+    provenance.json countries.<id>.vintages exactly, both ways, like the Finnish check."""
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     provenance = json.loads(PROVENANCE_PATH.read_text(encoding="utf-8"))
-    reg = registry.get("countries", {}).get("se", {}).get("metrics", {})
-    prov = provenance.get("countries", {}).get("se", {}).get("vintages", {})
-    errors = []
+    reg = registry.get("countries", {}).get(country, {}).get("metrics", {})
+    prov = provenance.get("countries", {}).get(country, {}).get("vintages", {})
+    tag = country.upper()
+    errors = [] if reg else [f"data_sources.json has no countries.{country}.metrics"]
     for prop in sorted(set(reg) | set(prov)):
         if prop not in prov:
-            errors.append(f"SE metric '{prop}' has no vintage in provenance.json countries.se")
+            errors.append(f"{tag} metric '{prop}' has no vintage in provenance.json countries.{country}")
         elif prop not in reg:
-            errors.append(f"SE provenance entry '{prop}' is absent from data_sources.json countries.se")
+            errors.append(f"{tag} provenance entry '{prop}' is absent from data_sources.json countries.{country}")
         elif _normalize_vintage(reg[prop].get("vintage")) != _normalize_vintage(prov[prop]):
-            errors.append(f"SE metric '{prop}' vintage mismatch: {reg[prop].get('vintage')!r} vs {prov[prop]!r}")
+            errors.append(f"{tag} metric '{prop}' vintage mismatch: {reg[prop].get('vintage')!r} vs {prov[prop]!r}")
         elif reg[prop].get("publisher") not in registry.get("publishers", {}):
-            errors.append(f"SE metric '{prop}' names unknown publisher {reg[prop].get('publisher')!r}")
-    for prop in SE_MUNICIPAL_PROXIES:
+            errors.append(f"{tag} metric '{prop}' names unknown publisher {reg[prop].get('publisher')!r}")
+    for prop in COUNTRY_DATASETS[country]["municipal"]:
         if prop in reg and reg[prop].get("is_proxy") is not True:
-            errors.append(f"SE metric '{prop}' is a municipal figure but is not flagged is_proxy:true")
+            errors.append(f"{tag} metric '{prop}' is a municipal figure but is not flagged is_proxy:true")
     return errors
 
 
-def check_se_dataset(_features: list) -> list[str]:
-    """se_deso.geojson: every DeSO once, well-formed ids, required props, shares in
+def check_country_dataset(country: str) -> list[str]:
+    """A country's build input: every area once, well-formed ids, required props, shares in
     range, every stored metric registered, and no registered metric entirely empty."""
-    if not SE_GEOJSON_PATH.exists():
-        return []
     import re
-    data = json.loads(SE_GEOJSON_PATH.read_text(encoding="utf-8"))
+    spec = COUNTRY_DATASETS[country]
+    data = json.loads((GEOJSON_PATH.parent / spec["file"]).read_text(encoding="utf-8"))
     feats = data.get("features", [])
     errors = []
-    if len(feats) != SE_FEATURE_COUNT:
-        errors.append(f"expected {SE_FEATURE_COUNT} DeSO features, found {len(feats)}")
+    if len(feats) != spec["count"]:
+        errors.append(f"expected {spec['count']} features, found {len(feats)}")
     seen = set()
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     # Client-derived metrics (stored: false) have no column to fill, as in Finland's check.
-    reg = {k: e for k, e in registry.get("countries", {}).get("se", {}).get("metrics", {}).items()
+    reg = {k: e for k, e in registry.get("countries", {}).get(country, {}).get("metrics", {}).items()
            if e.get("stored", True) is not False}
     filled = {k: 0 for k in reg}
     for f in feats:
         p = f.get("properties", {})
         pno = p.get("pno")
-        if not isinstance(pno, str) or not re.fullmatch(r"\d{4}[A-C]\d{4}", pno):
-            errors.append(f"invalid DeSO code {pno!r}")
+        if not isinstance(pno, str) or not re.fullmatch(spec["pno"], pno):
+            errors.append(f"invalid area code {pno!r}")
         if pno in seen:
-            errors.append(f"duplicate DeSO {pno}")
+            errors.append(f"duplicate area {pno}")
         seen.add(pno)
-        for k in SE_REQUIRED:
+        for k in COUNTRY_REQUIRED:
             if p.get(k) in (None, ""):
                 errors.append(f"{pno}: missing {k}")
-        if not str(p.get("city", "")).startswith("se_"):
-            errors.append(f"{pno}: region {p.get('city')!r} lacks the se_ prefix")
-        for k in SE_PCT_PROPS:
+        if not str(p.get("city", "")).startswith(f"{country}_"):
+            errors.append(f"{pno}: region {p.get('city')!r} lacks the {country}_ prefix")
+        for k in COUNTRY_PCT_PROPS:
             v = p.get(k)
             if v is not None and not (0 <= v <= 100):
                 errors.append(f"{pno}: {k}={v} outside 0–100")
@@ -1017,12 +1033,12 @@ def check_se_dataset(_features: list) -> list[str]:
                 filled[k] += 1
         if not f.get("geometry"):
             errors.append(f"{pno}: no geometry")
-        for count_key, density_key in SE_COUNTED_DENSITIES:
+        for count_key, density_key in COUNTRY_COUNTED_DENSITIES:
             if (p.get(count_key) or 0) > 0 and p.get(density_key) == 0:
                 errors.append(f"{pno}: {count_key}={p.get(count_key)} but {density_key}=0")
     for k, n in filled.items():
         if n == 0:
-            errors.append(f"SE registry metric '{k}' is empty in se_deso.geojson")
+            errors.append(f"{country.upper()} registry metric '{k}' is empty in {spec['file']}")
     return errors[:50]
 
 
@@ -1061,7 +1077,7 @@ def main() -> int:
             ("Distributed proxy flags", check_distributed_proxy_flags([])),
             ("Derived proxy inheritance", check_derived_proxy_inheritance([])),
             ("Provenance vintage match", check_provenance_vintage_match([])),
-            ("Sweden registry vs provenance", check_se_registry_provenance([])),
+            *((f"{c.upper()} registry vs provenance", check_country_registry_provenance(c)) for c in COUNTRY_DATASETS),
         ])
 
     print(f"Validating {path} ...")
@@ -1094,8 +1110,8 @@ def main() -> int:
         ("Coverage regression", check_coverage_regression(features)),
         ("Geometries", check_geometries(features)),
         ("Postal code format", check_pno_format(features)),
-        ("Sweden registry vs provenance", check_se_registry_provenance(features)),
-        ("Sweden dataset", check_se_dataset(features)),
+        *((f"{c.upper()} registry vs provenance", check_country_registry_provenance(c)) for c in COUNTRY_DATASETS),
+        *((f"{c.upper()} dataset", check_country_dataset(c)) for c in COUNTRY_DATASETS),
     ])
 
 

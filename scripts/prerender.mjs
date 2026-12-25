@@ -31,7 +31,8 @@ import { buildStubHtml, AREA_PREFIX as ALIAS_AREA_PREFIX } from './update_slug_a
 // each assembled page turns that into a loud build failure instead of ~9,000 broken
 // pages. Pure + side-effect-free, and unit-tested in prerenderOutput.test.ts.
 import { assertHeadIntegrity, stripHomeOnlyPreloads } from './prerender-lib.mjs';
-import { loadSwedishAreas, generateSePage } from './prerender-se.mjs';
+import { loadCountryFeatures, loadRegionAverages, generateCountryPage } from './prerender-countries.mjs';
+import { ABROAD } from './lib/country-files.mjs';
 // The app's data-processing functions, reused at build time so each page can
 // embed a render-ready payload. Both modules have type-only imports, so Node's
 // TypeScript stripping (Node 22.18+/24) loads them without a build step.
@@ -359,6 +360,8 @@ function slugify(text) {
     .replace(/ä/g, 'a')
     .replace(/ö/g, 'o')
     .replace(/å/g, 'a')
+    .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '-')
@@ -2001,28 +2004,28 @@ for (const feature of features) {
 
 console.log(`Prerendered ${count} neighbourhoods (${count * 3} HTML files, ${cardsWritten} social cards in dist/og/).`);
 
-// Sweden's DeSO areas, same three routes (scripts/prerender-se.mjs: no social card, no
+// The other countries' areas, same three routes (scripts/prerender-countries.mjs: no social card, no
 // oEmbed, no FAQ — see the module docstring for why).
 {
-  const { features: seFeatures, regionAverages } = loadSwedishAreas(ROOT);
-  const seCtx = {
+  const countryCtx = {
     template, LOCALES, LOCALE_TAG, escapeHtml, toSlug, getRegionName, localizeOgLocale,
-    BUILD_DATE: String(BUILD_METADATA.generated || '').slice(0, 10), regionAverages,
+    BUILD_DATE: String(BUILD_METADATA.generated || '').slice(0, 10), regionAverages: loadRegionAverages(ROOT),
   };
-  const SE_DIRS = { fi: ['alue'], en: ['en', 'area'], sv: ['sv', 'omrade'] };
-  let seCount = 0;
-  for (const feature of seFeatures) {
-    const slug = toSlug(feature.properties.pno, feature.properties.nimi);
-    for (const lang of ['fi', 'en', 'sv']) {
-      const html = generateSePage(feature, lang, seCtx);
-      assertHeadIntegrity(html, { context: `${SE_DIRS[lang].join('/')}/${slug}`, expectProfilePayload: true, expectThemeGuard: true });
-      const dir = join(DIST, ...SE_DIRS[lang], slug);
-      mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, 'index.html'), html);
+  const DIRS = { fi: ['alue'], en: ['en', 'area'], sv: ['sv', 'omrade'] };
+  for (const country of ABROAD) {
+    const countryFeatures = loadCountryFeatures(ROOT, country);
+    for (const feature of countryFeatures) {
+      const slug = toSlug(feature.properties.pno, feature.properties.nimi);
+      for (const lang of ['fi', 'en', 'sv']) {
+        const html = generateCountryPage(feature, lang, countryCtx);
+        assertHeadIntegrity(html, { context: `${DIRS[lang].join('/')}/${slug}`, expectProfilePayload: true, expectThemeGuard: true });
+        const dir = join(DIST, ...DIRS[lang], slug);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, 'index.html'), html);
+      }
     }
-    seCount++;
+    console.log(`Prerendered ${countryFeatures.length} areas of ${country} (${countryFeatures.length * 3} HTML files).`);
   }
-  console.log(`Prerendered ${seCount} Swedish areas (${seCount * 3} HTML files).`);
 }
 
 // IN-8: write redirect stubs for retired slugs. When a Paavo refresh renames an

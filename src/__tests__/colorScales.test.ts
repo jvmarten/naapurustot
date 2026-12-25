@@ -128,8 +128,8 @@ describe('buildFillColorExpression', () => {
   });
 
   it('includes all stops and colors in interpolation', () => {
-    // A comparable layer: one ramp (a not-comparable one wraps two, crossCountryScales.test).
-    const layer = getLayerById('elderly_ratio');
+    // A comparable layer: one ramp (a not-comparable one wraps one per country, crossCountryScales.test).
+    const layer = getLayerById('population_density');
     const expr = buildFillColorExpression(layer) as unknown as unknown[];
     const interpolation = expr[2] as unknown[];
     // 3 header items + 2 per stop (value, color)

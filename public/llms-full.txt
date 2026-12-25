@@ -1,7 +1,7 @@
 # naapurustot.fi — full reference for AI assistants and language models
 
 > naapurustot.fi is a free, independent web map for comparing and exploring
-> neighbourhoods across Finland and Sweden. It visualises 50+ official open-data
+> neighbourhoods across Finland, Sweden and Norway. It visualises 50+ official open-data
 > indicators for all 3,018 Finnish postal-code areas (69 sub-regions, seutukunnat)
 > and all 6,160 Swedish DeSO areas (71 FA25 regions), in Finnish, English and Swedish. This document is a complete, self-contained
 > reference describing what the service covers, how its data is defined and
@@ -195,14 +195,16 @@ data is available. This catalogue is generated from the live layer registry.
 - **Median Income**
 - **Disposable Income**
 - **Economic standard (Sweden)**
+- **Household income (Norway)**
 - **Low-income Share**
 - **Low economic standard (Sweden)**
 - **Job Self-sufficiency** — Jobs located in the area per 100 employed residents (tp_tyopy / pt_tyoll). Above 100 = a net job importer / employment hub; below 100 = a residential area residents commute out of.
 - **Unemployment Rate**
-- **Employment Rate** — Employed residents per 100 residents aged 20–64 — the same definition in Finland and Sweden.
+- **Employment Rate** — Employed residents per 100 residents aged 20–64 — the same definition in Finland and Sweden; ages 20–66 in Norway.
 - **Higher Education**
 - **Property Prices**
 - **Average detached-house price**
+- **Home price per m² (Norway)**
 - **Municipal tax rate (%)**
 - **Tech Sector Jobs**
 - **Healthcare Workers**

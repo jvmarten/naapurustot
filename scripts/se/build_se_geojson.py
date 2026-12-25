@@ -89,8 +89,8 @@ def load(name: str):
     return json.loads((HERE / name).read_text())
 
 
-def simplified_geometry() -> dict[str, dict]:
-    raw = HERE / "cache" / "deso_2025_land.geojson"
+def simplified_geometry(raw: Path = HERE / "cache" / "deso_2025_land.geojson") -> dict[str, dict]:
+    """Shared with scripts/no/build_no_geojson.py, so both countries' shapes are cut alike."""
     if not raw.exists():
         raise SystemExit(f"{raw} missing — run fetch_se_boundaries.py, then clip_deso_land.py")
     with tempfile.TemporaryDirectory() as tmp:
@@ -442,7 +442,7 @@ export const SE_REGION_ROWS: readonly (readonly [SeRegionId, number, number, num
 """)
 
 
-def write_outlines(features: list[dict]) -> None:
+def write_outlines(features: list[dict], out_path: Path = OUTLINES) -> None:
     """FA25 region outlines: the region's DeSOs dissolved on their shared arcs
     (topomerge), simplified, as scripts/se/fa25_outlines.geojson. build:data merges this
     with Finland's seutukunta outlines into src/data/region_outlines.topojson."""
@@ -463,7 +463,7 @@ def write_outlines(features: list[dict]) -> None:
         g = drop_small_parts(f["geometry"], OUTLINE_MIN_PART_KM2)
         out.append({"type": "Feature", "properties": {"region": f["id"]},
                     "geometry": {"type": g["type"], "coordinates": round_coords(g["coordinates"])}})
-    OUTLINES.write_text(json.dumps({"type": "FeatureCollection", "features": out}, separators=(",", ":")) + "\n")
+    out_path.write_text(json.dumps({"type": "FeatureCollection", "features": out}, separators=(",", ":")) + "\n")
 
 
 def main() -> None:
