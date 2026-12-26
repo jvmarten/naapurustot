@@ -12,7 +12,7 @@ country's figure is the resident-weighted average of its areas.
 | These regions (`region`) | the loaded areas' own spread | Standing among what is on the map |
 
 `country` is offered where it differs from `all`: another country than Finland on the map, or regions of two
-countries. The World view is always on the shared scale, and naapurustot.fi has no such choice.
+countries. The World view is always on the shared scale and opens with each country as one area, scored as the resident-weighted average of its areas (its regions are one click away), and naapurustot.fi has no such choice.
 
 ## Method
 

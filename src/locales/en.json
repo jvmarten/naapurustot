@@ -866,6 +866,7 @@
   "panel.employed": "Employed",
   "panel.employment_rate": "Employment Rate (%)",
   "panel.explore_postal_codes": "Explore postal code areas",
+  "panel.explore_regions": "Explore regions",
   "panel.region_overview": "Sub-region overview",
   "panel.explore_postal_codes_se": "Explore neighbourhood areas",
   "panel.foreign_lang": "Foreign-Language Speakers",
@@ -2096,6 +2097,8 @@
   "city.nl_zuid_limburg": "Zuid-Limburg",
   "city.nl_flevoland": "Flevoland",
   "areas.label": "Area size",
+  "areas.countries": "Countries",
+  "areas.regions": "Regions",
   "areas.large": "Larger areas",
   "areas.small": "Smaller areas"
 }

@@ -81,8 +81,9 @@ interface MapProps {
    *  "switch to / show both" for a neighbouring region. Omitted → no region taps. */
   onRegionClick?: (region: string | null) => void;
   /** The national view narrowed to one country: the background region outlines show
-   *  only that country's regions too. Null/omitted → both countries. */
-  country?: CountryId | null;
+   *  only that country's regions too. Null/omitted → every country; 'none' → no regions,
+   *  under countries drawn whole. */
+  country?: CountryId | 'none' | null;
   /** Countries whose data is on the map: their borders are drawn strong, others faint. */
   dataCountries?: readonly CountryId[];
 }
@@ -286,8 +287,9 @@ function planningPopupHtml(p: Record<string, string>): string {
 const SEUTUKUNNAT_SOURCE_ID = 'seutukunnat-boundaries';
 const SEUTUKUNNAT_LINE_LAYER = 'seutukunnat-boundary-line';
 /** Outline features carry `region`, whose id is prefixed outside HOME (countries.ts). */
-function outlineCountryFilter(country: CountryId | null): maplibregl.FilterSpecification | null {
+function outlineCountryFilter(country: CountryId | 'none' | null): maplibregl.FilterSpecification | null {
   if (!country) return null;
+  if (country === 'none') return ['==', ['get', 'region'], ''] as maplibregl.FilterSpecification;
   const prefix = ['slice', ['get', 'region'], 0, 3];
   return (country === HOME_COUNTRY
     ? ['all', ...PREFIXED_COUNTRIES.map((c) => ['!=', prefix, c.regionPrefix])]

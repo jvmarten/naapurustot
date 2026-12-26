@@ -5,6 +5,7 @@ import type { CityId, NeighborhoodProperties } from './metrics';
 import { scaleComposite, setQualityScaleCohort, type QualityCohortHistogram } from './qualityScale';
 import { computeChangeMetrics, computeMetroAverages } from './metrics';
 import { REGIONS } from './regions';
+import { countryDef, isCountryId, placeKey, regionCountry } from './countries';
 import { t } from './i18n';
 // CF-8: the per-region aggregation is shared with the build-time
 // region_aggregates.json artifact (and lives in a Vite-free module so the build
@@ -34,9 +35,9 @@ function ensureOutlinesLoaded(): Promise<void> {
         return res.json() as Promise<Topology>;
       })
       .then((topo) => {
-        const objectName = Object.keys(topo.objects ?? {})[0];
-        if (objectName) {
-          const decoded = feature(topo, topo.objects[objectName]);
+        // `regions`, and `countries`: each country as one shape, under its country id.
+        for (const object of Object.values(topo.objects ?? {})) {
+          const decoded = feature(topo, object);
           const features = decoded.type === 'FeatureCollection' ? decoded.features : [decoded];
           for (const f of features) {
             // region_outlines.topojson keys each boundary by its regions.ts region id.
@@ -105,6 +106,7 @@ function concatPolygonsFallback(cityFeatures: Feature[]): MultiPolygon | Polygon
 // is invalidated on the next call once outlines become available.
 interface MetroAreaCache {
   sourceFeatures: Feature[];
+  byCountry: boolean;
   usedOutlines: boolean;
   perCity: Map<CityId, {
     features: Feature[];
@@ -144,6 +146,13 @@ export function clearMetroAreaCache(opts?: { qualityIndexOnly?: boolean }): void
   }
 }
 
+/** What names a region's or a country's feature. `city` carries the country's region prefix,
+ *  which is how the fill picks a country's own colour scale (colorScales.ts). */
+function identity(id: string): Record<string, unknown> {
+  const name = t(placeKey(id));
+  return { pno: id, nimi: name, namn: name, kunta: null, city: isCountryId(id) ? countryDef(id).regionPrefix || id : id, _isMetroArea: true };
+}
+
 /**
  * Build seutukunta features for the "all cities" view.
  *
@@ -158,6 +167,8 @@ export function clearMetroAreaCache(opts?: { qualityIndexOnly?: boolean }): void
  * regions — get identical hover and click behavior: hovering shows a tooltip,
  * clicking opens the (empty) panel.
  *
+ * `byCountry` builds one feature per country instead, from the same areas.
+ *
  * Returns a FeatureCollection. Until the boundary file has loaded (the
  * preloadUnion fetch), only data regions are emitted; the
  * `useAllCitiesUnionPreload` hook ensures it is awaited before the all-cities
@@ -165,13 +176,18 @@ export function clearMetroAreaCache(opts?: { qualityIndexOnly?: boolean }): void
  */
 export function buildMetroAreaFeatures(
   allFeatures: Feature[],
+  byCountry = false,
 ): FeatureCollection {
   // Discover city IDs dynamically from data, but only include known regions
   const knownRegions = new Set(Object.keys(REGIONS));
+  const groupOf = (f: Feature): CityId | null => {
+    const city = (f.properties as NeighborhoodProperties)?.city;
+    return !city || !knownRegions.has(city) ? null : byCountry ? regionCountry(city) as CityId : city;
+  };
   const cityIdSet = new Set<CityId>();
   for (const f of allFeatures) {
-    const city = (f.properties as NeighborhoodProperties)?.city;
-    if (city && knownRegions.has(city)) cityIdSet.add(city);
+    const id = groupOf(f);
+    if (id) cityIdSet.add(id);
   }
   const cityIds = [...cityIdSet];
 
@@ -183,16 +199,15 @@ export function buildMetroAreaFeatures(
   if (
     !metroAreaCache ||
     metroAreaCache.sourceFeatures !== allFeatures ||
+    metroAreaCache.byCountry !== byCountry ||
     (!metroAreaCache.usedOutlines && hasOutlines)
   ) {
     const grouped: Record<string, Feature[]> = {};
     for (const id of cityIds) grouped[id] = [];
 
     for (const f of allFeatures) {
-      const city = (f.properties as NeighborhoodProperties)?.city;
-      if (city && grouped[city]) {
-        grouped[city].push(f);
-      }
+      const id = groupOf(f);
+      if (id) grouped[id].push(f);
     }
 
     const perCity = new Map<CityId, MetroAreaCache['perCity'] extends Map<CityId, infer V> ? V : never>();
@@ -212,7 +227,7 @@ export function buildMetroAreaFeatures(
       });
     }
 
-    metroAreaCache = { sourceFeatures: allFeatures, usedOutlines: hasOutlines, perCity, averages: null, qiDirty: false };
+    metroAreaCache = { sourceFeatures: allFeatures, byCountry, usedOutlines: hasOutlines, perCity, averages: null, qiDirty: false };
   }
 
   // Recompute per-city averages only when invalidated.
@@ -271,12 +286,7 @@ export function buildMetroAreaFeatures(
       ...averages,
       ...(regionQi != null ? { quality_display: scaleComposite(regionQi) } : {}),
       ...cached.trendHistories,
-      pno: cityId,
-      nimi: t(`city.${cityId}`),
-      namn: t(`city.${cityId}`),
-      kunta: null,
-      city: cityId,
-      _isMetroArea: true,
+      ...identity(cityId),
     };
 
     features.push({
@@ -300,17 +310,13 @@ export function buildMetroAreaFeatures(
   // hover and click behave identically — the panel opens, just empty.
   const dataRegions = new Set<string>(cityIds);
   for (const [regionId, geometry] of outlinesByCity) {
+    if (byCountry) break;
     if (dataRegions.has(regionId)) continue;
     if (!knownRegions.has(regionId)) continue;
     features.push({
       type: 'Feature',
       properties: {
-        pno: regionId,
-        nimi: t(`city.${regionId}`),
-        namn: t(`city.${regionId}`),
-        kunta: null,
-        city: regionId,
-        _isMetroArea: true,
+        ...identity(regionId),
         _noData: true,
       },
       geometry,
@@ -342,7 +348,8 @@ export function buildMetroAreaFeatures(
  * postal borders.
  *
  * `qualityCohort` is the national postal composite distribution that ships in the same
- * artifact. It is what lets this path honour the selected quality display scale at all:
+ * artifact. `byCountry`: the records are the artifact's `countries`.
+ * The cohort is what lets this path honour the selected quality display scale at all:
  * nothing here ever loads the 3,018 postal areas, so applyQualityScale never runs, and
  * without a cohort every non-raw mode collapsed back to the raw composite on the
  * default landing.
@@ -351,6 +358,7 @@ export function buildMetroAreaFeaturesFromAggregates(
   regions: Record<string, RegionAggregateRecord>,
   qualityCohort?: QualityCohortHistogram,
   ownCountry = false,
+  byCountry = false,
 ): FeatureCollection {
   if (qualityCohort?.length) setQualityScaleCohort(qualityCohort);
 
@@ -359,7 +367,7 @@ export function buildMetroAreaFeaturesFromAggregates(
   const dataRegions = new Set<string>();
 
   for (const cityId of Object.keys(regions)) {
-    if (!knownRegions.has(cityId)) continue;
+    if (byCountry ? !isCountryId(cityId) : !knownRegions.has(cityId)) continue;
     const geometry = outlinesByCity.get(cityId);
     if (!geometry) continue; // outline not loaded yet — emitted on the unionReady rebuild
     dataRegions.add(cityId);
@@ -375,12 +383,7 @@ export function buildMetroAreaFeaturesFromAggregates(
         ...record,
         quality_index: regionQi,
         ...(regionQi != null ? { quality_display: scaleComposite(regionQi) } : {}),
-        pno: cityId,
-        nimi: t(`city.${cityId}`),
-        namn: t(`city.${cityId}`),
-        kunta: null,
-        city: cityId,
-        _isMetroArea: true,
+        ...identity(cityId),
       },
       geometry,
     });
@@ -389,17 +392,13 @@ export function buildMetroAreaFeaturesFromAggregates(
   // Mirror buildMetroAreaFeatures: emit a gray feature for every seutukunta WITHOUT
   // ingested data so all 69 regions are present, hoverable and clickable.
   for (const [regionId, geometry] of outlinesByCity) {
+    if (byCountry) break;
     if (dataRegions.has(regionId)) continue;
     if (!knownRegions.has(regionId)) continue;
     features.push({
       type: 'Feature',
       properties: {
-        pno: regionId,
-        nimi: t(`city.${regionId}`),
-        namn: t(`city.${regionId}`),
-        kunta: null,
-        city: regionId,
-        _isMetroArea: true,
+        ...identity(regionId),
         _noData: true,
       },
       geometry,

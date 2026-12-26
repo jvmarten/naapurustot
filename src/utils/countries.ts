@@ -49,9 +49,12 @@ export function countryDef(id: CountryId): CountryDef {
   return COUNTRIES.find((c) => c.id === id)!;
 }
 
-/** Country of a region id: the one whose prefix it carries, else HOME. */
+/** Whether `id` names a whole country, as the World view's country shapes do. */
+export const isCountryId = (id: string): id is CountryId => (COUNTRY_IDS as readonly string[]).includes(id);
+
+/** Country of a region id (the one whose prefix it carries, else HOME) or of a country id. */
 export function regionCountry(id: string): CountryId {
-  for (const c of PREFIXED_COUNTRIES) if (id.startsWith(c.regionPrefix)) return c.id;
+  for (const c of PREFIXED_COUNTRIES) if (id === c.id || id.startsWith(c.regionPrefix)) return c.id;
   return HOME_COUNTRY;
 }
 
@@ -63,6 +66,9 @@ export function areaCountry(id: string): CountryId | null {
   for (const c of COUNTRIES) if (c.area.test(id)) return c.id;
   return null;
 }
+
+/** The locale key of a region's or a country's name. */
+export const placeKey = (id: string): string => (isCountryId(id) ? `city.scope.${id}` : `city.${id}`);
 
 /** HOME-first lookup in a per-country table: the country's own entry, else `fallback`. */
 export function forCountry<T>(table: Partial<Record<CountryId, T>> | undefined, country: CountryId | null | undefined, fallback: T): T {

@@ -18,6 +18,7 @@ import {
 } from '../utils/similarity';
 import type { WizardAnswers } from './useWizardProfile';
 import { deserializeWizardProfile } from './useWizardProfile';
+import { isCountryId } from '../utils/countries';
 import { isAreaId, type CountryId } from '../utils/areaId';
 import { BRAND, DEFAULT_VIEW } from '../utils/site';
 
@@ -125,12 +126,16 @@ interface UrlState {
   planning: boolean;
   /** `areas=small`: the finer areas of a country that has two levels (Sweden's DeSO). */
   fine: boolean;
+  /** The World view drawn as regions (`areas=regions`) or as whole countries. */
+  worldAreas: 'countries' | 'regions' | null;
 }
 
 /** CF-1: the extra analytical state the URL can carry beyond pno/layer/compare/city. */
 export interface ExtraUrlState {
   scope?: UrlScope;
   fine?: boolean;
+  /** The World view drawn as regions; whole countries are its default and left out. */
+  worldRegions?: boolean;
   year?: number | null;
   colorblind?: ColorblindType;
   lang?: Lang;
@@ -452,6 +457,7 @@ function parseUrl(): UrlState {
   const langRaw = searchParams.get('lang');
   const refRaw = searchParams.get('ref');
   const planRaw = searchParams.get('plan');
+  const areasRaw = searchParams.get('areas');
 
   const cityParam = parseCityParam(city);
 
@@ -460,7 +466,7 @@ function parseUrl(): UrlState {
   else if (qwRaw) weights = deserializeWeightDiff(qwRaw);
 
   return {
-    pno: pno && (VALID_CITIES.has(pno) || isAreaId(pno)) ? pno : null,
+    pno: pno && (VALID_CITIES.has(pno) || isCountryId(pno) || isAreaId(pno)) ? pno : null,
     layer: layer && VALID_LAYER_IDS.has(layer) ? (layer as LayerId) : null,
     compare: compare
       ? compare.split(',').filter((p) => isAreaId(p) || VALID_CITIES.has(p))
@@ -484,7 +490,8 @@ function parseUrl(): UrlState {
     draw: drawRaw ? deserializeDraw(drawRaw) : null,
     wizardProfile: wpRaw ? deserializeWizardProfile(wpRaw) : null,
     planning: planRaw === '1',
-    fine: searchParams.get('areas') === 'small',
+    fine: areasRaw === 'small',
+    worldAreas: areasRaw === 'countries' || areasRaw === 'regions' ? areasRaw : null,
   };
 }
 
@@ -571,6 +578,7 @@ function serializeUrlParams(pno: string | null, layer: LayerId, comparePnos: str
   // CF-2: kaavat & hankkeet overlay toggle (plain boolean flag).
   if (extras.planning) params.set('plan', '1');
   if (extras.fine) params.set('areas', 'small');
+  else if (extras.worldRegions) params.set('areas', 'regions');
   return params;
 }
 
@@ -636,7 +644,7 @@ export function buildViewportShareUrl(viewport: UrlViewport | null): string {
  *  URL before the restoration effect has consumed them (e.g., pinned neighborhoods). */
 export function useSyncUrlState(pno: string | null, layer: LayerId, comparePnos: string[] = [], city: string = DEFAULT_VIEW, ready = true, extras: ExtraUrlState = {}) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine } = extras;
+  const { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine, worldRegions } = extras;
   // Depend on serialized keys, not object/array references, so an unchanged value
   // never re-triggers the URL write.
   const filterKey = filters && filters.length > 0 ? serializeFilters(filters) : '';
@@ -649,8 +657,8 @@ export function useSyncUrlState(pno: string | null, layer: LayerId, comparePnos:
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (!ready) return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-    timerRef.current = setTimeout(() => writeUrl(pno, layer, comparePnos, city, { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine }), 100);
+    timerRef.current = setTimeout(() => writeUrl(pno, layer, comparePnos, city, { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine, worldRegions }), 100);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- object/array extras are tracked via their serialized *Key deps
-  }, [pno, layer, comparePnos, city, ready, scope, year, colorblind, lang, ref, filterKey, weightsKey, isoKey, shortlistKey, affKey, simwKey, drawKey, planning, fine]);
+  }, [pno, layer, comparePnos, city, ready, scope, year, colorblind, lang, ref, filterKey, weightsKey, isoKey, shortlistKey, affKey, simwKey, drawKey, planning, fine, worldRegions]);
 }

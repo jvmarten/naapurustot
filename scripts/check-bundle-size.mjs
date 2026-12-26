@@ -225,7 +225,8 @@ import { join } from 'node:path';
 // Sweden's same step cost 8,288. Norwegian area data stays out of JS.)
 // → 360700 B (2026-12-26: one quality scale for every country and the own-country
 // comparison: a second set of ranges per country, the three-way switch, its strings).
-const BUDGET = 360_700;
+// → 361100 B (2026-12-26: the World view's Countries / Regions switch, +420.)
+const BUDGET = 361_100;
 const ASSETS_DIR = 'dist/assets';
 
 // Second budget: the /live/ realtime sub-app.

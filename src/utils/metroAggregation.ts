@@ -18,7 +18,7 @@ import type { NeighborhoodProperties, TrendDataPoint } from './metrics';
 import { computeMetroAverages, computeChangeMetrics, parseTrendSeries } from './metrics.ts';
 import { REGIONS } from './regions.ts';
 import { countryOfId } from './areaId.ts';
-import { HOME_COUNTRY } from './countries.ts';
+import { HOME_COUNTRY, regionCountry } from './countries.ts';
 
 /**
  * Aggregate trend history series across neighborhoods for a metro area.
@@ -141,6 +141,8 @@ export interface RegionAggregatesData {
   national: Record<string, number>;
   /** Per-region (`city`) aggregated property records, keyed by region id. */
   regions: Record<string, RegionAggregateRecord>;
+  /** The same record for each whole country, keyed by country id. */
+  countries?: Record<string, RegionAggregateRecord>;
   /**
    * The national postal composite distribution as ascending `[quality_index, count]`
    * pairs — every one of the 3,018 areas, in ~30 pairs because the composite is an
@@ -175,9 +177,10 @@ export function buildRegionAggregates(allFeatures: Feature[]): RegionAggregatesD
   const grouped = new Map<string, Feature[]>();
   for (const f of allFeatures) {
     const city = (f.properties as NeighborhoodProperties)?.city;
-    if (city && knownRegions.has(city)) {
-      let arr = grouped.get(city);
-      if (!arr) { arr = []; grouped.set(city, arr); }
+    if (!city || !knownRegions.has(city)) continue;
+    for (const key of [city, regionCountry(city)]) {
+      let arr = grouped.get(key);
+      if (!arr) { arr = []; grouped.set(key, arr); }
       arr.push(f);
     }
   }
@@ -200,12 +203,13 @@ export function buildRegionAggregates(allFeatures: Feature[]): RegionAggregatesD
   computeChangeMetrics(synthetic);
 
   const regions: Record<string, RegionAggregateRecord> = {};
+  const countries: Record<string, RegionAggregateRecord> = {};
   for (let i = 0; i < order.length; i++) {
-    regions[order[i]] = synthetic[i].properties as RegionAggregateRecord;
+    (knownRegions.has(order[i]) ? regions : countries)[order[i]] = synthetic[i].properties as RegionAggregateRecord;
   }
 
   // "National" means HOME (Finland): other countries' areas have their own regions here,
   // but averaging them into Finland's figures would move every "vs. whole country" comparison.
   const finnish = allFeatures.filter((f) => countryOfId((f.properties as NeighborhoodProperties)?.pno) === HOME_COUNTRY);
-  return { national: computeMetroAverages(finnish), regions };
+  return { national: computeMetroAverages(finnish), regions, countries };
 }
