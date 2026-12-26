@@ -40,6 +40,8 @@ describe('ReviewsCard', () => {
     render(<ReviewsCard pno="00530" />);
     fireEvent.click(await screen.findByRole('button'));
     expect(screen.getByText(/Oma Nimi/)).toBeInTheDocument();
+    // Hidden inputs stay inside their star: loose, focusing one scrolled the whole page away.
+    for (const r of screen.getAllByRole('radio')) expect(r.closest('label')).toHaveClass('relative');
     fireEvent.click(screen.getByRole('radio', { name: '5/5' }));
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Hyvä' } });
     fireEvent.submit(screen.getByRole('textbox').closest('form')!);

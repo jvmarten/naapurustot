@@ -14,36 +14,25 @@
  *    falls on them too. With shadows off the map's own extrusions are lit from the sun.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import type maplibregl from 'maplibre-gl';
 import { t, fillTemplate } from './i18nBits';
 import { getLang } from '../../../utils/i18n';
 import { sunPosition, sunTimes } from '../../../utils/sun';
 import { BUILDINGS_ID, SOFT_LIGHT, aboveRoadsId } from '../../../utils/map3d';
 import { ShadeLayer, type ShadeState } from './shade/shadeLayer';
-import { drop, setGeo } from './mapUtil';
+import { drop } from './mapUtil';
 import { Note, Panel, type TabProps } from './shared';
-import type { LngLat } from './geo';
+import { SunDome, type SkyPoint, type SunClock } from './sunDome';
 import { TZ, helsinkiInstant, helsinkiToday, nowMinutes } from './time';
 
 /** Below this the view holds more tiles of buildings than the shadow layer keeps at once. */
 const SHADOW_MIN_ZOOM = 13.5;
 /** Play: minutes of sun per second. */
 const PLAY_SPEED = 90;
-/** The sun clock's radius on screen. */
-const CLOCK_PX = 120;
 
 const HM = new Intl.DateTimeFormat('fi-FI', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 const fmtTime = (d: Date | null) => (d ? HM.format(d) : '–');
 const COMPASS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const dir = (az: number) => COMPASS[Math.round(((az % 360) + 360) % 360 / 45) % 8];
-
-/** A point `m` metres from `c` along compass bearing `b`. */
-function along(c: LngLat, b: number, m: number): LngLat {
-  const r = (b * Math.PI) / 180;
-  return [c[0] + (m * Math.sin(r)) / (111320 * Math.cos((c[1] * Math.PI) / 180)), c[1] + (m * Math.cos(r)) / 111320];
-}
-
-const f = (k: string, geometry: GeoJSON.Geometry, up?: number): GeoJSON.Feature<GeoJSON.Geometry, { k: string; up?: number }> => ({ type: 'Feature', properties: { k, up }, geometry });
 
 export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, dark }) => {
   // Off until asked for: nothing is fetched before.
@@ -79,7 +68,7 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, da
     return () => cancelAnimationFrame(id);
   }, [playing]);
 
-  // Zoom in on the point when the tab opens; track zoom for the clock size and shadows.
+  // Zoom in on the point when the tab opens; track zoom for the shadows.
   useEffect(() => {
     if (!map) return;
     if (map.getZoom() < 16) map.easeTo({ center: point, zoom: 16, duration: 800 });
@@ -89,54 +78,26 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, da
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, [map]);
 
-  // The sun clock (after suncalc.org): a ring around the point; the day's sun path inside
-  // it as a sky plot (the centre is the zenith, the ring the horizon); the sunrise and
-  // sunset bearings; and the sun itself on the ring, which goes dark when it has set.
-  // The dial changes with the day, the hand with every frame: a source each.
-  const R = (CLOCK_PX * 78271.517 * Math.cos((point[1] * Math.PI) / 180)) / 2 ** zoom;
-  const dial = useMemo(() => {
-    const ring: LngLat[] = [];
-    for (let i = 0; i <= 72; i++) ring.push(along(point, i * 5, R));
-    const feats = [f('ring', { type: 'LineString', coordinates: ring })];
-    let seg: LngLat[] = [];
-    const flush = () => { if (seg.length > 1) feats.push(f('path', { type: 'LineString', coordinates: seg })); seg = []; };
+  // The sun clock (after suncalc.org), as a dome over the point: sunDome.ts. The path changes
+  // with the day, the sun with every frame.
+  const sky = useMemo(() => {
+    const paths: SkyPoint[][] = [[]];
     for (let m = 0; m <= 1440; m += 10) {
       const p = sunPosition(helsinkiInstant(day, m), point[1], point[0]);
-      if (p.altitude > 0) seg.push(along(point, p.azimuth, R * (1 - p.altitude / 90)));
-      else flush();
+      // From -0.9°: the sun rises and sets with its upper edge, so the arc meets the rim.
+      if (p.altitude > -0.9) paths[paths.length - 1].push([p.azimuth, p.altitude]);
+      else if (paths[paths.length - 1].length) paths.push([]);
     }
-    flush();
-    if (times.sunrise) feats.push(f('rise', { type: 'LineString', coordinates: [point, along(point, sunPosition(times.sunrise, point[1], point[0]).azimuth, R)] }));
-    if (times.sunset) feats.push(f('set', { type: 'LineString', coordinates: [point, along(point, sunPosition(times.sunset, point[1], point[0]).azimuth, R)] }));
-    return { type: 'FeatureCollection' as const, features: feats };
-  }, [point, R, day, times]);
-  const hand = useMemo(() => {
-    const up = pos.altitude > 0 ? 1 : 0;
-    const sunAt = along(point, pos.azimuth, R);
-    return { type: 'FeatureCollection' as const, features: [f('ray', { type: 'LineString', coordinates: [point, sunAt] }, up), f('sun', { type: 'Point', coordinates: sunAt }, up)] };
-  }, [point, R, pos.azimuth, pos.altitude]);
-
+    const bearing = (d: Date | null) => d && sunPosition(d, point[1], point[0]).azimuth;
+    return { point, paths, rise: bearing(times.sunrise), set: bearing(times.sunset) };
+  }, [point, day, times]);
+  const clock = useMemo<SunClock>(() => ({ ...sky, sun: [pos.azimuth, pos.altitude] }), [sky, pos.azimuth, pos.altitude]);
+  const dome = useRef<SunDome | null>(null);
   useEffect(() => {
     if (!map) return;
-    setGeo(map, 'sun', dial);
-    setGeo(map, 'sun-now', hand);
-    if (!map.getLayer('sun-ring')) {
-      const k = (v: string) => ['==', ['get', 'k'], v] as maplibregl.FilterSpecification;
-      const isUp: maplibregl.ExpressionSpecification = ['==', ['get', 'up'], 1];
-      map.addLayer({ id: 'sun-ring', type: 'line', source: 'sun', filter: k('ring'), paint: { 'line-color': '#475569', 'line-width': 1, 'line-opacity': 0.55 } }, 'pt');
-      map.addLayer({ id: 'sun-path', type: 'line', source: 'sun', filter: k('path'), paint: { 'line-color': '#f59e0b', 'line-width': 1.5, 'line-opacity': 0.9 } }, 'pt');
-      map.addLayer({ id: 'sun-rise', type: 'line', source: 'sun', filter: k('rise'), paint: { 'line-color': '#f97316', 'line-width': 2 } }, 'pt');
-      map.addLayer({ id: 'sun-set', type: 'line', source: 'sun', filter: k('set'), paint: { 'line-color': '#b91c1c', 'line-width': 2 } }, 'pt');
-      map.addLayer({ id: 'sun-ray', type: 'line', source: 'sun-now', filter: ['all', k('ray'), isUp] as maplibregl.FilterSpecification, paint: { 'line-color': '#f59e0b', 'line-width': 3 } }, 'pt');
-      map.addLayer({ id: 'sun-ray-down', type: 'line', source: 'sun-now', filter: ['all', k('ray'), ['!', isUp]] as maplibregl.FilterSpecification, paint: { 'line-color': '#475569', 'line-width': 2, 'line-dasharray': [2, 2] } }, 'pt');
-      map.addLayer({ id: 'sun-dot', type: 'circle', source: 'sun-now', filter: k('sun'), paint: {
-        'circle-radius': 10,
-        'circle-color': ['case', isUp, '#fbbf24', '#334155'],
-        'circle-stroke-color': ['case', isUp, '#f59e0b', '#94a3b8'],
-        'circle-stroke-width': 2,
-      } }, 'pt');
-    }
-  }, [map, dial, hand]);
+    if (dome.current && map.getLayer('sun-dome')) dome.current.set(clock);
+    else map.addLayer(dome.current = new SunDome(clock));
+  }, [map, clock]);
 
   // With shadows on, their layer draws the buildings itself, lit and shaded; the map's own
   // plain ones step aside once it has some.
@@ -170,7 +131,7 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, da
 
   useEffect(() => () => {
     if (!map) return;
-    drop(map, ['sun-dot', 'sun-ray-down', 'sun-ray', 'sun-set', 'sun-rise', 'sun-path', 'sun-ring'], ['sun', 'sun-now']);
+    drop(map, ['sun-dome']);
     try { map.setLight(SOFT_LIGHT); } catch { /* gone */ }
   }, [map]);
 

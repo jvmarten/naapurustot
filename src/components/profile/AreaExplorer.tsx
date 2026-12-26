@@ -193,7 +193,9 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     v3.set = (three) => {
       set3d(three);
       m.easeTo(three
-        ? { pitch: 60, bearing: -25, zoom: Math.max(m.getZoom(), 16), duration: 1600 }
+        // On Aurinko it looks south-west: from the south, at Finland's latitude, the sun's
+        // path is seen edge-on, a straight line.
+        ? { pitch: 60, bearing: live.current.tab === 'sun' ? -120 : -25, zoom: Math.max(m.getZoom(), 16), duration: 1600 }
         : { ...m.cameraForBounds(bboxOf(live.current.geom ?? geom), { padding: 48 }), pitch: 0, bearing: 0, duration: 1200 });
     };
     m.addControl(v3, 'top-right');
@@ -307,7 +309,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
       className="relative flex flex-col md:grid md:h-[calc(100dvh-4rem)] md:min-h-[32rem] border-b border-surface-200 dark:border-surface-800">
       <h2 id="explorer-title" className="sr-only">{t('explorer.title')}</h2>
       {search}
-      <div ref={side} onScroll={onSideScroll} className={`min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
+      {/* `relative`: an sr-only input is absolute, and one laid out past this scroller makes the page jump to it on focus. */}
+      <div ref={side} onScroll={onSideScroll} className={`relative min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
         <div className="p-4 md:p-5 space-y-4">
           <div role="tablist" aria-label={t('explorer.title')} className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-200/70 dark:bg-surface-800/70 p-1.5">
             {(canHomes ? [...TABS, 'homes' as const] : TABS).map((id) => (

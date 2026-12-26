@@ -92,7 +92,7 @@ export const ReviewsCard: React.FC<{ pno: string; box?: string }> = ({ pno, box 
             <legend className="text-xs text-surface-600 dark:text-surface-400">{t('reviews.rating')}</legend>
             <div className="flex">
               {[1, 2, 3, 4, 5].map((n) => (
-                <label key={n} className={`cursor-pointer rounded px-0.5 text-3xl leading-none focus-within:ring-2 focus-within:ring-brand-500 ${n <= rating ? 'text-amber-500' : 'text-surface-300 dark:text-surface-700'}`}>
+                <label key={n} className={`relative cursor-pointer rounded px-0.5 text-3xl leading-none focus-within:ring-2 focus-within:ring-brand-500 ${n <= rating ? 'text-amber-500' : 'text-surface-300 dark:text-surface-700'}`}>
                   <input type="radio" name="review-rating" value={n} checked={rating === n} onChange={() => setRating(n)} aria-label={`${n}/5`} className="sr-only" />★
                 </label>
               ))}
