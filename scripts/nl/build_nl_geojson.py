@@ -91,6 +91,13 @@ export const NL_REGION_ROWS: readonly (readonly [NlRegionId, number, number, num
 """)
 
 
+def origin_props(origin: dict, wijk: str) -> dict:
+    """Residents by origin, Europe / outside it (scripts/fetch_origin.py); scripts/apply_origin.py
+    patches the committed file with it."""
+    a = origin["areas"][wijk]
+    return {"origin_europe_pct": a["europe"], "origin_outside_europe_pct": a["outside_europe"]}
+
+
 def main() -> None:
     base = "--base" in sys.argv
     wijken, gemeenten, regions, cbs = load("wijken.json"), load("gemeenten.json"), load("regions.json"), load("cbs.json")
@@ -122,6 +129,7 @@ def main() -> None:
             "crime_index_change_pct": change(rate["2020"], rate["2025"]),
         }
 
+    origin = json.loads((HERE.parent / "origin.json").read_text())["nl"]
     geoms = simplified_geometry(HERE / "cache" / "nl_raw.geojson")
     if set(geoms) != set(wijken):
         raise SystemExit("simplified geometry and wijk list disagree")
@@ -144,6 +152,7 @@ def main() -> None:
             "elderly_ratio_pct": pct(c["age65"], pop),
             "gender_ratio": ratio(c["women"], c["men"]),
             "foreign_background_pct": pct(None if c["origin_nl"] is None else max(0, pop - c["origin_nl"]), pop),
+            **origin_props(origin, w),
             "te_taly": hh,
             "avg_household_size": c["hh_size"],
             "single_person_hh_pct": pct(c["hh_single"], hh),

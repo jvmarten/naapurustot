@@ -38,6 +38,8 @@ Each has a legend or panel note (`note.nl_*`).
 - **Education covers ages 15–75, employment 15–74** unlike in the other countries, so both
   have their own colour scales. CBS leaves income, education and work out in 250–350 small wijken.
 - **Foreign background** counts a person with one parent born abroad.
+- **Origin by world region** (`scripts/fetch_origin.py`): Europe and outside Europe per wijk, blank
+  under 100 residents, where CBS's rounding to 5 swamps the share. Türkiye counts as Asia.
 - **Owner, rental and detached homes are shares of homes,** not of households.
 - **Children in a family can be any age.**
 - **Crime** is the police's recorded offences per 1,000 residents, mean of 2024 and 2025. The
