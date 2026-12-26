@@ -37,7 +37,7 @@ import { useNotes } from '../hooks/useNotes';
 import { FitForYouBadge } from './FitForYouBadge';
 import type { WizardAnswers } from '../hooks/useWizardProfile';
 import { countryOfId, type CountryId } from '../utils/areaId';
-import { HOME_COUNTRY, regionCountry } from '../utils/countries';
+import { HOME_COUNTRY, isCountryId, placeKey, regionCountry } from '../utils/countries';
 import { PATHS, pageUrl } from '../utils/site';
 
 /** QW-5: per-language profile-page path so EN/SV users reach the localized URL
@@ -1235,7 +1235,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   // Region names are localized when the region features are built, so a panel opened
   // before the lazy en/sv dictionary landed (or across a language switch) holds the
   // Finnish name in its snapshot — resolve it from the live dictionary instead.
-  const name = d._isMetroArea ? t(`city.${d.pno}`) : d.nimi;
+  const name = d._isMetroArea ? t(placeKey(d.pno)) : d.nimi;
   const handleCopyLink = useCallback(async () => {
     trackEvent('share-link');
     const url = window.location.href;
@@ -2445,7 +2445,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
       key={d.pno}
       onClick={() => {
         try { localStorage.setItem(EXPLORE_CUE_KEY, String(EXPLORE_CUE_MAX)); } catch { /* ignore */ }
-        onExploreCity(d.city as string);
+        onExploreCity(d.pno);
       }}
       className={`mt-3 w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl
                  bg-brand-500/10 hover:bg-brand-500/20 text-brand-600 dark:text-brand-400
@@ -2455,7 +2455,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7" />
       </svg>
       {/* Other countries' areas are statistical tracts, not postal codes. */}
-      {t(regionCountry(String(d.city)) !== HOME_COUNTRY ? 'panel.explore_postal_codes_se' : 'panel.explore_postal_codes')}
+      {t(isCountryId(d.pno) ? 'panel.explore_regions' : regionCountry(String(d.city)) !== HOME_COUNTRY ? 'panel.explore_postal_codes_se' : 'panel.explore_postal_codes')}
     </button>
   ) : null;
 
@@ -2493,7 +2493,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
       </svg>
     </a>
-  ) : canExplore && regionCountry(d.pno) === HOME_COUNTRY ? (
+  ) : canExplore && !isCountryId(d.pno) && regionCountry(d.pno) === HOME_COUNTRY ? (
     // A prerendered page, not an app route: a plain link.
     <a href={pageUrl('city', getLang(), d.pno)} className="block text-center text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline">
       {t('panel.region_overview')}

@@ -14,12 +14,16 @@
  * Every output feature carries `region`, the regions.ts id. Offline and deterministic,
  * so it runs inside build:data and the idempotency gate covers it.
  *
+ * A second object, `countries`, holds each country as one shape (`region` is its id): its
+ * regions merged along the arcs they share, so it adds no coordinates of its own.
+ *
  * Usage: node scripts/build_region_outlines.mjs
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { feature } from 'topojson-client';
+import { feature, mergeArcs } from 'topojson-client';
 import { topology } from 'topojson-server';
+import { COUNTRY_IDS, regionCountry } from '../src/utils/countries.ts';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const fiPath = resolve(rootDir, 'src', 'data', 'seutukunnat.topojson');
@@ -32,7 +36,16 @@ const fi = feature(fiTopo, fiTopo.objects[fiObject]).features.map((f) => ({
   properties: { region: f.properties.region },
   geometry: f.geometry,
 }));
-const read = (...path) => JSON.parse(readFileSync(resolve(rootDir, 'scripts', ...path), 'utf-8')).features;
+// A few of the simplified rings stop one point short of their start. Left open, their border
+// does not match the neighbour's, and merging then leaves a line or an unfilled hole.
+const closed = (ring) => (ring[0].join() === ring.at(-1).join() ? ring : [...ring, ring[0]]);
+const read = (...path) => JSON.parse(readFileSync(resolve(rootDir, 'scripts', ...path), 'utf-8')).features.map((f) => ({
+  ...f,
+  geometry: {
+    ...f.geometry,
+    coordinates: f.geometry.type === 'Polygon' ? f.geometry.coordinates.map(closed) : f.geometry.coordinates.map((p) => p.map(closed)),
+  },
+}));
 const se = read('se', 'fa25_outlines.geojson');
 const no = read('no', 'region_outlines.geojson');
 const nl = read('nl', 'region_outlines.geojson');
@@ -42,5 +55,12 @@ const regions = { type: 'FeatureCollection', features: [...fi, ...se, ...no, ...
 // 3e4 over the countries' extent is a ~70 m grid — finer than the outlines' own
 // simplification and invisible at the zooms they draw at.
 const topo = topology({ regions }, 3e4);
+topo.objects.countries = {
+  type: 'GeometryCollection',
+  geometries: COUNTRY_IDS.map((id) => ({
+    ...mergeArcs(topo, topo.objects.regions.geometries.filter((g) => regionCountry(g.properties.region) === id)),
+    properties: { region: id },
+  })),
+};
 writeFileSync(outPath, JSON.stringify(topo));
 console.log(`region_outlines.topojson: ${fi.length} Finnish + ${se.length} Swedish + ${no.length} Norwegian + ${nl.length} Dutch + ${ie.length} Irish regions, ${readFileSync(outPath).length} bytes`);

@@ -50,7 +50,7 @@ computeQualityIndices(features, undefined, loadCountryRanges(rootDir));
 computeChangeMetrics(features);
 computeQuickWinMetrics(features);
 
-const { national, regions } = buildRegionAggregates(features);
+const { national, regions, countries } = buildRegionAggregates(features);
 
 // The other countries' regions also carry their score within their own country, for the
 // national view of one country with that comparison picked. Finland's would be the same.
@@ -83,7 +83,7 @@ const qualityCohort = [...cohortCounts.entries()].sort((a, b) => a[0] - b[0]);
 const sortedRegions = {};
 for (const cityId of Object.keys(regions).sort()) sortedRegions[cityId] = regions[cityId];
 
-const artifact = { national, regions: sortedRegions, qualityCohort };
+const artifact = { national, regions: sortedRegions, countries, qualityCohort };
 writeFileSync(outputPath, JSON.stringify(artifact));
 
 // Finland's averages alone, for the area panel's "vs. Finland" figures (the price

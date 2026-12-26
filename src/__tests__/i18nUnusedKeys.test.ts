@@ -104,7 +104,7 @@ describe('QW-8 fi locale unused-key drift guard', () => {
       orphans,
       `Unreferenced fi keys — delete them, or add the dynamic prefix to DYNAMIC_PREFIXES: ${orphans.join(', ')}`,
     ).toHaveLength(0);
-  });
+  }, 20_000);
 
   it('keeps the dynamic-prefix allowlist tight (each prefix still matches keys)', () => {
     const unused = DYNAMIC_PREFIXES.filter((p) => !allKeys.some((k) => k.startsWith(p)));

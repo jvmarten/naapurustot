@@ -82,5 +82,5 @@ Raw downloads go to `scripts/ie/cache/` (not committed).
 
 ## Measured on landing (2026-12-26)
 
-Map JS 356,187 → 358,814 B gzipped (budget 360,700, not raised). Page tree 90,294 → 100,822 files,
+Map JS 356,645 → 359,293 B gzipped (budget 360,700, not raised). Page tree 90,294 → 100,822 files,
 1,743 MB before the card PNGs.

@@ -40,7 +40,7 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
 
 - **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
   fetched by plain path, so a new region costs none. A new country still costs its registry entry,
-  colour stops and labels. 1,886 bytes of `BUDGET` are free after Ireland, which cost
+  colour stops and labels. 1,407 bytes of `BUDGET` are free after Ireland, which cost
   2,627: colour stops, labels and its entry in `data_sources.json`, which ships in the bundle. The next
   country has to make room first.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are

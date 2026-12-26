@@ -27,6 +27,8 @@ export interface EmbedState {
   city: string | null;
   compare?: string[];
   scope?: string;
+  /** The World view's shapes. Always said: an embed made before countries were one keeps its regions. */
+  areas?: 'countries' | 'regions';
   year?: number | null;
   colorblind?: string;
   lang?: string;
@@ -44,6 +46,7 @@ function stateParams(s: EmbedState): URLSearchParams {
   if (s.city && s.city !== DEFAULT_VIEW) params.set('city', s.city);
   if (s.compare && s.compare.length > 0) params.set('compare', s.compare.join(','));
   if (s.scope && s.scope !== 'all') params.set('scope', s.scope);
+  if (s.areas) params.set('areas', s.areas);
   if (s.year != null) params.set('year', String(s.year));
   if (s.colorblind && s.colorblind !== 'off') params.set('cb', s.colorblind);
   if (s.lang && s.lang !== BRAND.lang) params.set('lang', s.lang);
