@@ -761,9 +761,12 @@ export const QuizPage: React.FC = () => {
         </section>
 
         {past.length > 0 && (
-          <section className={`mt-5 ${CARD}`} aria-labelledby="quiz-past">
-            <h2 id="quiz-past" className="font-display text-xl font-bold">{tr(L, 'past_title')}</h2>
-            <p className="text-sm text-surface-500">{tr(L, 'past_sub')}</p>
+          <details className={`group mt-5 ${CARD}`}>
+            <summary className="flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+              <h2 className="flex-1 font-display text-xl font-bold">{tr(L, 'past_title')}</h2>
+              <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5 shrink-0 text-surface-500 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2"><path d="m5 8 5 5 5-5" /></svg>
+            </summary>
+            <p className="mt-2 text-sm text-surface-500">{tr(L, 'past_sub')}</p>
             <ul className="mt-3 grid grid-cols-2 gap-2">
               {past.map((d) => {
                 const score = readDaily(d)?.points ?? readLate(d);
@@ -782,7 +785,7 @@ export const QuizPage: React.FC = () => {
                 );
               })}
             </ul>
-          </section>
+          </details>
         )}
 
         <section className={`mt-5 ${CARD}`} aria-labelledby="quiz-free">
