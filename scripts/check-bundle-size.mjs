@@ -223,7 +223,10 @@ import { join } from 'node:path';
 // a third column in the per-country tables (stops, labels, quality-factor properties, source
 // registry, ranges) and its two money layers in kroner. Measured 350,290 → 357,816, +7,526;
 // Sweden's same step cost 8,288. Norwegian area data stays out of JS.)
-const BUDGET = 359_300;
+// → 360800 B (2026-12-26: four layers for where residents come from, by Q3's rule — the
+// layers, their averages, panel rows and Finnish names. Measured 358,934 → 359,340, +406
+// after the four were written as one list; headroom restored to ~1.5 KB.)
+const BUDGET = 360_800;
 const ASSETS_DIR = 'dist/assets';
 
 // Second budget: the /live/ realtime sub-app.

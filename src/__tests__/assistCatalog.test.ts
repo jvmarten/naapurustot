@@ -28,7 +28,7 @@ describe('buildAssistCatalog', () => {
       'political_lean', 'party_kok', 'voter_turnout', 'party_diversity',
       'income_change', 'population_projection', 'crime_index_change',
       'violent_crime', 'property_crime',
-      'foreign_lang', 'foreign_lang_municipal', 'gender_ratio',
+      'foreign_lang', 'foreign_lang_municipal', 'origin_europe', 'origin_outside_europe', 'origin_asia', 'origin_africa', 'gender_ratio',
     ]) {
       expect(ids.has(id)).toBe(false);
     }

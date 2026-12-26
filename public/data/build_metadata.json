@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-26T09:58:44.631Z",
-  "source_hash": "8ea2dbd7ff903c2a",
+  "generated": "2026-12-26T11:42:33.132Z",
+  "source_hash": "d866728dda79dd6a",
   "rows_total": 3018,
   "metrics": {
     "active_plan_count": {
@@ -320,6 +320,38 @@
       "vintage": "2012–2022",
       "granularity": "postal",
       "is_proxy": false,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_africa_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_asia_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_europe_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_outside_europe_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
       "row_count": 3018,
       "coverage_pct": 100
     },
@@ -952,6 +984,22 @@
           "row_count": 3363,
           "coverage_pct": 100
         },
+        "origin_europe_pct": {
+          "source": "SCB (Folkmängden efter födelseregion, DeSO/RegSO 2025)",
+          "vintage": 2025,
+          "granularity": "deso",
+          "is_proxy": false,
+          "row_count": 3363,
+          "coverage_pct": 100
+        },
+        "origin_outside_europe_pct": {
+          "source": "SCB (Folkmängden efter födelseregion, DeSO/RegSO 2025)",
+          "vintage": 2025,
+          "granularity": "deso",
+          "is_proxy": false,
+          "row_count": 3363,
+          "coverage_pct": 100
+        },
         "ownership_rate": {
           "source": "SCB (Antal personer efter upplåtelseform, DeSO/RegSO 2025)",
           "vintage": 2025,
@@ -1410,6 +1458,38 @@
           "vintage": 2022,
           "granularity": "delomrade",
           "is_proxy": false,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
+        "origin_africa_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
+        "origin_asia_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
+        "origin_europe_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
+        "origin_outside_europe_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
           "row_count": 1547,
           "coverage_pct": 100
         },
