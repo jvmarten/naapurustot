@@ -37,7 +37,7 @@ import { FitForYouBadge } from './FitForYouBadge';
 import type { WizardAnswers } from '../hooks/useWizardProfile';
 import { countryOfId, type CountryId } from '../utils/areaId';
 import { HOME_COUNTRY, regionCountry } from '../utils/countries';
-import { PATHS } from '../utils/site';
+import { PATHS, pageUrl } from '../utils/site';
 
 /** QW-5: per-language profile-page path so EN/SV users reach the localized URL
  *  (/en/area/, /sv/omrade/) instead of the Finnish /alue/ one. Shared by the panel's
@@ -2485,6 +2485,11 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
       <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
       </svg>
+    </a>
+  ) : canExplore && regionCountry(d.pno) === HOME_COUNTRY ? (
+    // A prerendered page, not an app route: a plain link.
+    <a href={pageUrl('city', getLang(), d.pno)} className="block text-center text-sm font-medium text-brand-600 dark:text-brand-400 hover:underline">
+      {t('panel.region_overview')}
     </a>
   ) : null;
 
