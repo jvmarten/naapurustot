@@ -1551,7 +1551,7 @@ const SE_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'unemployment', 'education', 'ownership', 'rental', 'detached_houses',
   'families_with_children', 'single_parent_hh', 'violent_crime', 'property_crime', 'crime_rate',
   'traffic_accidents', 'party_diversity',
-  // Scored against Sweden's own areas (computeQualityIndices), from the factors it has.
+  // One scale for every country (utils/countryRanges.ts).
   'quality_index',
 ]);
 

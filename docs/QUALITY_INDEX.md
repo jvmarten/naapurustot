@@ -7,6 +7,8 @@
 > **This methodology and its category wording are open to editorial revision.**
 > The choices below are defensible defaults, not the last word.
 
+> Sweden and Norway are scored on this same scale: see `docs/CROSS_COUNTRY_SCORE.md`.
+
 ## Why the index looks the way it does
 
 The original index was a flat, hand-tuned blend dominated by income,

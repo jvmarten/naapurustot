@@ -6,11 +6,11 @@ import { t } from '../utils/i18n';
 import { trackEvent } from '../utils/analytics';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { getFeatureCenter } from '../utils/geometryFilter';
-import { loadAllData } from '../utils/dataLoader';
-import { computeQualityIndices, isCustomWeights, type QualityWeights } from '../utils/qualityIndex';
-import { getCountryRanges } from '../utils/nationalRanges';
+import { loadScoredAreas } from '../utils/scoredAreas';
+import type { QualityWeights } from '../utils/qualityIndex';
 import { buildProfileUrl } from '../utils/profileUrl';
-import { ComparisonScopeToggle, type ComparisonScope } from './ComparisonScopeToggle';
+import { ComparisonScopeToggle } from './ComparisonScopeToggle';
+import type { ComparisonScope } from '../utils/comparisonScope';
 import { defaultWizardAnswers, budgetForPriceLevel, priceLevelFromBudget, type WizardAnswers, type WizardQuestionKey } from '../hooks/useWizardProfile';
 import type { AffordabilityState } from '../hooks/useAffordability';
 import { scoreFeatureFit, buildFitRanges, type FitContribution, type AffordabilityMatchMode } from '../utils/fitScore';
@@ -191,17 +191,8 @@ export const NeighborhoodWizard: React.FC<WizardProps> = ({ data, onSelect, onCl
   useEffect(() => {
     if (scope !== 'all') return;
     setNationalLoading(true);
-    loadAllData()
-      .then((res) => {
-        const fc = res.data;
-        // CF-1pt3: re-score nationally with the user's custom weights so wizard
-        // matches use the same quality_index as the region map. loadAllData is
-        // cached → re-running on a weights change is instant.
-        if (qualityWeights && isCustomWeights(qualityWeights)) {
-          computeQualityIndices(fc.features, qualityWeights, getCountryRanges());
-        }
-        setNationalData({ ...fc, features: [...fc.features] });
-      })
+    loadScoredAreas(qualityWeights)
+      .then(setNationalData)
       .catch(() => setScope('region')) // national dataset unavailable — fall back
       .finally(() => setNationalLoading(false));
   }, [scope, qualityWeights]);

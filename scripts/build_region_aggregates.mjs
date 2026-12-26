@@ -29,6 +29,8 @@ import { resolve } from 'node:path';
 import { computeQualityIndices } from '../src/utils/qualityIndex.ts';
 import { computeChangeMetrics, computeQuickWinMetrics } from '../src/utils/metrics.ts';
 import { buildRegionAggregates } from '../src/utils/metroAggregation.ts';
+import { countryOfId } from '../src/utils/areaId.ts';
+import { HOME_COUNTRY } from '../src/utils/countries.ts';
 import { decodeColumnar } from './lib/columnar.mjs';
 import { loadCountryRanges } from './lib/countryRanges.mjs';
 
@@ -41,19 +43,21 @@ console.log('Building region_aggregates.json (all-cities first-paint artifact)..
 // The geometry-stripped national properties array (written by build_region_data.mjs).
 const propsArray = decodeColumnar(JSON.parse(readFileSync(propertiesPath, 'utf-8')));
 
-// getCountryRanges(): each country's areas are scored against their own country, then
-// calibrated onto Finland's scale. Without the calibration the landing's Swedish and
-// Norwegian regions sat up to 3 points off the map's.
-const countryRanges = loadCountryRanges(rootDir);
-
 // Wrap into features and process EXACTLY as the runtime processProperties does
 // (geometry: null; quality against national ranges; change + quick-win metrics).
 const features = propsArray.map((properties) => ({ type: 'Feature', properties, geometry: null }));
-computeQualityIndices(features, undefined, countryRanges);
+computeQualityIndices(features, undefined, loadCountryRanges(rootDir));
 computeChangeMetrics(features);
 computeQuickWinMetrics(features);
 
 const { national, regions } = buildRegionAggregates(features);
+
+// The other countries' regions also carry their score within their own country, for the
+// national view of one country with that comparison picked. Finland's would be the same.
+const abroad = features.filter((f) => countryOfId(f.properties.pno) !== HOME_COUNTRY)
+  .map((f) => ({ ...f, properties: { ...f.properties } }));
+computeQualityIndices(abroad, undefined, loadCountryRanges(rootDir, true));
+for (const [id, r] of Object.entries(buildRegionAggregates(abroad).regions)) regions[id].quality_index_own = r.quality_index;
 
 // The national postal composite distribution, as ascending [value, count] pairs.
 //
@@ -63,8 +67,12 @@ const { national, regions } = buildRegionAggregates(features);
 // showed the raw composite there. The composite carries one decimal, so the 3,018 areas
 // compress to a few hundred pairs; that is still cheap enough to ship and reproduces the
 // exact same transform applyQualityScale derives from the full set.
+//
+// Finland's areas alone: Finland is the scale, so a verdict ("Good") is the same score in
+// every country, and another country joining the map never moves a Finnish area's verdict.
 const cohortCounts = new Map();
 for (const f of features) {
+  if (countryOfId(f.properties.pno) !== HOME_COUNTRY) continue;
   const v = f.properties.quality_index;
   if (typeof v === 'number' && Number.isFinite(v)) cohortCounts.set(v, (cohortCounts.get(v) ?? 0) + 1);
 }

@@ -561,15 +561,73 @@
           "avg": 84.71
         },
         "walkability_index": {
-          "min": 23,
-          "max": 91,
-          "avg": 51.56
+          "min": 34,
+          "max": 98,
+          "avg": 70
         },
         "water_proximity_m": {
           "min": 70,
           "max": 3015,
           "avg": 957.7
         }
+      },
+      "shared": {
+        "crime_index": [
+          46.44,
+          165.8
+        ],
+        "detached_house_share": [
+          2.66,
+          98.51
+        ],
+        "economic_standard_median": [
+          222400,
+          404100
+        ],
+        "families_with_children_pct": [
+          6.299,
+          56.58
+        ],
+        "higher_education_rate": [
+          12.58,
+          63.9
+        ],
+        "low_economic_standard_pct": [
+          8.031,
+          25.86
+        ],
+        "ownership_rate": [
+          35.61,
+          104
+        ],
+        "party_diversity_index": [
+          0.3666,
+          0.7992
+        ],
+        "property_crime_rate": [
+          15.79,
+          108.2
+        ],
+        "rental_rate": [
+          0,
+          55.82
+        ],
+        "single_parent_hh_pct": [
+          0,
+          14.7
+        ],
+        "traffic_accident_rate": [
+          0.1456,
+          24.41
+        ],
+        "unemployment_rate": [
+          1.329,
+          14.61
+        ],
+        "violent_crime_rate": [
+          3.301,
+          11.66
+        ]
       }
     },
     "no": {
@@ -746,15 +804,77 @@
           "avg": 79.26
         },
         "walkability_index": {
-          "min": 13,
-          "max": 96.08,
-          "avg": 49.99
+          "min": 35,
+          "max": 98,
+          "avg": 67.32
         },
         "water_proximity_m": {
           "min": 110,
           "max": 2252,
           "avg": 570.3
         }
+      },
+      "shared": {
+        "crime_index": [
+          23.32,
+          83.26
+        ],
+        "detached_house_share": [
+          3.903,
+          144.6
+        ],
+        "elderly_ratio_pct": [
+          8.079,
+          38.45
+        ],
+        "employment_rate": [
+          56.89,
+          93.35
+        ],
+        "families_with_children_pct": [
+          4.905,
+          44.05
+        ],
+        "higher_education_rate": [
+          9.968,
+          50.64
+        ],
+        "household_income_nok": [
+          347800,
+          631900
+        ],
+        "ownership_rate": [
+          39.1,
+          114.2
+        ],
+        "party_diversity_index": [
+          0.3528,
+          0.7691
+        ],
+        "property_crime_rate": [
+          4.902,
+          33.58
+        ],
+        "rental_rate": [
+          0,
+          48.33
+        ],
+        "single_parent_hh_pct": [
+          0,
+          8.679
+        ],
+        "traffic_accident_rate": [
+          0.07844,
+          13.15
+        ],
+        "unemployment_rate": [
+          0.9873,
+          10.86
+        ],
+        "violent_crime_rate": [
+          5.924,
+          20.93
+        ]
       }
     },
     "nl": {
@@ -941,15 +1061,77 @@
           "avg": 79.67
         },
         "walkability_index": {
-          "min": 14,
-          "max": 94,
-          "avg": 50
+          "min": 34,
+          "max": 98,
+          "avg": 74.78
         },
         "water_proximity_m": {
           "min": 60,
           "max": 2389,
           "avg": 624.4
         }
+      },
+      "shared": {
+        "crime_index": [
+          17.37,
+          62.02
+        ],
+        "detached_house_share": [
+          3.358,
+          124.4
+        ],
+        "employment_rate": [
+          53.21,
+          87.3
+        ],
+        "families_with_children_pct": [
+          6.954,
+          62.45
+        ],
+        "higher_education_rate": [
+          9.129,
+          46.38
+        ],
+        "household_income_eur": [
+          22470,
+          40820
+        ],
+        "low_income_pct": [
+          2.137,
+          6.883
+        ],
+        "ownership_rate": [
+          31,
+          90.54
+        ],
+        "party_diversity_index": [
+          0.3706,
+          0.808
+        ],
+        "property_crime_rate": [
+          4.991,
+          34.19
+        ],
+        "rental_rate": [
+          0,
+          76.23
+        ],
+        "single_parent_hh_pct": [
+          0,
+          15.09
+        ],
+        "traffic_accident_rate": [
+          0.1099,
+          18.42
+        ],
+        "unemployment_rate": [
+          2.165,
+          23.81
+        ],
+        "violent_crime_rate": [
+          2.65,
+          9.364
+        ]
       }
     }
   },
@@ -978,73 +1160,73 @@
       75.6
     ],
     "se": [
-      15.1,
-      34.5,
-      38.4,
-      41.1,
-      42.6,
-      44,
-      45.4,
-      46.6,
-      47.7,
-      48.8,
+      15.5,
+      35.4,
+      39.2,
+      41.9,
+      43.6,
+      45.1,
+      46.4,
+      47.6,
+      48.7,
       49.8,
-      50.9,
-      52,
-      53.1,
-      54.2,
-      55.4,
-      56.7,
-      58.2,
-      60,
-      62.5,
-      72
+      50.8,
+      51.9,
+      53,
+      54,
+      55.2,
+      56.4,
+      57.7,
+      59.4,
+      61.1,
+      63.6,
+      73.4
     ],
     "no": [
-      26.8,
-      38.2,
-      41.4,
-      43.1,
-      44.7,
-      45.9,
-      47,
-      48.1,
-      49.1,
-      50,
-      50.9,
-      51.6,
-      52.5,
-      53.4,
-      54.2,
-      55.1,
-      56.2,
-      57.1,
-      58.7,
-      60.7,
-      68.5
+      27.1,
+      38.8,
+      41.7,
+      43.6,
+      45.1,
+      46.3,
+      47.4,
+      48.6,
+      49.7,
+      50.5,
+      51.4,
+      52.2,
+      53,
+      53.8,
+      54.7,
+      55.7,
+      56.7,
+      57.7,
+      59.2,
+      61.3,
+      68.7
     ],
     "nl": [
-      15.9,
-      37.8,
-      40.7,
-      42.5,
-      44.1,
-      45.5,
-      46.5,
-      47.5,
-      48.3,
-      49.2,
-      50,
-      50.8,
-      51.6,
-      52.4,
+      17.3,
+      38.6,
+      41.6,
+      43.4,
+      45.2,
+      46.6,
+      47.8,
+      48.9,
+      49.8,
+      50.7,
+      51.5,
+      52.3,
       53.2,
-      54.2,
-      55.1,
-      56.3,
+      54.1,
+      54.9,
+      55.6,
+      56.7,
       57.8,
-      59.8,
-      71
+      59.1,
+      61.2,
+      71.5
     ]
   }
 }

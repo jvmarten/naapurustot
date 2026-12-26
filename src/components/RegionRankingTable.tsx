@@ -1,9 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { type LayerId, type LayerConfig, getLayerById, getColorForValue } from '../utils/colorScales';
 import { t, useI18nVersion } from '../utils/i18n';
-import { loadAllData } from '../utils/dataLoader';
-import { computeQualityIndices, isCustomWeights, type QualityWeights } from '../utils/qualityIndex';
-import { getCountryRanges } from '../utils/nationalRanges';
+import { loadScoredAreas } from '../utils/scoredAreas';
+import type { QualityWeights } from '../utils/qualityIndex';
 import { REGIONS } from '../utils/regions';
 import { regionCountry } from '../utils/countries';
 import { getCoveragePct, formatCoveragePct } from '../utils/metrics';
@@ -17,6 +16,8 @@ interface Props {
   /** CF-1pt3: the user's live Quality-Index weights, so national scores here match
    *  the region map (the loadAllData cache is computed with default weights). */
   qualityWeights?: QualityWeights;
+  /** Score each country against itself, as the map does when that comparison is picked. */
+  ownCountry?: boolean;
   /** QW-2: the selected area's region (it ranks the 69 seutukunnat, so the match
    *  is by region) — highlighted, badged and scrolled into view. */
   selectedRegion?: string | null;
@@ -58,7 +59,7 @@ function aggregateByRegion(features: GeoJSON.Feature[], property: string): Regio
   }));
 }
 
-export const RegionRankingTable: React.FC<Props> = React.memo(({ activeLayer, layerConfig, onSelectRegion, onClose, qualityWeights, selectedRegion }) => {
+export const RegionRankingTable: React.FC<Props> = React.memo(({ activeLayer, layerConfig, onSelectRegion, onClose, qualityWeights, ownCountry, selectedRegion }) => {
   useI18nVersion();
   const layer = layerConfig ?? getLayerById(activeLayer);
   const [reversed, setReversed] = useState(false);
@@ -70,22 +71,11 @@ export const RegionRankingTable: React.FC<Props> = React.memo(({ activeLayer, la
   // Lazy-load the all-regions dataset (geometry-stripped properties).
   useEffect(() => {
     let cancelled = false;
-    loadAllData()
-      .then((res) => {
-        if (cancelled) return;
-        const feats = res.data.features;
-        // CF-1pt3: loadAllData computes quality_index with default weights; re-score
-        // with the user's custom weights (same national ranges) so an area ranks
-        // identically here and on the region map. loadAllData is cached, so re-running
-        // on a weights change is instant; the shared features are mutated consistently.
-        if (qualityWeights && isCustomWeights(qualityWeights)) {
-          computeQualityIndices(feats, qualityWeights, getCountryRanges());
-        }
-        setFeatures([...feats]);
-      })
+    loadScoredAreas(qualityWeights, ownCountry)
+      .then(({ features: all }) => { if (!cancelled) setFeatures(all); })
       .catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
-  }, [qualityWeights, retryNonce]);
+  }, [qualityWeights, ownCountry, retryNonce]);
 
   const { items, maxVal, total } = useMemo(() => {
     if (!features) return { items: [] as RegionAgg[], maxVal: 1, total: 0 };
