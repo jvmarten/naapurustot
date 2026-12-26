@@ -945,9 +945,8 @@ COUNTRY_COUNTED_DENSITIES = [
 
 COUNTRY_DATASETS = {
     "se": {
-        "file": "se_deso.geojson",
-        "count": 6160,  # DeSO 2025, a fixed SCB classification
-        "pno": r"\d{4}[A-C]\d{4}",
+        # DeSO 2025, a fixed SCB classification, and the RegSO 2025 made of several of them.
+        "files": {"se_deso.geojson": (6160, r"\d{4}[A-C]\d{4}"), "se_regso.geojson": (1665, r"\d{4}R\d{3}")},
         # Brå publishes crime per municipality (fetch_se_crime.py), and rent, house prices,
         # broadband and road accidents are municipal too (fetch_se_kommun_layers.py); every
         # DeSO carries its kommun's figure, so these are proxies, as Finland's are on postal.
@@ -958,9 +957,8 @@ COUNTRY_DATASETS = {
                       "pensioners_6574_pct", "planned_homes_per_1000"],
     },
     "no": {
-        "file": "no_tracts.geojson",
-        "count": 1547,  # delområder 2024 on the mainland (Svalbard's one has no geometry)
-        "pno": r"\d{6}00",
+        # delområder 2024 on the mainland (Svalbard's one has no geometry)
+        "files": {"no_tracts.geojson": (1547, r"\d{6}00")},
         # SSB publishes these per kommune, some per city district (build_no_geojson.py).
         "municipal": ["foreign_background_pct", "ownership_rate", "rental_rate", "detached_house_share",
                       "higher_education_rate", "employment_rate", "unemployment_rate", "job_self_sufficiency",
@@ -995,16 +993,15 @@ def check_country_registry_provenance(country: str) -> list[str]:
     return errors
 
 
-def check_country_dataset(country: str) -> list[str]:
+def check_country_dataset(country: str, file: str, count: int, pno_format: str) -> list[str]:
     """A country's build input: every area once, well-formed ids, required props, shares in
     range, every stored metric registered, and no registered metric entirely empty."""
     import re
-    spec = COUNTRY_DATASETS[country]
-    data = json.loads((GEOJSON_PATH.parent / spec["file"]).read_text(encoding="utf-8"))
+    data = json.loads((GEOJSON_PATH.parent / file).read_text(encoding="utf-8"))
     feats = data.get("features", [])
     errors = []
-    if len(feats) != spec["count"]:
-        errors.append(f"expected {spec['count']} features, found {len(feats)}")
+    if len(feats) != count:
+        errors.append(f"expected {count} features, found {len(feats)}")
     seen = set()
     registry = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
     # Client-derived metrics (stored: false) have no column to fill, as in Finland's check.
@@ -1014,7 +1011,7 @@ def check_country_dataset(country: str) -> list[str]:
     for f in feats:
         p = f.get("properties", {})
         pno = p.get("pno")
-        if not isinstance(pno, str) or not re.fullmatch(spec["pno"], pno):
+        if not isinstance(pno, str) or not re.fullmatch(pno_format, pno):
             errors.append(f"invalid area code {pno!r}")
         if pno in seen:
             errors.append(f"duplicate area {pno}")
@@ -1038,7 +1035,7 @@ def check_country_dataset(country: str) -> list[str]:
                 errors.append(f"{pno}: {count_key}={p.get(count_key)} but {density_key}=0")
     for k, n in filled.items():
         if n == 0:
-            errors.append(f"{country.upper()} registry metric '{k}' is empty in {spec['file']}")
+            errors.append(f"{country.upper()} registry metric '{k}' is empty in {file}")
     return errors[:50]
 
 
@@ -1111,7 +1108,8 @@ def main() -> int:
         ("Geometries", check_geometries(features)),
         ("Postal code format", check_pno_format(features)),
         *((f"{c.upper()} registry vs provenance", check_country_registry_provenance(c)) for c in COUNTRY_DATASETS),
-        *((f"{c.upper()} dataset", check_country_dataset(c)) for c in COUNTRY_DATASETS),
+        *((f"{c.upper()} dataset {file}", check_country_dataset(c, file, *spec))
+          for c, d in COUNTRY_DATASETS.items() for file, spec in d["files"].items()),
     ])
 
 

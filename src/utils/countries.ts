@@ -22,6 +22,8 @@ export interface CountryDef {
   area: RegExp;
   /** Region-id prefix, three characters ending in `_` ('se_'); '' only for HOME. */
   regionPrefix: string;
+  /** The country has a finer level a reader can switch to (public/data/fine/). */
+  fine?: true;
 }
 
 export const HOME_COUNTRY: CountryId = 'fi';
@@ -29,8 +31,9 @@ export const HOME_COUNTRY: CountryId = 'fi';
 export const COUNTRIES: readonly CountryDef[] = [
   // Paavo postal code, e.g. 00100.
   { id: 'fi', iso3: 'FIN', area: /^\d{5}$/, regionPrefix: '' },
-  // SCB DeSO 2025: 4-digit municipality, a letter A–C, 4 digits, e.g. 0180C1090.
-  { id: 'se', iso3: 'SWE', area: /^\d{4}[A-C]\d{4}$/, regionPrefix: 'se_' },
+  // SCB 2025: 4-digit municipality, then R and 3 digits for a RegSO (0180R030), or a
+  // letter A–C and 4 digits for a DeSO, the finer level (0180C1090).
+  { id: 'se', iso3: 'SWE', area: /^\d{4}([A-C]\d|R)\d{3}$/, regionPrefix: 'se_', fine: true },
   // SSB delområde: 4-digit municipality, 2-digit tract, then 00, e.g. 03010100.
   { id: 'no', iso3: 'NOR', area: /^\d{6}00$/, regionPrefix: 'no_' },
 ];
@@ -49,6 +52,9 @@ export function regionCountry(id: string): CountryId {
   for (const c of PREFIXED_COUNTRIES) if (id.startsWith(c.regionPrefix)) return c.id;
   return HOME_COUNTRY;
 }
+
+/** Whether a region can be shown in smaller areas too. */
+export const hasFineAreas = (regionId: string): boolean => !!countryDef(regionCountry(regionId)).fine;
 
 /** Country whose area-id pattern `id` matches, or null. */
 export function areaCountry(id: string): CountryId | null {

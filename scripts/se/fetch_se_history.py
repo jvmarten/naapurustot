@@ -61,7 +61,7 @@ SERIES = {
 }
 
 
-def boundaries(layer: str) -> dict[str, object]:
+def boundaries(layer: str, code: str = "desokod") -> dict[str, object]:
     path = CACHE / f"{layer}.geojson"
     if not path.exists():
         CACHE.mkdir(exist_ok=True)
@@ -73,7 +73,7 @@ def boundaries(layer: str) -> dict[str, object]:
     out = {}
     for f in json.loads(path.read_text())["features"]:
         g = shape(f["geometry"])
-        out[f["properties"]["desokod"]] = g if g.is_valid else g.buffer(0)
+        out[f["properties"][code]] = g if g.is_valid else g.buffer(0)
     return out
 
 

@@ -19,6 +19,7 @@ import { getCountryRanges } from './nationalRanges';
 import { filterSmallIslands } from './geometryFilter';
 import type { RegionId } from './regions';
 import { countryOfId } from './areaId';
+import { hasFineAreas } from './countries.ts';
 import { HOME_ONLY } from './site';
 
 // Vite resolves these glob imports at build time into asset URLs.
@@ -186,18 +187,23 @@ function getRegionGlobKey(regionId: RegionId): string {
   return `../data/regions/${regionId}.topojson`;
 }
 
-const regionCache = new Map<RegionId, Promise<ProcessedData>>();
+const regionCache = new Map<string, Promise<ProcessedData>>();
 
 /**
  * Load a single region's data. Returns cached promise if already loading/loaded.
+ *
+ * `fine` asks for the country's finer areas (Sweden's DeSO, public/data/fine/), and is
+ * ignored where a country has one level. They are scored against the same national ranges.
  */
-export function loadRegionData(regionId: RegionId): Promise<ProcessedData> {
-  const cached = regionCache.get(regionId);
+export function loadRegionData(regionId: RegionId, fine = false): Promise<ProcessedData> {
+  const small = fine && hasFineAreas(regionId);
+  const cacheKey = small ? `${regionId}~` : regionId;
+  const cached = regionCache.get(cacheKey);
   if (cached) return cached;
 
   const key = getRegionGlobKey(regionId);
   // Eager glob: the value IS the asset URL, not a loader thunk.
-  const url = regionModules[key];
+  const url = small ? `/data/fine/${regionId}.topojson` : regionModules[key];
 
   let promise: Promise<ProcessedData>;
   if (url) {
@@ -220,11 +226,11 @@ export function loadRegionData(regionId: RegionId): Promise<ProcessedData> {
   // Evict from cache on failure so the next navigation attempt retries
   // instead of returning the same rejected promise.
   const tracked = promise.catch((err) => {
-    regionCache.delete(regionId);
+    regionCache.delete(cacheKey);
     throw err;
   });
 
-  regionCache.set(regionId, tracked);
+  regionCache.set(cacheKey, tracked);
   return tracked;
 }
 

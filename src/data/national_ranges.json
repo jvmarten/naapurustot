@@ -373,202 +373,202 @@
   },
   "countries": {
     "se": {
-      "areaCount": 6160,
+      "areaCount": 3363,
       "ranges": {
         "air_quality_index": {
-          "min": 17.6,
+          "min": 17.4,
           "max": 23,
-          "avg": 20.48
+          "avg": 20.35
         },
         "avg_construction_year": {
-          "min": 1927,
-          "max": 2010,
-          "avg": 1961
+          "min": 1929,
+          "max": 1996,
+          "avg": 1960
         },
         "avg_household_size": {
-          "min": 1.51,
-          "max": 3.05,
-          "avg": 2.183
+          "min": 1.57,
+          "max": 2.95,
+          "avg": 2.18
         },
         "broadband_coverage_pct": {
-          "min": 96.19,
+          "min": 94.85,
           "max": 99.99,
-          "avg": 99.51
+          "avg": 99.32
         },
         "crime_index": {
-          "min": 66.6,
-          "max": 247.5,
-          "avg": 117.8
+          "min": 57.5,
+          "max": 190.3,
+          "avg": 110.4
         },
         "cycling_density": {
           "min": 0,
-          "max": 158.7,
-          "avg": 28.89
+          "max": 114.6,
+          "avg": 20.49
         },
         "detached_house_share": {
-          "min": 0.1,
-          "max": 99.1,
-          "avg": 56.14
+          "min": 0,
+          "max": 98.4,
+          "avg": 60.69
         },
         "economic_standard_median": {
-          "min": 206300,
-          "max": 540000,
-          "avg": 335000
+          "min": 211300,
+          "max": 496500,
+          "avg": 326300
         },
         "elderly_ratio_pct": {
-          "min": 6,
-          "max": 39,
-          "avg": 21.65
+          "min": 8.3,
+          "max": 37.93,
+          "avg": 22.56
         },
         "employment_rate": {
-          "min": 58.64,
-          "max": 91.9,
-          "avg": 81.52
+          "min": 60.52,
+          "max": 91.5,
+          "avg": 81.68
         },
         "ev_charging_density": {
           "min": 0,
-          "max": 7.692,
-          "avg": 0.6118
+          "max": 5.382,
+          "avg": 0.4998
         },
         "families_with_children_pct": {
-          "min": 10.9,
-          "max": 55.1,
-          "avg": 30.07
+          "min": 12.92,
+          "max": 53.3,
+          "avg": 29.87
         },
         "gender_ratio": {
           "min": 0.84,
-          "max": 1.19,
-          "avg": 0.9905
+          "max": 1.15,
+          "avg": 0.9797
         },
         "grocery_density": {
           "min": 0,
-          "max": 20,
-          "avg": 1.811
+          "max": 9.219,
+          "avg": 0.9763
         },
         "he_kika": {
           "min": 39.2,
-          "max": 48.5,
-          "avg": 42.59
+          "max": 48.9,
+          "avg": 43.15
         },
         "healthcare_density": {
           "min": 0,
-          "max": 23.08,
-          "avg": 1.773
+          "max": 10.19,
+          "avg": 0.9179
         },
         "higher_education_rate": {
-          "min": 24.1,
-          "max": 82.2,
-          "avg": 48.48
+          "min": 23.9,
+          "max": 79.7,
+          "avg": 45.21
         },
         "light_pollution": {
-          "min": 0.03,
-          "max": 113.4,
-          "avg": 25.83
+          "min": 0.02,
+          "max": 101,
+          "avg": 19.18
         },
         "low_economic_standard_pct": {
           "min": 2,
-          "max": 45,
-          "avg": 13.06
+          "max": 41.76,
+          "avg": 13.36
         },
         "noise_pollution": {
           "min": 40,
-          "max": 63.1,
-          "avg": 44.44
+          "max": 60.18,
+          "avg": 43.31
         },
         "ownership_rate": {
-          "min": 7.7,
-          "max": 99.25,
-          "avg": 69.54
+          "min": 11.5,
+          "max": 98.1,
+          "avg": 69.83
         },
         "party_diversity_index": {
-          "min": 0.5632,
-          "max": 0.8048,
-          "avg": 0.7164
+          "min": 0.5962,
+          "max": 0.792,
+          "avg": 0.7168
         },
         "political_lean_index": {
-          "min": 38.62,
+          "min": 40.6,
           "max": 68.6,
-          "avg": 58.28
+          "avg": 59.2
         },
         "population_density": {
-          "min": 2.461,
-          "max": 25660,
-          "avg": 3687
+          "min": 1.454,
+          "max": 14540,
+          "avg": 1967
         },
         "property_crime_rate": {
-          "min": 32.1,
-          "max": 162.9,
-          "avg": 62.33
+          "min": 28.92,
+          "max": 127.8,
+          "avg": 56.49
         },
         "rental_rate": {
-          "min": 0.2,
-          "max": 99,
-          "avg": 29.01
+          "min": 0.6,
+          "max": 91.4,
+          "avg": 26.98
         },
         "restaurant_density": {
           "min": 0,
-          "max": 125,
-          "avg": 9.764
+          "max": 52.38,
+          "avg": 4.685
         },
         "school_density": {
           "min": 0,
-          "max": 14.29,
-          "avg": 1.335
+          "max": 7.601,
+          "avg": 0.8968
         },
         "single_parent_hh_pct": {
-          "min": 3.1,
-          "max": 13.9,
-          "avg": 7.065
+          "min": 3.4,
+          "max": 12.7,
+          "avg": 6.929
         },
         "single_person_hh_pct": {
-          "min": 14.4,
-          "max": 65.48,
-          "avg": 39.63
+          "min": 16.32,
+          "max": 62.9,
+          "avg": 39.49
         },
         "traffic_accident_rate": {
-          "min": 0.63,
-          "max": 1.79,
-          "avg": 1.124
+          "min": 0.59,
+          "max": 1.85,
+          "avg": 1.15
         },
         "transit_reachability_score": {
           "min": 0,
-          "max": 97,
-          "avg": 43.09
+          "max": 95.6,
+          "avg": 38.17
         },
         "transit_stop_density": {
           "min": 0,
-          "max": 40,
-          "avg": 6.605
+          "max": 25.49,
+          "avg": 4.378
         },
         "tree_canopy_pct": {
-          "min": 0.1,
-          "max": 60.48,
-          "avg": 24.71
+          "min": 1.1,
+          "max": 60.9,
+          "avg": 28.62
         },
         "unemployment_rate": {
-          "min": 1.1,
-          "max": 19.8,
-          "avg": 5.284
+          "min": 1.2,
+          "max": 18.48,
+          "avg": 5.24
         },
         "violent_crime_rate": {
-          "min": 4.1,
-          "max": 14,
-          "avg": 8.443
+          "min": 3.9,
+          "max": 13.5,
+          "avg": 8.17
         },
         "voter_turnout_pct": {
-          "min": 64.72,
-          "max": 95.3,
-          "avg": 84.83
+          "min": 66.45,
+          "max": 94.5,
+          "avg": 84.71
         },
         "walkability_index": {
-          "min": 22,
-          "max": 90,
-          "avg": 50.01
+          "min": 23,
+          "max": 91,
+          "avg": 51.56
         },
         "water_proximity_m": {
-          "min": 0,
-          "max": 3078,
-          "avg": 953.7
+          "min": 70,
+          "max": 3015,
+          "avg": 957.7
         }
       }
     },
@@ -783,27 +783,27 @@
       75.6
     ],
     "se": [
-      11.5,
-      32.8,
-      37.4,
-      40.3,
-      42.1,
-      43.6,
-      45,
-      46.2,
-      47.4,
-      48.4,
-      49.5,
-      50.6,
-      51.7,
-      52.7,
-      53.7,
-      54.9,
-      56.2,
-      57.7,
-      59.3,
-      61.8,
-      71
+      15.1,
+      34.5,
+      38.4,
+      41.1,
+      42.6,
+      44,
+      45.4,
+      46.6,
+      47.7,
+      48.8,
+      49.8,
+      50.9,
+      52,
+      53.1,
+      54.2,
+      55.4,
+      56.7,
+      58.2,
+      60,
+      62.5,
+      72
     ],
     "no": [
       26.8,

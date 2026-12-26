@@ -1,9 +1,11 @@
 /**
  * Profile pages for the areas of the countries other than Finland, in all three languages
- * (FI/EN/SV), at the same /alue/, /en/area/ and /sv/omrade/ routes: Sweden's 6,160 DeSO
- * areas and Norway's 1,547 delområder. Called from prerender.mjs.
+ * (FI/EN/SV), at the same /alue/, /en/area/ and /sv/omrade/ routes: Sweden's 3,363
+ * RegSO areas and the 4,462 DeSO areas inside those made of several, and Norway's 1,547
+ * delområder. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
+ * list the larger areas only, so these links are the way to the smaller ones' pages.
  *
- * Deliberately leaner than the Finnish page, because the page count matters (23,121 pages):
+ * Deliberately leaner than the Finnish page, because the page count matters (28,116 pages):
  *   - Content: the country's metrics in five sections, region and municipality, with its
  *     own statistics office named and the sources page linked. No quality index,
  *     percentiles, FAQ or "similar areas".
@@ -18,7 +20,7 @@ import { HOME_ORIGIN } from '../src/utils/site.ts';
 import { areaCountry } from '../src/utils/countries.ts';
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { loadCountryFeatures } from './lib/country-files.mjs';
+import { loadCountryPages } from './lib/country-files.mjs';
 
 const SECTIONS_SE = [
   { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
@@ -67,6 +69,7 @@ const TEXT_SE = {
     sources: 'Lähde: Statistiska centralbyrån (SCB), DeSO 2025 -aluejako, CC0. Palvelut: Skolverket (koulut) ja © OpenStreetMap-tekijät (ODbL). Määritelmät noudattavat SCB:tä, eikä niitä verrata Suomen lukuihin samalla asteikolla.',
     mapLink: 'Avaa kartalla',
     sourcesLink: 'Tietolähteet',
+    parts: 'Pienemmät alueet',
   },
   en: {
     country: 'Sweden',
@@ -76,10 +79,12 @@ const TEXT_SE = {
     sources: 'Source: Statistics Sweden (SCB), DeSO 2025 areas, CC0. Services: Skolverket (schools) and © OpenStreetMap contributors (ODbL). Definitions follow SCB and are never put on one scale with Finland\'s figures.',
     mapLink: 'Open on the map',
     sourcesLink: 'Data sources',
+    parts: 'Smaller areas inside it',
   },
   sv: {
     country: 'Sverige',
     titleCat: 'bostadsområde och statistik',
+    parts: 'Mindre områden',
     intro: (n, m, r) => `${n} är ett DeSO-område i ${m} kommun (${r}), Sverige. Data: Statistiska centralbyrån (SCB), DeSO 2025.`,
     desc: (n, m) => `${n}, ${m}: folkmängd, ekonomisk standard, sysselsättning, utbildning och boende. Källa: SCB.`,
     sources: 'Källa: Statistiska centralbyrån (SCB), DeSO 2025, CC0. Service: Skolverket (skolor) och © OpenStreetMaps bidragsgivare (ODbL). Definitionerna följer SCB och ställs aldrig på samma skala som Finlands siffror.',
@@ -165,13 +170,14 @@ const PAGES = {
 
 const SOURCES_PATH = { fi: '/tietolahteet/', en: '/en/data-sources/', sv: '/sv/datakallor/' };
 // The area's region hub (prerender-hubs-countries.mjs), at Finland's hub routes.
+const AREA_PREFIX = { fi: '/alue', en: '/en/area', sv: '/sv/omrade' };
 const HUB_PREFIX = { fi: '/kaupunki', en: '/en/city', sv: '/sv/stad' };
 
 /** Every region's averages (region_aggregates.json), for the pages' payload. */
 export const loadRegionAverages = (root) =>
   JSON.parse(readFileSync(join(root, 'src', 'data', 'region_aggregates.json'), 'utf-8')).regions ?? {};
 
-export { loadCountryFeatures };
+export { loadCountryPages };
 
 /**
  * Build one profile page from the cloned template.
@@ -182,6 +188,8 @@ export function generateCountryPage(feature, lang, ctx) {
   const p = feature.properties;
   const { sections, text, iso, rights } = PAGES[areaCountry(p.pno)];
   const T = text[lang];
+  // Sweden's two levels: a code with an R names a RegSO, the larger area.
+  const level = (s) => (/^\d{4}R/.test(p.pno) ? s.replaceAll('DeSO', 'RegSO') : s);
   const name = p.nimi;
   const muni = p.municipality || '';
   const region = getRegionName(p.city, lang);
@@ -220,11 +228,14 @@ export function generateCountryPage(feature, lang, ctx) {
       .join('');
     return rows ? `<h2>${escapeHtml(s.title[lang])}</h2><table>${rows}</table>` : '';
   }).join('\n');
+  const parts = (ctx.partsOf?.get(p.pno) ?? []).map(({ properties: q }) =>
+    `<li><a href="${AREA_PREFIX[lang]}/${toSlug(q.pno, q.nimi)}/">${escapeHtml(q.nimi)} (${q.pno})</a></li>`).join('');
   const noscript = [
     `<h1>${escapeHtml(name)} (${p.pno})</h1>`,
-    `<p>${escapeHtml(T.intro(name, muni, region))} <a href="${HUB_PREFIX[lang]}/${p.city}/">${escapeHtml(region)}</a></p>`,
+    `<p>${escapeHtml(level(T.intro(name, muni, region)))} <a href="${HUB_PREFIX[lang]}/${p.city}/">${escapeHtml(region)}</a></p>`,
     sectionsHtml,
-    `<p>${escapeHtml(T.sources)} <a href="${SOURCES_PATH[lang]}">${escapeHtml(T.sourcesLink)}</a></p>`,
+    parts && `<h2>${escapeHtml(T.parts)}</h2><ul>${parts}</ul>`,
+    `<p>${escapeHtml(level(T.sources))} <a href="${SOURCES_PATH[lang]}">${escapeHtml(T.sourcesLink)}</a></p>`,
     `<p><a href="/?pno=${p.pno}">${escapeHtml(T.mapLink)}</a></p>`,
   ].join('\n');
 
@@ -239,7 +250,7 @@ export function generateCountryPage(feature, lang, ctx) {
     '@context': 'https://schema.org',
     '@type': 'Place',
     name,
-    description: T.intro(name, muni, region),
+    description: level(T.intro(name, muni, region)),
     url: canonicalUrl,
     address: { '@type': 'PostalAddress', addressLocality: muni, addressRegion: region, addressCountry: iso },
     geo: { '@type': 'GeoCoordinates', latitude: p.lat, longitude: p.lon },

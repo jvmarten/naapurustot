@@ -1,6 +1,6 @@
 /**
- * Sweden's per-DeSO history (scripts/se/fetch_se_history.py): SCB's series joined across
- * the DeSO 2018 → 2025 revision, only for areas whose boundary moved by less than 1 %.
+ * Sweden's history (scripts/se/fetch_se_history.py, fetch_se_regso.py): SCB's series joined
+ * across the DeSO 2018 / RegSO 2020 → 2025 revision, only for areas whose boundary moved by less than 1 %.
  */
 import { describe, it, expect } from 'vitest';
 import type { Feature } from 'geojson';
@@ -16,11 +16,11 @@ const se = decodeColumnar<Row>(regionProps as never).filter((r) => countryOfId(r
 const series = (r: Row, key: string) => parseTrendSeries(r[key] as never);
 
 describe('Swedish history', () => {
-  it('covers the continuous three quarters of DeSOs, and no others', () => {
+  it('covers the continuous three quarters of areas, and no others', () => {
     const withPop = se.filter((r) => series(r, 'population_history'));
-    expect(se.length).toBe(6160);
-    expect(withPop.length).toBeGreaterThan(4500);
-    expect(withPop.length).toBeLessThan(5000);
+    expect(se.length).toBe(3363);
+    expect(withPop.length).toBeGreaterThan(2400);
+    expect(withPop.length).toBeLessThan(2800);
   });
 
   it('ends every series on the value the map shows, over consecutive years', () => {

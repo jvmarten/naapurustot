@@ -11,11 +11,12 @@ describe('isAreaId', () => {
     expect(isAreaId('99999')).toBe(true);
     expect(isAreaId('0180C1090')).toBe(true);
     expect(isAreaId('2584A0010')).toBe(true);
+    expect(isAreaId('0180R030')).toBe(true); // RegSO
     expect(isAreaId('03010100')).toBe(true);
   });
 
   it('rejects near misses', () => {
-    for (const s of ['0010', '001000', '0180D1090', '0180c1090', '0180C109', '03010101', '0301010', 'helsinki_metro', '', ' 00100']) {
+    for (const s of ['0010', '001000', '0180D1090', '0180c1090', '0180C109', '0180R0300', '0180R03', '03010101', '0301010', 'helsinki_metro', '', ' 00100']) {
       expect(isAreaId(s)).toBe(false);
     }
   });
@@ -33,6 +34,7 @@ describe('countryOf', () => {
   it('derives the country from the id format', () => {
     expect(countryOf('00100')).toBe('fi');
     expect(countryOf('0180C1090')).toBe('se');
+    expect(countryOf('0180R030')).toBe('se');
     expect(countryOf('03010100')).toBe('no');
   });
 });

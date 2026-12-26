@@ -216,3 +216,15 @@ export function buildAdjacencyFromRegions(regionsDir) {
   }
   return out;
 }
+
+/**
+ * The committed graph: every region's areas, plus the finer level's (public/data/fine).
+ * An area that is in both levels lists its neighbours at both; readers keep the ones that
+ * are among the areas they have loaded.
+ */
+export function buildAdjacency(rootDir) {
+  const main = buildAdjacencyFromRegions(join(rootDir, 'src', 'data', 'regions'));
+  const fine = buildAdjacencyFromRegions(join(rootDir, 'public', 'data', 'fine'));
+  return Object.fromEntries([...new Set([...Object.keys(main), ...Object.keys(fine)])].sort()
+    .map((k) => [k, [...new Set([...(main[k] ?? []), ...(fine[k] ?? [])])].sort()]));
+}

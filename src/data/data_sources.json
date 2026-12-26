@@ -890,7 +890,7 @@
     "se": {
       "metrics": {
         "he_vakiy": {
-          "source": "SCB (Folkmängden per region, DeSO 2025)",
+          "source": "SCB (Folkmängden per region, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -906,7 +906,7 @@
           "note": "note.se_population_change"
         },
         "population_density": {
-          "source": "SCB (Folkmängd + land- och vattenareal, DeSO 2025)",
+          "source": "SCB (Folkmängd + land- och vattenareal, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -914,21 +914,21 @@
           "note": "note.se_population_density"
         },
         "elderly_ratio_pct": {
-          "source": "SCB (Folkmängden per region, DeSO 2025)",
+          "source": "SCB (Folkmängden per region, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false
         },
         "gender_ratio": {
-          "source": "SCB (Folkmängden per region, DeSO 2025)",
+          "source": "SCB (Folkmängden per region, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false
         },
         "foreign_background_pct": {
-          "source": "SCB (Folkmängden efter utländsk/svensk bakgrund, DeSO 2025)",
+          "source": "SCB (Folkmängden efter utländsk/svensk bakgrund, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -936,7 +936,7 @@
           "note": "note.se_foreign_background"
         },
         "foreign_share_pct": {
-          "source": "SCB (Folkmängden efter utländsk/svensk bakgrund, DeSO 2025)",
+          "source": "SCB (Folkmängden efter utländsk/svensk bakgrund, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -945,14 +945,14 @@
           "note": "note.se_foreign_background"
         },
         "avg_household_size": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false
         },
         "families_with_children_pct": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -960,7 +960,7 @@
           "note": "note.se_households"
         },
         "single_parent_hh_pct": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -968,7 +968,7 @@
           "note": "note.se_households"
         },
         "ownership_rate": {
-          "source": "SCB (Antal personer efter upplåtelseform, DeSO 2025)",
+          "source": "SCB (Antal personer efter upplåtelseform, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -976,7 +976,7 @@
           "note": "note.se_tenure"
         },
         "rental_rate": {
-          "source": "SCB (Antal personer efter upplåtelseform, DeSO 2025)",
+          "source": "SCB (Antal personer efter upplåtelseform, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -984,7 +984,7 @@
           "note": "note.se_tenure"
         },
         "detached_house_share": {
-          "source": "SCB (Antal personer efter hustyp, DeSO 2025)",
+          "source": "SCB (Antal personer efter hustyp, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -992,7 +992,7 @@
           "note": "note.se_detached"
         },
         "economic_standard_median": {
-          "source": "SCB (Ekonomisk standard, DeSO 2025)",
+          "source": "SCB (Ekonomisk standard, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2024,
           "granularity": "deso",
@@ -1000,7 +1000,7 @@
           "note": "note.se_economic_standard"
         },
         "low_economic_standard_pct": {
-          "source": "SCB (Ekonomisk standard, DeSO 2025)",
+          "source": "SCB (Ekonomisk standard, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2024,
           "granularity": "deso",
@@ -1008,7 +1008,7 @@
           "note": "note.se_low_economic_standard"
         },
         "employment_rate": {
-          "source": "SCB (Arbetsmarknadsstatus, DeSO 2025)",
+          "source": "SCB (Arbetsmarknadsstatus, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2024,
           "granularity": "deso",
@@ -1016,7 +1016,7 @@
           "note": "note.se_employment"
         },
         "unemployment_rate": {
-          "source": "SCB (Arbetsmarknadsstatus, DeSO 2025)",
+          "source": "SCB (Arbetsmarknadsstatus, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2024,
           "granularity": "deso",
@@ -1024,7 +1024,7 @@
           "note": "note.se_unemployment"
         },
         "higher_education_rate": {
-          "source": "SCB (Befolkning 25–65 år efter utbildningsnivå, DeSO 2025)",
+          "source": "SCB (Befolkning 25–65 år efter utbildningsnivå, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -1127,7 +1127,7 @@
           "note": "note.se_crime_index"
         },
         "single_person_hh_pct": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -1135,7 +1135,7 @@
           "note": "note.se_households"
         },
         "avg_construction_year": {
-          "source": "SCB (Bostadsbebyggelsens ålder, DeSO 2025)",
+          "source": "SCB (Bostadsbebyggelsens ålder, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",
@@ -1285,7 +1285,7 @@
           "note": "note.se_noise"
         },
         "new_buildings_pct": {
-          "source": "SCB (Bostadsbebyggelsens ålder, DeSO 2025)",
+          "source": "SCB (Bostadsbebyggelsens ålder, DeSO/RegSO 2025)",
           "publisher": "scb",
           "vintage": 2025,
           "granularity": "deso",

@@ -7,7 +7,7 @@ import React, { useState, useCallback, useEffect, useRef, useMemo, useReducer, l
 // gate, so this is budget-neutral. Declared with the other lazy components below.
 import { DEFAULT_CENTER, DEFAULT_ZOOM, CITY_VIEWPORTS } from './utils/mapConstants';
 import { REGION_IDS, DEFAULT_CITY, type RegionId } from './utils/regions';
-import { COUNTRY_IDS, HOME_COUNTRY, regionCountry } from './utils/countries';
+import { COUNTRY_IDS, HOME_COUNTRY, hasFineAreas, regionCountry } from './utils/countries';
 import type { CountryId } from './utils/areaId';
 import { loadRegionData, loadAllData } from './utils/dataLoader';
 import { LayerSelector } from './components/LayerSelector';
@@ -305,8 +305,15 @@ const App: React.FC = () => {
   // bare-pno link to wait for.
   const [deepLinkSettled, setDeepLinkSettled] = useState(!bareDeepLink);
 
+  // Sweden's areas come in two sizes: the larger ones the map opens on, and the finer
+  // ones inside them (`areas=small`). The size applies only while a region that has both
+  // is on the map; the national views and their rankings always read the larger.
+  const [fineWanted, setFineWanted] = useState(initialUrl.fine);
+  const canFine = displayed.some(hasFineAreas);
+  const fine = fineWanted && canFine;
+
   // Load only the selected region's data (or combined data for "all" view)
-  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions });
+  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine });
 
   // CF-8: prebuilt per-region aggregates for the all-cities first paint.
   const { aggregates, loading: aggLoading, error: aggError, retry: aggRetry } = useAllCitiesAggregates(cityFilter);
@@ -431,6 +438,29 @@ const App: React.FC = () => {
     }
     return m;
   }, [searchIndex]);
+
+  // Areas that exist only at the finer size; opening one by link, favourite or search has
+  // to bring that size with it, as opening a larger area (`…R…`) has to leave it.
+  const fineOnly = useMemo(
+    () => new globalThis.Map(searchIndex?.features.filter((f) => f.properties?.fine).map((f) => [f.properties!.pno as string, f.properties!.city as RegionId])),
+    [searchIndex],
+  );
+  // Where every larger area is a single small one (14 of Sweden's regions) there is no choice.
+  const showAreaSize = useMemo(() => {
+    const regions = new Set(fineOnly.values());
+    return canFine && displayed.some((r) => regions.has(r));
+  }, [fineOnly, canFine, displayed]);
+  const fineOnlyRef = useRef(fineOnly);
+  fineOnlyRef.current = fineOnly;
+  const matchAreaSize = useCallback((pno: string) => {
+    if (fineOnlyRef.current.has(pno)) setFineWanted(true);
+    else if (pno.includes('R')) setFineWanted(false);
+  }, []);
+  // Search offers the size on the map.
+  const searchData = useMemo(
+    () => searchIndex && { ...searchIndex, features: searchIndex.features.filter((f) => (fine ? !String(f.properties?.pno).includes('R') : !f.properties?.fine)) },
+    [searchIndex, fine],
+  );
 
   // ES-1: pno→name from the eagerly-loaded global search index (geometry-stripped,
   // carries nimi/namn). On the default `?city=all` view `data` is null so pnoFeatureMap
@@ -1316,6 +1346,7 @@ const App: React.FC = () => {
   // link's pno/compare before they can be restored.
   useSyncUrlState(selected?.pno ?? null, activeLayer, pinnedPnos, regionParam, !!filteredData && (!needFullNational || !!data) && deepLinkSettled, {
     scope: comparisonScope,
+    fine,
     year: timeYear,
     colorblind,
     lang,
@@ -1691,6 +1722,7 @@ const App: React.FC = () => {
       // which getFeatureCenter returns for the index's null-geometry features.
       const targetRegion = pnoRegionMapRef.current.get(pno)
         ?? (localFeature?.properties?.city as CityFilter | undefined);
+      matchAreaSize(pno);
       if (targetRegion && !displayedRef.current.includes(targetRegion)) {
         pendingSearchRef.current = pno;
         setCityFilter(targetRegion);
@@ -1709,7 +1741,7 @@ const App: React.FC = () => {
         setFlyTarget({ center });
       }
     },
-    [selectAndFly, deselect, showToast, select, addRecent],
+    [selectAndFly, deselect, showToast, select, addRecent, matchAreaSize],
   );
 
   // Resolve a pending cross-subregion search once the target region's geometry
@@ -1758,8 +1790,36 @@ const App: React.FC = () => {
     // Defer selection to the resolver above; no toast — this is a silent route, not a
     // user-initiated city switch.
     pendingSearchRef.current = pno;
+    matchAreaSize(pno);
     if (!displayedRef.current.includes(region)) setCityFilter(region);
-  }, [searchIndex, pnoRegionMap, bareDeepLink, initialUrl.pno]);
+  }, [searchIndex, pnoRegionMap, bareDeepLink, initialUrl.pno, matchAreaSize]);
+
+  // A shared comparison names its areas too, and an older link carries no `areas`.
+  useEffect(() => {
+    if (initialUrl.compare.some((p) => fineOnly.has(p))) setFineWanted(true);
+  }, [fineOnly, initialUrl.compare]);
+
+  // The size switch keeps the reader's place: a small area gives way to the larger one
+  // holding it, while a larger one, which is several small ones, is closed.
+  const handleAreaSize = useCallback((small: boolean) => {
+    setFineWanted(small);
+    trackEvent('area-size', { size: small ? 'small' : 'large' });
+    if (!selected || selected._isMetroArea) return;
+    if (small ? selected.pno.includes('R') : fineOnlyRef.current.has(selected.pno)) {
+      if (!small) pendingSearchRef.current = (selected as unknown as { regso?: string }).regso ?? null;
+      deselect();
+    }
+  }, [selected, deselect]);
+  const areaSizeSwitch = showAreaSize && (
+    <div role="group" aria-label={t('areas.label')} className="pointer-events-auto flex h-11 md:h-[46px] gap-0.5 rounded-xl p-1 bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border border-surface-200 dark:border-surface-700/40 shadow-2xl">
+      {[false, true].map((small) => (
+        <button key={String(small)} type="button" aria-pressed={fine === small} onClick={() => fine !== small && handleAreaSize(small)}
+          className={`rounded-lg px-2 md:px-2.5 text-xs md:text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${fine === small ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300' : 'text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800'}`}>
+          {t(small ? 'areas.small' : 'areas.large')}
+        </button>
+      ))}
+    </div>
+  );
 
   // QW-3: restore a region-id deep link (?pno=<regionId>) from the already-built 69-
   // region aggregate set, with no national fetch. buildMetroAreaFeaturesFromAggregates
@@ -2176,7 +2236,10 @@ const App: React.FC = () => {
     // Beside it, the desktop "add to map" list — the keyboard (and discoverable) path to
     // the multi-region view; mobile has the per-row "+" in the header region list.
     cityFilter === 'all' ? null : (
-      <>
+      // Below xl the size switch drops under the others: in a row they reach the search box.
+      <div className="flex flex-col-reverse xl:flex-row items-end gap-1.5">
+        {areaSizeSwitch}
+        <div className="flex gap-1.5">
         <CitySelector addOnly value={cityFilter} onChange={handleCityChange} displayed={displayed} onAdd={handleAddRegion} lang={lang} />
         {/* pointer-events-auto: re-enables events on this child of LayerSelector's
             pointer-events-none wrapper (which lets map drags pass through the gap). */}
@@ -2190,9 +2253,11 @@ const App: React.FC = () => {
             mixed={mixedCountries}
           />
         </div>
-      </>
+        </div>
+      </div>
     )
-  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, displayed, handleAddRegion, lang, viewCountry, mixedCountries]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- areaSizeSwitch is fine, showAreaSize and handleAreaSize
+  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, displayed, handleAddRegion, lang, viewCountry, mixedCountries, fine, showAreaSize, handleAreaSize]);
   // Mobile-only planning overlay controls, folded into the Layers sheet. On desktop
   // the same PlanningControls render as a standalone floating panel below (see the
   // `hidden md:block` block near the LayerSelector); LayerSelector renders this slot
@@ -2280,6 +2345,7 @@ const App: React.FC = () => {
         ?.properties?.city as CityFilter | undefined);
     if (targetRegion) {
       pendingFavoritePno.current = pno;
+      matchAreaSize(pno);
       if (!displayedRef.current.includes(targetRegion)) {
         setCityFilter(targetRegion);
         deselect();
@@ -2292,7 +2358,7 @@ const App: React.FC = () => {
     // select it so the panel still opens.
     const fallback = filteredDataRef.current?.features.find(f => f.properties?.pno === pno);
     if (fallback?.properties) select(fallback.properties as NeighborhoodProperties);
-  }, [selectAndFly, select, deselect, setCityFilter, regionIdSet, showToast, resetAreaTools]);
+  }, [selectAndFly, select, deselect, setCityFilter, regionIdSet, showToast, resetAreaTools, matchAreaSize]);
 
   // RU-B: prefetch a region's postal-code dataset the moment its aggregate is selected
   // on the all-Finland view (drill-in intent). loadRegionData shares cached in-flight
@@ -3085,7 +3151,7 @@ const App: React.FC = () => {
         <div data-tour-id="search" className="pointer-events-auto">
           <SearchBar
             data={data}
-            searchData={searchIndex}
+            searchData={searchData}
             searchDataFailed={searchIndexFailed}
             onRetrySearchData={retrySearchIndex}
             onSelect={handleSearch}
@@ -3135,6 +3201,8 @@ const App: React.FC = () => {
             country={viewCountry}
             mixed={mixedCountries}
           />
+          {/* A row lower on a phone: the way back to the country sits beside it. */}
+          {areaSizeSwitch && <div className="mt-14">{areaSizeSwitch}</div>}
           {comparisonScope === 'region' && (
             <div className="px-2.5 py-1 rounded-lg bg-amber-500/90 text-white text-[10px] font-semibold backdrop-blur-sm">
               {t(multiRegion ? 'scope.region_multi' : 'scope.active_hint')}

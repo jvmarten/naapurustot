@@ -9,7 +9,7 @@ import en from '../locales/en.json';
 import sv from '../locales/sv.json';
 
 /**
- * The other countries' profile pages (scripts/prerender-countries.mjs): 23,121 pages cloned from the same
+ * The other countries' profile pages (scripts/prerender-countries.mjs): 28,116 pages cloned from the same
  * template as Finland's, so the same head-integrity guard has to hold — and none of the
  * Finland-derived parts (FAQ, percentiles, Statistics Finland attribution) may leak in.
  */
@@ -61,6 +61,17 @@ describe('Swedish profile pages', () => {
     expect(payload.p.pno).toBe('0180C1090');
     expect(payload.avg.he_vakiy).toBe(2952877);
     expect(payload.pct).toBeNull();
+  });
+});
+
+describe('Swedish RegSO pages', () => {
+  it('are called RegSO and link the smaller areas inside them', () => {
+    const regso = { properties: { ...feature.properties, pno: '0180R010', nimi: 'Farsta', regso: '0180R010' } };
+    const html: string = generateCountryPage(regso, 'sv', { ...ctx, partsOf: new Map([['0180R010', [feature]]]) });
+    expect(html).toContain('Farsta är ett RegSO-område');
+    expect(html).not.toContain('DeSO');
+    expect(html).toContain('href="/sv/omrade/0180c1090-farsta-5/"');
+    expect(generateCountryPage(feature, 'sv', ctx)).toContain('DeSO-område');
   });
 });
 
