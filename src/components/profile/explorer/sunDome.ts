@@ -1,6 +1,7 @@
 /**
  * The Aurinko tab's sun clock: a half dome standing on the point, its rim the horizon. The
- * day's sun path runs over the dome and the sun sits on it at its real bearing AND height,
+ * day's sun path runs over the dome, and at night on under the ground, dashed: the whole
+ * globe's circle. The sun sits on it at its real bearing AND height, above or below,
  * so tilting the map shows how high it is, and from straight above the path is the arc a
  * real dome would show (cos(altitude) from the centre), not a circle.
  *
@@ -18,7 +19,7 @@ const NS = 'http://www.w3.org/2000/svg';
 
 /** Compass bearing and height above the horizon, degrees. */
 export type SkyPoint = [azimuth: number, altitude: number];
-export interface SunClock { point: LngLat; paths: SkyPoint[][]; rise: number | null; set: number | null; sun: SkyPoint }
+export interface SunClock { point: LngLat; path: SkyPoint[]; rise: number | null; set: number | null; sun: SkyPoint }
 
 /** Drawn in this order. */
 const PARTS: Array<[id: string, tag: 'path' | 'circle', attrs: Record<string, string | number>]> = [
@@ -27,8 +28,9 @@ const PARTS: Array<[id: string, tag: 'path' | 'circle', attrs: Record<string, st
   ['ribs', 'path', { stroke: '#475569', 'stroke-opacity': 0.35 }],
   ['rise', 'path', { stroke: '#f97316', 'stroke-width': 2 }],
   ['set', 'path', { stroke: '#b91c1c', 'stroke-width': 2 }],
+  ['night', 'path', { stroke: '#475569', 'stroke-width': 1.5, 'stroke-dasharray': '2 3' }],
   ['path', 'path', { stroke: '#f59e0b', 'stroke-width': 2 }],
-  // From the point along the ground to under the sun, and up to it: what shows its height.
+  // From the point along the ground to over or under the sun, and to it: what shows its height.
   ['foot', 'path', { stroke: '#475569', 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }],
   ['ray', 'path', {}],
   ['point', 'circle', { r: 6, fill: '#0f172a', stroke: '#fff', 'stroke-width': 2.5 }],
@@ -78,7 +80,7 @@ export class SunDome implements CustomLayerInterface {
   }
 
   private draw(): void {
-    const { map, matrix: m, clock: { point, paths, rise, set, sun } } = this;
+    const { map, matrix: m, clock: { point, path, rise, set, sun } } = this;
     if (!map || !m) return;
     const { clientWidth: w, clientHeight: h } = map.getCanvas();
     const [mx, my] = toMercator(point), x0 = mx / EARTH_M + 0.5, y0 = 0.5 - my / EARTH_M;
@@ -94,19 +96,28 @@ export class SunDome implements CustomLayerInterface {
       return [(dot(0) / c + 1) * w / 2, (1 - dot(1) / c) * h / 2];
     };
     const dome = ([az, alt]: SkyPoint) => {
-      const a = (Math.max(0, alt) * Math.PI) / 180; // below the horizon: along the rim
+      const a = (alt * Math.PI) / 180;
       return at(az, Math.cos(a), Math.sin(a));
     };
     const line = (pts: Array<[number, number]>) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
     const centre = at(0, 0, 0), ball = dome(sun), up = sun[1] > 0;
-    const foot = at(sun[0], up ? Math.cos((sun[1] * Math.PI) / 180) : 1, 0);
+    const foot = at(sun[0], Math.cos((sun[1] * Math.PI) / 180), 0);
+    // The path in two parts, each stretch joined to the last one's end.
+    const parts = ['', ''];
+    path.forEach((p, i) => {
+      if (!i) return;
+      const k = p[1] > 0 ? 0 : 1, before = path[i - 1];
+      const seg = line([dome(before), dome(p)]);
+      parts[k] += i > 1 && (before[1] > 0 ? 0 : 1) === k ? seg.slice(seg.indexOf('L')) : seg;
+    });
     const put = (id: string, attrs: Record<string, string | number>) => { for (const k in attrs) this.el[id].setAttribute(k, String(attrs[k])); };
     put('ring', { d: line(Array.from({ length: 73 }, (_, i) => at(i * 5, 1, 0))) });
     put('ribs', { d: [0, 90].map((az) => line(Array.from({ length: 37 }, (_, i) => dome(i < 18 ? [az, i * 5] : [az + 180, 180 - i * 5])))).join('') });
-    put('path', { d: paths.map((s) => line(s.map(dome))).join('') });
+    put('path', { d: parts[0] });
+    put('night', { d: parts[1] });
     put('rise', { d: rise === null ? '' : line([centre, at(rise, 1, 0)]) });
     put('set', { d: set === null ? '' : line([centre, at(set, 1, 0)]) });
-    put('foot', { d: up ? line([centre, foot, ball]) : '' });
+    put('foot', { d: line([centre, foot, ball]) });
     put('ray', { d: line([centre, ball]), stroke: up ? '#f59e0b' : '#475569', 'stroke-width': up ? 3 : 2, 'stroke-dasharray': up ? 'none' : '4 4' });
     put('point', { cx: centre[0], cy: centre[1] });
     put('sun', { cx: ball[0], cy: ball[1], fill: up ? '#fbbf24' : '#334155', stroke: up ? '#f59e0b' : '#94a3b8' });

@@ -287,8 +287,8 @@ describe('SunTab', () => {
     expect(map.layers.has('sun-shade')).toBe(true);
     const layer = shade.made[0];
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_summer' }));
-    const dome = map.layers.get('sun-dome') as unknown as { clock: { sun: number[]; paths: number[][][] } };
-    expect(dome.clock.paths[0].length).toBeGreaterThan(100); // midsummer: ~19 h in 10 min steps
+    const dome = map.layers.get('sun-dome') as unknown as { clock: { sun: number[]; path: number[][] } };
+    expect(dome.clock.path.filter((p) => p[1] > 0).length).toBeGreaterThan(100); // midsummer: ~19 h in 10 min steps
     expect(map.setLight).toHaveBeenCalled();
     const sunUp = () => dome.clock.sun[1] > 0;
     fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '720' } });
