@@ -199,15 +199,14 @@ def parse_municipality_coverage(ods_bytes: bytes) -> dict[str, float]:
             SPEED_100_COL_INDEX, speed_header,
         )
         # Try to find the correct column
-        found = False
+        actual_speed_col = None
         for col in range(3, df.shape[1]):
             h = str(df.iloc[header_row, col]).strip()
             if "100" in h:
                 logger.info("  Found >=100 Mbit/s column at index %d: '%s'", col, h)
                 actual_speed_col = col
-                found = True
                 break
-        if not found:
+        if actual_speed_col is None:
             logger.error("  Could not find >=100 Mbit/s column in ODS")
             return {}
     else:

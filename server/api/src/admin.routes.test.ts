@@ -1,5 +1,6 @@
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { newDb, type IMemoryDb } from 'pg-mem';
@@ -11,7 +12,7 @@ import { newDb, type IMemoryDb } from 'pg-mem';
  * JWT_SECRET and ADMIN_USERNAMES must be set before app.ts (→ auth.ts → admin.ts) is
  * first evaluated, so the app is pulled in via a dynamic import inside before().
  */
-const JWT_SECRET = 'test-jwt-secret-for-admin';
+const JWT_SECRET = randomBytes(32).toString('hex');
 process.env.JWT_SECRET = JWT_SECRET;
 process.env.NODE_ENV = 'test';
 process.env.ADMIN_USERNAMES = 'admin';

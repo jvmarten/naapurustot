@@ -2021,7 +2021,7 @@ const App: React.FC = () => {
   const isoRestoredRef = useRef(false);
   useEffect(() => {
     if (isoRestoredRef.current) return;
-    if (!initialUrl.isochrone || !initialUrl.pno || !ISOCHRONE_ENABLED) { isoRestoredRef.current = true; return; }
+    if (!initialUrl.isochrone || !initialUrl.pno) { isoRestoredRef.current = true; return; }
     if (selected?.pno === initialUrl.pno) {
       isoRestoredRef.current = true;
       void handleIsochroneChange(initialUrl.isochrone.mode, initialUrl.isochrone.budget);
@@ -2960,7 +2960,7 @@ const App: React.FC = () => {
             onCopyShareLink={handleCopyShareLink}
             getShareUrl={getShareUrl}
             getEmbedSnippet={getEmbedSnippet}
-            onFeedback={IS_EMBED ? undefined : openFeedback}
+            onFeedback={openFeedback}
           />
           <ToolsDropdown
             showFilter={showFilter}
@@ -3105,12 +3105,10 @@ const App: React.FC = () => {
           {cityFilter !== 'all' && !showFilter && !showRanking && !showRegionRanking && (
             <>
               {multiRegion && <RegionChips regions={displayed} onRemove={handleRemoveRegion} />}
-              {!IS_EMBED && (
-                <BackToScope
-                  name={t(backScope === 'all' ? 'city.all' : 'city.scope.' + backScope)}
-                  onBack={() => handleScope(backScope)}
-                />
-              )}
+              <BackToScope
+                name={t(backScope === 'all' ? 'city.all' : 'city.scope.' + backScope)}
+                onBack={() => handleScope(backScope)}
+              />
             </>
           )}
         </div>

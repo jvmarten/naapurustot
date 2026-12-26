@@ -5654,7 +5654,10 @@ export const LivePage: React.FC<{ lang?: Lang }> = ({ lang }) => {
           <select
             className="rounded border border-surface-300 bg-white px-2 py-1 text-xs dark:border-surface-700 dark:bg-surface-900"
             value={getLang()}
-            onChange={(e) => void setLang(e.target.value as Lang)}
+            onChange={(e) => {
+              const next = (['fi', 'en', 'sv'] as const).find((l) => l === e.target.value);
+              if (next) void setLang(next);
+            }}
             aria-label={t('live.language')}
           >
             <option value="fi">Suomi</option>

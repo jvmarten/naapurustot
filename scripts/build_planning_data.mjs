@@ -28,6 +28,7 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bbox as turfBbox } from '@turf/bbox';
 import { booleanIntersects } from '@turf/boolean-intersects';
+import { readOptional } from './lib/read-optional.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RAW_DIR = resolve(ROOT, 'scripts', 'planning_raw');
@@ -203,12 +204,9 @@ for (const [region, map] of Object.entries(areaByRegion).sort()) {
 // fall back to the snapshot already recorded in the committed manifest so a
 // rebuild stays deterministic; only a truly fresh checkout (neither file present)
 // resorts to the build clock, which is unavoidable.
-const prevSnapshot = existsSync(MANIFEST_OUT)
-  ? (JSON.parse(readFileSync(MANIFEST_OUT, 'utf-8'))?.snapshot ?? null)
-  : null;
-const snapshot = existsSync(SNAPSHOT_FILE)
-  ? readFileSync(SNAPSHOT_FILE, 'utf-8').trim()
-  : (prevSnapshot ?? new Date().toISOString().slice(0, 10));
+const prevSnapshot = JSON.parse(readOptional(MANIFEST_OUT) ?? 'null')?.snapshot ?? null;
+const snapshot = readOptional(SNAPSHOT_FILE)?.trim()
+  ?? prevSnapshot ?? new Date().toISOString().slice(0, 10);
 const manifest = {
   snapshot,
   projects: {

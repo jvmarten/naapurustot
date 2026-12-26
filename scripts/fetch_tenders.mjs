@@ -53,7 +53,7 @@ export function cleanTitle(s) {
     .trim();
 }
 
-const TRADE = /urak|rakennu|korjau|saneerau|laajennu|parannu|hankin|hanke|muuto|työt|sähkö|putki|ilmanvaihto|automaatio|uudis|kokonais|vaihe|osoite|helsin|espoo|vantaa|turku|tampere|kaupun|kunta|kunnan|asunnot|koulu|päiväk|lasten|talon?$/;
+const TRADE = /urak|rakennu|korjau|saneerau|laajennu|parannu|hankin|hanke|muuto|työt|sähkö|putki|ilmanvaihto|automaatio|uudis|kokonais|vaihe|osoite|helsin|espoo|vantaa|turku|tampere|kaupun|kunta|kunnan|asunnot|koulu|päiväk|lasten|(?:talon?$)/;
 /** The words that tell one project from another: long, and not about the work or the trade. */
 const words = (s) => (s.toLowerCase().match(/\p{L}{5,}/gu) ?? []).filter((w) => !TRADE.test(w)).map((w) => w.slice(0, 6));
 

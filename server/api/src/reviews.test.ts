@@ -1,11 +1,12 @@
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { newDb } from 'pg-mem';
 
 /** Area reviews (reviews.ts) over the real app and the shipped migrations. */
-const JWT_SECRET = 'test-jwt-secret-for-reviews';
+const JWT_SECRET = randomBytes(32).toString('hex');
 process.env.JWT_SECRET = JWT_SECRET;
 process.env.NODE_ENV = 'test';
 process.env.ADMIN_USERNAMES = 'admin';

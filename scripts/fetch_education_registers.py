@@ -104,7 +104,8 @@ DENSITY_DECIMALS = 4  # prepare_data.POI_DENSITY_DECIMALS
 
 
 def _request(method: str, url: str, **kw):
-    for attempt in range(1, 5):
+    attempt = 1
+    while True:
         try:
             r = requests.request(method, url, headers=HEADERS, timeout=180, **kw)
             r.raise_for_status()
@@ -114,6 +115,7 @@ def _request(method: str, url: str, **kw):
                 raise RuntimeError(f"{method} {url} failed after 4 attempts: {e}") from e
             logger.warning("  %s %s failed (attempt %d): %s", method, url, attempt, e)
             time.sleep(5 * attempt)
+            attempt += 1
 
 
 def _search(params: dict) -> list[str]:
