@@ -8,12 +8,15 @@ A country ranks high when it publishes good figures below the municipality. Norw
 warning: many of its layers are kommune figures with the estimate badge. Audience size and
 how much of the existing pipeline carries over come after that.
 
+**Only free data is used** (owner's decision, 2026-12-26). A figure that is sold counts as not
+available.
+
 ## Order
 
 | # | Country | Likely unit | Note |
 |---|---|---|---|
 | 1 | Netherlands | wijk, ~3,400 | **Checked: ready to start** |
-| 2 | Denmark | parish | **Checked in part: parish income is a paid product, and the API could not be reached** |
+| 2 | Denmark | parish | **Checked in part: income per kommune only with free data; StatBank was down** |
 | 3 | Estonia | municipality, city district, town: ~127 | **Checked: very coarse; see below** |
 | 4 | United Kingdom | MSOA and equivalents | Three statistics offices |
 | 5 | Ireland | electoral division | Good census, weaker income |
@@ -82,20 +85,19 @@ answered without a key.
 - **Not checked:** unemployment by the definition used elsewhere, rent, school results, elections,
   accidents, and the licence of the CBS and police tables (the CC0 above is the map service's).
 
-### Denmark: blocked on access, and income costs money
+### Denmark: StatBank down, and no free parish income
 
 - **The servers did not answer.** `api.statbank.dk`, `dst.dk` and `rkr.statistikbank.dk` reset
-  the connection from the cloud container and gave HTTP 503 to a second fetcher. This is not
-  known to be a permanent block. The address API `api.dataforsyningen.dk` answered 401: it
+  the connection from the cloud container and gave HTTP 503 to a second fetcher. StatBank did
+  not load for the owner either, so it looks like an outage; try again later. The address API `api.dataforsyningen.dk` answered 401: it
   needs a token. What follows comes from search results, not from the tables themselves.
 - **Free by parish:** population by sex and age, and church membership (`SOGN1`, `KM1`, `KM5`).
-- **Paid by parish:** households, income, socio-economic status, education and car access are
-  sold as *Nøgletal på sogne*, with access for a year at a time. No price was found, nor whether
-  the terms allow publishing the figures.
+- **Sold, so not used:** households, income, socio-economic status, education and car access by
+  parish (*Nøgletal på sogne*).
 - **Home prices by postal code** exist (Finans Danmark). An analysis by Bolius had enough sales in
   430 of 603 postal codes. The current table and its terms were not read.
-- **So:** with free data only, income and education would be per kommune (98), as in Norway or
-  worse. Before starting: reach the API, then ask Statistics Denmark for the price and terms.
+- **So:** income and education would be per kommune (98), as in Norway or worse. When StatBank
+  answers, read its table list for anything else free below the kommune before deciding.
 
 ### Estonia: open data, but about 127 areas
 
@@ -117,9 +119,9 @@ boundary file.
   sales. The API's address and terms were not found.
 - **Crime:** no general table by area was found in the statistics API. Police data was not checked.
 - **So:** cheap to add but coarser than the postal-code minimum in `CLAUDE.md`. It needs either a
-  decision to accept that, or settlement-level figures ordered from Statistics Estonia.
+  decision to accept that, or free settlement-level figures that this check did not find.
 
 ### What this means for the order
 
-Start with the Netherlands. Denmark and Estonia should each wait for their open question; if
-those take long, check the United Kingdom, Ireland and Belgium next and go on with the best.
+Start with the Netherlands. Without paid data Denmark and Estonia are both coarse, so check the
+United Kingdom, Ireland and Belgium before either and go on with the best.
