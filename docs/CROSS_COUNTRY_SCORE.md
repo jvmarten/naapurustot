@@ -11,7 +11,7 @@ country's figure is the resident-weighted average of its areas.
 | Own country (`country`) | `getCountryRanges(true)` + calibration curves | Standing within the country; the median area reads the same in each, so it says nothing across a border |
 | These regions (`region`) | the loaded areas' own spread | Standing among what is on the map |
 
-`country` is offered where it differs from `all`: Sweden or Norway on the map, or regions of two
+`country` is offered where it differs from `all`: another country than Finland on the map, or regions of two
 countries. The World view is always on the shared scale, and naapurustot.fi has no such choice.
 
 ## Method
@@ -31,20 +31,20 @@ country's units (`scripts/lib/shared-ranges.mjs`, written to `national_ranges.js
   Eurostat sets the country's level (table below). The build stops if a country has no level.
 - **Counted differently, opt-in factors** (tenure, house type, families, party diversity, low
   income, …): no level is used; the country's average counts as Finland's.
-- **Walkability** was a percentile within each country. Swedish and Norwegian areas are now ranked
+- **Walkability** was a percentile within each country. Other countries' areas are now ranked
   among Finland's postal areas (`finnish_areas()` in `scripts/se/build_se_geojson.py`;
   `scripts/apply_walkability.py` rewrites it in the committed GeoJSONs).
 
 The converted ranges feed the index only. Never write a balanced figure to a measured key or show
 it as an area's income or crime rate.
 
-| Factor (weight) | Eurostat table | FI | SE | NO |
-|---|---|---|---|---|
-| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 |
-| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 |
-| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 |
-| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 |
-| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 |
+| Factor (weight) | Eurostat table | FI | SE | NO | NL |
+|---|---|---|---|---|---|
+| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 |
+| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 |
+| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 |
+| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 |
+| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 |
 
 `python scripts/fetch_eurostat.py` (network, no key; NOT in `build:data`) refreshes
 `scripts/eurostat_levels.json`. A new country needs its column there and its list in
@@ -52,7 +52,8 @@ it as an area's income or crime rate.
 
 ## Result
 
-Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, Norway 69.9.
+Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, the Netherlands 67.3,
+Norway 69.9.
 
 ## Known weaknesses
 

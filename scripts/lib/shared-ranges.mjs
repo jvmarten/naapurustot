@@ -32,6 +32,11 @@ export const COUNTED_DIFFERENTLY = {
     'higher_education_rate', 'ownership_rate', 'party_diversity_index', 'property_crime_rate', 'rental_rate',
     'single_parent_hh_pct', 'traffic_accident_rate', 'unemployment_rate', 'violent_crime_rate',
   ],
+  nl: [
+    'crime_index', 'detached_house_share', 'employment_rate', 'families_with_children_pct', 'higher_education_rate',
+    'low_income_pct', 'ownership_rate', 'party_diversity_index', 'property_crime_rate', 'rental_rate',
+    'single_parent_hh_pct', 'traffic_accident_rate', 'unemployment_rate', 'violent_crime_rate',
+  ],
 };
 
 /** Medians at the publisher, so their local country figure is a median as well. */

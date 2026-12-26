@@ -13,7 +13,7 @@ import { LAYERS } from '../utils/colorScales';
 import { getCountryRanges } from '../utils/nationalRanges';
 import { computeQualityIndices, QUALITY_FACTORS, type QualityWeights } from '../utils/qualityIndex';
 
-const abroad = COUNTRY_IDS.filter((c) => c !== HOME_COUNTRY) as ('se' | 'no')[];
+const abroad = COUNTRY_IDS.filter((c) => c !== HOME_COUNTRY) as Exclude<(typeof COUNTRY_IDS)[number], 'fi'>[];
 const levels = eurostat.levels as Record<string, { values: Record<string, number> }>;
 const area = (pno: string, props: Record<string, unknown>) => ({ type: 'Feature', geometry: null, properties: { pno, ...props } }) as unknown as Feature;
 const only = (id: string): QualityWeights => Object.fromEntries(QUALITY_FACTORS.map((f) => [f.id, f.id === id ? 10 : 0]));

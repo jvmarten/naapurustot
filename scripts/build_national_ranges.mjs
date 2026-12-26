@@ -121,7 +121,7 @@ for (const [key, values] of valuesByProp) {
 // Sweden's metrics have no client-side use for a range.
 const qiProps = new Set(QUALITY_FACTORS.flatMap((f) => [...f.properties, ...Object.values(f.byCountry ?? {}).flat()]));
 // Income figures where 0 is a placeholder, not a measurement (collectRange drops them too).
-const POSITIVE_ONLY = new Set(['hr_mtu', 'economic_standard_median', 'household_income_nok']);
+const POSITIVE_ONLY = new Set(['hr_mtu', 'economic_standard_median', 'household_income_nok', 'household_income_eur']);
 const rangesOf = (rows) => {
   const out = {};
   for (const key of [...qiProps].sort()) {

@@ -1248,7 +1248,7 @@ const BEST_SIDE_METRICS = BEST_SIDE_SLUGS.map((s) => RANKING_METRICS.find((m) =>
 // The other countries' pages: the same layout over their own figures. What differs is a
 // table — the area code, the income column (SCB's median economic standard, SSB's median
 // household income), the families measure (households with children: under 25 and living at
-// home in Sweden, under 18 in Norway; Finland's is the share of children 0–6) and the prose
+// home in Sweden, under 18 in Norway, any age in the Netherlands; Finland's is the share of children 0–6) and the prose
 // naming the sources. They have no per-metric ranking pages, so the side lists carry no
 // "full list" link.
 const ABROAD_SIDE_METRICS = [
@@ -1257,9 +1257,10 @@ const ABROAD_SIDE_METRICS = [
   { slug: 'walkability', property: 'walkability_index', higherIsBetter: true, fmt: (v, lang) => fmtNum(Math.round(v), lang) },
 ];
 // Finnish exonyms where Finnish has one in everyday use, for the Finnish-language pages.
-const ABROAD_FI_NAME = { Stockholm: 'Tukholma' };
+const ABROAD_FI_NAME = { Stockholm: 'Tukholma', "'s-Gravenhage": 'Haag' };
 const ABROAD_FI_GENITIVE = { Tukholma: 'Tukholman', Göteborg: 'Göteborgin', Malmö: 'Malmön', Uppsala: 'Uppsalan',
-  Oslo: 'Oslon', Bergen: 'Bergenin', Trondheim: 'Trondheimin', Stavanger: 'Stavangerin' };
+  Oslo: 'Oslon', Bergen: 'Bergenin', Trondheim: 'Trondheimin', Stavanger: 'Stavangerin',
+  Amsterdam: 'Amsterdamin', Rotterdam: 'Rotterdamin', Haag: 'Haagin', Utrecht: 'Utrechtin', Eindhoven: 'Eindhovenin', Groningen: 'Groningenin' };
 
 /** Headings and questions, the same in every country but for its name. */
 const abroadBestText = (country) => ({
@@ -1283,7 +1284,7 @@ const abroadBestText = (country) => ({
     lead: (b, top) => `naapurustot.fi:n laatuindeksin mukaan ${b} ovat ${top}.`,
   },
   en: {
-    country: country.en,
+    country: country.en.replace(/^the /, ''),
     best: (place) => `Best neighbourhoods in ${place || country.en}`,
     bestLower: (place) => `the best neighbourhoods in ${place || country.en}`,
     qBest: (place) => `What is the best neighbourhood in ${place || country.en}?`,
@@ -1368,13 +1369,41 @@ const BEST_NO_TEXT = {
   },
 };
 
+const BEST_NL_TEXT = {
+  fi: {
+    scope: (n) => `Vertailussa on ${n} kaupunginosaa (wijk). Luvut ovat Alankomaiden tilastokeskuksen CBS:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Pisteet lasketaan kaikille maille samalla, Suomen alueista tehdyllä asteikolla, joten ne ovat vertailukelpoisia rajan yli. Eri tavoin tilastoiduissa mittareissa maan taso on Eurostatin. Rikokset, onnettomuudet, tulot ja koulutus ovat alueen omia lukuja, työttömyys kunnan. Vertailussa on ${n} kaupunginosaa; lähteet ovat CBS, Eurostat, Politie, Rijkswaterstaat, RIVM, DUO, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
+    tableCaption: (place) => `${abroadBestText(BEST_NAMES.nl).fi.best(place)} laatuindeksillä`,
+    colCode: 'Aluekoodi', colIncome: 'Kotitalouden tulot (vakioitu keskiarvo)',
+    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. CBS laskee mukaan kaikki kotona asuvat lapset iästä riippumatta.`,
+    footer: 'Tiedot: Centraal Bureau voor de Statistiek (CBS), Politie, Rijkswaterstaat, RIVM, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+  },
+  en: {
+    scope: (n) => `${n} districts (wijken) are compared. The figures are open public data from Statistics Netherlands (CBS) and other sources – the method is explained below.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Every country is scored on one scale, made from Finland's areas, so scores compare across the border. Where the countries count a thing differently, the country's level is Eurostat's. Crime, accidents, income and education are the district's own figures; unemployment is the municipality's. ${n} districts are compared; sources are CBS, Eurostat, Politie, Rijkswaterstaat, RIVM, DUO, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
+    tableCaption: (place) => `Best areas in ${place || 'the Netherlands'} by quality index`,
+    colCode: 'Area code', colIncome: 'Household income (standardised mean)',
+    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. CBS counts children living at home, of any age.`,
+    footer: 'Data: Statistics Netherlands (CBS), Politie, Rijkswaterstaat, RIVM, Copernicus, OpenStreetMap and other open public sources.',
+  },
+  sv: {
+    scope: (n) => `${n} stadsdelar (wijken) jämförs. Siffrorna är öppna offentliga data från Nederländernas statistikbyrå CBS och andra källor – beräkningen förklaras nedan.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Alla länder poängsätts på samma skala, gjord av Finlands områden, så att poängen går att jämföra över gränsen. Där länderna räknar olika kommer landets nivå från Eurostat. Brott, olyckor, inkomst och utbildning är områdets egna siffror, arbetslösheten kommunens. ${n} stadsdelar jämförs; källorna är CBS, Eurostat, Politie, Rijkswaterstaat, RIVM, DUO, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
+    tableCaption: (place) => `Bästa områdena i ${place || 'Nederländerna'} enligt kvalitetsindex`,
+    colCode: 'Områdeskod', colIncome: 'Hushållsinkomst (standardiserat medelvärde)',
+    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. CBS räknar hemmaboende barn oavsett ålder.`,
+    footer: 'Data: Centraal Bureau voor de Statistiek (CBS), Politie, Rijkswaterstaat, RIVM, Copernicus, OpenStreetMap och andra öppna offentliga källor.',
+  },
+};
+
 const BEST_NAMES = {
   se: { fi: 'Ruotsi', fiGen: 'Ruotsin', en: 'Sweden', sv: 'Sverige' },
   no: { fi: 'Norja', fiGen: 'Norjan', en: 'Norway', sv: 'Norge' },
+  nl: { fi: 'Alankomaat', fiGen: 'Alankomaiden', en: 'the Netherlands', sv: 'Nederländerna' },
 };
 
 /** One other country's entry in BEST_COUNTRY: its own words, income column and scopes. */
-function abroadBest(id, { slug, ownText, incomeProp, rights }) {
+function abroadBest(id, { slug, ownText, incomeProp, unit = 'kr', rights }) {
   const text = Object.fromEntries(LANGS.map((lang) => {
     const own = { ...abroadBestText(BEST_NAMES[id])[lang], ...ownText[lang] };
     const lead = (place, top) => own.lead(own.bestLower(place), top);
@@ -1388,7 +1417,7 @@ function abroadBest(id, { slug, ownText, incomeProp, rights }) {
     title: (h, y) => `${h} ${y} | naapurustot.fi`,
     codeCol: (lang) => text[lang].colCode,
     incomeCol: (lang) => text[lang].colIncome,
-    income: (p, lang) => (typeof p[incomeProp] === 'number' && p[incomeProp] > 0 ? `${fmtNum(p[incomeProp], lang)} kr` : null),
+    income: (p, lang) => (typeof p[incomeProp] === 'number' && p[incomeProp] > 0 ? `${fmtNum(p[incomeProp], lang)} ${unit}` : null),
     scopes: () => abroadBestScopes[id],
     fullList: () => null,
     footer: (lang) => text[lang].footer,
@@ -1415,6 +1444,7 @@ const BEST_COUNTRY = {
   },
   se: abroadBest('se', { slug: 'sverige', ownText: BEST_SE_TEXT, incomeProp: 'economic_standard_median', rights: 'Data: Statistics Sweden (SCB), CC0, and other public sources' }),
   no: abroadBest('no', { slug: 'norge', ownText: BEST_NO_TEXT, incomeProp: 'household_income_nok', rights: 'Data: Statistics Norway (SSB), CC BY 4.0, and other public sources' }),
+  nl: abroadBest('nl', { slug: 'nederland', ownText: BEST_NL_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0, and other public sources' }),
 };
 
 /**

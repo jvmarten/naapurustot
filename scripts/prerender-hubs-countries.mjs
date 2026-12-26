@@ -265,7 +265,123 @@ const MUNI_TEXT_NO = {
   },
 };
 
-/** One entry per country other than Finland. `income` is the area table's last column. */
+const TEXT_NL = {
+  fi: {
+    title: (r) => `${r} (Alankomaat) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (r, n) => `${r}, Alankomaat: ${one(n) ? 'kaupunginosa ja sen' : `${n} kaupunginosaa ja niiden`} tilastot — väkiluku, tulot, asuntojen arvo, asuminen ja palvelut. Lähde: CBS.`,
+    lead: (r, n, pop, k) => `${r} on Alankomaiden COROP-tilastoalue, johon kuuluu ${k === 1 ? 'yksi kunta' : `${k} kuntaa`}. naapurustot.fi kattaa sen ${one(n) ? 'ainoan kaupunginosan (wijk), jossa' : `${n} kaupunginosaa (wijk), joissa`} asuu noin ${pop} ihmistä.`,
+    summary: (n, pop) => `${n} ${one(n) ? 'kaupunginosa' : 'kaupunginosaa'} · noin ${pop} asukasta`,
+    country: 'Alankomaat',
+    statsHeading: 'Alueen tunnusluvut',
+    munisHeading: 'Kunnat',
+    areasHeading: 'Kaupunginosat',
+    tableCaption: (r) => `${r} — kaupunginosat väkiluvun mukaan`,
+    colArea: 'Alue', colCode: 'Aluekoodi', colPop: 'Väkiluku', colIncome: 'Kotitalouden tulot (vakioitu keskiarvo)',
+    mapCta: (r) => `Avaa ${r} kartalla`,
+    sources: 'Lähde: Centraal Bureau voor de Statistiek (CBS), CC BY 4.0. Alueet: CBS:n kaupunginosat (wijken 2023) ja COROP-alueet. Tulo on kotitalouden käytettävissä oleva tulo, vakioitu koon mukaan. Määritelmät noudattavat CBS:ää, eivätkä kaikki luvut ole suoraan verrattavissa Suomen lukuihin.',
+    footer: 'Tiedot: Centraal Bureau voor de Statistiek (CBS), Politie, Rijkswaterstaat, RIVM, OpenStreetMap ja muut avoimet julkiset lähteet.',
+    back: '← Kaikki alueet',
+    dirHeading: 'Alankomaat',
+    dirLead: (n, pop) => `${n} Alankomaiden COROP-aluetta, yhteensä noin ${pop} asukasta.`,
+    dirCaption: 'Alankomaiden alueet',
+    colRegion: 'Alue', colAreas: 'Kaupunginosia',
+  },
+  en: {
+    title: (r) => `${r} (Netherlands) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (r, n) => `${r}, Netherlands: ${one(n) ? 'one district and its' : `${n} districts and their`} statistics — population, income, home values, housing and services. Source: CBS.`,
+    lead: (r, n, pop, k) => `${r} is a Dutch COROP statistical region made up of ${k === 1 ? 'one municipality' : `${k} municipalities`}. naapurustot.fi covers its ${one(n) ? 'one district (wijk)' : `${n} districts (wijken)`}, home to about ${pop} people.`,
+    summary: (n, pop) => `${n} ${one(n) ? 'district' : 'districts'} · about ${pop} residents`,
+    country: 'Netherlands',
+    statsHeading: 'The region in figures',
+    munisHeading: 'Municipalities',
+    areasHeading: 'Districts',
+    tableCaption: (r) => `${r} — districts by population`,
+    colArea: 'Area', colCode: 'Area code', colPop: 'Population', colIncome: 'Household income (standardised mean)',
+    mapCta: (r) => `Open ${r} on the map`,
+    sources: 'Source: Statistics Netherlands (CBS), CC BY 4.0. Areas: CBS\'s wijken of 2023 and COROP regions. Income is disposable household income, standardised for household size. Definitions follow CBS, and not all figures compare directly with Finland\'s.',
+    footer: 'Data: Statistics Netherlands (CBS), Politie, Rijkswaterstaat, RIVM, OpenStreetMap and other open public sources.',
+    back: '← All areas',
+    dirHeading: 'Netherlands',
+    dirLead: (n, pop) => `${n} Dutch COROP regions, about ${pop} residents in all.`,
+    dirCaption: 'Dutch regions',
+    colRegion: 'Region', colAreas: 'Districts',
+  },
+  sv: {
+    title: (r) => `${r} (Nederländerna) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (r, n) => `${r}, Nederländerna: ${one(n) ? 'en stadsdel och dess' : `${n} stadsdelar och deras`} statistik — folkmängd, inkomst, bostädernas värde, boende och service. Källa: CBS.`,
+    lead: (r, n, pop, k) => `${r} är en nederländsk COROP-region med ${k === 1 ? 'en kommun' : `${k} kommuner`}. naapurustot.fi täcker dess ${one(n) ? 'enda stadsdel (wijk)' : `${n} stadsdelar (wijken)`}, där omkring ${pop} personer bor.`,
+    summary: (n, pop) => `${n} ${one(n) ? 'stadsdel' : 'stadsdelar'} · omkring ${pop} invånare`,
+    country: 'Nederländerna',
+    statsHeading: 'Regionen i siffror',
+    munisHeading: 'Kommuner',
+    areasHeading: 'Stadsdelar',
+    tableCaption: (r) => `${r} — stadsdelar efter folkmängd`,
+    colArea: 'Område', colCode: 'Områdeskod', colPop: 'Folkmängd', colIncome: 'Hushållsinkomst (standardiserat medelvärde)',
+    mapCta: (r) => `Öppna ${r} på kartan`,
+    sources: 'Källa: Centraal Bureau voor de Statistiek (CBS), CC BY 4.0. Områden: CBS:s wijken 2023 och COROP-regioner. Inkomsten är hushållets disponibla inkomst, standardiserad efter storlek. Definitionerna följer CBS, och alla siffror är inte direkt jämförbara med Finlands.',
+    footer: 'Data: Centraal Bureau voor de Statistiek (CBS), Politie, Rijkswaterstaat, RIVM, OpenStreetMap och andra öppna offentliga källor.',
+    back: '← Alla områden',
+    dirHeading: 'Nederländerna',
+    dirLead: (n, pop) => `${n} nederländska COROP-regioner, sammanlagt omkring ${pop} invånare.`,
+    dirCaption: 'Nederländska regioner',
+    colRegion: 'Region', colAreas: 'Stadsdelar',
+  },
+};
+
+const STATS_NL = [
+  { prop: 'household_income_eur', label: 'layer.household_income_nl', fmt: 'eur' },
+  { prop: 'home_value_eur', label: 'layer.home_value_nl', fmt: 'eur' },
+  { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct' },
+  { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct' },
+  { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct' },
+  { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct' },
+  { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct' },
+  { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct' },
+];
+
+/** What CBS and the Kiesraad publish per gemeente. */
+const MUNI_STATS_NL = [
+  { prop: 'he_kika', label: 'layer.avg_age', fmt: 'years' },
+  { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct' },
+  { prop: 'job_self_sufficiency', label: 'layer.job_self_sufficiency', fmt: 'pct0' },
+  { prop: 'house_price_change_pct', label: 'layer.property_price_change', fmt: 'signed' },
+  { prop: 'single_parent_hh_pct', label: 'layer.single_parent_hh', fmt: 'pct' },
+  { prop: 'crime_index_change_pct', label: 'layer.crime_index_change', fmt: 'signed' },
+  { prop: 'population_projection_pct', label: 'layer.population_projection', fmt: 'signed' },
+  { prop: 'voter_turnout_pct', label: 'layer.voter_turnout', fmt: 'pct' },
+];
+
+const MUNI_TEXT_NL = {
+  fi: {
+    title: (m) => `${m} (Alankomaat) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (m, n) => `${m}, Alankomaat: kunnan ${one(n) ? 'kaupunginosa ja sen' : `${n} kaupunginosaa ja niiden`} tilastot — väkiluku, tulot, asuminen ja palvelut. Lähde: CBS.`,
+    lead: (m, r, n, pop) => `${m} on alankomaalainen kunta, joka kuuluu COROP-alueeseen ${r}. naapurustot.fi kattaa kunnan ${one(n) ? 'ainoan kaupunginosan, jossa' : `${n} kaupunginosaa, joissa`} asuu noin ${pop} ihmistä.`,
+    statsHeading: 'Kunnan tunnusluvut',
+    statsNote: 'Kunnan omat luvut (CBS, Politie, Kiesraad), samat jotka kartta näyttää kunnan jokaiselle alueelle.',
+    regionLabel: 'Alue',
+    tableCaption: (m) => `${m} — kaupunginosat väkiluvun mukaan`,
+  },
+  en: {
+    title: (m) => `${m} (Netherlands) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (m, n) => `${m}, Netherlands: the municipality's ${one(n) ? 'one district and its' : `${n} districts and their`} statistics — population, income, housing and services. Source: CBS.`,
+    lead: (m, r, n, pop) => `${m} is a Dutch municipality in the COROP region ${r}. naapurustot.fi covers its ${one(n) ? 'one district' : `${n} districts`}, home to about ${pop} people.`,
+    statsHeading: 'The municipality in figures',
+    statsNote: 'The municipality\'s own figures (CBS, Politie, Kiesraad), the same the map shows for each of its areas.',
+    regionLabel: 'Region',
+    tableCaption: (m) => `${m} — districts by population`,
+  },
+  sv: {
+    title: (m) => `${m} (Nederländerna) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (m, n) => `${m}, Nederländerna: kommunens ${one(n) ? 'stadsdel och dess' : `${n} stadsdelar och deras`} statistik — folkmängd, inkomst, boende och service. Källa: CBS.`,
+    lead: (m, r, n, pop) => `${m} är en kommun i Nederländerna, i COROP-regionen ${r}. naapurustot.fi täcker kommunens ${one(n) ? 'enda stadsdel' : `${n} stadsdelar`}, där omkring ${pop} personer bor.`,
+    statsHeading: 'Kommunen i siffror',
+    statsNote: 'Kommunens egna siffror (CBS, Politie, Kiesraad), samma som kartan visar för vart och ett av dess områden.',
+    regionLabel: 'Region',
+    tableCaption: (m) => `${m} — stadsdelar efter folkmängd`,
+  },
+};
+
+/** One entry per country other than Finland. `income` is the area table's last column, in `unit` (kronor unless said). */
 const HUBS = {
   se: {
     text: TEXT_SE, muniText: MUNI_TEXT_SE, stats: STATS_SE, muniStats: MUNI_STATS_SE,
@@ -276,6 +392,11 @@ const HUBS = {
     text: TEXT_NO, muniText: MUNI_TEXT_NO, stats: STATS_NO, muniStats: MUNI_STATS_NO,
     income: 'household_income_nok', iso: 'NO', sort: 'nb',
     rights: 'Data: Statistics Norway (SSB), CC BY 4.0, and other public sources',
+  },
+  nl: {
+    text: TEXT_NL, muniText: MUNI_TEXT_NL, stats: STATS_NL, muniStats: MUNI_STATS_NL,
+    income: 'household_income_eur', unit: '€', iso: 'NL', sort: 'nl',
+    rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0, and other public sources',
   },
 };
 const hubOf = (regionId) => HUBS[regionCountry(regionId)];
@@ -371,13 +492,13 @@ ${rows}
 }
 
 /** Area table rows, largest first, each linked to its profile page. */
-function areaRows(features, incomeProp, lang, h) {
+function areaRows(features, { income: incomeProp, unit = 'kr' }, lang, h) {
   const { escapeHtml, fmtNum, toSlug } = h;
   return [...features]
     .sort((a, b) => (Number(b.properties.he_vakiy) || 0) - (Number(a.properties.he_vakiy) || 0) || a.properties.pno.localeCompare(b.properties.pno))
     .map((f) => {
       const p = f.properties;
-      const income = Number(p[incomeProp]) > 0 ? `${fmtNum(p[incomeProp], lang)} kr` : '—';
+      const income = Number(p[incomeProp]) > 0 ? `${fmtNum(p[incomeProp], lang)} ${unit}` : '—';
       const pop = Number.isFinite(Number(p.he_vakiy)) ? fmtNum(p.he_vakiy, lang) : '—';
       return `        <tr><td><a href="${h.AREA_PREFIX[lang]}/${escapeHtml(toSlug(p.pno, p.nimi))}/">${escapeHtml(p.nimi)}</a></td>` +
         `<td>${escapeHtml(p.pno)}</td><td class="num">${pop}</td><td class="num">${income}</td></tr>`;
@@ -431,7 +552,7 @@ ${stats}
         <caption>${escapeHtml(M.tableCaption(muni.name))}</caption>
         <thead><tr><th scope="col">${escapeHtml(T.colArea)}</th><th scope="col">${escapeHtml(T.colCode)}</th><th scope="col" class="num">${escapeHtml(T.colPop)}</th><th scope="col" class="num">${escapeHtml(T.colIncome)}</th></tr></thead>
         <tbody>
-${areaRows(muni.features, hub.income, lang, h)}
+${areaRows(muni.features, hub, lang, h)}
         </tbody>
       </table>
       <p class="note">${escapeHtml(T.sources)}</p>
@@ -486,7 +607,7 @@ export function buildCountryRegionHub(region, lang, h) {
   const alternates = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [l, h.cityUrl(region.id, l)]));
   const label = (k) => LOCALES[lang]?.[k] || LOCALES.fi[k] || k;
   const num = (v, d) => Number(v).toLocaleString(LOCALE_TAG[lang], { minimumFractionDigits: d, maximumFractionDigits: d });
-  const fmt = (v, f) => (v == null || !Number.isFinite(Number(v)) ? null : f === 'sek' ? `${fmtNum(v, lang)} kr` : f === 'krm2' ? `${fmtNum(v, lang)} kr/m²` : `${num(v, 1)} %`);
+  const fmt = (v, f) => (v == null || !Number.isFinite(Number(v)) ? null : f === 'sek' ? `${fmtNum(v, lang)} kr` : f === 'krm2' ? `${fmtNum(v, lang)} kr/m²` : f === 'eur' ? `${fmtNum(v, lang)} €` : `${num(v, 1)} %`);
 
   const stats = hub.stats.map((s) => [label(s.label), fmt(region.avg[s.prop], s.fmt)]).filter(([, v]) => v != null)
     .map(([l, v]) => `        <tr><th scope="row">${escapeHtml(l)}</th><td class="num">${escapeHtml(v)}</td></tr>`).join('\n');
@@ -495,7 +616,7 @@ export function buildCountryRegionHub(region, lang, h) {
     const text = `${escapeHtml(m)} (${fmtNum(n, lang)})`;
     return slug && h.MUNI_PREFIX ? `<a href="${h.MUNI_PREFIX[lang]}/${escapeHtml(slug)}/">${text}</a>` : text;
   }).join(' · ');
-  const rows = areaRows(region.features, hub.income, lang, h);
+  const rows = areaRows(region.features, hub, lang, h);
 
   const nameEsc = escapeHtml(name);
   const body = `      <p class="crumbs"><a href="/">naapurustot.fi</a> / <a href="${h.DIRECTORY_PATH[lang]}">${escapeHtml(h.TEXT[lang].dirCrumb)}</a> / ${escapeHtml(T.country)} / ${nameEsc}</p>

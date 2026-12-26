@@ -2,7 +2,7 @@
 /**
  * CF-12: standalone postal-code adjacency generator.
  *
- * Reads the ALREADY-COMMITTED src/data/regions/*.topojson and writes ONLY
+ * Reads the ALREADY-COMMITTED {src,public}/data/regions/*.topojson and writes ONLY
  * src/data/adjacency.json (pno -> [neighbor pnos]). It does NOT regenerate any
  * TopoJSON, so running it produces a minimal, focused diff. The full data build
  * (scripts/build_region_data.mjs) emits the same artifact via the shared

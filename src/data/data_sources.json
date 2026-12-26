@@ -194,6 +194,51 @@
       "name": "Miljødirektoratet",
       "url": "https://kartkatalog.miljodirektoratet.no/Dataset/Details/1006",
       "license": "NLOD 1.0"
+    },
+    "cbs": {
+      "name": "Centraal Bureau voor de Statistiek (CBS)",
+      "url": "https://www.cbs.nl/",
+      "license": "CC BY 4.0"
+    },
+    "politie": {
+      "name": "Politie",
+      "url": "https://data.politie.nl/",
+      "license": "CC BY 4.0"
+    },
+    "rijkswaterstaat": {
+      "name": "Rijkswaterstaat (BRON)",
+      "url": "https://downloads.rijkswaterstaatdata.nl/bron/",
+      "license": "CC0 1.0"
+    },
+    "duo": {
+      "name": "Dienst Uitvoering Onderwijs (DUO)",
+      "url": "https://onderwijsdata.duo.nl/",
+      "license": "CC BY 4.0"
+    },
+    "lrk": {
+      "name": "Landelijk Register Kinderopvang (LRK)",
+      "url": "https://www.landelijkregisterkinderopvang.nl/",
+      "license": "CC0 1.0"
+    },
+    "kadaster": {
+      "name": "Kadaster (BAG)",
+      "url": "https://www.pdok.nl/introductie/-/article/basisregistratie-adressen-en-gebouwen-ba-1",
+      "license": "CC BY 4.0"
+    },
+    "kiesraad": {
+      "name": "Kiesraad",
+      "url": "https://www.verkiezingsuitslagen.nl/",
+      "license": "CC0 1.0"
+    },
+    "rivm": {
+      "name": "Rijksinstituut voor Volksgezondheid en Milieu (RIVM)",
+      "url": "https://www.atlasleefomgeving.nl/",
+      "license": "Public Domain Mark 1.0"
+    },
+    "ovapi": {
+      "name": "OVapi (GTFS Nederland)",
+      "url": "https://gtfs.ovapi.nl/",
+      "license": "CC0 1.0"
     }
   },
   "metrics": {
@@ -1736,6 +1781,389 @@
           "granularity": "delomrade",
           "is_proxy": false,
           "note": "note.no_noise"
+        }
+      }
+    },
+    "nl": {
+      "metrics": {
+        "he_vakiy": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false
+        },
+        "population_density": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_population_density"
+        },
+        "elderly_ratio_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false
+        },
+        "gender_ratio": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false
+        },
+        "foreign_background_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_foreign_background"
+        },
+        "foreign_share_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "stored": false,
+          "note": "note.nl_foreign_background"
+        },
+        "household_income_eur": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_income"
+        },
+        "low_income_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_low_income"
+        },
+        "home_value_eur": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_home_value"
+        },
+        "avg_household_size": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false
+        },
+        "single_person_hh_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_households"
+        },
+        "families_with_children_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_households"
+        },
+        "single_parent_hh_pct": {
+          "source": "CBS (huishoudens naar type, gemeente, tabel 71486NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_single_parent"
+        },
+        "ownership_rate": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_tenure"
+        },
+        "rental_rate": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_tenure"
+        },
+        "detached_house_share": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_detached"
+        },
+        "higher_education_rate": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_education"
+        },
+        "employment_rate": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_employment"
+        },
+        "unemployment_rate": {
+          "source": "CBS (werkloosheid, gemeente, tabel 86271NED)",
+          "publisher": "cbs",
+          "vintage": 2025,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_unemployment"
+        },
+        "job_self_sufficiency": {
+          "source": "CBS (banen naar woon- en werkregio, gemeente, tabel 85481NED)",
+          "publisher": "cbs",
+          "vintage": 2025,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_jobs"
+        },
+        "he_kika": {
+          "source": "CBS (bevolking naar leeftijd, gemeente, tabel 03759NED)",
+          "publisher": "cbs",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_avg_age"
+        },
+        "house_price_change_pct": {
+          "source": "CBS / Kadaster (gemiddelde verkoopprijs, gemeente, tabel 83625NED)",
+          "publisher": "cbs",
+          "vintage": "2020–2025",
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_price_change"
+        },
+        "avg_construction_year": {
+          "source": "Kadaster (BAG, bouwjaar per woning)",
+          "publisher": "kadaster",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_building_age"
+        },
+        "construction_activity": {
+          "source": "CBS (nieuwbouwwoningen, gemeente, tabel 70072NED)",
+          "publisher": "cbs",
+          "vintage": "2021–2025",
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_construction"
+        },
+        "population_projection_pct": {
+          "source": "CBS / PBL (regionale prognose, gemeente, tabel 85173NED)",
+          "publisher": "cbs",
+          "vintage": "2023–2040",
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_projection"
+        },
+        "population_change_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2018–2023)",
+          "publisher": "cbs",
+          "vintage": "2018–2023",
+          "granularity": "wijk",
+          "is_proxy": false,
+          "stored": false,
+          "note": "note.nl_population_change"
+        },
+        "violent_crime_rate": {
+          "source": "Politie / CBS (geregistreerde misdrijven per wijk, tabel 47018NED)",
+          "publisher": "politie",
+          "vintage": "2024–2025",
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_violent_crime"
+        },
+        "property_crime_rate": {
+          "source": "Politie / CBS (geregistreerde misdrijven per wijk, tabel 47018NED)",
+          "publisher": "politie",
+          "vintage": "2024–2025",
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_property_crime"
+        },
+        "crime_index": {
+          "source": "Politie / CBS (geregistreerde misdrijven per wijk, tabel 47018NED)",
+          "publisher": "politie",
+          "vintage": "2024–2025",
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_crime_index"
+        },
+        "crime_index_change_pct": {
+          "source": "Politie / CBS (geregistreerde misdrijven, gemeente, tabel 47018NED)",
+          "publisher": "politie",
+          "vintage": "2020–2025",
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_crime_change"
+        },
+        "traffic_accident_rate": {
+          "source": "Rijkswaterstaat (BRON, ongevallen met letsel)",
+          "publisher": "rijkswaterstaat",
+          "vintage": "2023–2025",
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_accidents"
+        },
+        "voter_turnout_pct": {
+          "source": "Kiesraad (Tweede Kamerverkiezing 2025, gemeente)",
+          "publisher": "kiesraad",
+          "vintage": 2025,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_election"
+        },
+        "party_diversity_index": {
+          "source": "Kiesraad (Tweede Kamerverkiezing 2025, gemeente)",
+          "publisher": "kiesraad",
+          "vintage": 2025,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_election"
+        },
+        "healthcare_density": {
+          "source": "OpenStreetMap (Nederland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "grocery_density": {
+          "source": "OpenStreetMap (Nederland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "restaurant_density": {
+          "source": "OpenStreetMap (Nederland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "cycling_density": {
+          "source": "OpenStreetMap (Nederland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "ev_charging_density": {
+          "source": "OpenStreetMap (Nederland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false
+        },
+        "transit_stop_density": {
+          "source": "OpenStreetMap (Nederland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_transit_stops"
+        },
+        "transit_reachability_score": {
+          "source": "OVapi (GTFS Nederland, 2026)",
+          "publisher": "ovapi",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_transit_reachability"
+        },
+        "school_density": {
+          "source": "DUO (vestigingen basis- en voortgezet onderwijs, 2026)",
+          "publisher": "duo",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_schools"
+        },
+        "daycare_density": {
+          "source": "LRK (Landelijk Register Kinderopvang, 2026)",
+          "publisher": "lrk",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_daycare"
+        },
+        "air_quality_index": {
+          "source": "FMI SILAM (Eurooppa, PM2.5 + NO2)",
+          "publisher": "fmi",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_air_quality"
+        },
+        "walkability_index": {
+          "source": "OpenStreetMap + DUO (koostettu)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": true,
+          "note": "note.nl_walkability"
+        },
+        "water_proximity_m": {
+          "source": "OpenStreetMap (vesistöt) / CBS (vierkantstatistieken 100 m, 2023)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false
+        },
+        "tree_canopy_pct": {
+          "source": "Copernicus HRL Tree Cover Density (10 m)",
+          "publisher": "copernicus",
+          "vintage": 2024,
+          "granularity": "wijk",
+          "is_proxy": false
+        },
+        "light_pollution": {
+          "source": "NASA VIIRS Black Marble (VNP46A4 nighttime radiance, 2024 annual composite)",
+          "publisher": "nasa",
+          "vintage": 2024,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_light"
+        },
+        "noise_pollution": {
+          "source": "RIVM (geluid wegverkeer Lden 2022)",
+          "publisher": "rivm",
+          "vintage": 2022,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.nl_noise"
         }
       }
     }

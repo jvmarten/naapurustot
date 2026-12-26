@@ -28,7 +28,7 @@ describe('region_aggregates.json quality index', () => {
   it('carries the within-the-country score of every region abroad, and of no Finnish one', () => {
     const own = regionScores(scored(true));
     for (const [id, r] of Object.entries(shipped)) {
-      expect(r.quality_index_own, id).toBe(/^(se|no)_/.test(id) ? own[id] : undefined);
+      expect(r.quality_index_own, id).toBe(/^(se|no|nl)_/.test(id) ? own[id] : undefined);
     }
   });
 

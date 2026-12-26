@@ -1716,7 +1716,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
       {isAbroad && (
         <div className="divide-y divide-surface-200 dark:divide-surface-800/50">
           <StatRow label={t('panel.population')} value={formatNumber(d.he_vakiy)} property="he_vakiy" sparkline={populationSparkline} />
-          {layerRows(['economic_standard', 'household_income_no', 'unemployment', 'foreign_background'])}
+          {layerRows(['economic_standard', 'household_income_no', 'household_income_nl', 'unemployment', 'foreign_background'])}
         </div>
       )}
       {/* The radar on the country's own ranges and income measure (rangeKeys.ts). */}
@@ -1870,10 +1870,10 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   const sectionStatsAbroad = (
     <>
       <CollapsibleSection title={t('layers.economy')} defaultOpen>
-        {layerRows(['economic_standard', 'household_income_no', 'low_economic_standard', 'unemployment', 'employment_rate', 'education', 'job_self_sufficiency'])}
+        {layerRows(['economic_standard', 'household_income_no', 'household_income_nl', 'low_economic_standard', 'low_income', 'unemployment', 'employment_rate', 'education', 'job_self_sufficiency'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('panel.housing')} defaultOpen>
-        {layerRows(['rent_se', 'house_price_no', 'house_price_se', 'house_price_change_se', 'ownership', 'rental', 'detached_houses', 'building_age', 'new_buildings_se', 'construction_activity', 'planned_homes_se', 'population_projection', 'avg_household_size'])}
+        {layerRows(['rent_se', 'house_price_no', 'home_value_nl', 'house_price_se', 'house_price_change_se', 'ownership', 'rental', 'detached_houses', 'building_age', 'new_buildings_se', 'construction_activity', 'planned_homes_se', 'population_projection', 'avg_household_size'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.demographics')} defaultOpen>
         {layerRows(['population_density', 'avg_age', 'foreign_background', 'elderly_ratio', 'pensioners_se', 'gender_ratio', 'families_with_children', 'single_parent_hh', 'single_person_hh', 'sickness_se'])}
