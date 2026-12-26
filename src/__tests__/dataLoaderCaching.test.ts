@@ -15,6 +15,7 @@
  *    see the same inflight promise, not two fetches.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { COUNTRY_IDS } from '../utils/countries';
 
 type FetchMock = ReturnType<typeof vi.fn>;
 
@@ -106,7 +107,7 @@ describe('dataLoader — caching and retry', () => {
 
     (fetch as FetchMock).mockResolvedValueOnce(okJson(MOCK_PROPERTIES));
 
-    const result = await loadAllData();
+    const result = await loadAllData('fi');
     expect(result.data.type).toBe('FeatureCollection');
     expect(result.data.features).toHaveLength(2);
 
@@ -138,8 +139,8 @@ describe('dataLoader — caching and retry', () => {
     resetDataCache();
 
     (fetch as FetchMock).mockResolvedValueOnce(okJson(MOCK_PROPERTIES));
-    const r1 = await loadAllData();
-    const r2 = await loadAllData();
+    const r1 = await loadAllData('fi');
+    const r2 = await loadAllData('fi');
 
     expect((fetch as FetchMock).mock.calls).toHaveLength(1);
     // Same processed result (cached Promise).
@@ -151,7 +152,7 @@ describe('dataLoader — caching and retry', () => {
     resetDataCache();
 
     (fetch as FetchMock).mockResolvedValueOnce(okJson(MOCK_PROPERTIES));
-    const [r1, r2] = await Promise.all([loadAllData(), loadAllData()]);
+    const [r1, r2] = await Promise.all([loadAllData('fi'), loadAllData('fi')]);
     expect((fetch as FetchMock).mock.calls).toHaveLength(1);
     expect(r1).toBe(r2);
   });
@@ -162,12 +163,12 @@ describe('dataLoader — caching and retry', () => {
 
     // First attempt: network error.
     (fetch as FetchMock).mockRejectedValueOnce(new Error('offline'));
-    await expect(loadAllData()).rejects.toThrow('offline');
+    await expect(loadAllData('fi')).rejects.toThrow('offline');
 
     // Second attempt: success. If the cache wasn't evicted, this would
     // return the rejected promise again without calling fetch.
     (fetch as FetchMock).mockResolvedValueOnce(okJson(MOCK_PROPERTIES));
-    const result = await loadAllData();
+    const result = await loadAllData('fi');
     expect(result.data.features).toHaveLength(2);
     expect((fetch as FetchMock).mock.calls).toHaveLength(2);
   });
@@ -177,10 +178,10 @@ describe('dataLoader — caching and retry', () => {
     resetDataCache();
 
     (fetch as FetchMock).mockResolvedValueOnce({ ok: false, status: 500 });
-    await expect(loadAllData()).rejects.toThrow(/500/);
+    await expect(loadAllData('fi')).rejects.toThrow(/500/);
 
     (fetch as FetchMock).mockResolvedValueOnce(okJson(MOCK_PROPERTIES));
-    const result = await loadAllData();
+    const result = await loadAllData('fi');
     expect(result.data.features).toHaveLength(2);
   });
 
@@ -189,18 +190,26 @@ describe('dataLoader — caching and retry', () => {
     resetDataCache();
 
     (fetch as FetchMock).mockResolvedValueOnce(okJson(MOCK_PROPERTIES));
-    await loadAllData();
+    await loadAllData('fi');
     expect((fetch as FetchMock).mock.calls).toHaveLength(1);
 
     resetDataCache();
     (fetch as FetchMock).mockResolvedValueOnce(okJson(MOCK_PROPERTIES));
-    await loadAllData();
+    await loadAllData('fi');
     expect((fetch as FetchMock).mock.calls).toHaveLength(2);
   });
 
-  it('loadNeighborhoodData is an alias of loadAllData', async () => {
-    const mod = await import('../utils/dataLoader');
-    expect(mod.loadNeighborhoodData).toBe(mod.loadAllData);
+  it('loads a country with Finland, whose averages are the national ones, and every country without one', async () => {
+    const { loadAllData, resetDataCache } = await import('../utils/dataLoader');
+    resetDataCache();
+    (fetch as FetchMock).mockImplementation(() => Promise.resolve(okJson(MOCK_PROPERTIES)));
+    await loadAllData('nl');
+    const urls = () => (fetch as FetchMock).mock.calls.map((c) => String(c[0]));
+    expect(urls()).toHaveLength(2);
+    expect(urls()[0]).toContain('region_properties.json');
+    expect(urls()[1]).toBe('/data/region_properties/nl.json');
+    await loadAllData();
+    expect(urls()).toHaveLength(2 + COUNTRY_IDS.length);
   });
 
   it('loadRegionData processes a per-region TopoJSON into a valid FeatureCollection', async () => {

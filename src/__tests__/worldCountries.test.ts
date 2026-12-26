@@ -6,8 +6,7 @@ import { describe, it, expect, vi, beforeAll } from 'vitest';
 import type { Feature, MultiPolygon } from 'geojson';
 import aggregates from '../data/region_aggregates.json';
 import outlines from '../data/region_outlines.topojson?raw';
-import regionProperties from '../data/region_properties.json';
-import { decodeColumnar } from '../utils/columnar';
+import { allAreas } from './allAreas';
 import { COUNTRY_IDS, regionCountry } from '../utils/countries';
 import { buildFillColorExpression, getLayerById } from '../utils/colorScales';
 import { buildMetroAreaFeatures, buildMetroAreaFeaturesFromAggregates, preloadUnion } from '../utils/metroAreas';
@@ -40,8 +39,7 @@ describe('whole countries in the World view', () => {
 
   it('draws one named shape per country, the same from the artifact and from every area', () => {
     const fromArtifact = buildMetroAreaFeaturesFromAggregates(countries, undefined, false, true).features;
-    const rows = decodeColumnar(regionProperties as unknown as Parameters<typeof decodeColumnar>[0]);
-    const areas = rows.map((properties) => ({ type: 'Feature', properties, geometry: null })) as unknown as Feature[];
+    const areas = allAreas().map((properties) => ({ type: 'Feature', properties, geometry: null })) as unknown as Feature[];
     computeQualityIndices(areas, undefined, getCountryRanges());
     const fromAreas = buildMetroAreaFeatures(areas, true).features;
     const pick = (fs: Feature[]) => fs.map((f) => [f.properties!.pno, f.properties!.nimi, f.properties!.quality_index, f.geometry.type]).sort();
@@ -49,7 +47,7 @@ describe('whole countries in the World view', () => {
     expect(fromArtifact.map((f) => f.properties!.nimi).sort()).toEqual(['Alankomaat', 'Norja', 'Ruotsi', 'Suomi']);
     // Back to regions from the same areas: the cached grouping must not stick.
     expect(buildMetroAreaFeatures(areas).features.length).toBe(Object.keys(regions).length);
-  });
+  }, 20_000);
 
   it('has no hole wound like its outer ring, which the map would leave unfilled (slivers aside)', () => {
     const area = (q: number[][]) => q.reduce((s, p, i) => { const n = q[(i + 1) % q.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0);

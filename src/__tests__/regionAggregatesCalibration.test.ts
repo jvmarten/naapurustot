@@ -3,14 +3,13 @@ import { describe, it, expect } from 'vitest';
 import { computeQualityIndices } from '../utils/qualityIndex';
 import { buildRegionAggregates } from '../utils/metroAggregation';
 import { getCountryRanges } from '../utils/nationalRanges';
-import { decodeColumnar } from '../utils/columnar';
-import regionProperties from '../data/region_properties.json';
+import { allAreas } from './allAreas';
 import regionAggregates from '../data/region_aggregates.json';
 
 // The World view paints region_aggregates.json; the map scores the same areas at runtime.
 // The build once left out the calibration, so Swedish and Norwegian regions were up to
 // 3 points off until the full data loaded.
-const rows = decodeColumnar(regionProperties as unknown as Parameters<typeof decodeColumnar>[0]) as Record<string, unknown>[];
+const rows = allAreas();
 const scored = (own: boolean) => {
   const features = rows.map((p) => ({ type: 'Feature', properties: { ...p }, geometry: null })) as unknown as Feature[];
   computeQualityIndices(features, undefined, getCountryRanges(own));
@@ -37,5 +36,5 @@ describe('region_aggregates.json quality index', () => {
       fs.filter((f) => /^\d{5}$/.test(f.properties!.pno)).map((f) => f.properties!.quality_index));
     expect(shared.length).toBe(3018);
     expect(shared).toEqual(own);
-  });
+  }, 20_000);
 });

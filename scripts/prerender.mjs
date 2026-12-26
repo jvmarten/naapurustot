@@ -53,7 +53,7 @@ import { computeNeighbourhoodPercentiles, standingFromTop } from '../src/utils/p
 // direction-aware percentiles as the client panel, so the SEO meta/noscript copy
 // matches the in-app summary exactly.
 import { computeAreaSummary, composeSummarySentences, fillTemplate, composeResidentClauses, residentsSentence } from '../src/utils/areaSummary.ts';
-import { decodeColumnar } from './lib/columnar.mjs';
+import { loadCountryProperties } from './lib/region-properties.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -160,8 +160,7 @@ const SIMILAR_ELSEWHERE = (() => {
   try {
     // Finland's areas only — Sweden's carry SCB definitions on shared keys and would move
     // the min-max normalization every Finnish pairing is computed on.
-    areas = decodeColumnar(JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'region_properties.json'), 'utf-8')))
-      .filter((a) => /^\d{5}$/.test(String(a.pno)));
+    areas = loadCountryProperties(ROOT);
   } catch {
     return {};
   }
