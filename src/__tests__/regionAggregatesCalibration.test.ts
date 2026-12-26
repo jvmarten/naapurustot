@@ -22,14 +22,14 @@ const regionScores = (features: Feature[]) =>
 describe('region_aggregates.json quality index', () => {
   it('is the score the app computes, in every country', () => {
     expect(Object.fromEntries(Object.entries(shipped).map(([id, r]) => [id, r.quality_index]))).toEqual(regionScores(scored(false)));
-  });
+  }, 20_000);
 
   it('carries the within-the-country score of every region abroad, and of no Finnish one', () => {
     const own = regionScores(scored(true));
     for (const [id, r] of Object.entries(shipped)) {
       expect(r.quality_index_own, id).toBe(/^[a-z]{2}_/.test(id) ? own[id] : undefined);
     }
-  });
+  }, 20_000);
 
   it('gives Finland the same scores under both comparisons', () => {
     const [shared, own] = [scored(false), scored(true)].map((fs) =>

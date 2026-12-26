@@ -49,9 +49,12 @@ describe('adjacency.json across water', () => {
     expect(graph['00570']).toEqual(['00540', '00590', '00810', '00840']);
   });
   it('is symmetric and leaves no area without a neighbour', () => {
+    // One expect for all: an expect per pair (130,000 of them) runs for seconds.
+    const wrong: string[] = [];
     for (const [pno, ns] of Object.entries(graph)) {
-      expect(ns.length, pno).toBeGreaterThan(0);
-      for (const n of ns) expect(graph[n], `${n} -> ${pno}`).toContain(pno);
+      if (ns.length === 0) wrong.push(`${pno} has no neighbour`);
+      for (const n of ns) if (!graph[n]?.includes(pno)) wrong.push(`${n} -> ${pno}`);
     }
+    expect(wrong).toEqual([]);
   });
 });
