@@ -17,6 +17,7 @@ import { CARD, INSET, Note, Panel, type TabProps } from './shared';
 import { Compare } from './Compare';
 import { YieldCard } from './YieldCard';
 import { ReviewsCard } from './ReviewsCard';
+import { BuildingCard, SubareaCard } from './helsinkiLazy';
 
 type Props = TabProps & { props: Record<string, unknown>; pointMoved: boolean; intro?: React.ReactNode; details?: (extra: React.ReactNode) => React.ReactNode; national?: Record<string, number> };
 
@@ -71,7 +72,8 @@ function useSchoolLayer(map: maplibregl.Map | null, pick: SchoolPick | null) {
   useEffect(() => () => { if (map) drop(map, ['sch-dot', 'sch-pt', 'sch-line', 'sch-fill'], ['sch', 'sch-pt']); }, [map]);
 }
 
-export const AreaTab: React.FC<Props> = ({ props: d, map, geom, feature, regionFeatures, point, pointMoved, pointLabel, finnish, region, intro, details, national }) => {
+export const AreaTab: React.FC<Props> = (tp) => {
+  const { props: d, map, geom, feature, regionFeatures, point, pointMoved, pointLabel, finnish, region, intro, details, national } = tp;
   const [school, setSchool] = useState<SchoolPick | null>(null);
   useSchoolLayer(map, school);
   useEffect(() => setSchool(null), [feature]);
@@ -102,6 +104,7 @@ export const AreaTab: React.FC<Props> = ({ props: d, map, geom, feature, regionF
           mapButton={map ? (ids, data) => <SchoolMapToggle ids={ids} data={data} on={!!school} set={setSchool} /> : undefined} />
         </div>
       )}
+      <SubareaCard {...tp} box={details && INSET} />
       {finnish && <YieldCard key={`y${pno}`} props={{ ...feature.properties, ...d }} box={details && INSET} />}
       <ReviewsCard key={`r${pno}`} pno={pno} box={details && INSET} />
     </>
@@ -125,6 +128,8 @@ export const AreaTab: React.FC<Props> = ({ props: d, map, geom, feature, regionF
         )}
         <Note>{t('explorer.point_hint')}</Note>
       </div>
+      {/* The centre is nobody's building: asked only once a spot is chosen. */}
+      {pointMoved && <BuildingCard {...tp} />}
       {details ? details(cards) : <>{cards}
       {!(finnish && national) && neighbours.length > 0 && (
         <Panel title={t('explorer.neighbours')} sub={fillTemplate(t('explorer.neighbours_sub'), { place: pointLabel })}>

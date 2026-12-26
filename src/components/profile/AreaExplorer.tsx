@@ -236,7 +236,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     m.on('mouseleave', 'nb-fill', () => hover());
     // A click moves the point (and may open another area), unless a tab (Reitti) has taken clicks over.
     m.on('click', (e) => {
-      if (m.queryRenderedFeatures(e.point, { layers: ['svc', 'homes', 'plan-fill', 'plan-line'].filter((l) => m.getLayer(l)) }).length) return;
+      if (m.queryRenderedFeatures(e.point, { layers: ['svc', 'homes', 'plan-fill', 'plan-line', 'hel-park', 'hel-works'].filter((l) => m.getLayer(l)) }).length) return;
       hover();
       const p: LngLat = [e.lngLat.lng, e.lngLat.lat];
       if (clickRef.current) clickRef.current(p);

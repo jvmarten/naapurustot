@@ -9,6 +9,7 @@ import { noiseTileUrl, NOISE_LEGEND } from '../../../utils/noiseWms';
 import { noiseAt, floodAt, FLOOD_TILES, FLOOD_LEGEND, GUIDELINE, NOISE_BANDS, type NoiseAt, type FloodClass, type Period } from './env';
 import { drop } from './mapUtil';
 import { Note, Panel, Pills, type TabProps } from './shared';
+import { CityNoiseCard } from './helsinkiLazy';
 
 const bandColor = (db: number) => NOISE_BANDS.find(([lo]) => lo === db)?.[1] ?? '#94a3b8';
 const bandText = (db: number) => (db >= 75 ? `> 75 dB` : `${db}–${db + 5} dB`);
@@ -31,10 +32,14 @@ const Scale: React.FC<{ marks: number[] }> = ({ marks }) => (
   </div>
 );
 
-export const EnvTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
+export const EnvTab: React.FC<TabProps> = (tp) => {
+  const { map, point, pointLabel } = tp;
   const [noise, setNoise] = useState<NoiseAt | null | undefined>(undefined);
   const [flood, setFlood] = useState<FloodClass | undefined | 'error'>(undefined);
-  const [showNoise, setShowNoise] = useState<'off' | Period>('day');
+  // One noise map at a time: the national one, or in Helsinki the city's own.
+  const [noiseMap, setNoiseMap] = useState<{ city: boolean; show: 'off' | Period }>({ city: false, show: 'day' });
+  const showNoise = noiseMap.city ? 'off' : noiseMap.show;
+  const setShowNoise = (show: 'off' | Period) => setNoiseMap({ city: false, show });
   const [showFlood, setShowFlood] = useState<'off' | 'on'>('off');
 
   useEffect(() => {
@@ -91,6 +96,7 @@ export const EnvTab: React.FC<TabProps> = ({ map, point, pointLabel }) => {
         )}
         <Note>{t('explorer.noise_explain')}</Note>
       </Panel>
+      <CityNoiseCard {...tp} show={noiseMap.city ? noiseMap.show : 'off'} setShow={(show) => setNoiseMap({ city: true, show })} />
       <Panel title={t('explorer.flood')}>
         <p className="text-sm">{flood === undefined ? '…' : flood === 'error' ? t('explorer.env_failed')
           : flood === null ? t('explorer.flood_none') : flood === 'water' ? t('explorer.flood_water')

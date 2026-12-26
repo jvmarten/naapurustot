@@ -357,8 +357,12 @@ const LIVE_BUDGET = 51_500;
 // Measured 42,185, with the homes tab's filters and photo card.)
 // → 46,500 B (2026-12-22: the rental-yield calculator and the area reviews, two cards in the
 // Alue tab. Measured 45,201.)
-const EXPLORER_BUDGET = 46_500;
-const EXPLORER_SHARED = ['sun-', 'shadeWorker-', 'ListingsTab-', 'listings-'];
+// → 54,000 B (2026-12-26: seven Helsinki-only cards from kartta.hel.fi. They are a lazy chunk,
+// `HelsinkiCards-` (6,465 B), that only a profile in Helsinki downloads; sharing the explorer's
+// helpers with it split those into `mapUtil-` and `env-`, which nothing outside the explorer
+// imports, so all three are counted here. Measured 52,573; the map's BUDGET did not move.)
+const EXPLORER_BUDGET = 54_000;
+const EXPLORER_SHARED = ['sun-', 'shadeWorker-', 'ListingsTab-', 'listings-', 'HelsinkiCards-', 'mapUtil-', 'env-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
 // /visa/, Naapurustovisa (src/quiz/): a route of its own that the map never imports, so
