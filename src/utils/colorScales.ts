@@ -113,6 +113,7 @@ export type LayerId =
   | 'noise_pollution'
   // Phase 10: Water proximity & building age
   | 'water_proximity'
+  | 'weather_score'
   | 'building_age'
   // Roadmap CF-19/CF-21: environment & health
   | 'radon'
@@ -1351,6 +1352,15 @@ export const LAYERS: LayerConfig[] = [
     higherIsBetter: false,
   },
   {
+    id: 'weather_score',
+    labelKey: 'layer.weather_score',
+    property: 'weather_score',
+    unit: '/100',
+    colors: ['#2c5a8c', '#4f8bb8', '#93bfd3', '#d6e3d8', '#fdeba8', '#fbc75a', '#f39a2b', '#d9680f'],
+    stops: [12, 17, 22, 26, 30, 34, 38, 42],
+    format: score,
+  },
+  {
     id: 'building_age',
     labelKey: 'layer.building_age',
     crossCountryNoteKey: 'note.xc_building_age',
@@ -1513,7 +1523,7 @@ const SE_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'population_density', 'elderly_ratio', 'gender_ratio', 'avg_household_size', 'single_person_hh',
   'building_age', 'avg_age', 'job_self_sufficiency', 'broadband_coverage', 'voter_turnout',
   'transit_access', 'school_density', 'healthcare_access', 'restaurant_density',
-  'grocery_access', 'cycling_infra', 'air_quality', 'walkability', 'water_proximity',
+  'grocery_access', 'cycling_infra', 'air_quality', 'walkability', 'water_proximity', 'weather_score',
   'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
   'construction_activity', 'population_projection', 'crime_index_change', 'political_lean', 'population_change',
   'transit_reachability', 'employment_rate', 'foreign_lang',
@@ -1537,7 +1547,7 @@ const NO_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'population_density', 'gender_ratio', 'avg_household_size', 'single_person_hh', 'building_age', 'avg_age',
   'job_self_sufficiency', 'voter_turnout', 'transit_access', 'school_density', 'daycare_density',
   'healthcare_access', 'restaurant_density', 'grocery_access', 'cycling_infra', 'air_quality', 'walkability',
-  'water_proximity', 'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
+  'water_proximity', 'weather_score', 'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
   'construction_activity', 'population_projection', 'foreign_lang',
   // Not comparable (own stops): 67+ rather than 65+, rates over ages 20–66, SSB's own
   // counting of crime, and distributions so much narrower that Finland's scale is one colour.

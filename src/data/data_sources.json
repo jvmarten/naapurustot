@@ -25,6 +25,11 @@
       "url": "https://en.ilmatieteenlaitos.fi/open-data",
       "license": "CC BY 4.0"
     },
+    "met_norway": {
+      "name": "MET Norway / Copernicus ERA5",
+      "url": "https://thredds.met.no/thredds/catalog/ngcd/catalog.html",
+      "license": "CC BY 4.0"
+    },
     "poliisi": {
       "name": "Poliisi",
       "url": "https://www.poliisi.fi/",
@@ -768,6 +773,14 @@
       "is_proxy": false,
       "note": "note.water_proximity"
     },
+    "weather_score": {
+      "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+      "publisher": "met_norway",
+      "vintage": "2021–2025",
+      "granularity": "postal",
+      "is_proxy": false,
+      "note": "note.weather_score"
+    },
     "avg_construction_year": {
       "source": "Tilastokeskus (rakennuskanta)",
       "publisher": "tilastokeskus",
@@ -1146,6 +1159,14 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false
+        },
+        "weather_score": {
+          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+          "publisher": "met_norway",
+          "vintage": "2021–2025",
+          "granularity": "deso",
+          "is_proxy": false,
+          "note": "note.weather_score"
         },
         "violent_crime_rate": {
           "source": "Brå (Anmälda brott, BrB 3 kap. brott mot liv och hälsa; kommun, storstädernas stadsområden)",
@@ -1753,6 +1774,14 @@
           "vintage": 2026,
           "granularity": "delomrade",
           "is_proxy": false
+        },
+        "weather_score": {
+          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+          "publisher": "met_norway",
+          "vintage": "2021–2025",
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "note": "note.weather_score"
         },
         "tree_canopy_pct": {
           "source": "Copernicus HRL Tree Cover Density (10 m)",

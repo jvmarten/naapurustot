@@ -36,6 +36,7 @@ EXTERNAL_LAYERS = [
     "transit_reachability_score",
     "sports_facility_density",
     "water_proximity_m",
+    "weather_score",
     "avg_construction_year",
     "foreign_language_pct",
     "daycare_density",

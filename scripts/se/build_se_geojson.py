@@ -66,6 +66,9 @@ from pathlib import Path
 from shapely.geometry import shape
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from weather_props import load_weather, weather_props  # noqa: E402
+
 ROOT = HERE.parent.parent
 OUT = ROOT / "public" / "data" / "se_deso.geojson"
 REGIONS_TS = ROOT / "src" / "utils" / "regionsSe.ts"
@@ -571,6 +574,7 @@ def main() -> None:
     light = load("light_deso.json")
     transit = load("transit_deso.json")
     history = load("history_deso.json")
+    weather = load_weather()
 
     region_of = {k: r["id"] for r in fa25 for k in r["kommuner"]}
     names = display_names(index, regso)
@@ -614,6 +618,7 @@ def main() -> None:
         props.update(light_props(light, deso))
         props.update(transit_props(transit, deso))
         props.update(history_props(history, deso))
+        props.update(weather_props(weather, deso))
         features.append({"type": "Feature", "properties": props, "geometry": {
             "type": geom["type"], "coordinates": round_coords(geom["coordinates"])}})
 

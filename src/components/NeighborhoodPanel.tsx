@@ -1883,7 +1883,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         {layerRows(['walkability', 'transit_access', 'transit_reachability', 'school_density', 'school_grades_se', 'daycare_density', 'healthcare_access', 'grocery_access', 'restaurant_density', 'cycling_infra', 'ev_charging_density', 'broadband_coverage'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.environment')} defaultOpen>
-        {layerRows(['air_quality', 'noise_pollution', 'light_pollution', 'tree_canopy', 'water_proximity'])}
+        {layerRows(['air_quality', 'noise_pollution', 'light_pollution', 'tree_canopy', 'water_proximity', 'weather_score'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.safety')} defaultOpen>
         {layerRows(['violent_crime', 'property_crime', 'crime_rate', 'traffic_accidents'])}
@@ -2089,6 +2089,13 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             diff={formatDiff(d.tree_canopy_pct, avg.tree_canopy_pct)}
             diffClass={diffColor(d.tree_canopy_pct, avg.tree_canopy_pct)}
             property="tree_canopy_pct"
+          />
+          <StatRow
+            label={t('layer.weather_score')}
+            value={d.weather_score != null ? `${Math.round(d.weather_score)} / 100` : '—'}
+            diff={formatDiff(d.weather_score ?? null, avg.weather_score)}
+            diffClass={diffColor(d.weather_score ?? null, avg.weather_score)}
+            property="weather_score"
           />
         </div>
       </CollapsibleSection>

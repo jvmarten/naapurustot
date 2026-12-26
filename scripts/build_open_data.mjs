@@ -121,6 +121,7 @@ const METRIC_INFO = {
   noise_pollution: { fi: 'Melutaso', en: 'Noise level', unit: 'dB' },
   tree_canopy_pct: { fi: 'Puuston latvuspeitto', en: 'Tree canopy cover', unit: '%' },
   water_proximity_m: { fi: 'Etäisyys vesistöön', en: 'Distance to water', unit: 'm' },
+  weather_score: { fi: 'Sääpisteet (huhti–lokakuu)', en: 'Weather score (April–October)', unit: '/100' },
   light_pollution: { fi: 'Valosaaste (VIIRS-säteily)', en: 'Light pollution (VIIRS radiance)', unit: '' },
   voter_turnout_pct: { fi: 'Äänestysaktiivisuus', en: 'Voter turnout', unit: '%' },
   party_diversity_index: { fi: 'Puoluekannatuksen monimuotoisuus', en: 'Party diversity index', unit: '' },

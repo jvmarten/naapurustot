@@ -442,6 +442,7 @@
   "layer.voter_turnout": "Äänestysprosentti",
   "layer.walkability": "Käveltävyysindeksi",
   "layer.water_proximity": "Vesistöetäisyys",
+  "layer.weather_score": "Sääpisteet",
   "layer.youth_ratio": "Nuoret aikuiset (18–29)",
   "layer_signal.low_coverage": "Vähän dataa — vain {pct} % alueista sisältää tiedon, joten kartta jää enimmäkseen harmaaksi",
   "layer_signal.partial_coverage": "Osittainen kattavuus — vain {pct} % alueista sisältää tiedon",

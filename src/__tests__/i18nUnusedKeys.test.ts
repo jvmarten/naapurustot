@@ -31,6 +31,7 @@ const DYNAMIC_PREFIXES = [
   'explorer.svc_',       // explorer/ServicesTab → `explorer.svc_${category}` (SERVICE_CATEGORIES)
   'explorer.leg_',       // explorer/RouteTab → `explorer.leg_${mode}` (OTP leg modes)
   'explorer.dir_',       // explorer/SunTab → `explorer.dir_${compass}` (COMPASS)
+  'explorer.wx_',        // explorer/WeatherCard → `explorer.wx_${fine, sun or rain}`
   'explorer.purpose_',   // explorer/ComingTab → `explorer.purpose_${code}` (avoin_rakennusluokitus)
   'explorer.action_',    // explorer/ComingTab → `explorer.action_${code}` (Rakentamistoimenpide)
   'explorer.tender_',    // explorer/ComingTab → `explorer.tender_${state}` (tenderState)

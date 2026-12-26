@@ -359,6 +359,8 @@ export interface NeighborhoodProperties {
   // Phase 10: Water proximity & building age
   /** Minimum distance to nearest water body (meters) */
   water_proximity_m: number | null;
+  /** 0-100: how often April-October days are warm, dry and sunny (scripts/fetch_weather.py). */
+  weather_score?: number | null;
   /** Estimated weighted average construction year of dwellings */
   avg_construction_year: number | null;
   /** Marker for merged metro area features (not real postal code areas) */
@@ -648,7 +650,7 @@ export const METRIC_EXPLANATIONS: ReadonlySet<string> = new Set([
   'new_construction_pct', 'rental_price_sqm', 'price_to_rent_ratio', 'gross_rental_yield_pct',
   'transit_stop_density', 'transit_reachability_score', 'air_quality_index',
   'crime_index', 'walkability_index', 'traffic_accident_rate', 'light_pollution',
-  'noise_pollution', 'water_proximity_m', 'tree_canopy_pct', 'restaurant_density',
+  'noise_pollution', 'water_proximity_m', 'weather_score', 'tree_canopy_pct', 'restaurant_density',
   'grocery_density', 'daycare_density', 'school_density', 'school_quality_score',
   'healthcare_density', 'sports_facility_density', 'cycling_density',
   'ev_charging_density', 'voter_turnout_pct', 'party_diversity_index',
@@ -980,6 +982,7 @@ const METRIC_DEFS: MetricDef[] = [
   { property: 'noise_pollution', weight: 'population', precision: 1 },
   // Phase 10: Water proximity & building age
   { property: 'water_proximity_m', weight: 'population', precision: 0 },
+  { property: 'weather_score', weight: 'population', precision: 1 },
   { property: 'avg_construction_year', weight: 'population', precision: 0 },
   // Sweden (SCB, DeSO). The median follows hr_mtu's precedent: a population-weighted
   // mean of the areas' medians, since a median cannot be re-derived from medians.

@@ -149,6 +149,7 @@ RANGE_CHECKS = [
     # or exceed 100; new_construction_pct exceeds 100 in fast-growing areas.
     ("walkability_index", 0, 100),
     ("water_proximity_m", 0, 50_000),
+    ("weather_score", 1, 90),
     # QW-1: low-income household share (%). job_self_sufficiency legitimately exceeds 100
     # (employment hubs) and reaches tens of thousands in a tiny residential postal code
     # hosting a large employer (max observed 76,193) — a generous upper bound, not an error.
@@ -934,7 +935,7 @@ COUNTRY_PCT_PROPS = [
     "voter_turnout_pct", "party_vote_se_s_pct", "party_vote_se_m_pct", "party_vote_se_sd_pct",
     "party_vote_se_v_pct", "party_vote_se_c_pct", "party_vote_se_kd_pct", "party_vote_se_mp_pct",
     "party_vote_se_l_pct", "broadband_coverage_pct", "new_buildings_pct", "pensioners_6574_pct",
-    "tree_canopy_pct", "walkability_index", "low_income_pct",
+    "tree_canopy_pct", "walkability_index", "low_income_pct", "weather_score",
 ]
 COUNTRY_REQUIRED = ["pno", "nimi", "namn", "kunta", "municipality", "city", "lat", "lon", "he_vakiy"]
 COUNTRY_COUNTED_DENSITIES = [

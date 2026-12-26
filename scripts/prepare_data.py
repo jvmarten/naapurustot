@@ -21,6 +21,7 @@ import geopandas as gpd
 import requests
 
 from rental_yield import gross_yield
+from weather_props import WEATHER_KEYS, load_weather, weather_props
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -2872,6 +2873,11 @@ def main():
     water_data = _load_json_data(WATER_PROXIMITY_FILE, "water proximity")
     gdf = _join_simple_data(gdf, water_data, "water_proximity_m", "water proximity")
 
+    weather = load_weather()
+    rows = [weather_props(weather, p) for p in gdf["pno"]]
+    for key in WEATHER_KEYS:
+        gdf[key] = [r[key] for r in rows]
+
     building_age_data = _load_json_data(BUILDING_AGE_FILE, "building age")
     gdf = _join_simple_data(gdf, building_age_data, "avg_construction_year", "building age")
 
@@ -2934,6 +2940,7 @@ def main():
         "noise_pollution",
         # Phase 10: Water proximity & building age
         "water_proximity_m",
+        "weather_score", "weather_detail",
         "avg_construction_year",
         # CF-6: projected population change (municipal proxy)
         "population_projection_pct",
