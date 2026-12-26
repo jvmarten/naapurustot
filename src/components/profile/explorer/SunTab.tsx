@@ -81,15 +81,12 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, da
   // The sun clock (after suncalc.org), as a dome over the point: sunDome.ts. The path changes
   // with the day, the sun with every frame.
   const sky = useMemo(() => {
-    const paths: SkyPoint[][] = [[]];
-    for (let m = 0; m <= 1440; m += 10) {
-      const p = sunPosition(helsinkiInstant(day, m), point[1], point[0]);
-      // From -0.9°: the sun rises and sets with its upper edge, so the arc meets the rim.
-      if (p.altitude > -0.9) paths[paths.length - 1].push([p.azimuth, p.altitude]);
-      else if (paths[paths.length - 1].length) paths.push([]);
-    }
+    const path = Array.from({ length: 145 }, (_, i): SkyPoint => {
+      const p = sunPosition(helsinkiInstant(day, i * 10), point[1], point[0]);
+      return [p.azimuth, p.altitude];
+    });
     const bearing = (d: Date | null) => d && sunPosition(d, point[1], point[0]).azimuth;
-    return { point, paths, rise: bearing(times.sunrise), set: bearing(times.sunset) };
+    return { point, path, rise: bearing(times.sunrise), set: bearing(times.sunset) };
   }, [point, day, times]);
   const clock = useMemo<SunClock>(() => ({ ...sky, sun: [pos.azimuth, pos.altitude] }), [sky, pos.azimuth, pos.altitude]);
   const dome = useRef<SunDome | null>(null);

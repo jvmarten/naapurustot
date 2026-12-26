@@ -193,9 +193,7 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
     v3.set = (three) => {
       set3d(three);
       m.easeTo(three
-        // On Aurinko it looks south-west: from the south, at Finland's latitude, the sun's
-        // path is seen edge-on, a straight line.
-        ? { pitch: 60, bearing: live.current.tab === 'sun' ? -120 : -25, zoom: Math.max(m.getZoom(), 16), duration: 1600 }
+        ? { pitch: 60, bearing: -25, zoom: Math.max(m.getZoom(), 16), duration: 1600 }
         : { ...m.cameraForBounds(bboxOf(live.current.geom ?? geom), { padding: 48 }), pitch: 0, bearing: 0, duration: 1200 });
     };
     m.addControl(v3, 'top-right');

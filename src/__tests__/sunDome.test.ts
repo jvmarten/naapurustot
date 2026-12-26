@@ -16,7 +16,7 @@ function draw(sun: [number, number], pitch: number) {
   const box = document.createElement('div'), canvas = document.createElement('canvas');
   Object.defineProperties(canvas, { clientWidth: { value: SIZE }, clientHeight: { value: SIZE } });
   box.append(canvas);
-  const clock: SunClock = { point, paths: [[[90, 0], [180, 50], [270, 0]]], rise: 90, set: 270, sun };
+  const clock: SunClock = { point, path: [[0, -10], [90, 10], [180, 50], [270, 10], [0, -10]], rise: 90, set: 270, sun };
   const dome = new SunDome(clock);
   dome.onAdd({ getCanvas: () => canvas, getZoom: () => ZOOM } as never);
   dome.render(null, { defaultProjectionData: { mainMatrix: camera(pitch) } } as never);
@@ -37,9 +37,13 @@ describe('SunDome', () => {
     expect(draw([180, 10], 90).y).toBeCloseTo(-120 * Math.sin(Math.PI / 18), 1);
   });
 
-  it('keeps a set sun on the rim, dark, and leaves nothing behind', () => {
-    const { x, y, box, dome } = draw([0, -20], 0);
-    expect([Math.round(x), Math.round(y)]).toEqual([0, -120]);
+  it('takes a set sun on under the ground, dark, and leaves nothing behind', () => {
+    const { x, y, box, dome } = draw([0, -60], 0);
+    expect([Math.round(x), Math.round(y)]).toEqual([0, -60]); // from above: inside the rim, as by day
+    expect(draw([0, -60], 90).y).toBeCloseTo(120 * Math.sin(Math.PI / 3), 1); // tilted: below the ground
+    const d = (k: string) => box.querySelector(`[data-k=${k}]`)!.getAttribute('d')!;
+    expect(d('path').match(/M/g)).toHaveLength(1);
+    expect(d('night').match(/M/g)).toHaveLength(1);
     expect(box.querySelector('[data-k=sun]')).toHaveAttribute('fill', '#334155');
     dome.onRemove();
     expect(box.querySelector('svg')).toBeNull();
