@@ -38,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent / "se"))
 from build_se_geojson import (  # noqa: E402
-    OSM_SERVICES, SE_NOISE_BACKGROUND_DB, SE_NOISE_LOWEST_ZONE_DB, add_walkability, pct, ratio,
+    OSM_SERVICES, SE_NOISE_BACKGROUND_DB, SE_NOISE_LOWEST_ZONE_DB, add_walkability, finnish_areas, pct, ratio,
     round_coords, services, simplified_geometry, write_outlines,
 )
 
@@ -274,7 +274,7 @@ def main() -> None:
         features.append({"type": "Feature", "properties": props,
                          "geometry": {"type": geom["type"], "coordinates": round_coords(geom["coordinates"])}})
     if not base:
-        add_walkability(features)
+        add_walkability(features, finnish_areas())
     write_regions(regions, features)
     write_outlines(features, OUTLINES)
     OUT.write_text(json.dumps({"type": "FeatureCollection", "features": features}, ensure_ascii=False, separators=(",", ":")) + "\n")

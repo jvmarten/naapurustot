@@ -1,88 +1,72 @@
-# Comparing countries, and areas between countries
+# One quality index for every country
 
-Status: planned; sources checked and a prototype measured on 2026-12-26. Nothing here is in the
-app yet.
+Status: in the app since 2026-12-26. The area score and a country's score are the same index: a
+country's figure is the resident-weighted average of its areas.
 
-## Why today's index cannot do it
+## What a score is compared with
 
-`computeQualityIndices` scores each area against its own country, then maps Sweden's and
-Norway's scores onto Finland's distribution. The median area is 50 in all three by construction.
-A 60 means "good for its country". Country averages of it (52.8 / 50.3 / 50.0) are not a finding.
+| Comparison (`scope` in the URL) | Ranges | A score means |
+|---|---|---|
+| All countries (`all`, the default) | `getCountryRanges()` | The same in every country |
+| Own country (`country`) | `getCountryRanges(true)` + calibration curves | Standing within the country; the median area reads the same in each, so it says nothing across a border |
+| These regions (`region`) | the loaded areas' own spread | Standing among what is on the map |
 
-So comparing needs a **second score on one shared scale**. The present index stays as the
-"within the country" score.
+`country` is offered where it differs from `all`: another country than Finland on the map, or regions of two
+countries. The World view is always on the shared scale, and naapurustot.fi has no such choice.
 
 ## Method
 
-For a factor whose local figures are defined differently per country, keep the area's standing
-from the national source and take the level from one harmonised source:
+**Finland is the scale.** No Finnish score depends on the other countries, so adding a country
+never moves one. The index scores a value by where it falls between the ends of Finland's range
+(p2–p98), so another country's figures are not converted: Finland's range is converted into that
+country's units (`scripts/lib/shared-ranges.mjs`, written to `national_ranges.json` →
+`countries.<id>.shared`) and the area's own published figure is scored against it.
 
-    shared value = area's local value ÷ its country's local figure × the country's Eurostat figure
+    factor = (Finland's local figure ÷ the country's local figure)
+             × (the country's Eurostat figure ÷ Finland's)
+    range abroad = Finland's range ÷ factor
 
-Then every factor is ranged (p2–p98) over all countries' areas together. No calibration follows.
+- **Counted alike** (canopy, water, air, noise, services, transit, cycling): Finland's range as is.
+- **Counted differently, default weight above zero**: the country's own statistics rank its areas,
+  Eurostat sets the country's level (table below). The build stops if a country has no level.
+- **Counted differently, opt-in factors** (tenure, house type, families, party diversity, low
+  income, …): no level is used; the country's average counts as Finland's.
+- **Walkability** was a percentile within each country. Other countries' areas are now ranked
+  among Finland's postal areas (`finnish_areas()` in `scripts/se/build_se_geojson.py`;
+  `scripts/apply_walkability.py` rewrites it in the committed GeoJSONs).
 
-This is a derived figure. It feeds the shared score only: never write it to a measured key, and
-never show it as an area's income or unemployment. The panel must say how it was made.
+The converted ranges feed the index only. Never write a balanced figure to a measured key or show
+it as an area's income or crime rate.
 
-| Factor (weight) | Level from Eurostat | FI | SE | NO |
-|---|---|---|---|---|
-| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 |
-| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 |
-| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 |
-| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 |
-| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 |
+| Factor (weight) | Eurostat table | FI | SE | NO | NL |
+|---|---|---|---|---|---|
+| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 |
+| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 |
+| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 |
+| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 |
+| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 |
 
-The API is free, needs no key and was read from
-`ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/<table>`.
+`python scripts/fetch_eurostat.py` (network, no key; NOT in `build:data`) refreshes
+`scripts/eurostat_levels.json`. A new country needs its column there and its list in
+`COUNTED_DIFFERENTLY`; `crossCountryRanges.test.ts` checks both.
 
-Same source and method in every country already: tree canopy (8) and water (4). Usable on one
-scale with a note: air (9; one model hour in SE and NO, and Finland's capital region has a finer
-model) and noise (7; the lowest mapped zone differs, 40–45 dB in Finland and 55 dB elsewhere).
+## Result
 
-## Not usable yet: 23 of 100 points
+Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, the Netherlands 67.3,
+Norway 69.9.
 
-- **Walkability (7)** is a percentile within each country, so it says nothing across a border.
-- **Transit (7), services (6), cycling (3)** are counts per km², and that depends on how large the
-  areas are drawn. Sweden measured at both its sizes, same ground, resident-weighted mean of
-  DeSO ÷ RegSO: groceries 1.26, healthcare 1.20, transit 1.14, cycling 1.14, schools 1.11. Tree
-  canopy is 0.94; noise, water and air are 1.00.
+## Known weaknesses
 
-The fix is to measure from where people live, not per area: services within a fixed distance of
-each populated grid cell, resident-weighted to the area. The water-distance layer already works
-like this, from the three countries' population grids.
-
-## Prototype result
-
-Nine usable factors (77 points), present weights, resident-weighted:
-
-| | Mean | Middle 90 % of residents |
-|---|---|---|
-| Finland | 52.9 | 37–67 |
-| Sweden | 58.1 | 36–75 |
-| Norway | 73.6 | 55–85 |
-
-The order holds when any one factor is left out. Norway's lead comes mostly from income, jobs and
-safety. It is a prototype: do not publish these numbers.
-
-Open questions:
-
-- **Safety is the weakest anchor.** Deaths by assault are counted alike everywhere, but are few
-  (hence three years) and are not the same thing as everyday violence. Eurostat's survey of crime
-  and vandalism in one's area (`ilc_mddw06`) ranks Sweden and Finland differently from one round
-  to the next (2020: SE 13.8 %, FI 7.0 %; 2023: 9.4 % and 11.5 %). Police-recorded offences are
-  not comparable at all.
-- Norway's income is per household, not per consumption unit, so household size still moves an
-  area's standing inside Norway. Its unemployment, education and crime are per kommune.
-
-## Steps
-
-1. `scripts/fetch_eurostat.py`: the five tables to a committed JSON, sources in `data_sources.json`.
-2. Reach-based services, transit, cycling and walkability for all three countries.
-3. The shared score at build time, with a test that a new country cannot be added without
-   its anchors.
-4. "Compare across countries" as a scope beside today's within-country score.
-5. World view: Countries / Regions switch. Countries become the default once the shared score is in.
-   A layer that is not comparable shows no country ranking and says why.
-
-A new country then needs one Eurostat row. A country Eurostat does not cover needs another
-harmonised source; the United Kingdom's coverage has not been checked.
+- **Safety is the weakest level.** Deaths by assault are counted alike everywhere, but are few
+  (hence three years) and are not everyday violence. Eurostat's survey of crime in one's area
+  (`ilc_mddw06`) ranks Sweden and Finland differently from round to round, and police-recorded
+  offences are not comparable. Without this level Norway would average about six points less.
+- **Norway tops out on income.** Its incomes lie so far above Finland's that 72 % of Norwegians
+  live in areas with full income points. A wider range would change Finnish scores. The
+  own-country comparison still tells those areas apart.
+- **Densities depend on area size.** The same ground measured as DeSO instead of RegSO gives
+  1.1–1.3 times the services per km². Shifting them by 25 % moves a country's average by about a
+  point. Measuring services within a distance of each populated grid cell would remove this.
+- Norway's income is per household, not per consumption unit; its unemployment, education and
+  crime are per kommune. Finland's capital region has a finer air model than anywhere else, and
+  the lowest mapped noise zone differs (40–45 dB in Finland, 55 dB elsewhere).

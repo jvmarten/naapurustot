@@ -32,6 +32,8 @@ import { SUMMARY_METRICS } from '../src/utils/areaSummary.ts';
 import { PERCENTILE_METRICS } from '../src/utils/percentileRanks.ts';
 import { FIT_RANGE_KEYS, RADAR_METRICS } from '../src/utils/rangeKeys.ts';
 import { decodeColumnar } from './lib/columnar.mjs';
+import { countrySets } from '../src/utils/countryRanges.ts';
+import { sharedRanges } from './lib/shared-ranges.mjs';
 import { HOME_COUNTRY, PREFIXED_COUNTRIES, areaCountry } from '../src/utils/countries.ts';
 
 const rootDir = resolve(import.meta.dirname, '..');
@@ -145,9 +147,16 @@ const countryRanges = Object.fromEntries(OTHERS.map((c) => [c, rangesOf(rowsOf[c
 const clientProps = new Set([...qiProps, ...FIT_RANGE_KEYS, ...Object.values(RADAR_METRICS).flat()]);
 const shippedRanges = Object.fromEntries(Object.entries(ranges).filter(([k]) => clientProps.has(k)));
 
+// Finland's scale in each other country's units: what the index scores with by default, so
+// that a score means the same in every country (scripts/lib/shared-ranges.mjs).
+const { levels } = JSON.parse(readFileSync(resolve(rootDir, 'scripts', 'eurostat_levels.json'), 'utf-8'));
+const shared = Object.fromEntries(OTHERS.map((c) => [c, sharedRanges({
+  country: c, factors: QUALITY_FACTORS, homeRows: props, rows: rowsOf[c], ranges: shippedRanges, own: countryRanges[c], levels,
+})]));
+
 // Quantile curves of each country's composite under the default weights, which
-// computeQualityIndices uses to put Sweden's composite on Finland's scale (see
-// QualityCalibration). Computed from uncalibrated scores against the ranges shipped here.
+// computeQualityIndices uses in the "own country" comparison, where a score is a standing
+// inside one country (see QualityCalibration). Computed from uncalibrated scores against the ranges shipped here.
 const CALIBRATION_POINTS = 21;
 const toRangeMap = (raw) => new Map(Object.entries(raw).map(([k, r]) => [k, { min: r.min, max: r.max, avg: r.avg }]));
 const rangeMaps = {
@@ -173,7 +182,7 @@ const artifact = {
   postalCodeCount: props.length,
   rangeCount: Object.keys(shippedRanges).length,
   ranges: shippedRanges,
-  countries: Object.fromEntries(OTHERS.map((c) => [c, { areaCount: rowsOf[c].length, ranges: countryRanges[c] }])),
+  countries: Object.fromEntries(OTHERS.map((c) => [c, { areaCount: rowsOf[c].length, ranges: countryRanges[c], shared: shared[c] }])),
   calibration,
 };
 
@@ -226,11 +235,10 @@ const laddersOf = (rows) => {
 };
 const percentileMetrics = laddersOf(props);
 // Every other country's own ladders, so an area there is ranked against its own country.
-// Its quality_index is the one the map shows: scored against its country's ranges, then
-// calibrated onto HOME's scale (computeQualityIndices with the calibration just built).
+// Its quality_index is the one the map shows, on the scale every country shares.
 const countryLadders = Object.fromEntries(OTHERS.map((c) => {
   const feats = rowsOf[c].map((p) => ({ properties: { ...p } }));
-  computeQualityIndices(feats, undefined, { ...rangeMaps, calibration });
+  computeQualityIndices(feats, undefined, countrySets(artifact).shared);
   return [c, { areaCount: feats.length, metrics: laddersOf(feats.map((f) => f.properties)) }];
 }));
 const percentilesArtifact = {

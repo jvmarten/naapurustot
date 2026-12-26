@@ -12,62 +12,30 @@
  * single extreme postal code can't compress the rest of the country.
  */
 import rangesData from '../data/national_ranges.json';
-import type { MinMax, QualityCalibration } from './qualityIndex';
+import type { MinMax } from './qualityIndex';
 import type { CountryId } from './areaId';
-import { COUNTRY_IDS, HOME_COUNTRY } from './countries.ts';
+import { HOME_COUNTRY } from './countries.ts';
+import { countrySets, type CountryRangeSet, type RangesFile } from './countryRanges.ts';
 // CF-2: the 101-point national percentile ladders are a SEPARATE ?url asset (URL string
 // only — the JSON stays out of every JS chunk, exactly like adjacency.json). Do NOT static-
 // import it the way national_ranges.json is imported above, or it charges the full payload.
 import nationalPercentilesUrl from '../data/national_percentiles.json?url';
 
-interface RawRange {
-  min: number;
-  max: number;
-  avg: number;
-}
-
-// Build once per country and memoize — the artifact is static for the lifetime of the bundle.
-const cached: Partial<Record<CountryId, Map<string, MinMax>>> = {};
-
-type RangesFile = {
-  ranges: Record<string, RawRange>;
-  countries?: Partial<Record<CountryId, { ranges: Record<string, RawRange> }>>;
-  calibration?: QualityCalibration;
-};
+// Built once: the artifact is static for the lifetime of the bundle.
+const sets = countrySets(rangesData as unknown as RangesFile);
 
 /**
- * National per-metric ranges keyed by property name. Each entry is the
- * `{ min, max, avg }` shape consumed by `normalize`/`getFactorScore`, where
- * `min`/`max` are the winsorized (p2/p98) normalization bounds and `avg` is the
- * true national mean. (National-scope scoring imputes a neutral 50 for missing
- * values rather than this mean — see `neutralizeMissing` in getFactorScore.)
+ * A country's own per-metric ranges keyed by property name: `{ min, max, avg }`, where
+ * `min`/`max` are the winsorized (p2/p98) normalization bounds and `avg` is the true national
+ * mean. (National-scope scoring imputes a neutral 50 for missing values rather than this mean
+ * — see `neutralizeMissing` in getFactorScore.) Other countries' carry only the quality
+ * index's properties (scripts/build_national_ranges.mjs).
  */
-export function getNationalRanges(country: CountryId = HOME_COUNTRY): Map<string, MinMax> {
-  const hit = cached[country];
-  if (hit) return hit;
-  const map = new Map<string, MinMax>();
-  const file = rangesData as RangesFile;
-  // Other countries' carry only the quality index's properties (scripts/build_national_ranges.mjs).
-  const ranges = country === HOME_COUNTRY ? file.ranges : file.countries?.[country]?.ranges ?? {};
-  for (const key of Object.keys(ranges)) {
-    const r = ranges[key];
-    map.set(key, { min: r.min, max: r.max, avg: r.avg });
-  }
-  cached[country] = map;
-  return map;
-}
+export const getNationalRanges = (country: CountryId = HOME_COUNTRY): Map<string, MinMax> => sets.own[country] ?? new Map();
 
-type CountryRangeSet = Record<CountryId, Map<string, MinMax>> & { calibration?: QualityCalibration };
-let countryRanges: CountryRangeSet | null = null;
-
-/** Every country's ranges, for computeQualityIndices: each area is scored against its own
- *  country, and another country's composite is put on HOME's scale by quantile. */
-export function getCountryRanges(): CountryRangeSet {
-  return countryRanges ??= Object.assign(
-    Object.fromEntries(COUNTRY_IDS.map((c) => [c, getNationalRanges(c)])) as Record<CountryId, Map<string, MinMax>>,
-    { calibration: (rangesData as RangesFile).calibration },
-  );
-}
+/** Every country's ranges, for computeQualityIndices: one scale for all of them, or with
+ *  `own` each country against itself (countryRanges.ts). */
+export const getCountryRanges = (own = false): CountryRangeSet => (own ? sets.own : sets.shared);
 
 /** One metric's national quantile ladder: 101 ascending breakpoints + the finite count. */
 export interface NationalLadder {

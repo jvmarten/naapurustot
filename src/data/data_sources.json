@@ -160,6 +160,11 @@
       "url": "https://statistik.pts.se/mobiltacknings-och-bredbandskartlaggning",
       "license": "Fri att använda, källa PTS"
     },
+    "eurostat": {
+      "name": "Eurostat",
+      "url": "https://ec.europa.eu/eurostat/web/main/data/database",
+      "license": "CC BY 4.0"
+    },
     "trafikanalys": {
       "name": "Trafikanalys",
       "url": "https://www.trafa.se/vagtrafik/vagtrafikskador/",

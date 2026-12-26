@@ -8,11 +8,11 @@ import { t, useI18nVersion } from '../utils/i18n';
 import { trackEvent } from '../utils/analytics';
 import { generateCorrelationCard } from '../utils/scoreCard';
 import { exportCorrelationCsv } from '../utils/export';
-import { loadAllData } from '../utils/dataLoader';
-import { computeQualityIndices, isCustomWeights, type QualityWeights } from '../utils/qualityIndex';
-import { getCountryRanges } from '../utils/nationalRanges';
+import { loadScoredAreas } from '../utils/scoredAreas';
+import type { QualityWeights } from '../utils/qualityIndex';
 import { buildProfileUrl } from '../utils/profileUrl';
-import { ComparisonScopeToggle, type ComparisonScope } from './ComparisonScopeToggle';
+import { ComparisonScopeToggle } from './ComparisonScopeToggle';
+import { scopeLabel, type ComparisonScope } from '../utils/comparisonScope';
 
 interface Props {
   data: FeatureCollection | null;
@@ -62,18 +62,8 @@ export const CorrelationExplorer: React.FC<Props> = ({ data, onSelect, onClose, 
   useEffect(() => {
     if (scope !== 'all') return;
     setNationalLoading(true);
-    loadAllData()
-      .then((res) => {
-        const fc = res.data;
-        // CF-1pt3: re-score the national set with the user's custom weights so
-        // quality_index here matches the region map (loadAllData uses default
-        // weights). loadAllData is cached, so re-running on a weights change is
-        // instant; the new wrapper object forces the scatter to recompute.
-        if (qualityWeights && isCustomWeights(qualityWeights)) {
-          computeQualityIndices(fc.features, qualityWeights, getCountryRanges());
-        }
-        setNationalData({ ...fc, features: [...fc.features] });
-      })
+    loadScoredAreas(qualityWeights)
+      .then(setNationalData)
       .catch(() => setScope('region')) // national dataset unavailable — fall back
       .finally(() => setNationalLoading(false));
   }, [scope, qualityWeights]);
@@ -210,7 +200,7 @@ export const CorrelationExplorer: React.FC<Props> = ({ data, onSelect, onClose, 
           {/* CF-6: region vs all-Finland scope */}
           <ComparisonScopeToggle scope={scope} onChange={setScope} disabled={nationalLoading} />
           <span className="text-[11px] text-surface-500 dark:text-surface-400 truncate">
-            {t(isNational ? 'scope.all' : 'scope.region')}
+            {scopeLabel(scope, null)}
           </span>
         </div>
         <button

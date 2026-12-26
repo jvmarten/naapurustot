@@ -22,8 +22,8 @@ describe('ComparisonScopeToggle', () => {
     expect(btn.getAttribute('title')).toBe(t('scope.active_hint'));
 
     rerender(<ComparisonScopeToggle scope="all" onChange={vi.fn()} disabled={false} />);
-    expect(btn).toHaveTextContent(t('scope.all'));
-    expect(btn.getAttribute('title')).toBe(t('scope.national_hint'));
+    expect(btn).toHaveTextContent(t('scope.all_countries'));
+    expect(btn.getAttribute('title')).toBe(t('scope.all_hint'));
   });
 
   it('several regions: plural label and hints, distinct from the single-region strings', () => {
@@ -34,10 +34,17 @@ describe('ComparisonScopeToggle', () => {
     expect(btn.getAttribute('title')).toBe(t('scope.region_multi'));
 
     rerender(<ComparisonScopeToggle scope="all" onChange={vi.fn()} disabled={false} multi />);
-    // "Whole of Finland" is the same whatever is on the map.
-    expect(btn).toHaveTextContent(t('scope.all'));
-    expect(btn.getAttribute('title')).toBe(t('scope.national_hint_multi'));
-    expect(t('scope.national_hint_multi')).not.toBe(t('scope.national_hint'));
+    expect(btn).toHaveTextContent(t('scope.all_countries'));
+  });
+
+  it('another country on the map: a list with that country among the choices', () => {
+    const onChange = vi.fn();
+    render(<ComparisonScopeToggle scope="country" onChange={onChange} disabled={false} country="no" options={['all', 'country', 'region']} />);
+    const list = screen.getByRole('combobox', { name: t('scope.label') });
+    expect([...list.querySelectorAll('option')].map((o) => o.textContent)).toEqual([t('scope.all_countries'), t('scope.all_no'), t('scope.region')]);
+    expect(list).toHaveValue('country');
+    fireEvent.change(list, { target: { value: 'all' } });
+    expect(onChange).toHaveBeenLastCalledWith('all');
   });
 
   it('several regions: still toggles between the two scopes', () => {

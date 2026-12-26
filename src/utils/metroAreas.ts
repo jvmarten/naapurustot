@@ -350,6 +350,7 @@ export function buildMetroAreaFeatures(
 export function buildMetroAreaFeaturesFromAggregates(
   regions: Record<string, RegionAggregateRecord>,
   qualityCohort?: QualityCohortHistogram,
+  ownCountry = false,
 ): FeatureCollection {
   if (qualityCohort?.length) setQualityScaleCohort(qualityCohort);
 
@@ -365,11 +366,14 @@ export function buildMetroAreaFeaturesFromAggregates(
     // The choropleth paints quality_display (see LAYERS['quality_index']). The
     // aggregate record carries only the raw composite — leaving the display value out
     // is what rendered all 69 regions "No data" on the default landing.
-    const regionQi = (regions[cityId] as { quality_index?: number }).quality_index;
+    // `ownCountry`: the region's score within its own country (Finland's is the same).
+    const { quality_index_own: own, ...record } = regions[cityId] as { quality_index?: number; quality_index_own?: number };
+    const regionQi = (ownCountry ? own : null) ?? record.quality_index;
     features.push({
       type: 'Feature',
       properties: {
-        ...regions[cityId],
+        ...record,
+        quality_index: regionQi,
         ...(regionQi != null ? { quality_display: scaleComposite(regionQi) } : {}),
         pno: cityId,
         nimi: t(`city.${cityId}`),
