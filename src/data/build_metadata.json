@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-26T12:49:22.576Z",
-  "source_hash": "b6dee06f3f418231",
+  "generated": "2026-12-26T13:39:19.131Z",
+  "source_hash": "812627bb84ca2975",
   "rows_total": 3018,
   "metrics": {
     "active_plan_count": {
@@ -748,7 +748,7 @@
       "coverage_pct": 100
     },
     "weather_score": {
-      "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+      "source": "ECMWF (IFS, 9 km; Open-Meteo)",
       "vintage": "2021–2025",
       "granularity": "postal",
       "is_proxy": false,
@@ -1273,7 +1273,7 @@
           "coverage_pct": 100
         },
         "weather_score": {
-          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
           "vintage": "2021–2025",
           "granularity": "deso",
           "is_proxy": false,
@@ -1654,12 +1654,12 @@
           "coverage_pct": 100
         },
         "weather_score": {
-          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
           "vintage": "2021–2025",
           "granularity": "delomrade",
           "is_proxy": false,
-          "row_count": 1545,
-          "coverage_pct": 99.9
+          "row_count": 1544,
+          "coverage_pct": 99.8
         }
       }
     },
@@ -2045,6 +2045,14 @@
         "water_proximity_m": {
           "source": "OpenStreetMap (vesistöt) / CBS (vierkantstatistieken 100 m, 2023)",
           "vintage": 2026,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "row_count": 3352,
+          "coverage_pct": 100
+        },
+        "weather_score": {
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+          "vintage": "2021–2025",
           "granularity": "wijk",
           "is_proxy": false,
           "row_count": 3352,

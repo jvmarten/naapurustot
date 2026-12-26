@@ -270,6 +270,7 @@
         "air_quality_index": 2026,
         "walkability_index": 2026,
         "water_proximity_m": 2026,
+        "weather_score": "2021–2025",
         "tree_canopy_pct": 2024,
         "light_pollution": 2024,
         "noise_pollution": 2022

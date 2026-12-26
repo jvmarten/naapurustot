@@ -25,9 +25,9 @@
       "url": "https://en.ilmatieteenlaitos.fi/open-data",
       "license": "CC BY 4.0"
     },
-    "met_norway": {
-      "name": "MET Norway / Copernicus ERA5",
-      "url": "https://thredds.met.no/thredds/catalog/ngcd/catalog.html",
+    "ecmwf": {
+      "name": "ECMWF",
+      "url": "https://www.ecmwf.int/en/forecasts/datasets/open-data",
       "license": "CC BY 4.0"
     },
     "poliisi": {
@@ -811,8 +811,8 @@
       "note": "note.water_proximity"
     },
     "weather_score": {
-      "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
-      "publisher": "met_norway",
+      "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+      "publisher": "ecmwf",
       "vintage": "2021–2025",
       "granularity": "postal",
       "is_proxy": false,
@@ -1214,8 +1214,8 @@
           "is_proxy": false
         },
         "weather_score": {
-          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
-          "publisher": "met_norway",
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+          "publisher": "ecmwf",
           "vintage": "2021–2025",
           "granularity": "deso",
           "is_proxy": false,
@@ -1861,8 +1861,8 @@
           "is_proxy": false
         },
         "weather_score": {
-          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
-          "publisher": "met_norway",
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+          "publisher": "ecmwf",
           "vintage": "2021–2025",
           "granularity": "delomrade",
           "is_proxy": false,
@@ -2266,6 +2266,14 @@
           "vintage": 2026,
           "granularity": "wijk",
           "is_proxy": false
+        },
+        "weather_score": {
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+          "publisher": "ecmwf",
+          "vintage": "2021–2025",
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.weather_score"
         },
         "tree_canopy_pct": {
           "source": "Copernicus HRL Tree Cover Density (10 m)",

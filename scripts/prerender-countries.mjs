@@ -206,6 +206,7 @@ const SECTIONS_NL = [
   { title: { fi: 'Ympäristö', en: 'Environment', sv: 'Miljö' }, metrics: [
     { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index (FMI SILAM; higher is worse)' },
     { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'm', schema: 'Residents\' mean distance to water (m)' },
+    { prop: 'weather_score', label: 'layer.weather_score', fmt: 'int', schema: 'Weather score, April to October (0-100)' },
   ] },
 ];
 
