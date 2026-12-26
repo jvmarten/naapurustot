@@ -1723,9 +1723,16 @@ export function clearRescaleCache(): void {
   _rescaleCache = null;
 }
 
+/** Share trimmed off each end of the rescaled range, as in national_ranges.json. */
+const RESCALE_TRIM = 0.02;
+
 /**
- * Rescale a layer's color stops to the actual min/max range found in the given features.
+ * Rescale a layer's color stops to the range found in the given features.
  * Colors stay the same; only stop breakpoints shift to span the data range.
+ * The range is the 2nd to 98th percentile (nearest rank, so a set under 26 areas is
+ * untrimmed): spanning raw min/max let one downtown area push 282 of Helsinki's 296
+ * into the lowest restaurant colour. Areas with no residents do not count, as in the
+ * ranking: Paavo stores 0 for their income, age and dwelling size.
  * Returns the original layer unchanged if no valid values are found or min === max.
  *
  * Caches the result per (layerId, features identity) so repeated calls during React
@@ -1739,16 +1746,20 @@ export function rescaleLayerToData(
   if (_rescaleCache && _rescaleCache.layerId === layer.id && _rescaleCache.features === features) {
     return _rescaleCache.result;
   }
-  let min = Infinity;
-  let max = -Infinity;
+  const values: number[] = [];
   for (const f of features) {
+    if (f.properties?.he_vakiy === 0) continue;
     const raw = f.properties?.[layer.property];
     const v = typeof raw === 'string' ? Number(raw) : raw;
-    if (typeof v === 'number' && isFinite(v)) {
-      if (v < min) min = v;
-      if (v > max) max = v;
-    }
+    if (typeof v === 'number' && isFinite(v)) values.push(v);
   }
+  values.sort((a, b) => a - b);
+  const last = values.length - 1;
+  const cut = Math.round(RESCALE_TRIM * last);
+  let min = values[cut];
+  let max = values[last - cut];
+  // Nearly every area ties: the few that differ are the whole range.
+  if (min === max) { min = values[0]; max = values[last]; }
   if (!isFinite(min) || !isFinite(max) || min === max) {
     _rescaleCache = { layerId: layer.id, features, result: layer };
     return layer;

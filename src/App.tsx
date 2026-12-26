@@ -942,28 +942,24 @@ const App: React.FC = () => {
   const prevEffectiveLayerRef = useRef<ReturnType<typeof getLayerById> | null>(null);
   const effectiveLayer = useMemo(() => {
     const base = layerForCountry(getLayerById(activeLayer), viewCountry);
-    // PO-2: scrub the choropleth to a single year's value while keeping the
-    // metric's fixed color scale (so the animation shows change, not a rescale).
-    if (timeYear != null && timeHistoryProp) {
-      // The latest year IS the current measured value (spatialEstimate.test pins that), and
-      // the current key covers more areas than the series and carries neighbour estimates
-      // — draw it, on the same fixed scale, rather than the thinner series.
-      if (timeYear === latestYear && hasEstimates(base.property)) return base;
-      return { ...base, property: timeSeriesYearProp(timeHistoryProp, timeYear) };
-    }
-    if (comparisonScope !== 'region' || cityFilter === 'all' || !filteredData) {
-      prevEffectiveLayerRef.current = base;
-      return base;
-    }
-    const rescaled = rescaleLayerToData(base, filteredData.features);
+    const scaled = comparisonScope === 'region' && cityFilter !== 'all' && filteredData
+      ? rescaleLayerToData(base, filteredData.features) : base;
+    // PO-2: scrub the choropleth to a single year's value on the scale of the CURRENT
+    // values, national or region alike (so the animation shows change, not a rescale).
+    // The latest year IS the current measured value (spatialEstimate.test pins that), and
+    // the current key covers more areas than the series and carries neighbour estimates
+    // — draw it, on the same scale, rather than the thinner series.
+    const next = timeYear != null && timeHistoryProp && !(timeYear === latestYear && hasEstimates(base.property))
+      ? { ...scaled, property: timeSeriesYearProp(timeHistoryProp, timeYear) } : scaled;
     const prev = prevEffectiveLayerRef.current;
-    // Return previous object if stops are identical to preserve referential equality
-    if (prev && prev.id === rescaled.id && prev.stops.length === rescaled.stops.length &&
-        prev.stops.every((s, i) => s === rescaled.stops[i])) {
+    // Return previous object if nothing drawn differs, to preserve referential equality
+    if (prev && prev.id === next.id && prev.property === next.property && prev.colors === next.colors &&
+        prev.labelKey === next.labelKey && prev.byCountry === next.byCountry &&
+        prev.stops.length === next.stops.length && prev.stops.every((s, i) => s === next.stops[i])) {
       return prev;
     }
-    prevEffectiveLayerRef.current = rescaled;
-    return rescaled;
+    prevEffectiveLayerRef.current = next;
+    return next;
   // colorblind: getLayerById() applies the colorblind palette substitution, so the
   // effective layer must recompute when the mode changes — otherwise the choropleth
   // keeps the old palette until a reload (the cache is cleared in setColorblindMode).
