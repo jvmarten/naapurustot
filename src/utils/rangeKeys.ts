@@ -23,6 +23,7 @@ export const RADAR_METRICS_BY_COUNTRY: Partial<Record<CountryId, Partial<Record<
   se: { 'radar.income': ['economic_standard_median'] },
   no: { 'radar.income': ['household_income_nok'], 'radar.housing': ['house_price_sqm_nok'] },
   nl: { 'radar.income': ['household_income_eur'], 'radar.housing': ['home_value_eur'] },
+  ie: { 'radar.income': ['household_income_eur'], 'radar.housing': ['home_value_eur'] },
 };
 
 /** The metrics the fit scorer normalizes against. */

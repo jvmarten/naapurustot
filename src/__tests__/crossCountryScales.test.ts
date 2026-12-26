@@ -17,6 +17,9 @@ const NOT_COMPARABLE_NO = [...NOT_COMPARABLE, 'elderly_ratio', 'employment_rate'
 // The Netherlands': the same, and work at ages 15–74 and CBS's low-income line; the elderly are 65+ as in Finland.
 const NOT_COMPARABLE_NL = [...NOT_COMPARABLE, 'employment_rate', 'low_income'].sort();
 
+// Ireland's: the same, and work among everyone over 15.
+const NOT_COMPARABLE_IE = [...NOT_COMPARABLE, 'employment_rate'].sort();
+
 const seStops = (l: { byCountry?: { se?: { stops?: number[] } } }) => l.byCountry?.se?.stops;
 
 const fill = (layerId: string, props: Record<string, unknown>) => {
@@ -70,6 +73,11 @@ describe('cross-country scales', () => {
   it('flags exactly the not-comparable shared layers with the Netherlands\' own stops', () => {
     const shared = LAYERS.filter((l) => layerInCountry(l.id, 'nl') && !ONLY_LAYERS.nl!.has(l.id));
     expect(shared.filter((l) => l.byCountry?.nl?.stops).map((l) => l.id).sort()).toEqual(NOT_COMPARABLE_NL);
+  });
+
+  it('flags exactly the not-comparable shared layers with Ireland\'s own stops', () => {
+    const shared = LAYERS.filter((l) => layerInCountry(l.id, 'ie') && !ONLY_LAYERS.ie!.has(l.id));
+    expect(shared.filter((l) => l.byCountry?.ie?.stops).map((l) => l.id).sort()).toEqual(NOT_COMPARABLE_IE);
   });
 
   it('gives every country\'s own stops one per colour', () => {

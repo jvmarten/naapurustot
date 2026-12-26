@@ -27,6 +27,7 @@ import { propertiesFile } from './lib/region-properties.mjs';
 import { REGION_TABLES } from '../src/utils/regionTablesAll.ts';
 // Node's TypeScript stripping loads it (same path build_region_aggregates.mjs uses).
 import { addNeighbourEstimates, isEstimateKey } from '../src/utils/spatialEstimate.ts';
+import { splitRegistry } from './lib/split-registry.mjs';
 import { COUNTRY_IDS, HOME_COUNTRY, regionCountry } from '../src/utils/countries.ts';
 import { ABROAD, loadCountryLevels, readCountryFiles } from './lib/country-files.mjs';
 
@@ -357,6 +358,8 @@ for (const [regionId, { present, total }] of Object.entries(coverageManifest)) {
 // freshness panel — without re-running the (network-bound) Python pipeline.
 const registryPath = resolve(rootDir, 'src', 'data', 'data_sources.json');
 const registry = JSON.parse(readFileSync(registryPath, 'utf-8'));
+// The other countries' part, fetched with their region tables (src/utils/regionTables.ts).
+writeFileSync(resolve(rootDir, 'public', 'data', 'country_sources.json'), JSON.stringify(splitRegistry(registry).abroad) + '\n');
 // Top-level `metrics` are Finland's (counted over Finnish areas only); each other
 // country's registry section is counted over its own areas.
 function provenanceFor(registryMetrics, rows) {

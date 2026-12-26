@@ -66,14 +66,14 @@ describe('weather data', () => {
     { values: Record<string, { score: number; fine: number; rain: number; months: number[] }> };
   it('covers every country, and the score is the mean of its months weighted by their days', () => {
     const days = [30, 31, 30, 31, 31, 30, 31];
-    for (const id of ['00100', '0180R030', '03010100', 'WK036300'].filter((k) => values[k])) {
+    for (const id of ['00100', '0180R030', '03010100', 'WK036300', 'ED017001'].filter((k) => values[k])) {
       const v = values[id];
       const mean = v.months.reduce((a, m, i) => a + m * days[i], 0) / 214;
       expect(Math.abs(mean - v.score)).toBeLessThan(0.6);
       expect(v.fine + v.rain).toBeLessThan(214);
     }
     expect(Object.keys(values).length).toBeGreaterThan(12_000);
-    for (const id of [/^\d{5}$/, /R\d{3}$/, /^\d{8}$/, /^WK/]) expect(Object.keys(values).some((k) => id.test(k))).toBe(true);
+    for (const id of [/^\d{5}$/, /R\d{3}$/, /^\d{8}$/, /^WK/, /^ED/]) expect(Object.keys(values).some((k) => id.test(k))).toBe(true);
   });
   it('is better in Turku than in Utsjoki, and in Oslo than in Bergen', () => {
     expect(values['20100'].score).toBeGreaterThan(values['99980'].score + 5);

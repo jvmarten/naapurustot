@@ -27,8 +27,8 @@ interface AuthedRequest extends Request { userId?: string | null }
 export const MAX_COMMENT = 1000;
 const MAX_LISTED = 50;
 
-/** A Finnish postal code, a Swedish DeSO, a Norwegian delområde or a Dutch wijk (the client's src/utils/areaId.ts). */
-const AREA_ID = /^(\d{5}|\d{4}(?:[A-C]\d|R)\d{3}|\d{6}00|WK\d{4}[0-9A-Z]{2})$/;
+/** A Finnish postal code, a Swedish DeSO, a Norwegian delområde, a Dutch wijk or an Irish Electoral Division (the client's src/utils/areaId.ts). */
+const AREA_ID = /^(\d{5}|\d{4}(?:[A-C]\d|R)\d{3}|\d{6}00|WK\d{4}[0-9A-Z]{2}|ED\d{6,7}[AB]?)$/;
 export const isAreaId = (v: unknown): v is string => typeof v === 'string' && AREA_ID.test(v);
 
 export interface ReviewInput { pno: string; rating: number; comment: string | null }

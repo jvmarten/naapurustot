@@ -20,7 +20,7 @@ from pathlib import Path
 OUT = Path(__file__).parent / "eurostat_levels.json"
 API = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data"
 # Every country in src/utils/countries.ts, by Eurostat's code.
-COUNTRIES = {"fi": "FI", "se": "SE", "no": "NO", "nl": "NL"}
+COUNTRIES = {"fi": "FI", "se": "SE", "no": "NO", "nl": "NL", "ie": "IE"}
 
 LEVELS = {
     "hr_mtu": ("ilc_di03", 1, {"age": "TOTAL", "sex": "T", "statinfo": "MED_EI", "unit": "PPS"},

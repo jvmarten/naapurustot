@@ -1248,7 +1248,7 @@ const BEST_SIDE_METRICS = BEST_SIDE_SLUGS.map((s) => RANKING_METRICS.find((m) =>
 // The other countries' pages: the same layout over their own figures. What differs is a
 // table — the area code, the income column (SCB's median economic standard, SSB's median
 // household income), the families measure (households with children: under 25 and living at
-// home in Sweden, under 18 in Norway, any age in the Netherlands; Finland's is the share of children 0–6) and the prose
+// home in Sweden, under 18 in Norway, any age in the Netherlands and Ireland; Finland's is the share of children 0–6) and the prose
 // naming the sources. They have no per-metric ranking pages, so the side lists carry no
 // "full list" link.
 const ABROAD_SIDE_METRICS = [
@@ -1260,7 +1260,8 @@ const ABROAD_SIDE_METRICS = [
 const ABROAD_FI_NAME = { Stockholm: 'Tukholma', "'s-Gravenhage": 'Haag' };
 const ABROAD_FI_GENITIVE = { Tukholma: 'Tukholman', Göteborg: 'Göteborgin', Malmö: 'Malmön', Uppsala: 'Uppsalan',
   Oslo: 'Oslon', Bergen: 'Bergenin', Trondheim: 'Trondheimin', Stavanger: 'Stavangerin',
-  Amsterdam: 'Amsterdamin', Rotterdam: 'Rotterdamin', Haag: 'Haagin', Utrecht: 'Utrechtin', Eindhoven: 'Eindhovenin', Groningen: 'Groningenin' };
+  Amsterdam: 'Amsterdamin', Rotterdam: 'Rotterdamin', Haag: 'Haagin', Utrecht: 'Utrechtin', Eindhoven: 'Eindhovenin', Groningen: 'Groningenin',
+  'Dublin City': 'Dublinin', 'Cork City': 'Corkin', 'Galway City': 'Galwayn' };
 
 /** Headings and questions, the same in every country but for its name. */
 const abroadBestText = (country) => ({
@@ -1396,10 +1397,38 @@ const BEST_NL_TEXT = {
   },
 };
 
+const BEST_IE_TEXT = {
+  fi: {
+    scope: (n) => `Vertailussa on ${n} tilastoaluetta (Electoral Division). Luvut ovat Irlannin tilastokeskuksen CSO:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Pisteet lasketaan kaikille maille samalla, Suomen alueista tehdyllä asteikolla, joten ne ovat vertailukelpoisia rajan yli. Eri tavoin tilastoiduissa mittareissa maan taso on Eurostatin. Tulot, koulutus ja työttömyys ovat alueen omia lukuja, rikokset poliisiaseman alueen ja onnettomuudet kreivikunnan. Vertailussa on ${n} aluetta; lähteet ovat CSO, Eurostat, An Garda Síochána, EPA Ireland, National Transport Authority, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
+    tableCaption: (place) => `${abroadBestText(BEST_NAMES.ie).fi.best(place)} laatuindeksillä`,
+    colCode: 'Aluekoodi', colIncome: 'Kotitalouden tulot (mediaani)',
+    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. CSO laskee mukaan kaikki kotona asuvat lapset iästä riippumatta.`,
+    footer: 'Tiedot: Central Statistics Office (CSO), An Garda Síochána, EPA Ireland, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+  },
+  en: {
+    scope: (n) => `${n} Electoral Divisions are compared. The figures are open public data from the Central Statistics Office (CSO) and other sources – the method is explained below.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Every country is scored on one scale made from Finland's areas, so scores compare across borders. For figures counted differently, the country's level is Eurostat's. Income, education and unemployment are the area's own figures; crime is the Garda station area's and road collisions the county's. ${n} areas are compared; sources are the CSO, Eurostat, An Garda Síochána, EPA Ireland, the National Transport Authority, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
+    tableCaption: (place) => `Best areas in ${place || 'Ireland'} by quality index`,
+    colCode: 'Area code', colIncome: 'Household income (median)',
+    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. The CSO counts children living at home, of any age.`,
+    footer: 'Data: Central Statistics Office (CSO), An Garda Síochána, EPA Ireland, Copernicus, OpenStreetMap and other open public sources.',
+  },
+  sv: {
+    scope: (n) => `${n} statistikområden (Electoral Divisions) jämförs. Siffrorna är öppna offentliga data från Irlands statistikbyrå CSO och andra källor – beräkningen förklaras nedan.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Alla länder poängsätts på en skala gjord av Finlands områden, så poängen går att jämföra över gränserna. För mått som räknas olika är landets nivå Eurostats. Inkomst, utbildning och arbetslöshet är områdets egna siffror, brotten polisstationens områdes och olyckorna grevskapets. ${n} områden jämförs; källorna är CSO, Eurostat, An Garda Síochána, EPA Ireland, National Transport Authority, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
+    tableCaption: (place) => `Bästa områdena i ${place || 'Irland'} enligt kvalitetsindex`,
+    colCode: 'Områdeskod', colIncome: 'Hushållsinkomst (median)',
+    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. CSO räknar hemmaboende barn oavsett ålder.`,
+    footer: 'Data: Central Statistics Office (CSO), An Garda Síochána, EPA Ireland, Copernicus, OpenStreetMap och andra öppna offentliga källor.',
+  },
+};
+
 const BEST_NAMES = {
   se: { fi: 'Ruotsi', fiGen: 'Ruotsin', en: 'Sweden', sv: 'Sverige' },
   no: { fi: 'Norja', fiGen: 'Norjan', en: 'Norway', sv: 'Norge' },
   nl: { fi: 'Alankomaat', fiGen: 'Alankomaiden', en: 'the Netherlands', sv: 'Nederländerna' },
+  ie: { fi: 'Irlanti', fiGen: 'Irlannin', en: 'Ireland', sv: 'Irland' },
 };
 
 /** One other country's entry in BEST_COUNTRY: its own words, income column and scopes. */
@@ -1445,6 +1474,7 @@ const BEST_COUNTRY = {
   se: abroadBest('se', { slug: 'sverige', ownText: BEST_SE_TEXT, incomeProp: 'economic_standard_median', rights: 'Data: Statistics Sweden (SCB), CC0, and other public sources' }),
   no: abroadBest('no', { slug: 'norge', ownText: BEST_NO_TEXT, incomeProp: 'household_income_nok', rights: 'Data: Statistics Norway (SSB), CC BY 4.0, and other public sources' }),
   nl: abroadBest('nl', { slug: 'nederland', ownText: BEST_NL_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0, and other public sources' }),
+  ie: abroadBest('ie', { slug: 'ireland', ownText: BEST_IE_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Central Statistics Office (CSO), CC BY 4.0, and other public sources' }),
 };
 
 /**

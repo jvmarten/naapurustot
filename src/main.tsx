@@ -71,7 +71,7 @@ const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ defa
 const DataSourcesPage = lazy(() =>
   // IN-7: await the page-only fi strings (fi-extra.json) alongside the chunk so the
   // page never first-paints raw i18n keys. loadFiExtra never rejects (catch → no-op).
-  Promise.all([import('./pages/DataSourcesPage'), loadFiExtra(), loadFiDetail()]).then(([m]) => ({ default: m.DataSourcesPage })));
+  Promise.all([loadRegionTables().then(() => import('./pages/DataSourcesPage')), loadFiExtra(), loadFiDetail()]).then(([m]) => ({ default: m.DataSourcesPage })));
 // PO-14: prerendered public privacy & data-handling notice (FI/EN/SV).
 // eslint-disable-next-line react-refresh/only-export-components
 const PrivacyPage = lazy(() =>

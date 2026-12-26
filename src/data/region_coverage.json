@@ -1058,5 +1058,109 @@
   "nl_delfzijl_en_omgeving": {
     "present": 68,
     "total": 70
+  },
+  "ie_carlow": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_cavan": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_clare": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_cork": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_donegal": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_galway": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_kerry": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_kildare": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_kilkenny": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_laois": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_leitrim": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_limerick": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_longford": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_louth": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_mayo": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_meath": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_monaghan": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_offaly": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_roscommon": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_sligo": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_tipperary": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_waterford": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_westmeath": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_wexford": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_wicklow": {
+    "present": 62,
+    "total": 62
+  },
+  "ie_dublin": {
+    "present": 62,
+    "total": 62
   }
 }

@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import { isAreaId, normalizeAreaId, countryOf } from '../utils/areaId';
 
 describe('isAreaId', () => {
-  it('accepts Finnish postal codes, Swedish DeSO codes, Norwegian delområde codes and Dutch wijk codes', () => {
+  it('accepts Finnish postal codes, Swedish DeSO codes, Norwegian delområde codes, Dutch wijk codes and Irish Electoral Divisions', () => {
     expect(isAreaId('00100')).toBe(true);
     expect(isAreaId('99999')).toBe(true);
     expect(isAreaId('0180C1090')).toBe(true);
@@ -15,10 +15,12 @@ describe('isAreaId', () => {
     expect(isAreaId('03010100')).toBe(true);
     expect(isAreaId('WK036300')).toBe(true);
     expect(isAreaId('WK0363AA')).toBe(true);
+    expect(isAreaId('ED017001')).toBe(true);
+    expect(isAreaId('ED147008A')).toBe(true);
   });
 
   it('rejects near misses', () => {
-    for (const s of ['0010', '001000', '0180D1090', '0180c1090', '0180C109', '0180R0300', '0180R03', '03010101', '0301010', 'wk036300', 'WK03630', 'BU03630000', 'GM0363', 'helsinki_metro', '', ' 00100']) {
+    for (const s of ['0010', '001000', '0180D1090', '0180c1090', '0180C109', '0180R0300', '0180R03', '03010101', '0301010', 'wk036300', 'WK03630', 'BU03630000', 'GM0363', 'ED01700', 'ED147008C', 'helsinki_metro', '', ' 00100']) {
       expect(isAreaId(s)).toBe(false);
     }
   });
@@ -40,5 +42,6 @@ describe('countryOf', () => {
     expect(countryOf('0180R030')).toBe('se');
     expect(countryOf('03010100')).toBe('no');
     expect(countryOf('WK036300')).toBe('nl');
+    expect(countryOf('ED147008A')).toBe('ie');
   });
 });

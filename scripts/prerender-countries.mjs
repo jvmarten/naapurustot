@@ -2,10 +2,10 @@
  * Profile pages for the areas of the countries other than Finland, in all three languages
  * (FI/EN/SV), at the same /alue/, /en/area/ and /sv/omrade/ routes: Sweden's 3,363
  * RegSO areas and the 4,462 DeSO areas inside those made of several, Norway's 1,547
- * delområder and the Netherlands' 3,352 wijken. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
+ * delområder, the Netherlands' 3,352 wijken and Ireland's 3,420 Electoral Divisions. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
  * list the larger areas only, so these links are the way to the smaller ones' pages.
  *
- * Deliberately leaner than the Finnish page, because the page count matters (38,172 pages):
+ * Deliberately leaner than the Finnish page, because the page count matters (48,432 pages):
  *   - Content: the country's metrics in five sections, region and municipality, with its
  *     own statistics office named and the sources page linked. No quality index,
  *     percentiles, FAQ or "similar areas".
@@ -167,7 +167,7 @@ const TEXT_NO = {
 /** The Netherlands (CBS, wijken 2023). */
 const SECTIONS_NL = [
   { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
-    { prop: 'household_income_eur', label: 'layer.household_income_nl', fmt: 'eur', schema: 'Mean standardised disposable household income (EUR/year)' },
+    { prop: 'household_income_eur', label: { fi: 'Kotitalouden tulot (vakioitu keskiarvo)', en: 'Household income (standardised mean)', sv: 'Hushållsinkomst (standardiserat medelvärde)' }, fmt: 'eur', schema: 'Mean standardised disposable household income (EUR/year)' },
     { prop: 'low_income_pct', label: 'layer.low_income', fmt: 'pct', schema: 'Households with a low income (%)' },
     { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct', schema: 'Employment, 15–74 (%)' },
     { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct', schema: 'Unemployment, 15–74 labour force (%, municipality)' },
@@ -181,7 +181,7 @@ const SECTIONS_NL = [
     { prop: 'gender_ratio', label: 'layer.gender_ratio', fmt: 'dec2', schema: 'Women per man' },
   ] },
   { title: { fi: 'Asuminen', en: 'Housing', sv: 'Boende' }, metrics: [
-    { prop: 'home_value_eur', label: 'layer.home_value_nl', fmt: 'eur', schema: 'Mean assessed home value, WOZ (EUR)' },
+    { prop: 'home_value_eur', label: { fi: 'Asunnon verotusarvo', en: 'Assessed home value', sv: 'Bostadens taxeringsvärde' }, fmt: 'eur', schema: 'Mean assessed home value, WOZ (EUR)' },
     { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct', schema: 'Owner-occupied dwellings (%)' },
     { prop: 'rental_rate', label: 'layer.rental', fmt: 'pct', schema: 'Rented dwellings (%)' },
     { prop: 'detached_house_share', label: 'layer.detached_houses', fmt: 'pct', schema: 'Single-family houses, terraced included (% of dwellings)' },
@@ -240,11 +240,88 @@ const TEXT_NL = {
   },
 };
 
+/** Ireland (CSO, Electoral Divisions of the 2022 census). */
+const INCOME_IE = { fi: 'Kotitalouden tulot (mediaani)', en: 'Household income (median)', sv: 'Hushållsinkomst (median)' };
+const PRICE_IE = { fi: 'Myytyjen asuntojen mediaanihinta', en: 'Median price of homes sold', sv: 'Medianpris på sålda bostäder' };
+const SECTIONS_IE = [
+  { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
+    { prop: 'household_income_eur', label: INCOME_IE, fmt: 'eur', schema: 'Median net household income (EUR/year)' },
+    { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct', schema: 'At work, 15 and over (%)' },
+    { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct', schema: 'Unemployment, labour force 15 and over (%, census)' },
+    { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct', schema: 'Third-level education, 15 and over (%)' },
+  ] },
+  { title: { fi: 'Väestö', en: 'Population', sv: 'Befolkning' }, metrics: [
+    { prop: 'he_vakiy', label: { fi: 'Väkiluku', en: 'Population', sv: 'Folkmängd' }, fmt: 'int', schema: 'Population' },
+    { prop: 'population_density', label: 'layer.population_density', fmt: 'density', schema: 'Population density (per km²)' },
+    { prop: 'he_kika', label: 'layer.avg_age', fmt: 'dec1', schema: 'Mean age' },
+    { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct', schema: 'Born outside Ireland (%)' },
+    { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct', schema: 'Aged 65+ (%)' },
+    { prop: 'gender_ratio', label: 'layer.gender_ratio', fmt: 'dec2', schema: 'Women per man' },
+  ] },
+  { title: { fi: 'Asuminen', en: 'Housing', sv: 'Boende' }, metrics: [
+    { prop: 'home_value_eur', label: PRICE_IE, fmt: 'eur', schema: 'Median price of homes sold (EUR, local electoral area)' },
+    { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct', schema: 'Owner-occupying households (%)' },
+    { prop: 'rental_rate', label: 'layer.rental', fmt: 'pct', schema: 'Renting households (%)' },
+    { prop: 'detached_house_share', label: 'layer.detached_houses', fmt: 'pct', schema: 'Houses, terraced included (% of homes)' },
+    { prop: 'avg_construction_year', label: 'layer.building_age', fmt: 'year', schema: 'Mean construction year of homes' },
+    { prop: 'avg_household_size', label: 'layer.avg_household_size', fmt: 'dec2', schema: 'Average household size' },
+    { prop: 'families_with_children_pct', label: 'layer.families_with_children', fmt: 'pct', schema: 'Households with children (%)' },
+  ] },
+  { title: { fi: 'Turvallisuus', en: 'Safety', sv: 'Trygghet' }, metrics: [
+    { prop: 'crime_index', label: 'panel.crime_rate', fmt: 'dec1', schema: 'Recorded crime incidents per 1,000 residents a year (Garda station area)' },
+    { prop: 'traffic_accident_rate', label: 'layer.traffic_accidents', fmt: 'dec1', schema: 'Road collisions with injuries per 1,000 residents a year (county)' },
+  ] },
+  { title: { fi: 'Palvelut', en: 'Services', sv: 'Service' }, metrics: [
+    { prop: 'transit_stop_density', label: 'layer.transit_access', fmt: 'poi', schema: 'Public transport stops per km² (National Transport Authority)' },
+    { prop: 'school_density', label: 'layer.school_density', fmt: 'poi', schema: 'Schools per km² (Department of Education)' },
+    { prop: 'healthcare_density', label: 'layer.healthcare_access', fmt: 'poi', schema: 'Healthcare facilities per km² (OpenStreetMap)' },
+    { prop: 'grocery_density', label: 'layer.grocery_access', fmt: 'poi', schema: 'Grocery stores per km² (OpenStreetMap)' },
+    { prop: 'restaurant_density', label: 'layer.restaurant_density', fmt: 'poi', schema: 'Restaurants and cafés per km² (OpenStreetMap)' },
+    { prop: 'walkability_index', label: 'layer.walkability', fmt: 'int', schema: 'Walkability (0–100)' },
+  ] },
+  { title: { fi: 'Ympäristö', en: 'Environment', sv: 'Miljö' }, metrics: [
+    { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index (FMI SILAM; higher is worse)' },
+    { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'm', schema: 'Residents\' mean distance to water (m)' },
+    { prop: 'weather_score', label: 'layer.weather_score', fmt: 'int', schema: 'Weather score, April to October (0-100)' },
+  ] },
+];
+
+const TEXT_IE = {
+  fi: {
+    country: 'Irlanti',
+    titleCat: 'asuinalue ja tilastot',
+    intro: (n, m, r) => `${n} on tilastoalue (Electoral Division) paikallishallintoalueella ${m}, kreivikunta ${r}, Irlannissa. Tiedot: Irlannin tilastokeskus CSO.`,
+    desc: (n, m) => `${n}, ${m}, Irlanti: väkiluku, tulot, asuntojen hinnat, turvallisuus, koulutus ja asuminen. Lähde: CSO.`,
+    sources: 'Lähde: Central Statistics Office (CSO), CC BY 4.0, väestölaskenta 2022. Rikokset: An Garda Síochána / CSO, poliisiaseman alue. Koulut: Department of Education. Muut palvelut: © OpenStreetMap-tekijät (ODbL). Asuntojen hinta on paikallisvaalien vaalipiirin ja liikenneonnettomuudet kreivikunnan luku. Määritelmät noudattavat CSO:ta.',
+    mapLink: 'Avaa kartalla',
+    sourcesLink: 'Tietolähteet',
+  },
+  en: {
+    country: 'Ireland',
+    titleCat: 'neighbourhood & statistics',
+    intro: (n, m, r) => `${n} is an Electoral Division in the ${m} local authority area (County ${r}), Ireland. Data: Central Statistics Office (CSO).`,
+    desc: (n, m) => `${n}, ${m}, Ireland: population, income, home prices, safety, education and housing. Source: CSO.`,
+    sources: 'Source: Central Statistics Office (CSO), CC BY 4.0, Census 2022. Crime: An Garda Síochána / CSO, by station area. Schools: Department of Education. Other services: © OpenStreetMap contributors (ODbL). Home prices are the local electoral area\'s figure and road collisions the county\'s. Definitions follow the CSO.',
+    mapLink: 'Open on the map',
+    sourcesLink: 'Data sources',
+  },
+  sv: {
+    country: 'Irland',
+    titleCat: 'bostadsområde och statistik',
+    intro: (n, m, r) => `${n} är ett statistikområde (Electoral Division) i lokalförvaltningen ${m}, grevskapet ${r}, Irland. Data: Irlands statistikbyrå CSO.`,
+    desc: (n, m) => `${n}, ${m}, Irland: folkmängd, inkomst, bostadspriser, trygghet, utbildning och boende. Källa: CSO.`,
+    sources: 'Källa: Central Statistics Office (CSO), CC BY 4.0, folkräkningen 2022. Brott: An Garda Síochána / CSO, polisstationens område. Skolor: Department of Education. Övrig service: © OpenStreetMaps bidragsgivare (ODbL). Bostadspriset är den lokala valkretsens siffra och trafikolyckorna grevskapets. Definitionerna följer CSO.',
+    mapLink: 'Öppna på kartan',
+    sourcesLink: 'Datakällor',
+  },
+};
+
 /** One entry per country other than Finland. */
 const PAGES = {
   se: { sections: SECTIONS_SE, text: TEXT_SE, iso: 'SE', rights: 'Data: Statistics Sweden (SCB), CC0' },
   no: { sections: SECTIONS_NO, text: TEXT_NO, iso: 'NO', rights: 'Data: Statistics Norway (SSB), CC BY 4.0' },
   nl: { sections: SECTIONS_NL, text: TEXT_NL, iso: 'NL', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0' },
+  ie: { sections: SECTIONS_IE, text: TEXT_IE, iso: 'IE', rights: 'Data: Central Statistics Office (CSO), CC BY 4.0' },
 };
 
 const SOURCES_PATH = { fi: '/tietolahteet/', en: '/en/data-sources/', sv: '/sv/datakallor/' };

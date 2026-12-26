@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { existsSync, readdirSync, rmSync, readFileSync } from 'node:fs'
+// @ts-expect-error -- a plain script module shared with build:data
+import { splitRegistry } from './scripts/lib/split-registry.mjs'
 import { resolve as resolvePath, join as joinPath } from 'node:path'
 
 // QW-1: inline ONLY the data-freshness timestamp from build_metadata.json via a
@@ -67,11 +69,25 @@ const COUNTRY_COVERAGE_PCT = readCountryCoverage()
 // in the repo: the files must stay committed (prerender + build:data read them,
 // and the deploy build never re-runs the data pipeline), and moving them would
 // mean touching the data-integrity-sensitive Python pipeline + data-refresh
-// workflow. Rule: always drop metro_neighborhoods.geojson, Sweden's se_regso.geojson and se_deso.geojson, Norway's no_tracts.geojson and the Netherlands' nl_wijken.geojson (never fetched at
+// workflow. Rule: always drop metro_neighborhoods.geojson, Sweden's se_regso.geojson and se_deso.geojson, Norway's no_tracts.geojson, the Netherlands' nl_wijken.geojson and Ireland's ie_eds.geojson (never fetched at
 // runtime); drop a *_grid.geojson only when its *_grid.topojson sibling exists
 // (the TopoJSON is the runtime form). Raw-GeoJSON grids that are served directly
 // — e.g. light_pollution_grid.geojson, which useGridData fetches as-is — have no
 // TopoJSON sibling and are therefore kept.
+// The other countries' source rows are fetched instead (src/utils/regionTables.ts): every new
+// country would otherwise cost the map's bundle its rows and publishers.
+function homeSourcesOnly(): Plugin {
+  return {
+    name: 'naapurustot-home-sources-only',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.split('?')[0].endsWith('/src/data/data_sources.json')) return
+      return { code: JSON.stringify(splitRegistry(JSON.parse(code)).home), map: null }
+    },
+  }
+}
+
 function stripBuildOnlyData(): Plugin {
   let outDir = 'dist'
   return {
@@ -86,7 +102,7 @@ function stripBuildOnlyData(): Plugin {
       const files = readdirSync(dataDir)
       const removed: string[] = []
       for (const f of files) {
-        const isMonolith = f === 'metro_neighborhoods.geojson' || f === 'se_deso.geojson' || f === 'se_regso.geojson' || f === 'no_tracts.geojson' || f === 'nl_wijken.geojson'
+        const isMonolith = f === 'metro_neighborhoods.geojson' || f === 'se_deso.geojson' || f === 'se_regso.geojson' || f === 'no_tracts.geojson' || f === 'nl_wijken.geojson' || f === 'ie_eds.geojson'
         const isConvertedGrid =
           f.endsWith('_grid.geojson') && files.includes(f.replace(/\.geojson$/, '.topojson'))
         // Same rule for the /live/ building shards: scripts/build_buildings_data.mjs
@@ -163,6 +179,7 @@ const SENTRY_RELEASE = process.env.VITE_SENTRY_RELEASE
 export default defineConfig({
   plugins: [
     react(),
+    homeSourcesOnly(),
     // Re-add the home-route App + maplibre preloads that code-splitting App removed
     // from the entry's static graph (stripped from cloned profile pages by prerender).
     injectHomePreloads(),

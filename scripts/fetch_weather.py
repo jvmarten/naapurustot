@@ -36,6 +36,8 @@ figures, April-October 2021-2025):
     small islands, which read warmer than they are, and 12 in a few Norwegian valleys.
   * Sunshine at 15 Finnish and Swedish stations: 0.95-1.07 of the measured hours. No
     Norwegian station could be read without a key.
+  * Ireland, same constants: highs -0.3 to +0.9 C at six stations, rainy days right on average,
+    sunshine 0.98-1.19 of the measured at four (docs/IRELAND_EXPANSION.md).
 Check a new country the same way before publishing it; the constants are Europe's north.
 
 Tried before: MET Norway's grid (NGCD) itself, which stops at 52.4 N and dates its highs and
@@ -54,6 +56,7 @@ modules import (osmium, pyogrio, geopandas).
 
 Usage: python scripts/fetch_weather.py          every country, then writes weather.json
        python scripts/fetch_weather.py nl       fetches one alone, to run several side by side
+       python scripts/fetch_weather.py nl --add replaces that country's values in weather.json
        then python scripts/apply_weather.py and npm run build:data
 """
 from __future__ import annotations
@@ -97,13 +100,14 @@ COUNTRIES = {
     "se": ["se_deso.geojson", "se_regso.geojson"],
     "no": ["no_tracts.geojson"],
     "nl": ["nl_wijken.geojson"],
+    "ie": ["ie_eds.geojson"],
 }
 fs = s3fs.S3FileSystem(anon=True, config_kwargs={"max_pool_connections": 40})
 
 
 def population_cells(country: str) -> tuple[list, int]:
     """(x, y, residents) of the national population grid and its EPSG code."""
-    sys.path[:0] = [str(HERE / d) for d in ("se", "no", "nl")]
+    sys.path[:0] = [str(HERE / d) for d in ("se", "no", "nl", "ie")]
     if country == "fi":
         path = HERE / "cache" / "population_grid_1km.json"
         if not path.exists():
@@ -118,6 +122,9 @@ def population_cells(country: str) -> tuple[list, int]:
     if country == "nl":
         import fetch_nl_layers
         return fetch_nl_layers.population_grid(), 28992
+    if country == "ie":  # the CSO's small areas, at a point inside each: finer than a 1 km grid
+        import fetch_ie_layers
+        return fetch_ie_layers.residents(), 2157
     raise SystemExit(f"{country}: no population grid")
 
 
@@ -347,12 +354,16 @@ def score_country(country: str) -> dict[str, dict]:
 
 def main() -> None:
     CACHE.mkdir(parents=True, exist_ok=True)
-    only = sys.argv[1:]
+    only = [a for a in sys.argv[1:] if a != "--add"]
     if only:  # one or a few countries, to fetch several side by side
-        for c in only:
-            score_country(c)
-        return
-    values = {a: v for c in COUNTRIES for a, v in score_country(c).items()}
+        values = {a: v for c in only for a, v in score_country(c).items()}
+        if "--add" not in sys.argv:
+            return
+        ids = {f["properties"]["pno"] for c in only for n in COUNTRIES[c]
+               for f in json.loads((DATA / n).read_text())["features"]}
+        values |= {a: v for a, v in json.loads(OUT.read_text())["values"].items() if a not in ids}
+    else:
+        values = {a: v for c in COUNTRIES for a, v in score_country(c).items()}
     OUT.write_text(json.dumps({
         "source": "ECMWF IFS analysis and short forecasts, 9 km, via Open-Meteo (temperature, precipitation, direct radiation)",
         "years": [YEARS[0], YEARS[-1]], "months": [MONTHS[0], MONTHS[-1]],

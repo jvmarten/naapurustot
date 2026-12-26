@@ -38,7 +38,7 @@ describe('CITY_VIEWPORTS', () => {
       expect(minLng).toBeLessThan(maxLng);
       expect(minLat).toBeLessThan(maxLat);
       // The longitude / latitude range of the region's country.
-      const [w, e, so, n] = { fi: [18, 33, 58, 71], se: [10.5, 24.5, 55, 69.5], no: [4, 32, 57.5, 71.5], nl: [3.2, 7.4, 50.6, 53.7] }[regionCountry(id)];
+      const [w, e, so, n] = { fi: [18, 33, 58, 71], se: [10.5, 24.5, 55, 69.5], no: [4, 32, 57.5, 71.5], nl: [3.2, 7.4, 50.6, 53.7], ie: [-11, -5.4, 51.3, 55.5] }[regionCountry(id)];
       expect(minLng).toBeGreaterThan(w);
       expect(maxLng).toBeLessThan(e);
       expect(minLat).toBeGreaterThan(so);

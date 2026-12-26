@@ -986,6 +986,14 @@ COUNTRY_DATASETS = {
                       "construction_activity", "population_projection_pct", "single_parent_hh_pct",
                       "crime_index_change_pct", "voter_turnout_pct", "party_diversity_index"],
     },
+    "ie": {
+        # CSO Electoral Divisions 2022 (scripts/ie/fetch_ie_boundaries.py)
+        "files": {"ie_eds.geojson": (3420, r"ED\d{6,7}[AB]?")},
+        # Published per local electoral area, Garda station, county or constituency (build_ie_geojson.py).
+        "municipal": ["home_value_eur", "construction_activity", "house_price_change_pct", "violent_crime_rate",
+                      "property_crime_rate", "crime_index", "traffic_accident_rate", "voter_turnout_pct",
+                      "party_diversity_index"],
+    },
 }
 
 

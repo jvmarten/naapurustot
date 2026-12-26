@@ -155,3 +155,26 @@ describe('Dutch hubs', () => {
     expect(page.rights).toMatch(/Statistics Netherlands/);
   });
 });
+
+describe('Irish hubs', () => {
+  const ie: Region[] = loadCountryRegions(ROOT, 'ie');
+  const authorities: Muni[] = loadCountryMunicipalities(ie, slugify, new Set(munis.map((m) => m.slug)));
+
+  it('cover all 26 counties and every Electoral Division once', () => {
+    expect(ie).toHaveLength(26);
+    expect(ie.reduce((s, r) => s + r.count, 0)).toBe(3420);
+  });
+
+  it('give a page of their own to the local authorities of the counties that have several', () => {
+    expect(authorities.map((m) => m.slug).sort()).toEqual([
+      'cork-city', 'cork-county', 'dublin-city', 'dun-laoghaire-rathdown', 'fingal', 'galway-city', 'galway-county', 'south-dublin',
+    ]);
+  });
+
+  it('credit the CSO in euros, with nothing of the other countries\'', () => {
+    const page = buildCountryRegionHub(ie.find((r) => r.id === 'ie_cork')!, 'en', h) as { body: string; footer: string; rights: string };
+    expect(page.body).toMatch(/ €</);
+    expect(page.body).not.toMatch(/ kr<|SCB|SSB|DeSO|CBS|\[object/);
+    expect(page.rights).toMatch(/Central Statistics Office/);
+  });
+});

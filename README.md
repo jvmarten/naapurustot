@@ -1,6 +1,6 @@
 # naapurustot
 
-Interactive map application for exploring neighborhood-level statistics across Finland — 3,018 postal-code areas in all 69 sub-regions (*seutukunnat*) — Sweden, 3,363 SCB RegSO areas (or their 6,160 smaller DeSO areas) in 71 FA25 regions, Norway, 1,547 SSB tracts (*delområder*) in 85 economic regions, and the Netherlands, 3,352 CBS districts (*wijken*) in 40 COROP regions. Live at [naapurustot.fi](https://naapurustot.fi).
+Interactive map application for exploring neighborhood-level statistics across Finland — 3,018 postal-code areas in all 69 sub-regions (*seutukunnat*) — Sweden, 3,363 SCB RegSO areas (or their 6,160 smaller DeSO areas) in 71 FA25 regions, Norway, 1,547 SSB tracts (*delområder*) in 85 economic regions, the Netherlands, 3,352 CBS districts (*wijken*) in 40 COROP regions, and Ireland, 3,420 CSO Electoral Divisions in 26 counties. Live at [naapurustot.fi](https://naapurustot.fi).
 
 The frontend is fully static — all data ships as pre-built TopoJSON/JSON assets and every computation happens in the browser. An optional backend (Express API + PostgreSQL) adds user accounts and cross-device sync of favorites, shortlist, notes, and preferences.
 
@@ -23,7 +23,7 @@ The frontend is fully static — all data ships as pre-built TopoJSON/JSON asset
 - **Trilingual** — Finnish (default), English, Swedish
 - **User accounts (optional)** — favorites/notes/preferences sync, GDPR data export and account deletion
 - **PWA** — installable, offline-capable; dark/light/system theme; colorblind palettes (protanopia, deuteranopia, tritanopia); keyboard shortcuts (press `?`)
-- **SEO pages** — ~9,000 pre-rendered Finnish profile pages, 23,475 Swedish, 4,641 Norwegian and 10,056 Dutch ones (each area × fi/en/sv), plus region hub pages with JSON-LD structured data
+- **SEO pages** — ~9,000 pre-rendered Finnish profile pages, 23,475 Swedish, 4,641 Norwegian, 10,056 Dutch and 10,260 Irish ones (each area × fi/en/sv), plus region hub pages with JSON-LD structured data
 
 ## Quick start
 
@@ -243,7 +243,7 @@ Deploys run automatically on pushes to `main` touching `server/**` (or manually 
 | `/tietosuoja` · `/en/privacy` · `/sv/integritet` | Privacy page |
 | `*` | 404 |
 
-Profile pages are pre-rendered to static HTML at build time (`npm run build:pages`); the slug's area-id prefix (a 5-digit postal code, a Swedish DeSO or RegSO code such as `0180c1090` or `0180r030`, a Norwegian delområde code such as `03010100`, or a Dutch wijk code such as `wk0363ab`) enables O(1) lookup. Region hub pages (`/kaupungit/`, `/kaupunki/{region}/` + en/sv variants) are standalone prerendered HTML, *not* React routes.
+Profile pages are pre-rendered to static HTML at build time (`npm run build:pages`); the slug's area-id prefix (a 5-digit postal code, a Swedish DeSO or RegSO code such as `0180c1090` or `0180r030`, a Norwegian delområde code such as `03010100`, a Dutch wijk code such as `wk0363ab`, or an Irish Electoral Division such as `ed017001`) enables O(1) lookup. Region hub pages (`/kaupungit/`, `/kaupunki/{region}/` + en/sv variants) are standalone prerendered HTML, *not* React routes.
 
 ## URL state
 
