@@ -579,6 +579,7 @@ const SECTIONS = [
     { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index' },
     { prop: 'tree_canopy_pct', label: 'layer.tree_canopy', fmt: 'pct', schema: 'Tree canopy cover (%)' },
     { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'meters', schema: 'Distance to water (m)' },
+    { prop: 'weather_score', label: 'layer.weather_score', fmt: 'score', schema: 'Weather score, April to October (0-100)' },
     { prop: 'noise_pollution', label: 'layer.noise_pollution', fmt: 'db', schema: 'Noise level (dB)' },
     { prop: 'walkability_index', label: 'layer.walkability', fmt: 'score', schema: 'Walkability index' },
     { prop: 'crime_index', label: 'layer.crime_rate', fmt: 'per1000', schema: 'Crime index' },
