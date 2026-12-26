@@ -40,7 +40,7 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
 
 - **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
   fetched by plain path, so a new region costs none. A new country still costs its registry entry,
-  colour stops and labels. 4,622 bytes of `BUDGET` are free.
+  colour stops and labels. 4,513 bytes of `BUDGET` are free.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.

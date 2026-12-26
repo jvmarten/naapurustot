@@ -219,7 +219,8 @@ console.log('Writing region properties per country (all-cities aggregation input
 for (const c of [{ id: HOME_COUNTRY, features: fiFeatures }, ...abroad]) {
   const out = propertiesFile(rootDir, c.id);
   mkdirSync(dirname(out), { recursive: true });
-  writeFileSync(out, JSON.stringify(encodeColumnar(c.features.map((f) => f.properties))));
+  // weather_detail is the profile card's alone, which reads the region file.
+  writeFileSync(out, JSON.stringify(encodeColumnar(c.features.map(({ properties: { weather_detail: _, ...p } }) => p))));
 }
 
 // The other countries' region tables, fetched before the map starts (src/utils/regionTables.ts).
@@ -282,6 +283,8 @@ const EXCLUDED_PROPS = new Set([
   'price_sqm_rowhouse_history', 'property_sales_count_history',
   // Foreign-language estimate time series — trend data, not a coverage metric.
   'foreign_language_history',
+  // The weather card's figures behind weather_score.
+  'weather_detail',
   // The noise layer's display bound for areas no mapped zone reaches, not a metric.
   'noise_floor_db',
 ]);
