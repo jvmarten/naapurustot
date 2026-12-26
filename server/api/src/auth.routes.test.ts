@@ -138,14 +138,14 @@ test('credentialed GET/PUT favorites round-trip persists and reads back', async 
   assert.ok(get2.body.updatedAt, 'GET favorites surfaces updatedAt');
 });
 
-test('favorites accept Swedish DeSO and Norwegian delområde ids and still reject junk', async () => {
+test('favorites accept Swedish, Norwegian and Dutch area ids and still reject junk', async () => {
   const ok = await request(app)
     .put('/auth/favorites')
     .set('Cookie', authCookie())
     .set('Origin', ORIGIN)
-    .send({ favorites: ['00100', '0180C1090', '03010800', 'helsinki_metro'] });
+    .send({ favorites: ['00100', '0180C1090', '03010800', 'WK036300', 'helsinki_metro'] });
   assert.equal(ok.status, 200);
-  assert.deepEqual(ok.body.favorites, ['00100', '0180C1090', '03010800', 'helsinki_metro']);
+  assert.deepEqual(ok.body.favorites, ['00100', '0180C1090', '03010800', 'WK036300', 'helsinki_metro']);
 
   const bad = await request(app)
     .put('/auth/favorites')

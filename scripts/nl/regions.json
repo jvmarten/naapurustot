@@ -1,0 +1,624 @@
+[
+ {
+  "code": "CR01",
+  "gemeenten": [
+   "GM0037",
+   "GM0047",
+   "GM0765",
+   "GM1895",
+   "GM1950"
+  ],
+  "id": "nl_oost_groningen",
+  "name": "Oost-Groningen"
+ },
+ {
+  "code": "CR02",
+  "gemeenten": [
+   "GM1979"
+  ],
+  "id": "nl_delfzijl_en_omgeving",
+  "name": "Delfzijl en omgeving"
+ },
+ {
+  "code": "CR03",
+  "gemeenten": [
+   "GM0014",
+   "GM1952",
+   "GM1966",
+   "GM1969"
+  ],
+  "id": "nl_overig_groningen",
+  "name": "Overig Groningen"
+ },
+ {
+  "code": "CR04",
+  "gemeenten": [
+   "GM0059",
+   "GM0060",
+   "GM0072",
+   "GM0080",
+   "GM0088",
+   "GM0093",
+   "GM0096",
+   "GM0737",
+   "GM1891",
+   "GM1949",
+   "GM1970"
+  ],
+  "id": "nl_noord_friesland",
+  "name": "Noord-Friesland"
+ },
+ {
+  "code": "CR05",
+  "gemeenten": [
+   "GM1900",
+   "GM1940"
+  ],
+  "id": "nl_zuidwest_friesland",
+  "name": "Zuidwest-Friesland"
+ },
+ {
+  "code": "CR06",
+  "gemeenten": [
+   "GM0074",
+   "GM0085",
+   "GM0086",
+   "GM0090",
+   "GM0098"
+  ],
+  "id": "nl_zuidoost_friesland",
+  "name": "Zuidoost-Friesland"
+ },
+ {
+  "code": "CR07",
+  "gemeenten": [
+   "GM0106",
+   "GM1680",
+   "GM1699",
+   "GM1730",
+   "GM1731"
+  ],
+  "id": "nl_noord_drenthe",
+  "name": "Noord-Drenthe"
+ },
+ {
+  "code": "CR08",
+  "gemeenten": [
+   "GM0109",
+   "GM0114",
+   "GM1681"
+  ],
+  "id": "nl_zuidoost_drenthe",
+  "name": "Zuidoost-Drenthe"
+ },
+ {
+  "code": "CR09",
+  "gemeenten": [
+   "GM0118",
+   "GM0119",
+   "GM1690",
+   "GM1701"
+  ],
+  "id": "nl_zuidwest_drenthe",
+  "name": "Zuidwest-Drenthe"
+ },
+ {
+  "code": "CR10",
+  "gemeenten": [
+   "GM0148",
+   "GM0160",
+   "GM0166",
+   "GM0175",
+   "GM0180",
+   "GM0193",
+   "GM1708",
+   "GM1896"
+  ],
+  "id": "nl_noord_overijssel",
+  "name": "Noord-Overijssel"
+ },
+ {
+  "code": "CR11",
+  "gemeenten": [
+   "GM0150",
+   "GM0177",
+   "GM1773"
+  ],
+  "id": "nl_zuidwest_overijssel",
+  "name": "Zuidwest-Overijssel"
+ },
+ {
+  "code": "CR12",
+  "gemeenten": [
+   "GM0141",
+   "GM0147",
+   "GM0153",
+   "GM0158",
+   "GM0163",
+   "GM0164",
+   "GM0168",
+   "GM0173",
+   "GM0183",
+   "GM0189",
+   "GM1700",
+   "GM1735",
+   "GM1742",
+   "GM1774"
+  ],
+  "id": "nl_twente",
+  "name": "Twente"
+ },
+ {
+  "code": "CR13",
+  "gemeenten": [
+   "GM0200",
+   "GM0203",
+   "GM0228",
+   "GM0230",
+   "GM0232",
+   "GM0233",
+   "GM0243",
+   "GM0244",
+   "GM0246",
+   "GM0267",
+   "GM0269",
+   "GM0273",
+   "GM0279",
+   "GM0285",
+   "GM0289",
+   "GM0302"
+  ],
+  "id": "nl_veluwe",
+  "name": "Veluwe"
+ },
+ {
+  "code": "CR14",
+  "gemeenten": [
+   "GM0197",
+   "GM0213",
+   "GM0222",
+   "GM0262",
+   "GM0294",
+   "GM0301",
+   "GM1509",
+   "GM1586",
+   "GM1859",
+   "GM1876",
+   "GM1955"
+  ],
+  "id": "nl_achterhoek",
+  "name": "Achterhoek"
+ },
+ {
+  "code": "CR15",
+  "gemeenten": [
+   "GM0202",
+   "GM0209",
+   "GM0221",
+   "GM0225",
+   "GM0226",
+   "GM0252",
+   "GM0268",
+   "GM0274",
+   "GM0275",
+   "GM0277",
+   "GM0293",
+   "GM0296",
+   "GM0299",
+   "GM1705",
+   "GM1734",
+   "GM1945"
+  ],
+  "id": "nl_arnhem_nijmegen",
+  "name": "Arnhem/Nijmegen"
+ },
+ {
+  "code": "CR16",
+  "gemeenten": [
+   "GM0214",
+   "GM0216",
+   "GM0263",
+   "GM0281",
+   "GM0297",
+   "GM0668",
+   "GM1740",
+   "GM1960"
+  ],
+  "id": "nl_zuidwest_gelderland",
+  "name": "Zuidwest-Gelderland"
+ },
+ {
+  "code": "CR17",
+  "gemeenten": [
+   "GM0307",
+   "GM0308",
+   "GM0310",
+   "GM0312",
+   "GM0313",
+   "GM0317",
+   "GM0321",
+   "GM0327",
+   "GM0331",
+   "GM0335",
+   "GM0339",
+   "GM0340",
+   "GM0342",
+   "GM0344",
+   "GM0345",
+   "GM0351",
+   "GM0352",
+   "GM0353",
+   "GM0355",
+   "GM0356",
+   "GM0589",
+   "GM0632",
+   "GM0736",
+   "GM1581",
+   "GM1904",
+   "GM1961"
+  ],
+  "id": "nl_utrecht",
+  "name": "Utrecht"
+ },
+ {
+  "code": "CR18",
+  "gemeenten": [
+   "GM0388",
+   "GM0400",
+   "GM0405",
+   "GM0420",
+   "GM0432",
+   "GM0441",
+   "GM0448",
+   "GM0498",
+   "GM0532",
+   "GM1598",
+   "GM1911"
+  ],
+  "id": "nl_kop_van_noord_holland",
+  "name": "Kop van Noord-Holland"
+ },
+ {
+  "code": "CR19",
+  "gemeenten": [
+   "GM0361",
+   "GM0373",
+   "GM0399",
+   "GM1980"
+  ],
+  "id": "nl_alkmaar_en_omgeving",
+  "name": "Alkmaar en omgeving"
+ },
+ {
+  "code": "CR20",
+  "gemeenten": [
+   "GM0375",
+   "GM0383",
+   "GM0396",
+   "GM0450",
+   "GM0453"
+  ],
+  "id": "nl_ijmond",
+  "name": "IJmond"
+ },
+ {
+  "code": "CR21",
+  "gemeenten": [
+   "GM0377",
+   "GM0392",
+   "GM0397",
+   "GM0473"
+  ],
+  "id": "nl_agglomeratie_haarlem",
+  "name": "Agglomeratie Haarlem"
+ },
+ {
+  "code": "CR22",
+  "gemeenten": [
+   "GM0479",
+   "GM0880"
+  ],
+  "id": "nl_zaanstreek",
+  "name": "Zaanstreek"
+ },
+ {
+  "code": "CR23",
+  "gemeenten": [
+   "GM0358",
+   "GM0362",
+   "GM0363",
+   "GM0384",
+   "GM0385",
+   "GM0394",
+   "GM0415",
+   "GM0431",
+   "GM0437",
+   "GM0439",
+   "GM0451",
+   "GM0852"
+  ],
+  "id": "nl_groot_amsterdam",
+  "name": "Groot-Amsterdam"
+ },
+ {
+  "code": "CR24",
+  "gemeenten": [
+   "GM0376",
+   "GM0402",
+   "GM0406",
+   "GM0417",
+   "GM1696",
+   "GM1942"
+  ],
+  "id": "nl_het_gooi_en_vechtstreek",
+  "name": "Het Gooi en Vechtstreek"
+ },
+ {
+  "code": "CR25",
+  "gemeenten": [
+   "GM0534",
+   "GM0537",
+   "GM0546",
+   "GM0547",
+   "GM0553",
+   "GM0575",
+   "GM0579",
+   "GM0626",
+   "GM0638",
+   "GM1525",
+   "GM1884"
+  ],
+  "id": "nl_agglomeratie_leiden_en_bollenstreek",
+  "name": "Agglomeratie Leiden en Bollenstreek"
+ },
+ {
+  "code": "CR26",
+  "gemeenten": [
+   "GM0518",
+   "GM0603",
+   "GM0629",
+   "GM0637",
+   "GM1916",
+   "GM1926"
+  ],
+  "id": "nl_agglomeratie_s_gravenhage",
+  "name": "Agglomeratie 's-Gravenhage"
+ },
+ {
+  "code": "CR27",
+  "gemeenten": [
+   "GM0503",
+   "GM1783",
+   "GM1842"
+  ],
+  "id": "nl_delft_en_westland",
+  "name": "Delft en Westland"
+ },
+ {
+  "code": "CR28",
+  "gemeenten": [
+   "GM0484",
+   "GM0513",
+   "GM0569",
+   "GM0627",
+   "GM1901",
+   "GM1931"
+  ],
+  "id": "nl_oost_zuid_holland",
+  "name": "Oost-Zuid-Holland"
+ },
+ {
+  "code": "CR29",
+  "gemeenten": [
+   "GM0489",
+   "GM0502",
+   "GM0542",
+   "GM0556",
+   "GM0597",
+   "GM0599",
+   "GM0606",
+   "GM0613",
+   "GM0622",
+   "GM1621",
+   "GM1892",
+   "GM1924",
+   "GM1930",
+   "GM1963",
+   "GM1992"
+  ],
+  "id": "nl_groot_rijnmond",
+  "name": "Groot-Rijnmond"
+ },
+ {
+  "code": "CR30",
+  "gemeenten": [
+   "GM0482",
+   "GM0505",
+   "GM0512",
+   "GM0523",
+   "GM0531",
+   "GM0590",
+   "GM0610",
+   "GM0642",
+   "GM1978"
+  ],
+  "id": "nl_zuidoost_zuid_holland",
+  "name": "Zuidoost-Zuid-Holland"
+ },
+ {
+  "code": "CR31",
+  "gemeenten": [
+   "GM0677",
+   "GM0715",
+   "GM1714"
+  ],
+  "id": "nl_zeeuwsch_vlaanderen",
+  "name": "Zeeuwsch-Vlaanderen"
+ },
+ {
+  "code": "CR32",
+  "gemeenten": [
+   "GM0654",
+   "GM0664",
+   "GM0678",
+   "GM0687",
+   "GM0703",
+   "GM0716",
+   "GM0717",
+   "GM0718",
+   "GM1676",
+   "GM1695"
+  ],
+  "id": "nl_overig_zeeland",
+  "name": "Overig Zeeland"
+ },
+ {
+  "code": "CR33",
+  "gemeenten": [
+   "GM0748",
+   "GM0758",
+   "GM0777",
+   "GM0779",
+   "GM0826",
+   "GM0840",
+   "GM0851",
+   "GM0873",
+   "GM0879",
+   "GM1655",
+   "GM1674",
+   "GM1709",
+   "GM1719"
+  ],
+  "id": "nl_west_noord_brabant",
+  "name": "West-Noord-Brabant"
+ },
+ {
+  "code": "CR34",
+  "gemeenten": [
+   "GM0744",
+   "GM0766",
+   "GM0784",
+   "GM0785",
+   "GM0798",
+   "GM0809",
+   "GM0824",
+   "GM0855",
+   "GM0867",
+   "GM1723",
+   "GM1959"
+  ],
+  "id": "nl_midden_noord_brabant",
+  "name": "Midden-Noord-Brabant"
+ },
+ {
+  "code": "CR35",
+  "gemeenten": [
+   "GM0755",
+   "GM0757",
+   "GM0796",
+   "GM0797",
+   "GM0828",
+   "GM0845",
+   "GM0865",
+   "GM1721",
+   "GM1948",
+   "GM1982",
+   "GM1991"
+  ],
+  "id": "nl_noordoost_noord_brabant",
+  "name": "Noordoost-Noord-Brabant"
+ },
+ {
+  "code": "CR36",
+  "gemeenten": [
+   "GM0743",
+   "GM0753",
+   "GM0762",
+   "GM0770",
+   "GM0772",
+   "GM0794",
+   "GM0820",
+   "GM0823",
+   "GM0847",
+   "GM0848",
+   "GM0858",
+   "GM0861",
+   "GM0866",
+   "GM1652",
+   "GM1658",
+   "GM1659",
+   "GM1667",
+   "GM1706",
+   "GM1724",
+   "GM1728",
+   "GM1771"
+  ],
+  "id": "nl_zuidoost_noord_brabant",
+  "name": "Zuidoost-Noord-Brabant"
+ },
+ {
+  "code": "CR37",
+  "gemeenten": [
+   "GM0889",
+   "GM0893",
+   "GM0907",
+   "GM0944",
+   "GM0983",
+   "GM0984",
+   "GM1507",
+   "GM1894"
+  ],
+  "id": "nl_noord_limburg",
+  "name": "Noord-Limburg"
+ },
+ {
+  "code": "CR38",
+  "gemeenten": [
+   "GM0946",
+   "GM0957",
+   "GM0988",
+   "GM1640",
+   "GM1641",
+   "GM1669",
+   "GM1711"
+  ],
+  "id": "nl_midden_limburg",
+  "name": "Midden-Limburg"
+ },
+ {
+  "code": "CR39",
+  "gemeenten": [
+   "GM0882",
+   "GM0888",
+   "GM0899",
+   "GM0917",
+   "GM0928",
+   "GM0935",
+   "GM0938",
+   "GM0965",
+   "GM0971",
+   "GM0981",
+   "GM0986",
+   "GM0994",
+   "GM1729",
+   "GM1883",
+   "GM1903",
+   "GM1954"
+  ],
+  "id": "nl_zuid_limburg",
+  "name": "Zuid-Limburg"
+ },
+ {
+  "code": "CR40",
+  "gemeenten": [
+   "GM0034",
+   "GM0050",
+   "GM0171",
+   "GM0184",
+   "GM0303",
+   "GM0995"
+  ],
+  "id": "nl_flevoland",
+  "name": "Flevoland"
+ }
+]

@@ -186,7 +186,8 @@ const pubNames = [...new Set(Object.values(registry.metrics ?? {})
 const sourcesSentence = `Primary data sources: ${pubNames.join(', ')}. ` +
   'Statistics Finland data is licensed CC BY 4.0; OpenStreetMap data under the ODbL. ' +
   'Swedish areas use Statistics Sweden (SCB) DeSO statistics and other Swedish public sources; ' +
-  'Norwegian areas use Statistics Norway (SSB) statistics for delområder and municipalities (CC BY 4.0) and other Norwegian public sources.';
+  'Norwegian areas use Statistics Norway (SSB) statistics for delområder and municipalities (CC BY 4.0) and other Norwegian public sources; ' +
+  'Dutch areas use Statistics Netherlands (CBS) statistics for wijken and municipalities (CC BY 4.0) and other Dutch public sources.';
 let brief = readFileSync(r('public/llms.txt'), 'utf-8');
 brief = brief.replace(/Primary data sources:[^\n]*\n/, sourcesSentence + '\n');
 const BRIEF_PLANNING_HEADING = '## Kaavat ja hankkeet (planning & infrastructure)';

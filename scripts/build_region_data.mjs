@@ -4,7 +4,7 @@
  *
  * Reads the main GeoJSON, groups features by their `city` property (which maps
  * to region IDs), and writes a separate TopoJSON file for each region into
- * src/data/regions/. Also writes src/data/region_properties.json — a
+ * src/data/regions/ (Finland) and public/data/regions/ (the other countries). Also writes src/data/region_properties.json — a
  * geometry-stripped properties array used as the all-cities aggregation input.
  *
  * Also computes per-region metric coverage into src/data/region_coverage.json.
@@ -36,6 +36,9 @@ const payloadManifestPath = resolve(rootDir, 'src', 'data', 'region_payload_mani
 
 // Ensure regions output directory exists
 mkdirSync(regionsDir, { recursive: true });
+// The other countries' region files, fetched by plain path (dataLoader.ts).
+const abroadDir = resolve(rootDir, 'public', 'data', 'regions');
+mkdirSync(abroadDir, { recursive: true });
 
 if (!existsSync(geojsonPath)) {
   console.error(`Source GeoJSON not found: ${geojsonPath}`);
@@ -156,7 +159,7 @@ async function writeRegionFile(dir, regionId, regionFeatures) {
   };
 }
 const jobs = [...byRegion].map(([regionId, regionFeatures]) => async () => {
-  payloadByRegion[regionId] = await writeRegionFile(regionsDir, regionId, regionFeatures);
+  payloadByRegion[regionId] = await writeRegionFile(regionCountry(regionId) === 'fi' ? regionsDir : abroadDir, regionId, regionFeatures);
 });
 
 // The finer level's region files, fetched by plain path (dataLoader.ts): importing 71 more
@@ -427,4 +430,4 @@ writeFileSync(metadataPath, metadataJson);
 writeFileSync(resolve(rootDir, 'public', 'data', 'build_metadata.json'), metadataJson);
 console.log(`  → build_metadata.json (generated ${buildMetadata.generated})`);
 
-console.log('Done! Per-region TopoJSON files written to src/data/regions/, coverage to src/data/region_coverage.json');
+console.log('Done! Per-region TopoJSON files written to src/data/regions/ and public/data/regions/, coverage to src/data/region_coverage.json');

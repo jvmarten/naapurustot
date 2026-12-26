@@ -154,7 +154,7 @@ const CARDS = {
   },
   'og-image-global.png': {
     logo: ['kindof', '.place'], headline: ['Find the best', 'place to live'],
-    line: 'Prices, services and safety in Finland, Sweden and Norway', layers: '100+', ...cover([...fi, ...abroad], 'en-GB'),
+    line: 'Prices, services and safety, area by area', layers: '100+', ...cover([...fi, ...abroad], 'en-GB'),
     labels: ['areas', 'map layers', 'regions'], index: 'QUALITY INDEX', worse: 'lower', better: 'higher',
   },
 };

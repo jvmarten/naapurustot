@@ -1,9 +1,9 @@
 {
   "total": {
-    "regions": 225,
-    "topojson_bytes": 25552947,
-    "gzip_bytes": 8192098,
-    "feature_count": 7928
+    "regions": 265,
+    "topojson_bytes": 28904444,
+    "gzip_bytes": 9297654,
+    "feature_count": 11280
   },
   "regions": {
     "aanekoski": {
@@ -200,6 +200,206 @@
       "topojson_bytes": 52507,
       "gzip_bytes": 17471,
       "feature_count": 25
+    },
+    "nl_achterhoek": {
+      "topojson_bytes": 75347,
+      "gzip_bytes": 26785,
+      "feature_count": 59
+    },
+    "nl_agglomeratie_haarlem": {
+      "topojson_bytes": 30153,
+      "gzip_bytes": 10685,
+      "feature_count": 33
+    },
+    "nl_agglomeratie_leiden_en_bollenstreek": {
+      "topojson_bytes": 60686,
+      "gzip_bytes": 20321,
+      "feature_count": 64
+    },
+    "nl_agglomeratie_s_gravenhage": {
+      "topojson_bytes": 73855,
+      "gzip_bytes": 24275,
+      "feature_count": 82
+    },
+    "nl_alkmaar_en_omgeving": {
+      "topojson_bytes": 46359,
+      "gzip_bytes": 15838,
+      "feature_count": 51
+    },
+    "nl_arnhem_nijmegen": {
+      "topojson_bytes": 123324,
+      "gzip_bytes": 40189,
+      "feature_count": 128
+    },
+    "nl_delft_en_westland": {
+      "topojson_bytes": 24763,
+      "gzip_bytes": 9115,
+      "feature_count": 25
+    },
+    "nl_delfzijl_en_omgeving": {
+      "topojson_bytes": 23961,
+      "gzip_bytes": 8952,
+      "feature_count": 19
+    },
+    "nl_flevoland": {
+      "topojson_bytes": 94040,
+      "gzip_bytes": 30131,
+      "feature_count": 103
+    },
+    "nl_groot_amsterdam": {
+      "topojson_bytes": 163089,
+      "gzip_bytes": 50398,
+      "feature_count": 193
+    },
+    "nl_groot_rijnmond": {
+      "topojson_bytes": 182607,
+      "gzip_bytes": 56862,
+      "feature_count": 189
+    },
+    "nl_het_gooi_en_vechtstreek": {
+      "topojson_bytes": 39908,
+      "gzip_bytes": 14480,
+      "feature_count": 37
+    },
+    "nl_ijmond": {
+      "topojson_bytes": 39356,
+      "gzip_bytes": 13935,
+      "feature_count": 41
+    },
+    "nl_kop_van_noord_holland": {
+      "topojson_bytes": 107778,
+      "gzip_bytes": 34844,
+      "feature_count": 108
+    },
+    "nl_midden_limburg": {
+      "topojson_bytes": 76487,
+      "gzip_bytes": 25854,
+      "feature_count": 72
+    },
+    "nl_midden_noord_brabant": {
+      "topojson_bytes": 129852,
+      "gzip_bytes": 40632,
+      "feature_count": 143
+    },
+    "nl_noord_drenthe": {
+      "topojson_bytes": 71489,
+      "gzip_bytes": 23902,
+      "feature_count": 69
+    },
+    "nl_noord_friesland": {
+      "topojson_bytes": 125771,
+      "gzip_bytes": 40756,
+      "feature_count": 107
+    },
+    "nl_noord_limburg": {
+      "topojson_bytes": 76034,
+      "gzip_bytes": 25089,
+      "feature_count": 82
+    },
+    "nl_noord_overijssel": {
+      "topojson_bytes": 117893,
+      "gzip_bytes": 37593,
+      "feature_count": 113
+    },
+    "nl_noordoost_noord_brabant": {
+      "topojson_bytes": 111801,
+      "gzip_bytes": 36341,
+      "feature_count": 113
+    },
+    "nl_oost_groningen": {
+      "topojson_bytes": 35746,
+      "gzip_bytes": 13066,
+      "feature_count": 31
+    },
+    "nl_oost_zuid_holland": {
+      "topojson_bytes": 51135,
+      "gzip_bytes": 17603,
+      "feature_count": 52
+    },
+    "nl_overig_groningen": {
+      "topojson_bytes": 88108,
+      "gzip_bytes": 29997,
+      "feature_count": 73
+    },
+    "nl_overig_zeeland": {
+      "topojson_bytes": 128297,
+      "gzip_bytes": 42541,
+      "feature_count": 109
+    },
+    "nl_twente": {
+      "topojson_bytes": 122005,
+      "gzip_bytes": 40334,
+      "feature_count": 122
+    },
+    "nl_utrecht": {
+      "topojson_bytes": 200381,
+      "gzip_bytes": 62281,
+      "feature_count": 222
+    },
+    "nl_veluwe": {
+      "topojson_bytes": 111013,
+      "gzip_bytes": 37521,
+      "feature_count": 104
+    },
+    "nl_west_noord_brabant": {
+      "topojson_bytes": 100651,
+      "gzip_bytes": 33422,
+      "feature_count": 99
+    },
+    "nl_zaanstreek": {
+      "topojson_bytes": 21391,
+      "gzip_bytes": 7858,
+      "feature_count": 22
+    },
+    "nl_zeeuwsch_vlaanderen": {
+      "topojson_bytes": 70151,
+      "gzip_bytes": 23804,
+      "feature_count": 60
+    },
+    "nl_zuid_limburg": {
+      "topojson_bytes": 97970,
+      "gzip_bytes": 33225,
+      "feature_count": 93
+    },
+    "nl_zuidoost_drenthe": {
+      "topojson_bytes": 57221,
+      "gzip_bytes": 19058,
+      "feature_count": 61
+    },
+    "nl_zuidoost_friesland": {
+      "topojson_bytes": 53260,
+      "gzip_bytes": 18381,
+      "feature_count": 53
+    },
+    "nl_zuidoost_noord_brabant": {
+      "topojson_bytes": 113420,
+      "gzip_bytes": 37280,
+      "feature_count": 117
+    },
+    "nl_zuidoost_zuid_holland": {
+      "topojson_bytes": 77017,
+      "gzip_bytes": 24289,
+      "feature_count": 91
+    },
+    "nl_zuidwest_drenthe": {
+      "topojson_bytes": 57739,
+      "gzip_bytes": 19255,
+      "feature_count": 59
+    },
+    "nl_zuidwest_friesland": {
+      "topojson_bytes": 82380,
+      "gzip_bytes": 26592,
+      "feature_count": 72
+    },
+    "nl_zuidwest_gelderland": {
+      "topojson_bytes": 51385,
+      "gzip_bytes": 18473,
+      "feature_count": 45
+    },
+    "nl_zuidwest_overijssel": {
+      "topojson_bytes": 37674,
+      "gzip_bytes": 13599,
+      "feature_count": 36
     },
     "no_alesund": {
       "topojson_bytes": 42247,

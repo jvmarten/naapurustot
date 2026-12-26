@@ -1,6 +1,6 @@
 # Country roadmap
 
-Which countries come after Finland, Sweden and Norway, in what order, and what has been checked.
+Which countries come after Finland, Sweden, Norway and the Netherlands, in what order, and what has been checked.
 Written 2026-12-26. Only the three countries under "Source checks" have been checked; the units
 and counts of the others are from general knowledge and need the same check before any work.
 
@@ -15,7 +15,7 @@ available.
 
 | # | Country | Likely unit | Note |
 |---|---|---|---|
-| 1 | Netherlands | wijk, ~3,400 | **Checked: ready to start** |
+| 1 | Netherlands | wijk, ~3,400 | **Done 2026-12-26** (`docs/NETHERLANDS_EXPANSION.md`) |
 | 2 | Denmark | parish | **Checked in part: income per kommune only with free data; StatBank was down** |
 | 3 | Estonia | municipality, city district, town: ~127 | **Checked: very coarse; see below** |
 | 4 | United Kingdom | MSOA and equivalents | Three statistics offices |
@@ -38,20 +38,24 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
 
 ## Platform work first
 
-- **Map JavaScript.** Norway added 7,526 B and 1,375 B of `BUDGET` are left. Region tables, names
-  and file URLs should load per country before the next country lands.
+- **Map JavaScript.** Region file URLs no longer cost any: other countries' files are fetched by
+  plain path from `public/data/regions/` (done with the Netherlands, which paid for itself). The
+  region tables and names are still in the bundle, about 2 kB per 40 regions, and only a few
+  hundred bytes of `BUDGET` are left: load them per country before the next country lands.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.
-- **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The Netherlands
-  would add about 14,500 to a tree of 73,248 against a budget of 81,000.
+- **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
+  Netherlands' 3,352 added about 12,000 (90,294 in all, budget 99,500).
 - **`region_properties.json`** is 2.4 MB gzipped with three countries. Split it per country before
   a large one (UK, France, US), and generate those countries' area pages on request or for
   larger areas only.
 
 ## Source checks (2026-12-26)
 
-### Netherlands: ready to start
+### Netherlands: done
+
+The check as it was before the work; what was built is in `docs/NETHERLANDS_EXPANSION.md`.
 
 Read from CBS's OData API, the CBS / PDOK map service and the police tables CBS hosts. All
 answered without a key.
@@ -123,5 +127,5 @@ boundary file.
 
 ### What this means for the order
 
-Start with the Netherlands. Without paid data Denmark and Estonia are both coarse, so check the
+The Netherlands is done. Without paid data Denmark and Estonia are both coarse, so check the
 United Kingdom, Ireland and Belgium before either and go on with the best.

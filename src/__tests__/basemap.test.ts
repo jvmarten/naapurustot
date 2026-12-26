@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import type { AttributionControl, LayerSpecification, Map as MaplibreMap, StyleSpecification } from 'maplibre-gl';
+import { expression } from '@maplibre/maplibre-gl-style-spec';
 import { styleBaseBorders } from '../utils/countryBorders';
 import {
   basemapStyleUrl,
@@ -241,6 +242,27 @@ describe('styleBaseBorders', () => {
     expect(JSON.stringify(touches)).toContain('"adm0_l"');
     expect(JSON.stringify(touches)).toContain('"adm0_r"');
     expect(JSON.stringify(touches)).not.toContain('FIN');
+  });
+
+  it('draws the Netherlands\' land border, which the tiles only mark as claimed by NL', () => {
+    // Positron's own country layer as it ships.
+    const shipped = line('boundary_2', ['all', ['==', ['get', 'admin_level'], 2], ['!=', ['get', 'maritime'], 1],
+      ['!=', ['get', 'disputed'], 1], ['!', ['has', 'claimed_by']]]);
+    const [b] = styleBaseBorders([shipped], 'light', ['nl']) as { filter: unknown; paint: Record<string, unknown> }[];
+    const evaluate = (e: unknown, properties: Record<string, unknown>) => {
+      const x = expression.createExpression(e as never);
+      if (x.result !== 'success') throw new Error(JSON.stringify(x.value));
+      return x.value.evaluate({ zoom: 8 }, { type: 'LineString', properties } as never) as unknown;
+    };
+    const dutch = { admin_level: 2, maritime: 0, disputed: 1, claimed_by: 'NL' };
+    const touches = (b.paint['line-color'] as unknown[])[1];
+    expect(evaluate(b.filter, dutch)).toBe(true);
+    expect(evaluate(touches, dutch)).toBe(true);
+    expect(evaluate(b.filter, { ...dutch, maritime: 1 })).toBe(false);
+    expect(evaluate(b.filter, { ...dutch, claimed_by: 'RU' })).toBe(false);
+    expect(evaluate(b.filter, { admin_level: 2, maritime: 0, disputed: 0, adm0_l: 'BEL' })).toBe(true);
+    expect(evaluate(touches, { admin_level: 2, maritime: 0, disputed: 0, adm0_l: 'BEL' })).toBe(false);
+    expect(styleBaseBorders([b as never], 'light', ['nl'])).toEqual([b]);
   });
 
   it('keeps zoom the top-level input of line-width (a zoom curve inside a case fails validation)', () => {

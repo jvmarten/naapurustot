@@ -17,11 +17,12 @@ export const RADAR_METRICS = {
 } as const satisfies Record<string, readonly string[]>;
 
 /** A country's own metric for an axis, where its publisher measures the concept
- *  differently (Sweden's income is SCB's ekonomisk standard, Norway's household income). An axis a country has no
+ *  differently (Sweden's income is SCB's ekonomisk standard, Norway's household income, the Netherlands' home value the assessed one). An axis a country has no
  *  metric for keeps HOME's, which its areas lack, so the radar marks it "no data". */
 export const RADAR_METRICS_BY_COUNTRY: Partial<Record<CountryId, Partial<Record<keyof typeof RADAR_METRICS, readonly string[]>>>> = {
   se: { 'radar.income': ['economic_standard_median'] },
   no: { 'radar.income': ['household_income_nok'], 'radar.housing': ['house_price_sqm_nok'] },
+  nl: { 'radar.income': ['household_income_eur'], 'radar.housing': ['home_value_eur'] },
 };
 
 /** The metrics the fit scorer normalizes against. */
