@@ -8,10 +8,11 @@ const ORIGIN = ORIGIN_LAYERS;
 const origin = JSON.parse(originRaw);
 
 describe('origin layers', () => {
-  it('Sweden has Europe and outside Europe only: SCB hides small countries per kommun', () => {
+  it('Sweden and the Netherlands have Europe and outside Europe only', () => {
     expect(ORIGIN.filter((id) => layerInCountry(id, 'fi'))).toEqual(ORIGIN);
     expect(ORIGIN.filter((id) => layerInCountry(id, 'no'))).toEqual(ORIGIN);
     expect(ORIGIN.filter((id) => layerInCountry(id, 'se'))).toEqual(ORIGIN.slice(0, 2));
+    expect(ORIGIN.filter((id) => layerInCountry(id, 'nl'))).toEqual(ORIGIN.slice(0, 2));
   });
 
   it('says on the legend that the countries count differently', () => {

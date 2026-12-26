@@ -132,3 +132,26 @@ describe('Norwegian hubs', () => {
     expect(page.rights).toMatch(/Statistics Norway/);
   });
 });
+
+describe('Dutch hubs', () => {
+  const nl: Region[] = loadCountryRegions(ROOT, 'nl');
+  const gemeenten: Muni[] = loadCountryMunicipalities(nl, slugify, new Set(munis.map((m) => m.slug)));
+
+  it('cover all 40 COROP regions and every wijk once', () => {
+    expect(nl).toHaveLength(40);
+    expect(nl.reduce((s, r) => s + r.count, 0)).toBe(3352);
+  });
+
+  it('keep municipality slugs unique, also against Sweden', () => {
+    const slugs = gemeenten.map((m) => m.slug);
+    expect(new Set([...slugs, ...munis.map((m) => m.slug)]).size).toBe(slugs.length + munis.length);
+    expect(slugs).toContain('amsterdam');
+  });
+
+  it('credit CBS in euros, with nothing of the other countries\'', () => {
+    const page = buildCountryRegionHub(nl.find((r) => r.id === 'nl_groot_amsterdam')!, 'en', h) as { body: string; footer: string; rights: string };
+    expect(page.body).toMatch(/ €</);
+    expect(page.body).not.toMatch(/ kr<|SCB|SSB|DeSO/);
+    expect(page.rights).toMatch(/Statistics Netherlands/);
+  });
+});

@@ -107,6 +107,10 @@ export interface NeighborhoodProperties {
    *  tax (NOK/yr, per household), and mean price of homes sold in the kommune (NOK/m²). */
   household_income_nok?: number | null;
   house_price_sqm_nok?: number | null;
+  /** The Netherlands (CBS, wijk) — see docs/NETHERLANDS_EXPANSION.md. Mean standardised
+   *  disposable household income (€/yr) and mean assessed value of a home (WOZ, €). */
+  household_income_eur?: number | null;
+  home_value_eur?: number | null;
   /** SCB numerators/denominators behind the Swedish rates (region aggregation only). */
   se_lf?: number | null;
   se_unemp?: number | null;
@@ -139,7 +143,8 @@ export interface NeighborhoodProperties {
   /** The foreign_lang layer's value: foreign_language_est_pct in Finland, SCB's
    *  foreign_background_pct in Sweden (no language statistics there). Client-derived. */
   foreign_share_pct?: number | null;
-  /** Residents by world region of origin (%), see the origin_* layers. Sweden has only the first two. */
+  /** Residents by world region of origin (%), see the origin_* layers. Sweden and
+   *  the Netherlands have only the first two. */
   origin_europe_pct?: number | null;
   origin_outside_europe_pct?: number | null;
   origin_asia_pct?: number | null;
@@ -428,10 +433,11 @@ export function pop20to64(p: NeighborhoodProperties): number | null {
  * These layers require no new data — they derive from fields already in the GeoJSON.
  */
 /** Where foreign_share_pct comes from in each country: HOME's foreign-language estimate,
- *  Sweden's and Norway's foreign background (they keep no language statistics). */
+ *  the others' foreign background (they keep no language statistics). */
 const FOREIGN_SHARE_SOURCE: Partial<Record<CountryId, keyof NeighborhoodProperties>> = {
   se: 'foreign_background_pct',
   no: 'foreign_background_pct',
+  nl: 'foreign_background_pct',
 };
 
 export function computeQuickWinMetrics(features: GeoJSON.Feature[]): void {
@@ -638,7 +644,7 @@ export interface MetricSource {
  * in the info popover alongside the source attribution.
  */
 export const METRIC_EXPLANATIONS: ReadonlySet<string> = new Set([
-  'he_vakiy', 'hr_mtu', 'hr_ktu', 'economic_standard_median', 'low_economic_standard_pct', 'foreign_background_pct', 'household_income_nok', 'house_price_sqm_nok', 'low_income_pct', 'job_self_sufficiency', 'unemployment_rate', 'employment_rate',
+  'he_vakiy', 'hr_mtu', 'hr_ktu', 'economic_standard_median', 'low_economic_standard_pct', 'foreign_background_pct', 'household_income_nok', 'house_price_sqm_nok', 'household_income_eur', 'home_value_eur', 'low_income_pct', 'job_self_sufficiency', 'unemployment_rate', 'employment_rate',
   'higher_education_rate', 'property_price_sqm', 'foreign_language_pct',
   'foreign_language_municipal_pct', 'foreign_language_est_pct',
   'origin_europe_pct', 'origin_outside_europe_pct', 'origin_asia_pct', 'origin_africa_pct',
@@ -939,6 +945,8 @@ const METRIC_DEFS: MetricDef[] = [
   { property: 'house_price_sek', weight: 'population', precision: 0 },
   { property: 'household_income_nok', weight: 'population', precision: 0, requirePositive: true },
   { property: 'house_price_sqm_nok', weight: 'population', precision: 0 },
+  { property: 'household_income_eur', weight: 'population', precision: 0, requirePositive: true },
+  { property: 'home_value_eur', weight: 'population', precision: 0, requirePositive: true },
   { property: 'house_price_change_pct', weight: 'population', precision: 1 },
   { property: 'new_buildings_pct', weight: 'population', precision: 1 },
   { property: 'school_grade_points', weight: 'population', precision: 1 },
@@ -1061,7 +1069,7 @@ export function computeMetroAverages(features: GeoJSON.Feature[]): Record<string
   let hasJobsData = false;
   // Sweden: SCB's own numerators/denominators (se_*), summed per pair so a region's
   // rate is Σ numerator / Σ denominator over areas that publish both.
-  // Kept per country: Sweden's and Norway's rates are defined differently.
+  // Kept per country: their rates are defined differently.
   const abroad: Partial<Record<CountryId, Record<string, [number, number]>>> = {};
   let hasFinnish = false;
   const addPair = (country: CountryId, key: string, num: number | null | undefined, den: number | null | undefined) => {
@@ -1119,7 +1127,7 @@ export function computeMetroAverages(features: GeoJSON.Feature[]): Record<string
       };
       seAdd('unemployment_rate', p.se_unemp, p.se_lf);
       // Finland's and Sweden's is one definition (20–64), so a mixed selection pools them.
-      // Norway's covers ages 20–66 and stays its own.
+      // Norway's covers ages 20–66, the Netherlands' 15–74: each stays its own.
       if (p.se_emp != null && p.se_pop2064 != null && p.se_pop2064 > 0) {
         totalEmployed2064 += p.se_emp;
         totalPop2064 += p.se_pop2064;
@@ -1128,6 +1136,8 @@ export function computeMetroAverages(features: GeoJSON.Feature[]): Record<string
       seAdd('ownership_rate', p.se_own, p.se_ten);
       seAdd('rental_rate', p.se_rent, p.se_ten);
       seAdd('detached_house_share', p.se_smahus, p.se_hus);
+      // The Netherlands' share of households, so weighted by them.
+      if (p.low_income_pct != null && p.te_taly != null) addPair(country, 'low_income_pct', (p.low_income_pct * p.te_taly) / 100, p.te_taly);
       addPair(country, 'population_density', pop, p.se_land);
     }
 

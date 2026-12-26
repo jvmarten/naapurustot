@@ -24,9 +24,9 @@ export const FINNISH_DIRS = ['alue', 'kaupungit', 'kaupunki', 'kunta', 'kaavoitu
 
 /** What the region directory says of itself where it lists every country. */
 const EVERY_COUNTRY = [
-  ['Kaikki alueet — Suomen seutukunnat', 'Kaikki alueet — Suomen, Ruotsin ja Norjan seudut'], ['Kaikki Suomen alueet', 'Kaikki alueet'],
-  ["All areas — Finland's sub-regions", 'All areas — the regions of Finland, Sweden and Norway'], ['All areas in Finland', 'All areas'],
-  ['Alla områden — Finlands regioner', 'Alla områden — Finlands, Sveriges och Norges regioner'], ['Alla områden i Finland', 'Alla områden'],
+  ['Kaikki alueet — Suomen seutukunnat', 'Kaikki alueet — Suomen, Ruotsin, Norjan ja Alankomaiden seudut'], ['Kaikki Suomen alueet', 'Kaikki alueet'],
+  ["All areas — Finland's sub-regions", 'All areas — the regions of Finland, Sweden, Norway and the Netherlands'], ['All areas in Finland', 'All areas'],
+  ['Alla områden — Finlands regioner', 'Alla områden — Finlands, Sveriges, Norges och Nederländernas regioner'], ['Alla områden i Finland', 'Alla områden'],
 ].flatMap(([a, b]) => [[a, b], [a.replaceAll("'", '&#39;'), b]]);
 
 const SHARED = /^\/(kaupungit|live|tietolahteet|tietosuoja|laatuindeksi|uusi-salasana|en\/(cities|live|data-sources|privacy|quality-index)|sv\/(stader|live|datakallor|integritet|kvalitetsindex))(\/|$)/;

@@ -21,9 +21,9 @@ import { deserializeWizardProfile } from './useWizardProfile';
 import { isAreaId, type CountryId } from '../utils/areaId';
 import { BRAND, DEFAULT_VIEW } from '../utils/site';
 
-// Bounds a URL-carried position must fall inside: Finland, Sweden and
-// Norway, generously.
-const MAP_LNG_MIN = 4, MAP_LNG_MAX = 33, MAP_LAT_MIN = 55, MAP_LAT_MAX = 72;
+// Bounds a URL-carried position must fall inside: the covered countries,
+// generously.
+const MAP_LNG_MIN = 3, MAP_LNG_MAX = 33, MAP_LAT_MIN = 50, MAP_LAT_MAX = 72;
 
 /**
  * IN-3: share-URL schema version.
@@ -306,8 +306,8 @@ function deserializeSimWeights(encoded: string): Record<string, number> | null {
 // Polygons are capped at DRAW_MAX_VERTICES and every vertex is Finland-bbox-clamped
 // on PARSE so a hand-edited link can never inject an off-world or unbounded ring.
 const DRAW_MAX_VERTICES = 60;
-// FIN_* are the map's bounds (shared with the viewport codec above), named before Sweden
-// and Norway widened them.
+// FIN_* are the map's bounds (shared with the viewport codec above), named before the
+// other countries widened them.
 const FIN_LNG_MIN = MAP_LNG_MIN, FIN_LNG_MAX = MAP_LNG_MAX, FIN_LAT_MIN = MAP_LAT_MIN, FIN_LAT_MAX = MAP_LAT_MAX;
 
 function serializeDraw(d: UrlDraw): string {

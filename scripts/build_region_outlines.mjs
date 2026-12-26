@@ -8,6 +8,7 @@
  *   src/data/seutukunnat.topojson     Finland's 69 seutukunnat (build_seutukunta_boundaries.mjs)
  *   scripts/se/fa25_outlines.geojson  Sweden's 71 FA25 regions (scripts/se/build_se_geojson.py)
  *   scripts/no/region_outlines.geojson  Norway's 85 economic regions (scripts/no/build_no_geojson.py)
+ *   scripts/nl/region_outlines.geojson  the Netherlands' 40 COROP regions (scripts/nl/build_nl_geojson.py)
  *
  * Every output feature carries `region`, the regions.ts id. Offline and deterministic,
  * so it runs inside build:data and the idempotency gate covers it.
@@ -33,10 +34,11 @@ const fi = feature(fiTopo, fiTopo.objects[fiObject]).features.map((f) => ({
 const read = (...path) => JSON.parse(readFileSync(resolve(rootDir, 'scripts', ...path), 'utf-8')).features;
 const se = read('se', 'fa25_outlines.geojson');
 const no = read('no', 'region_outlines.geojson');
+const nl = read('nl', 'region_outlines.geojson');
 
-const regions = { type: 'FeatureCollection', features: [...fi, ...se, ...no] };
-// 3e4 over the three-country extent is a ~70 m grid — finer than the outlines' own
+const regions = { type: 'FeatureCollection', features: [...fi, ...se, ...no, ...nl] };
+// 3e4 over the countries' extent is a ~70 m grid — finer than the outlines' own
 // simplification and invisible at the zooms they draw at.
 const topo = topology({ regions }, 3e4);
 writeFileSync(outPath, JSON.stringify(topo));
-console.log(`region_outlines.topojson: ${fi.length} Finnish + ${se.length} Swedish + ${no.length} Norwegian regions, ${readFileSync(outPath).length} bytes`);
+console.log(`region_outlines.topojson: ${fi.length} Finnish + ${se.length} Swedish + ${no.length} Norwegian + ${nl.length} Dutch regions, ${readFileSync(outPath).length} bytes`);

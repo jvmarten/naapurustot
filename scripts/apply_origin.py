@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Write origin.json (fetch_origin.py) into the four committed build inputs, in place.
+"""Write origin.json (fetch_origin.py) into the five committed build inputs, in place.
 
-prepare_data.py, build_se_geojson.py, build_se_regso.py and build_no_geojson.py do the same
+prepare_data.py, build_se_geojson.py, build_se_regso.py, build_no_geojson.py and
+build_nl_geojson.py do the same
 on a full rebuild; this uses their functions and puts the keys where they do.
 
 Usage: python scripts/apply_origin.py, then npm run build:data
@@ -15,7 +16,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DATA = HERE.parent / "public" / "data"
-sys.path[:0] = [str(HERE / "se"), str(HERE / "no")]
+sys.path[:0] = [str(HERE / "se"), str(HERE / "no"), str(HERE / "nl")]
+import build_nl_geojson as nl  # noqa: E402
 import build_no_geojson as no  # noqa: E402
 import build_se_geojson as se  # noqa: E402
 
@@ -60,6 +62,7 @@ def main() -> None:
     for name in ("se_deso.geojson", "se_regso.geojson"):
         patch(name, se.HISTORY_KEYS[-1], lambda p: se.origin_props(origin["se"], p["pno"]), compact)
     patch("no_tracts.geojson", "foreign_background_pct", lambda p: no.origin_props(origin["no"], p["pno"]), compact)
+    patch("nl_wijken.geojson", "foreign_background_pct", lambda p: nl.origin_props(origin["nl"], p["pno"]), compact)
 
 
 if __name__ == "__main__":

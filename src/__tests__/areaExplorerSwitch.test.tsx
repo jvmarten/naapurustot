@@ -39,7 +39,7 @@ const sq = (pno: string, nimi: string, x: number): Feature<Polygon> => ({
 const home = sq('00100', 'Koti', 24), next = sq('00200', 'Naapuri', 25), other = sq('33100', 'Kaukana', 26);
 const Where = () => { const l = useLocation(); return <output>{l.pathname + l.search + ((l.state as { tab?: string } | null)?.tab ?? '')}</output>; };
 const ui = (f: Feature<Polygon>) => (
-  <MemoryRouter initialEntries={['/start']}><Where /><AreaExplorer feature={f} regionFeatures={[home, next]} finnish={false} props={{}} /></MemoryRouter>
+  <MemoryRouter initialEntries={['/start']}><Where /><AreaExplorer feature={f} regionFeatures={[home, next]} finnish props={{}} /></MemoryRouter>
 );
 const where = () => screen.getByRole('status').textContent;
 const click = (lng: number, lat = 60.5) => act(async () => env.on.click({ point: {}, lngLat: { lng, lat } }));

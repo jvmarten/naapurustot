@@ -3,7 +3,7 @@
 
 Shares of all residents, per area: `europe` (outside the country itself),
 `outside_europe` (everything else, unknown and stateless included), `asia` and `africa`.
-None of the three countries keeps statistics on ethnicity; this is what they publish.
+None of the four countries keeps statistics on ethnicity; this is what they publish.
 
   Finland  StatFin vaerak 11ru: persons of foreign background (both parents, or the only
            known parent, born abroad) by background country. Municipality at the finest.
@@ -11,9 +11,11 @@ None of the three countries keeps statistics on ethnicity; this is what they pub
            Europe, the rest of the world), per DeSO and RegSO. No Asia or Africa, see below.
   Norway   SSB 09817 (kommune, by country) and 12610 (Oslo's city districts, by world
            region): immigrants and people born in Norway to two immigrant parents.
+  Netherlands  CBS 85618NED: country of origin (herkomst) in the same three groups as
+           Sweden's, per wijk. Born abroad, or with at least one parent who was.
 
 Each publisher's own continents are kept: Türkiye is Europe in Statistics Finland's and
-SCB's, Asia in SSB's. (SCB's Europe was checked against its own country table: the total
+SCB's, Asia in SSB's and CBS's (CBS also puts the Caucasus and Central Asia there). (SCB's Europe was checked against its own country table: the total
 cannot be reached without Türkiye.)
 
 Why Sweden has no Asia or Africa: they could only be summed per kommun from single birth
@@ -21,7 +23,8 @@ countries (FolkmRegFlandK), where SCB moves every country with few people into "
 countries". Checked for 2024 against the three-group table: the sums are complete to half a
 percentage point in 68 of 290 kommuner, and up to 3.2 points short in the rest.
 
-SSB replaces every count of 1 or 2 with 0 or 3, so a small kommune's sum can be a few
+CBS rounds counts to the nearest 5, so a wijk of 5 residents can add up to 200 %: under
+NL_MIN_RESIDENTS a wijk has no share. SSB replaces every count of 1 or 2 with 0 or 3, so a small kommune's sum can be a few
 people off.
 
 Usage: python scripts/fetch_origin.py, then python scripts/apply_origin.py
@@ -43,6 +46,8 @@ OUT = HERE / "origin.json"
 STATFIN = "https://pxdata.stat.fi/PxWeb/api/v1/en/StatFin/vaerak/11ru.px"
 SCB = "https://api.scb.se/OV0104/v1/doris/sv/ssd/START/BE/BE0101/"
 SSB = "https://data.ssb.no/api/v0/no/table/"
+CBS = "https://opendata.cbs.nl/ODataFeed/odata/85618NED"
+NL_MIN_RESIDENTS = 100
 
 
 def item(code: str, values: list[str]) -> dict:
@@ -179,9 +184,32 @@ def norway() -> dict:
     return {"year": int(year), "areas": dict(sorted(areas.items()))}
 
 
+def netherlands() -> dict:
+    wijken = json.loads((HERE / "nl" / "wijken.json").read_text())
+    url, query = CBS + "/TypedDataSet", {
+        "$format": "json", "$filter": "substringof('WK',WijkenEnBuurten)",
+        "$select": "WijkenEnBuurten,AantalInwoners_5,EuropaExclusiefNederland_18,BuitenEuropa_19"}
+    areas = {}
+    while url:
+        r = requests.get(url, params=query, timeout=60)
+        r.raise_for_status()
+        d = r.json()
+        for row in d["value"]:
+            pop = row["AantalInwoners_5"]
+            pop = pop if (pop or 0) >= NL_MIN_RESIDENTS else None
+            areas[row["WijkenEnBuurten"].strip()] = {"europe": share(row["EuropaExclusiefNederland_18"], pop),
+                                                     "outside_europe": share(row["BuitenEuropa_19"], pop)}
+        url, query = d.get("odata.nextLink"), None
+        if url and not url.startswith("http"):
+            url = f"{CBS}/{url}"
+    if missing := [w for w in wijken if w not in areas]:
+        raise SystemExit(f"CBS lacks {len(missing)} wijken: {missing[:5]}")
+    return {"year": 2023, "areas": {w: areas[w] for w in sorted(wijken)}}
+
+
 def main() -> None:
-    with ThreadPoolExecutor(3) as pool:
-        jobs = {k: pool.submit(f) for k, f in (("fi", finland), ("se", sweden), ("no", norway))}
+    with ThreadPoolExecutor(4) as pool:
+        jobs = {k: pool.submit(f) for k, f in (("fi", finland), ("se", sweden), ("no", norway), ("nl", netherlands))}
         out = {k: j.result() for k, j in jobs.items()}
     OUT.write_text(json.dumps(out, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n")
     for k, c in out.items():

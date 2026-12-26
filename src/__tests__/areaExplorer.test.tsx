@@ -56,6 +56,11 @@ describe('AreaExplorer', () => {
     expect(container.firstChild).toBeNull();
   });
 
+  it('abroad shows only the tabs that do not ask Finnish sources', () => {
+    renderIt(square, false);
+    expect(screen.getAllByRole('tab').map((b) => b.textContent)).toEqual(['explorer.tab_area', 'explorer.tab_sun']);
+  });
+
   it('shows the six tabs and opens on Alue with the area\'s figures', () => {
     renderIt();
     const tabs = screen.getAllByRole('tab').map((b) => b.textContent);

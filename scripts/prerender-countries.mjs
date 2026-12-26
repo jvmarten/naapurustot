@@ -1,11 +1,11 @@
 /**
  * Profile pages for the areas of the countries other than Finland, in all three languages
  * (FI/EN/SV), at the same /alue/, /en/area/ and /sv/omrade/ routes: Sweden's 3,363
- * RegSO areas and the 4,462 DeSO areas inside those made of several, and Norway's 1,547
- * delområder. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
+ * RegSO areas and the 4,462 DeSO areas inside those made of several, Norway's 1,547
+ * delområder and the Netherlands' 3,352 wijken. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
  * list the larger areas only, so these links are the way to the smaller ones' pages.
  *
- * Deliberately leaner than the Finnish page, because the page count matters (28,116 pages):
+ * Deliberately leaner than the Finnish page, because the page count matters (38,172 pages):
  *   - Content: the country's metrics in five sections, region and municipality, with its
  *     own statistics office named and the sources page linked. No quality index,
  *     percentiles, FAQ or "similar areas".
@@ -162,10 +162,86 @@ const TEXT_NO = {
   },
 };
 
+/** The Netherlands (CBS, wijken 2023). */
+const SECTIONS_NL = [
+  { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
+    { prop: 'household_income_eur', label: 'layer.household_income_nl', fmt: 'eur', schema: 'Mean standardised disposable household income (EUR/year)' },
+    { prop: 'low_income_pct', label: 'layer.low_income', fmt: 'pct', schema: 'Households with a low income (%)' },
+    { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct', schema: 'Employment, 15–74 (%)' },
+    { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct', schema: 'Unemployment, 15–74 labour force (%, municipality)' },
+    { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct', schema: 'Higher education, 15–75 (%)' },
+  ] },
+  { title: { fi: 'Väestö', en: 'Population', sv: 'Befolkning' }, metrics: [
+    { prop: 'he_vakiy', label: { fi: 'Väkiluku', en: 'Population', sv: 'Folkmängd' }, fmt: 'int', schema: 'Population' },
+    { prop: 'population_density', label: 'layer.population_density', fmt: 'density', schema: 'Population density (per km² of land)' },
+    { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct', schema: 'Born abroad or with a parent born abroad (%)' },
+    { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct', schema: 'Aged 65+ (%)' },
+    { prop: 'gender_ratio', label: 'layer.gender_ratio', fmt: 'dec2', schema: 'Women per man' },
+  ] },
+  { title: { fi: 'Asuminen', en: 'Housing', sv: 'Boende' }, metrics: [
+    { prop: 'home_value_eur', label: 'layer.home_value_nl', fmt: 'eur', schema: 'Mean assessed home value, WOZ (EUR)' },
+    { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct', schema: 'Owner-occupied dwellings (%)' },
+    { prop: 'rental_rate', label: 'layer.rental', fmt: 'pct', schema: 'Rented dwellings (%)' },
+    { prop: 'detached_house_share', label: 'layer.detached_houses', fmt: 'pct', schema: 'Single-family houses, terraced included (% of dwellings)' },
+    { prop: 'avg_construction_year', label: 'layer.building_age', fmt: 'year', schema: 'Mean construction year of homes' },
+    { prop: 'avg_household_size', label: 'layer.avg_household_size', fmt: 'dec2', schema: 'Average household size' },
+    { prop: 'families_with_children_pct', label: 'layer.families_with_children', fmt: 'pct', schema: 'Households with children (%)' },
+  ] },
+  { title: { fi: 'Turvallisuus', en: 'Safety', sv: 'Trygghet' }, metrics: [
+    { prop: 'crime_index', label: 'panel.crime_rate', fmt: 'dec1', schema: 'Recorded offences per 1,000 residents a year' },
+    { prop: 'traffic_accident_rate', label: 'layer.traffic_accidents', fmt: 'dec1', schema: 'Road accidents with injuries per 1,000 residents a year' },
+  ] },
+  { title: { fi: 'Palvelut', en: 'Services', sv: 'Service' }, metrics: [
+    { prop: 'transit_stop_density', label: 'layer.transit_access', fmt: 'poi', schema: 'Public transport stops per km² (OpenStreetMap)' },
+    { prop: 'school_density', label: 'layer.school_density', fmt: 'poi', schema: 'Schools per km² (DUO)' },
+    { prop: 'daycare_density', label: 'layer.daycare_density', fmt: 'poi', schema: 'Daycare centres per km² (LRK)' },
+    { prop: 'healthcare_density', label: 'layer.healthcare_access', fmt: 'poi', schema: 'Healthcare facilities per km² (OpenStreetMap)' },
+    { prop: 'grocery_density', label: 'layer.grocery_access', fmt: 'poi', schema: 'Grocery stores per km² (OpenStreetMap)' },
+    { prop: 'restaurant_density', label: 'layer.restaurant_density', fmt: 'poi', schema: 'Restaurants and cafés per km² (OpenStreetMap)' },
+    { prop: 'cycling_density', label: 'layer.cycling_infra', fmt: 'poi', schema: 'Cycleway segments per km² (OpenStreetMap)' },
+    { prop: 'walkability_index', label: 'layer.walkability', fmt: 'int', schema: 'Walkability (0–100, standing among Dutch areas)' },
+  ] },
+  { title: { fi: 'Ympäristö', en: 'Environment', sv: 'Miljö' }, metrics: [
+    { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index (FMI SILAM; higher is worse)' },
+    { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'm', schema: 'Residents\' mean distance to water (m)' },
+  ] },
+];
+
+const TEXT_NL = {
+  fi: {
+    country: 'Alankomaat',
+    titleCat: 'asuinalue ja tilastot',
+    intro: (n, m, r) => `${n} on tilastoalue (wijk) kunnassa ${m}, alue ${r}, Alankomaissa. Tiedot: Alankomaiden tilastokeskus CBS.`,
+    desc: (n, m) => `${n}, ${m}, Alankomaat: väkiluku, tulot, asuntojen arvo, turvallisuus, koulutus ja asuminen. Lähde: CBS.`,
+    sources: 'Lähde: Centraal Bureau voor de Statistiek (CBS), CC BY 4.0, aluejako 2023. Rikokset: Politie / CBS. Onnettomuudet: Rijkswaterstaat. Koulut: DUO. Päiväkodit: LRK. Rakennusvuodet: Kadaster (BAG). Muut palvelut: © OpenStreetMap-tekijät (ODbL). Työttömyys on kunnan luku. Määritelmät noudattavat CBS:ää.',
+    mapLink: 'Avaa kartalla',
+    sourcesLink: 'Tietolähteet',
+  },
+  en: {
+    country: 'Netherlands',
+    titleCat: 'neighbourhood & statistics',
+    intro: (n, m, r) => `${n} is a district (wijk) in ${m} municipality (${r}), the Netherlands. Data: Statistics Netherlands (CBS).`,
+    desc: (n, m) => `${n}, ${m}, Netherlands: population, income, home values, safety, education and housing. Source: CBS.`,
+    sources: 'Source: Statistics Netherlands (CBS), CC BY 4.0, 2023 division. Crime: Politie / CBS. Accidents: Rijkswaterstaat. Schools: DUO. Daycare: LRK. Construction years: Kadaster (BAG). Other services: © OpenStreetMap contributors (ODbL). Unemployment is the municipality\'s figure. Definitions follow CBS.',
+    mapLink: 'Open on the map',
+    sourcesLink: 'Data sources',
+  },
+  sv: {
+    country: 'Nederländerna',
+    titleCat: 'bostadsområde och statistik',
+    intro: (n, m, r) => `${n} är en stadsdel (wijk) i ${m} kommun (${r}), Nederländerna. Data: Nederländernas statistikbyrå CBS.`,
+    desc: (n, m) => `${n}, ${m}, Nederländerna: folkmängd, inkomst, bostädernas värde, trygghet, utbildning och boende. Källa: CBS.`,
+    sources: 'Källa: Centraal Bureau voor de Statistiek (CBS), CC BY 4.0, 2023 års indelning. Brott: Politie / CBS. Olyckor: Rijkswaterstaat. Skolor: DUO. Daghem: LRK. Byggår: Kadaster (BAG). Övrig service: © OpenStreetMaps bidragsgivare (ODbL). Arbetslösheten är kommunens siffra. Definitionerna följer CBS.',
+    mapLink: 'Öppna på kartan',
+    sourcesLink: 'Datakällor',
+  },
+};
+
 /** One entry per country other than Finland. */
 const PAGES = {
   se: { sections: SECTIONS_SE, text: TEXT_SE, iso: 'SE', rights: 'Data: Statistics Sweden (SCB), CC0' },
   no: { sections: SECTIONS_NO, text: TEXT_NO, iso: 'NO', rights: 'Data: Statistics Norway (SSB), CC BY 4.0' },
+  nl: { sections: SECTIONS_NL, text: TEXT_NL, iso: 'NL', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0' },
 };
 
 const SOURCES_PATH = { fi: '/tietolahteet/', en: '/en/data-sources/', sv: '/sv/datakallor/' };
@@ -205,6 +281,9 @@ export function generateCountryPage(feature, lang, ctx) {
     if (v == null || !Number.isFinite(Number(v))) return null;
     switch (f) {
       case 'sek': case 'nok': return `${num(v, 0)} kr`;
+      case 'eur': return `${num(v, 0)} €`;
+      // A year, not a quantity: no thousands separator.
+      case 'year': return String(Math.round(v));
       case 'nokm2': return `${num(v, 0)} kr/m²`;
       case 'pct': return `${num(v, 1)} %`;
       case 'int': return num(v, 0);

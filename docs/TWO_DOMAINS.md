@@ -49,7 +49,7 @@ The generators write one site: naapurustot.fi's name and addresses, every countr
 `scripts/split_sites.mjs`, the last step of `build:pages`, makes two of it: other countries'
 pages move to `dist/_global/`, and so does kindofplace.com's own copy of the shared ones, with
 its name and links (`scripts/lib/two-sites.mjs`). A page abroad whose address does not say so
-(a Swedish or Norwegian municipality) is listed by `prerender-hubs.mjs` in `dist/pages-abroad.json`. A new
+(a Swedish, Norwegian or Dutch municipality) is listed by `prerender-hubs.mjs` in `dist/pages-abroad.json`. A new
 top-level folder fails the step until it is named there. Each site has its own sitemaps,
 `robots.txt` and `llms.txt`.
 

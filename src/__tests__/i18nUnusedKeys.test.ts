@@ -23,9 +23,9 @@ import fiDetail from '../locales/fi-detail.json';
 // site (verified in QW-8's investigation).
 const DYNAMIC_PREFIXES = [
   'panel.quality_scope_national_', // NeighborhoodPanel → `panel.quality_scope_national_${country}`
-  'panel.se_no_trends', 'panel.no_no_trends', // NeighborhoodPanel → `panel.${country}_no_trends`
+  'panel.se_no_trends', 'panel.no_no_trends', 'panel.nl_no_trends', // NeighborhoodPanel → `panel.${country}_no_trends`
   'scope.all_', 'scope.national_hint_', // ComparisonScopeToggle → `scope.all_${country}`
-  'sources.se_intro', 'sources.no_intro', // DataSourcesPage → `sources.${country}_intro`
+  'sources.se_intro', 'sources.no_intro', 'sources.nl_intro', // DataSourcesPage → `sources.${country}_intro`
   'quality_axis.',       // QualityRadar → `quality_axis.${axis.id}` (QUALITY_AXES)
   'yield.',              // explorer/YieldCard → `yield.${field}` (FIELDS)
   'explorer.svc_',       // explorer/ServicesTab → `explorer.svc_${category}` (SERVICE_CATEGORIES)

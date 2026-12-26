@@ -77,6 +77,8 @@ export type LayerId =
   | 'house_price_se'
   | 'household_income_no'
   | 'house_price_no'
+  | 'household_income_nl'
+  | 'home_value_nl'
   | 'house_price_change_se'
   | 'rent_se'
   | 'new_buildings_se'
@@ -310,7 +312,7 @@ const seParty = (p: string, colors: string[], stops: number[]): LayerConfig => (
   format: pct,
 });
 
-/** Residents by world region of origin; Sweden has the first two. */
+/** Residents by world region of origin; Sweden and the Netherlands have the first two. */
 export const ORIGIN_LAYERS: LayerId[] = ['origin_europe', 'origin_outside_europe', 'origin_asia', 'origin_africa'];
 
 export const LAYERS: LayerConfig[] = [
@@ -407,6 +409,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#fff5f0', '#fee0d2', '#fcbba1', '#fc9272', '#fb6a4a', '#ef3b2c', '#cb181d', '#99000d'],
     stops: [8, 12, 16, 20, 24, 28, 34, 45],
+    byCountry: { nl: { stops: [0.9, 1.6, 2.1, 2.5, 3, 3.6, 5, 10] } },
     format: pct,
     higherIsBetter: false,
   },
@@ -433,7 +436,7 @@ export const LAYERS: LayerConfig[] = [
     // Unemployed per labour force in both, but Finland's register counts every unemployed
     // jobseeker and SCB's far fewer (national 10.9 % vs 5.4 %), so each its own stops.
     stops: [3, 5, 7, 8.5, 10, 11.5, 13, 15, 18, 25],
-    byCountry: { se: { stops: [1, 2, 2.5, 3, 3.5, 4, 5, 7, 10, 20] }, no: { stops: [0.6, 1, 1.2, 1.5, 1.8, 2, 2.2, 2.4, 2.6, 2.9] } },
+    byCountry: { se: { stops: [1, 2, 2.5, 3, 3.5, 4, 5, 7, 10, 20] }, no: { stops: [0.6, 1, 1.2, 1.5, 1.8, 2, 2.2, 2.4, 2.6, 2.9] }, nl: { stops: [2.7, 2.9, 3, 3.2, 3.3, 3.5, 3.8, 4.2, 4.7, 5.6] } },
     format: pct,
     higherIsBetter: false,
   },
@@ -444,7 +447,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#1a1a2e', '#16213e', '#0f3460', '#533483', '#7b2d8e', '#e94560', '#f38375', '#f8c291'],
     stops: [10, 20, 30, 40, 50, 60, 70, 80],
-    byCountry: { se: { stops: [24, 32, 37, 42, 49, 57, 68, 82] }, no: { stops: [21, 24, 27, 30, 34, 40, 47, 64] } },
+    byCountry: { se: { stops: [24, 32, 37, 42, 49, 57, 68, 82] }, no: { stops: [21, 24, 27, 30, 34, 40, 47, 64] }, nl: { stops: [13.5, 19, 23, 26, 30, 34, 41, 62] } },
     format: pct,
   },
   // Foreign-language postal layer = a time series. The scalar property is the latest
@@ -459,7 +462,7 @@ export const LAYERS: LayerConfig[] = [
   {
     id: 'foreign_lang',
     labelKey: 'layer.foreign_lang',
-    byCountry: { se: { labelKey: 'layer.foreign_background' }, no: { labelKey: 'layer.foreign_background' } },
+    byCountry: { se: { labelKey: 'layer.foreign_background' }, no: { labelKey: 'layer.foreign_background' }, nl: { labelKey: 'layer.foreign_background' } },
     crossCountryNoteKey: 'note.foreign_cross_country',
     property: 'foreign_share_pct',
     unit: '%',
@@ -493,7 +496,8 @@ export const LAYERS: LayerConfig[] = [
   },
   // Where residents come from, by world region (scripts/fetch_origin.py). Finland:
   // foreign background, the municipality's figure. Sweden: country of birth, the area's
-  // own, and only Europe / the rest of the world. Norway: immigrants and their
+  // own, and only Europe / the rest of the world. The Netherlands: the same two
+  // groups by CBS's origin, the area's own. Norway: immigrants and their
   // Norwegian-born children, the kommune's or Oslo district's.
   ...ORIGIN_LAYERS.map((id, i): LayerConfig => ({
     id,
@@ -548,7 +552,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#fff5eb', '#fee6ce', '#fdd0a2', '#fdae6b', '#fd8d3c', '#f16913', '#d94801', '#8c2d04'],
     stops: [10, 20, 30, 40, 50, 60, 70, 85],
-    byCountry: { se: { stops: [8, 40, 58, 70, 80, 90, 95, 99] }, no: { stops: [60, 68, 72, 74, 75, 77, 79, 82] } },
+    byCountry: { se: { stops: [8, 40, 58, 70, 80, 90, 95, 99] }, no: { stops: [60, 68, 72, 74, 75, 77, 79, 82] }, nl: { stops: [20, 45, 59, 67, 73, 78, 84, 93] } },
     format: pct,
   },
   {
@@ -558,7 +562,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#f7fcf5', '#e5f5e0', '#c7e9c0', '#a1d99b', '#74c476', '#41ab5d', '#238b45', '#005a32'],
     stops: [10, 20, 30, 40, 50, 60, 70, 85],
-    byCountry: { se: { stops: [0.5, 2.5, 7, 15, 26, 40, 60, 95] }, no: { stops: [18, 21, 23, 24, 26, 27, 30, 40] } },
+    byCountry: { se: { stops: [0.5, 2.5, 7, 15, 26, 40, 60, 95] }, no: { stops: [18, 21, 23, 24, 26, 27, 30, 40] }, nl: { stops: [7, 15, 20, 25, 31, 38, 52, 79] } },
     format: pct,
   },
   {
@@ -588,7 +592,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#f7fcfd', '#e5f5f9', '#ccece6', '#99d8c9', '#66c2a4', '#41ae76', '#238b45', '#005824'],
     stops: [0, 5, 10, 20, 30, 40, 55, 75],
-    byCountry: { se: { stops: [0, 3, 27, 55, 75, 88, 95, 99] }, no: { stops: [25, 74, 83, 86, 90, 93, 96, 98] } },
+    byCountry: { se: { stops: [0, 3, 27, 55, 75, 88, 95, 99] }, no: { stops: [25, 74, 83, 86, 90, 93, 96, 98] }, nl: { stops: [4, 49, 72, 82, 88, 92, 96, 99] } },
     format: pct,
   },
   {
@@ -639,6 +643,26 @@ export const LAYERS: LayerConfig[] = [
     stops: [950000, 1750000, 2450000, 3450000, 4200000, 5400000, 7150000, 10000000],
     format: sek,
   },
+  // The Netherlands: mean standardised disposable household income, and mean assessed value
+  // of a home (WOZ), both per wijk (CBS), in euros.
+  {
+    id: 'household_income_nl',
+    labelKey: 'layer.household_income_nl',
+    property: 'household_income_eur',
+    unit: '€',
+    colors: ['#1a1a2e', '#16213e', '#0f3460', '#1a759f', '#34a0a4', '#76c893', '#b5e48c', '#d9ed92'],
+    stops: [28500, 34000, 37000, 39000, 41000, 44000, 49000, 74000],
+    format: euro,
+  },
+  {
+    id: 'home_value_nl',
+    labelKey: 'layer.home_value_nl',
+    property: 'home_value_eur',
+    unit: '€',
+    colors: ['#ffffb2', '#fed976', '#feb24c', '#fd8d3c', '#fc4e2a', '#e31a1c', '#bd0026', '#800026'],
+    stops: [205000, 270000, 315000, 350000, 390000, 430000, 500000, 735000],
+    format: euro,
+  },
   // Norway: mean price per m² of homes sold per kommune (SSB 14545), in NOK.
   {
     id: 'house_price_no',
@@ -677,7 +701,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '/1000',
     colors: ['#f7fcf5', '#d5efcf', '#a1d99b', '#74c476', '#f9d057', '#fd8d3c', '#e5533d', '#b00026'],
     stops: [20, 35, 50, 65, 80, 100, 130, 170],
-    byCountry: { se: { stops: [65, 78, 94, 104, 114, 128, 148, 245] }, no: { stops: [23, 32, 37, 44, 51, 59, 69, 100] } },
+    byCountry: { se: { stops: [65, 78, 94, 104, 114, 128, 148, 245] }, no: { stops: [23, 32, 37, 44, 51, 59, 69, 100] }, nl: { stops: [11, 16, 20, 25, 31, 39, 57, 180] } },
     format: perThousand,
     higherIsBetter: false,
   },
@@ -692,7 +716,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '/1000',
     colors: ['#f7fcf5', '#d5efcf', '#a1d99b', '#74c476', '#f9d057', '#fd8d3c', '#e5533d', '#b00026'],
     stops: [3, 4.5, 5.5, 6.5, 7.5, 9, 11, 13],
-    byCountry: { se: { stops: [4, 5.5, 6.5, 7.5, 8.5, 9.5, 11, 14] }, no: { stops: [3.3, 4.7, 5.6, 6.3, 7.4, 8.6, 10, 13] } },
+    byCountry: { se: { stops: [4, 5.5, 6.5, 7.5, 8.5, 9.5, 11, 14] }, no: { stops: [3.3, 4.7, 5.6, 6.3, 7.4, 8.6, 10, 13] }, nl: { stops: [0.5, 1.1, 1.7, 2.2, 2.9, 3.8, 5.7, 18] } },
     format: perThousand,
     higherIsBetter: false,
   },
@@ -705,7 +729,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '/1000',
     colors: ['#f7fcf5', '#d5efcf', '#a1d99b', '#74c476', '#f9d057', '#fd8d3c', '#e5533d', '#b00026'],
     stops: [14, 19, 24, 30, 36, 44, 55, 70],
-    byCountry: { se: { stops: [32, 38, 45, 52, 58, 64, 78, 160] }, no: { stops: [3, 4.7, 6.7, 9, 12.5, 16.5, 23, 42] } },
+    byCountry: { se: { stops: [32, 38, 45, 52, 58, 64, 78, 160] }, no: { stops: [3, 4.7, 6.7, 9, 12.5, 16.5, 23, 42] }, nl: { stops: [2, 4, 6, 8, 11, 16, 25, 90] } },
     format: perThousand,
     higherIsBetter: false,
   },
@@ -902,7 +926,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '',
     colors: ['#f7f4f9', '#e7e1ef', '#d4b9da', '#c994c7', '#df65b0', '#e7298a', '#ce1256', '#91003f'],
     stops: [0.4, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.85],
-    byCountry: { se: { stops: [0.56, 0.66, 0.69, 0.71, 0.73, 0.74, 0.76, 0.8] }, no: { stops: [0.62, 0.655, 0.67, 0.68, 0.69, 0.7, 0.71, 0.735] } },
+    byCountry: { se: { stops: [0.56, 0.66, 0.69, 0.71, 0.73, 0.74, 0.76, 0.8] }, no: { stops: [0.62, 0.655, 0.67, 0.68, 0.69, 0.7, 0.71, 0.735] }, nl: { stops: [0.67, 0.695, 0.705, 0.72, 0.73, 0.745, 0.755, 0.78] } },
     format: gini,
   },
   // Political lean — vote-weighted left–right position (0 = left … 100 = right),
@@ -1062,7 +1086,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#f7fcf5', '#e5f5e0', '#c7e9c0', '#a1d99b', '#74c476', '#41ab5d', '#238b45', '#005a32'],
     stops: [2, 4, 6, 8, 10, 14, 18, 25],
-    byCountry: { se: { stops: [3, 4.5, 5.5, 6, 7, 8, 9.5, 14] }, no: { stops: [2, 3, 3.5, 4, 4.4, 4.8, 5.3, 6.5] } },
+    byCountry: { se: { stops: [3, 4.5, 5.5, 6, 7, 8, 9.5, 14] }, no: { stops: [2, 3, 3.5, 4, 4.4, 4.8, 5.3, 6.5] }, nl: { stops: [4.8, 5.6, 6.1, 6.6, 7.1, 7.6, 8.2, 10.6] } },
     format: pct,
   },
   {
@@ -1072,7 +1096,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#f7fcf0', '#e0f3db', '#ccebc5', '#a8ddb5', '#7bccc4', '#4eb3d3', '#2b8cbe', '#08589e'],
     stops: [5, 10, 15, 20, 25, 30, 35, 45],
-    byCountry: { se: { stops: [11, 19, 24, 27, 31, 35, 41, 55] }, no: { stops: [10, 16, 19, 21, 23.5, 26, 28.5, 34] } },
+    byCountry: { se: { stops: [11, 19, 24, 27, 31, 35, 41, 55] }, no: { stops: [10, 16, 19, 21, 23.5, 26, 28.5, 34] }, nl: { stops: [13, 26, 31, 33.5, 36, 38, 42, 54] } },
     format: pct,
   },
   {
@@ -1103,7 +1127,7 @@ export const LAYERS: LayerConfig[] = [
     // Employed per 100 residents aged 20–64 in both countries (SCB's definition;
     // Finland's from Paavo, see prepare_data.fi_employment_rate), so one scale.
     stops: [62, 70, 75, 78.5, 81, 83.5, 86, 90],
-    byCountry: { no: { stops: [69, 72.5, 74, 76, 77, 78.5, 79.5, 82] } },
+    byCountry: { no: { stops: [69, 72.5, 74, 76, 77, 78.5, 79.5, 82] }, nl: { stops: [60, 66, 69, 71, 73, 75, 78, 84] } },
     format: pct,
   },
   {
@@ -1229,7 +1253,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '/1000',
     colors: ['#f7fcf5', '#d5efcf', '#a1d99b', '#74c476', '#f9d057', '#fd8d3c', '#e5533d', '#b00026'],
     stops: [0.5, 1, 2, 3, 5, 8, 12, 20],
-    byCountry: { se: { stops: [0.6, 0.75, 0.9, 1, 1.1, 1.2, 1.45, 1.8] }, no: { stops: [0.2, 0.33, 0.4, 0.5, 0.6, 0.75, 0.95, 1.8] } },
+    byCountry: { se: { stops: [0.6, 0.75, 0.9, 1, 1.1, 1.2, 1.45, 1.8] }, no: { stops: [0.2, 0.33, 0.4, 0.5, 0.6, 0.75, 0.95, 1.8] }, nl: { stops: [0.2, 0.4, 0.6, 0.9, 1.2, 1.6, 2.5, 8.5] } },
     format: perThousand,
     higherIsBetter: false,
   },
@@ -1251,6 +1275,7 @@ export const LAYERS: LayerConfig[] = [
     unit: '%',
     colors: ['#b2182b', '#d6604d', '#f4a582', '#fddbc7', '#d1e5f0', '#92c5de', '#4393c3', '#2166ac'],
     stops: [-10, 0, 5, 10, 15, 20, 30, 50],
+    byCountry: { nl: { stops: [-60, -40, -20, 0, 25, 40, 50, 65], labelKey: 'layer.property_price_change' } }, // CBS counts every home sold
     format: pct,
     divergingCenter: 0,
   },
@@ -1550,10 +1575,30 @@ const NO_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'quality_index',
 ]);
 
+/** The Netherlands (CBS, wijken 2023): nearly everything is the wijk's own; work, mean age,
+ *  prices over time, building and the election are its gemeente's (docs/NETHERLANDS_EXPANSION.md). */
+const NL_ONLY_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>(['household_income_nl', 'home_value_nl', 'house_price_change_se', 'foreign_background']);
+const NL_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
+  ...NL_ONLY_LAYERS,
+  // Comparable: Finland's stops.
+  'population_density', 'elderly_ratio', 'gender_ratio', 'avg_household_size', 'single_person_hh', 'building_age',
+  'avg_age', 'job_self_sufficiency', 'voter_turnout', 'transit_access', 'transit_reachability', 'school_density',
+  'daycare_density', 'healthcare_access', 'restaurant_density', 'grocery_access', 'cycling_infra', 'air_quality',
+  'walkability', 'water_proximity', 'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
+  'construction_activity', 'population_projection', 'crime_index_change', 'population_change', 'foreign_lang',
+  'origin_europe', 'origin_outside_europe',
+  // Not comparable (own stops): ages 15–74 for work, CBS's low-income line, shares of
+  // dwellings rather than households, children of any age, Dutch counting of crime.
+  'low_income', 'employment_rate', 'unemployment', 'education', 'ownership', 'rental', 'detached_houses',
+  'families_with_children', 'single_parent_hh', 'violent_crime', 'property_crime', 'crime_rate',
+  'traffic_accidents', 'party_diversity',
+  'quality_index',
+]);
+
 /** Each country's own layers, which HOME does not have. */
-export const ONLY_LAYERS: Partial<Record<CountryId, ReadonlySet<LayerId>>> = { se: SE_ONLY_LAYERS, no: NO_ONLY_LAYERS };
+export const ONLY_LAYERS: Partial<Record<CountryId, ReadonlySet<LayerId>>> = { se: SE_ONLY_LAYERS, no: NO_ONLY_LAYERS, nl: NL_ONLY_LAYERS };
 /** Every layer a country other than HOME has data for. */
-export const COUNTRY_LAYERS: Partial<Record<CountryId, ReadonlySet<LayerId>>> = { se: SE_LAYERS, no: NO_LAYERS };
+export const COUNTRY_LAYERS: Partial<Record<CountryId, ReadonlySet<LayerId>>> = { se: SE_LAYERS, no: NO_LAYERS, nl: NL_LAYERS };
 
 /** Whether a layer has data in `country`; with no country (several on the map), every layer. */
 export function layerInCountry(id: LayerId, country: CountryId | null): boolean {
@@ -1591,6 +1636,7 @@ export const DEFAULT_LAYER_BY_COUNTRY: Record<CountryId, LayerId> = {
   fi: 'quality_index',
   se: 'quality_index',
   no: 'quality_index',
+  nl: 'quality_index',
 };
 
 export const LAYER_MAP = new Map<LayerId, LayerConfig>();

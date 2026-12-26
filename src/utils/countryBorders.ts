@@ -7,8 +7,16 @@
 import type { ExpressionSpecification, FilterSpecification, LayerSpecification, Map as MaplibreMap } from 'maplibre-gl';
 import type { CountryId } from './areaId';
 import countryBordersUrl from '../data/country_borders.geojson?url';
-import { countryDef } from './countries.ts';
+import { COUNTRY_IDS, countryDef } from './countries.ts';
 import { firstOverlayLayerId } from './basemap';
+
+/**
+ * The tiles name no side of the Netherlands' land border: OpenStreetMap maps the kingdom apart
+ * from the country, so OpenMapTiles calls the line disputed and claimed by "NL" (alpha-2). The
+ * light style leaves claimed lines out, so its filter is widened to our own countries' ones.
+ */
+const CLAIMED_BY = ['coalesce', ['get', 'claimed_by'], ''] as ExpressionSpecification;
+const ALPHA_2 = COUNTRY_IDS.map((c) => c.toUpperCase());
 
 const NOT_MARITIME: ExpressionSpecification = ['!=', ['get', 'maritime'], 1];
 
@@ -41,7 +49,8 @@ function countryBorderPaint(theme: 'dark' | 'light', countries: readonly Country
   const codes = countries.map((c) => countryDef(c).iso3);
   const touches: ExpressionSpecification = ['any',
     ['in', ['coalesce', ['get', 'adm0_l'], ''], ['literal', codes]],
-    ['in', ['coalesce', ['get', 'adm0_r'], ''], ['literal', codes]]];
+    ['in', ['coalesce', ['get', 'adm0_r'], ''], ['literal', codes]],
+    ['in', CLAIMED_BY, ['literal', countries.map((c) => c.toUpperCase())]]];
   const on = COUNTRY_BORDER_PAINT[theme];
   const off = OTHER_BORDER_PAINT[theme];
   return {
@@ -87,7 +96,10 @@ export function styleBaseBorders(
 
 function countryBorder(l: LayerSpecification, theme: 'dark' | 'light', countries: readonly CountryId[]): LayerSpecification {
   const filter = (l as { filter?: ExpressionSpecification }).filter;
-  const landOnly = !filter || JSON.stringify(filter).includes('"maritime"') ? filter : ['all', filter, NOT_MARITIME];
+  const text = JSON.stringify(filter) ?? '';
+  const landOnly = text.includes('"in",["coalesce",["get","claimed_by"]') ? filter // already ours
+    : text.includes('"claimed_by"') ? ['all', ['==', ['get', 'admin_level'], 2], NOT_MARITIME, ['in', CLAIMED_BY, ['literal', ['', ...ALPHA_2]]]]
+      : !filter || text.includes('"maritime"') ? filter : ['all', filter, NOT_MARITIME];
   return {
     ...l,
     filter: landOnly,

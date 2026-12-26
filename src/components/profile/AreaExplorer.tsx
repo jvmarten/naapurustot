@@ -57,6 +57,9 @@ const sidebarMaxWidth = (w: number) => Math.min(960, w * 0.7);
 
 type Tab = 'area' | 'services' | 'coming' | 'env' | 'route' | 'sun' | 'homes';
 const TABS: Tab[] = ['area', 'services', 'coming', 'env', 'route', 'sun'];
+/** Abroad only these: the others ask Finnish sources, whose silence would read as "0 schools"
+ *  and "no flood hazard here". */
+const TABS_ABROAD: Tab[] = ['area', 'sun'];
 /** Tabs about the area, where a click in another one opens it; the rest measure a point. */
 const SWITCHES: Tab[] = ['area', 'services', 'coming'];
 
@@ -98,7 +101,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
   const areaId = feature.properties?.pno as string;
   const answer = homes?.pno === areaId ? homes : null;
   const canHomes = areaId === LISTING_PILOT;
-  const tab = chosen === 'homes' && !canHomes ? 'area' : chosen;
+  const tabs: Tab[] = !finnish ? TABS_ABROAD : canHomes ? [...TABS, 'homes'] : TABS;
+  const tab = tabs.includes(chosen) ? chosen : 'area';
   const wantHomes = tab === 'homes' && !answer?.rows;
   // Asked for when the tab opens, and again on the next opening if that failed.
   useEffect(() => {
@@ -310,8 +314,8 @@ export const AreaExplorer: React.FC<Props> = ({ feature, regionFeatures, region,
       {/* `relative`: an sr-only input is absolute, and one laid out past this scroller makes the page jump to it on focus. */}
       <div ref={side} onScroll={onSideScroll} className={`relative min-w-0 bg-surface-100/70 dark:bg-surface-900/70 md:overflow-y-auto md:border-r border-surface-200 dark:border-surface-800 ${open ? '' : 'md:invisible'}`}>
         <div className="p-4 md:p-5 space-y-4">
-          <div role="tablist" aria-label={t('explorer.title')} className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-200/70 dark:bg-surface-800/70 p-1.5">
-            {(canHomes ? [...TABS, 'homes' as const] : TABS).map((id) => (
+          <div role="tablist" aria-label={t('explorer.title')} className={`grid ${finnish ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-2xl bg-surface-200/70 dark:bg-surface-800/70 p-1.5`}>
+            {tabs.map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
                 className={`rounded-xl px-2 py-2.5 text-sm font-bold transition-colors ${tab === id
                   ? 'bg-white dark:bg-surface-950 text-surface-900 dark:text-white shadow-sm border-b-2 border-brand-600'

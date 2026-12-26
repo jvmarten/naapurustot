@@ -93,3 +93,22 @@ describe('Norwegian profile pages', () => {
     expect(html).not.toMatch(/SCB|Sweden/);
   });
 });
+
+describe('Dutch profile pages', () => {
+  const dutch = {
+    properties: {
+      pno: 'WK036300', nimi: 'Burgwallen-Oude Zijde', namn: 'Burgwallen-Oude Zijde', municipality: 'Amsterdam', city: 'nl_groot_amsterdam',
+      lat: 52.37, lon: 4.9, he_vakiy: 4200, household_income_eur: 41300, elderly_ratio_pct: 12.8, avg_construction_year: 1931,
+    },
+  };
+
+  it('attribute CBS, place the area in the Netherlands and print euros and plain years', () => {
+    const html: string = generateCountryPage(dutch, 'en', ctx);
+    expect(() => assertHeadIntegrity(html, { context: 'nl', expectProfilePayload: true })).not.toThrow();
+    expect(html).toContain('Data: Statistics Netherlands (CBS), CC BY 4.0');
+    expect(html).toContain('"addressCountry":"NL"');
+    expect(html).toContain('41,300 €');
+    expect(html).toContain('1931');
+    expect(html).not.toMatch(/1,931|SCB|SSB|Norw|Swed| kr\b/);
+  });
+});
