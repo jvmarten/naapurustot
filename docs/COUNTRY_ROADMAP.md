@@ -44,6 +44,9 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.
+- **Weather score.** Its source covers the world, so a new country needs only a line in
+  `scripts/fetch_weather.py`, its population grid and a check against its own weather stations
+  (CLAUDE.md → Weather score). The southern hemisphere needs its own season first.
 - **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
   Netherlands' 3,352 added about 12,000 (90,294 in all, budget 99,500).
 - **Area properties: done (2026-12-26).** One file per country (`public/data/region_properties/`).

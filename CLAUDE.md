@@ -405,19 +405,20 @@ the mapped return periods", never "no risk".
 
 ### Weather score (`scripts/fetch_weather.py`)
 
-One method for Finland, Sweden and Norway (the grid stops at 52.4°N, so not the Netherlands): every day of April to October 2021–2025 scored 0–100 as
+One method and one source for every country: every day of April to October 2021–2025 scored 0–100 as
 warmth × dryness × sunshine, averaged (`weather_score`, a layer; `weather_detail`, the profile
 card's figures, left out of `region_properties.json`). Network, so NOT in `build:data`:
-`fetch_weather.py` → `scripts/weather.json` → `apply_weather.py` writes all four build inputs.
+`fetch_weather.py` → `scripts/weather.json` → `apply_weather.py` writes all five build inputs.
 
-- **An NGCD file dated D is the day before's weather** (06 UTC to 06 UTC); the fetcher asks for
-  D+1 and checks the file's own time bounds.
-- One connection to MET Norway at a time, by their terms, reading only the byte ranges that hold
-  values (1.5 MB of 10).
-- Sunshine is ERA5's direct radiation against a clear sky, over one constant (`SUN_BIAS`).
-  SMHI's finer STRÅNG was tried and dropped: against stations it ran 27–30 % too sunny in
-  Helsinki and 8 % in Stockholm. ERA5 is 12 % high in both countries. Check any new source
-  against stations in both before swapping it in; Norway's stations need a key, so are unchecked.
+- **The source must cover the world**, because every new country needs the score. It is ECMWF's
+  9 km model, read from Open-Meteo's S3 archive. MET Norway's 1 km grid came first and stopped
+  short of the Netherlands; don't go back to a source of one region.
+- **A new country**: a line in `COUNTRIES` and its population grid in `population_cells()`, its
+  build input in `apply_weather.py`, `weather_props` in its builder, the layer in its set in
+  `colorScales.ts`, its page row and its two registry entries. Then compare it with that
+  country's own stations before publishing: `HIGH_BIAS`, `DRIZZLE` and `SUN_BIAS` fit Finland,
+  Sweden, Norway and the Netherlands, and are untested in the south.
+- A southern-hemisphere country needs another season than April–October first.
 - Read where the residents are, not averaged over the polygon: a fjord village would otherwise
   get the weather of the mountains above it.
 - WeatherSpark was asked for and is not used: its data is licensed and its robots.txt shuts
