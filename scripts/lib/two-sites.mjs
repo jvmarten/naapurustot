@@ -14,6 +14,10 @@ import { HOME_COUNTRY, areaCountry, regionCountry } from '../../src/utils/countr
 
 const BRAND = brandFor(new URL(GLOBAL_ORIGIN).hostname);
 
+/** Each site's visits are counted apart: its website id in Umami. index.html holds the home one. */
+export const HOME_ANALYTICS_ID = '4ff13f8a-d93f-45bb-9121-ae9a899a6da6';
+export const GLOBAL_ANALYTICS_ID = 'ecf38048-31d9-4a6a-bc42-a46d68427a0e';
+
 /** Top-level folders of Finnish pages. */
 export const FINNISH_DIRS = ['alue', 'kaupungit', 'kaupunki', 'kunta', 'kaavoitus', 'laatuindeksi', 'parhaat',
   'parhaat-asuinalueet', 'peli', 'tietolahteet', 'tietosuoja', 'vertaa', 'visa', 'avoin-data', 'live', 'uusi-salasana'];
@@ -107,6 +111,7 @@ export function twoSites(abroad = []) {
       });
     if (!global) return s;
     s = s.replaceAll('naapurustot<span>.fi</span>', `${BRAND.logo[0]}<span>${BRAND.logo[1]}</span>`)
+      .replaceAll(HOME_ANALYTICS_ID, GLOBAL_ANALYTICS_ID)
       .replaceAll('/og-image.png', '/og-image-global.png')
       .replaceAll('/favicon.svg', BRAND.icon)
       .replaceAll('/manifest.webmanifest', '/manifest-global.webmanifest');

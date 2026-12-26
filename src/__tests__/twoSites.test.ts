@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import indexHtml from '../../index.html?raw';
 // @ts-expect-error — plain .mjs build script with no type declarations
-import { TAKE_OVER_SCRIPT, globalPath, twoSites } from '../../scripts/lib/two-sites.mjs';
+import { GLOBAL_ANALYTICS_ID, HOME_ANALYTICS_ID, TAKE_OVER_SCRIPT, globalPath, twoSites } from '../../scripts/lib/two-sites.mjs';
 
 const HOME = 'https://naapurustot.fi';
 const GLOBAL = 'https://kindofplace.com';
@@ -21,6 +22,13 @@ describe('one build, two sites', () => {
     for (const p of ['/alue/0180c1090-gamla/', '/sv/stad/se_stockholm/', '/kunta/solna/', '/en/municipality/solna']) expect(kindOf(p), p).toBe('abroad');
     for (const p of ['/', '/en/', '/live/uv/', '/en/data-sources/', '/sv/stader/', '/uusi-salasana/']) expect(kindOf(p), p).toBe('shared');
     for (const p of ['/assets/x.js', '/og/x.png', '/data/x.json']) expect(kindOf(p), p).toBeNull();
+  });
+
+  it('counts the visits of each site apart', () => {
+    expect(indexHtml).toContain(`data-website-id="${HOME_ANALYTICS_ID}"`);
+    expect(forSite(indexHtml, 'en', GLOBAL)).toContain(`data-website-id="${GLOBAL_ANALYTICS_ID}"`);
+    expect(forSite(indexHtml, 'en', GLOBAL)).not.toContain(HOME_ANALYTICS_ID);
+    expect(forSite(indexHtml, 'fi', HOME)).not.toContain(GLOBAL_ANALYTICS_ID);
   });
 
   it('English loses its prefix on kindofplace.com and Finnish gets one', () => {
