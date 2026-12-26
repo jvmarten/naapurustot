@@ -89,7 +89,7 @@ export async function isHuman(body: unknown): Promise<boolean> {
 
 const router = Router();
 
-router.get('/', rateLimit(120, 60 * 60 * 1000, 'altcha'), async (_req: Request, res: Response): Promise<void> => {
+router.get('/', rateLimit(120, 60 * 60 * 1000), async (_req: Request, res: Response): Promise<void> => {
   res.setHeader('Cache-Control', 'no-store');
   const challenge = await newChallenge();
   if (!challenge) { res.status(503).json({ error: 'Bot verification is unavailable' }); return; }

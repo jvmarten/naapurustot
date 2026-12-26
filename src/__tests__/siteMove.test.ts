@@ -51,7 +51,7 @@ describe('the two sites', () => {
     const options = screen.getAllByRole('option', { hidden: true }).map((o) => (o as HTMLOptionElement).value);
     expect(options.slice(0, 2)).toEqual(['all', 'scope:fi']);
     expect(options.filter((v) => /scope:se|^se_/.test(v))).toEqual([]);
-    expect(screen.getByRole('option', { name: /kindofplace\.com/, hidden: true })).toBeTruthy();
+    expect(screen.getByRole('option', { name: (n) => n.endsWith(' · kindofplace.com ↗'), hidden: true })).toBeTruthy();
   });
 
   it('goes there with the language, what the device stored and a one-time login', async () => {

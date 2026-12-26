@@ -63,7 +63,7 @@ from shapely.ops import transform  # noqa: F401 (pyproj callable)
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from fetch_se_water_proximity import population_grid  # noqa: E402
+import fetch_se_water_proximity as water  # noqa: E402
 from regso import regso_members  # noqa: E402
 
 CACHE = HERE / "cache"
@@ -164,7 +164,7 @@ def pieces(districts: dict, deso: dict) -> list[tuple[str, str, object]]:
 
 def grid_weights(parts: list) -> np.ndarray:
     """Residents of SCB's 1 km grid falling in each piece, cells split by area."""
-    cells = population_grid()
+    cells = water.population_grid()
     half = CELL_M / 2
     boxes = [box(x - half, y - half, x + half, y + half) for x, y, _ in cells]
     pop = np.array([n for _, _, n in cells], dtype=float)

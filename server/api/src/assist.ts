@@ -258,8 +258,8 @@ router.get('/', (_req: Request, res: Response) => {
 // would branch here on the authenticated user's entitlement to lift these.
 router.post(
   '/query',
-  rateLimit(15, 60_000, 'assist'),
-  rateLimit(200, 24 * 60 * 60_000, 'assist-day'),
+  rateLimit(15, 60_000),
+  rateLimit(200, 24 * 60 * 60_000),
   async (req: Request, res: Response) => {
     if (!isAssistConfigured()) {
       res.status(503).json({ error: 'Assistant not configured' });

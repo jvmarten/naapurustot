@@ -19,9 +19,10 @@
  *
  * Run in the data-refresh workflow after build:data. Zero client bundle bytes.
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readOptional } from './lib/read-optional.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const MANIFEST = resolve(ROOT, 'src', 'data', 'planning_manifest.json');
@@ -55,8 +56,9 @@ if (writeBaseline) {
 
 // 1 — presence guard
 const errors = [];
-if (existsSync(BASELINE)) {
-  const base = JSON.parse(readFileSync(BASELINE, 'utf-8'));
+const baseText = readOptional(BASELINE);
+if (baseText !== null) {
+  const base = JSON.parse(baseText);
   const missing = (base.cities ?? []).filter((c) => !current.cities.includes(c));
   if (missing.length) {
     errors.push(`cities that had plans now return nothing: ${missing.join(', ')} (feed drift/outage?)`);
@@ -76,7 +78,7 @@ if (errors.length) {
 }
 
 // 2 — freshness feed entry (deduped by id: date:metric:type)
-const updates = existsSync(UPDATES) ? JSON.parse(readFileSync(UPDATES, 'utf-8')) : [];
+const updates = JSON.parse(readOptional(UPDATES) ?? '[]');
 const idOf = (u) => `${u.date}:${u.metric}:${u.type}`;
 const entry = {
   date: current.snapshot,

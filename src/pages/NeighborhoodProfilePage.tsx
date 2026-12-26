@@ -327,7 +327,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
         return undefined;
       }
       headMutatedRef.current = true;
-      const slug = toSlug(d.pno, d.nimi);
+      const slug = encodeURIComponent(toSlug(d.pno, d.nimi));
       // Use Swedish name in title when viewing on the Swedish route (falls back to nimi).
       const titleName = lang === 'sv' && d.namn ? d.namn : d.nimi;
       // Save the previous title so unmount restores the user's actual context
@@ -619,7 +619,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
           <nav className="mb-2">
             <Link to="/" className="hover:text-brand-600">{t('app.title')}</Link>
             <span className="mx-2">/</span>
-            <a href={`${PATHS.city[lang]}/${d.city ?? 'helsinki_metro'}/`} className="hover:text-brand-600">{cityName}</a>
+            <a href={`${PATHS.city[lang]}/${encodeURIComponent(d.city ?? 'helsinki_metro')}/`} className="hover:text-brand-600">{cityName}</a>
             {prerenderedNav?.muni && (
               <>
                 <span className="mx-2">/</span>

@@ -43,7 +43,7 @@ const THEME_STORAGE_KEY = 'naapurustot-theme';
  */
 function inlineClassicScripts(html) {
   const out = [];
-  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
+  for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     const [, attrs, body] = m;
     // Quoted either way, or bare — a missing/empty type means a classic script.
     const type = attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/);
@@ -62,7 +62,7 @@ function inlineClassicScripts(html) {
  * scanning so an `on…="…"` substring inside JSON-LD text can't be mistaken for markup.
  */
 function inlineEventHandlers(html) {
-  const markup = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+  const markup = html.split(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/i).join(' ');
   const out = [];
   for (const m of markup.matchAll(/\son[a-z]+\s*=\s*"([^"]*)"/gi)) {
     const code = m[1]

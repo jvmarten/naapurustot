@@ -2217,8 +2217,7 @@ function generateQuizPage(lang) {
 // Without it the request still works — .github/workflows/deploy.yml copies
 // dist/index.html over dist/404.html, so Pages serves the SPA shell for unknown
 // paths and React Router matches /uusi-salasana client-side with the query intact.
-// (public/404.html, a redirect stub that WOULD drop the path, only survives in
-// local `npm run preview`; the deploy overwrites it.) But that fallback is served
+// But that fallback is served
 // with HTTP 404, advertises `robots: index, follow`, points its canonical at `/`,
 // and shows the homepage's marketing <title> — none of which is right for a page
 // people reach from an email. Prerendering gives it a 200, a noindex, and a title.

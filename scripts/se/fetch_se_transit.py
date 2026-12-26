@@ -70,7 +70,7 @@ from shapely.ops import transform
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from fetch_se_water_proximity import GRID_LAYER, population_grid  # noqa: E402
+import fetch_se_water_proximity as water  # noqa: E402
 
 ROOT = HERE.parent.parent
 SE_GEOJSON = ROOT / "public" / "data" / "se_deso.geojson"
@@ -182,7 +182,7 @@ def deso_shapes():
 
 def origin_points(codes, geoms):
     """250 m points weighted by their 1 km cell's residents / 16, per DeSO index."""
-    cells = population_grid()
+    cells = water.population_grid()
     pop = {(int(x // 1000), int(y // 1000)): n for x, y, n in cells}
     pts, weights, owner = [], [], []
     for (cx, cy), n in pop.items():
@@ -349,7 +349,7 @@ def main() -> None:
         "source": "GTFS Sweden 3 (Samtrafiken via Trafiklab) + SCB 1 km population grid 2025",
         "feed_version": feed["feed_version"],
         "service_date": SERVICE_DATE,
-        "grid_layer": GRID_LAYER,
+        "grid_layer": water.GRID_LAYER,
         "hubs": {f"{rid}:{k}": stop_rec[h]["stop_name"] for rid, k, h in hubs},
         "values": dict(sorted(values.items())),
     }, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n")

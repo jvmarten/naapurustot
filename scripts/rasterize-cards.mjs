@@ -34,7 +34,7 @@
  * runs lacking those files.
  */
 import { readdirSync, readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { resolve, join, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
@@ -107,13 +107,15 @@ if (batchEnv) {
     ? { loadSystemFonts: false, fontBuffers, defaultFontFamily: 'DejaVu Sans' }
     : { loadSystemFonts: true, defaultFontFamily: 'DejaVu Sans' };
 
+  // Batches never share a card, so what is on disk now is all this one needs to know.
+  const existing = new Set(readdirSync(ogDir));
   let rendered = 0;
   let skipped = 0;
   let failed = 0;
   for (let i = 0; i < slice.length; i++) {
     const svgFile = slice[i];
     const pngPath = pngOf(svgFile);
-    if (existsSync(pngPath)) { skipped += 1; continue; } // content-hashed → already up to date
+    if (existing.has(basename(pngPath))) { skipped += 1; continue; } // content-hashed → already up to date
     try {
       const svg = readFileSync(join(ogDir, svgFile), 'utf-8');
       // The og:image dimensions are fixed at 1200×630 by the SVG itself.

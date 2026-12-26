@@ -53,7 +53,7 @@ export function parseReview(body: unknown): ReviewInput | null {
 /** Public list, mounted at /reviews. */
 export const reviewsRouter = Router();
 
-reviewsRouter.get('/', rateLimit(120, 60_000, 'reviews'), async (req: Request, res: Response): Promise<void> => {
+reviewsRouter.get('/', rateLimit(120, 60_000), async (req: Request, res: Response): Promise<void> => {
   const pno = req.query.pno;
   if (!isAreaId(pno)) { res.status(400).json({ error: 'Invalid area' }); return; }
   const pool = getPool();
@@ -102,7 +102,7 @@ myReviewsRouter.get('/', async (req: Request, res: Response): Promise<void> => {
   res.json({ ...me, mine: rows[0] ?? null });
 });
 
-const writeLimit = rateLimit(20, 60 * 60 * 1000, 'review-write', (req) => (req as AuthedRequest).userId ?? null);
+const writeLimit = rateLimit(20, 60 * 60 * 1000, (req) => (req as AuthedRequest).userId ?? null);
 
 myReviewsRouter.put('/', writeLimit, async (req: Request, res: Response): Promise<void> => {
   const userId = (req as AuthedRequest).userId as string;
@@ -140,7 +140,7 @@ myReviewsRouter.delete('/', async (req: Request, res: Response): Promise<void> =
 /** Moderation, mounted at /auth/admin/reviews behind requireAdmin. */
 export const moderationRouter = Router();
 
-moderationRouter.delete('/:id', async (req: Request, res: Response): Promise<void> => {
+moderationRouter.delete('/:id', rateLimit(120, 60_000), async (req: Request, res: Response): Promise<void> => {
   const id = String(req.params.id);
   if (!/^[0-9a-f-]{36}$/i.test(id)) { res.status(400).json({ error: 'Invalid review' }); return; }
   const { rowCount } = await getPool().query('DELETE FROM area_reviews WHERE id = $1', [id]);

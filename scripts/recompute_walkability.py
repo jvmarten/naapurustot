@@ -57,7 +57,7 @@ def safe_val(v):
         if math.isnan(v):
             return None
     except (TypeError, ValueError):
-        pass
+        pass  # not a number, so not NaN either: returned as it is
     return v
 
 

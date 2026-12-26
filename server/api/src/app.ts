@@ -45,7 +45,7 @@ function sameOriginOnly(req: Request, res: Response, next: NextFunction): void {
 // before logging, so a crafted request line cannot forge or split log entries.
 function stripControlChars(value: string): string {
   let out = '';
-  for (const ch of value) {
+  for (const ch of value.replace(/\n/g, '')) {
     const code = ch.charCodeAt(0);
     if (code > 31 && code !== 127) { out += ch; }
   }
@@ -96,8 +96,9 @@ export function createApp() {
   // registered before the JSON parser below (which would otherwise consume the stream).
   // It sits outside /auth deliberately — Stripe sends no browser Origin, so the
   // same-origin CSRF guard and the /auth rate limiter must not apply. The handler
-  // verifies the Stripe signature itself, which is what authenticates the caller.
-  app.post('/billing/webhook', express.raw({ type: 'application/json' }), (req, res) => {
+  // verifies the Stripe signature itself, which is what authenticates the caller. Its own
+  // limit only stops floods: Stripe stays far below it, and retries a 429 anyway.
+  app.post('/billing/webhook', rateLimit(600, 60_000), express.raw({ type: 'application/json' }), (req, res) => {
     void stripeWebhookHandler(req, res);
   });
 
@@ -107,7 +108,7 @@ export function createApp() {
   // status re-fetch). OpenNode posts form-encoded, so a urlencoded parser — not raw — here;
   // its HMAC is over the `id` field, not the raw bytes, so this is safe. A future BTCPay
   // adapter, whose signature is over the raw body, would need its own raw-body route.
-  app.post('/billing/lightning/webhook', express.urlencoded({ extended: false }), (req, res) => {
+  app.post('/billing/lightning/webhook', rateLimit(600, 60_000), express.urlencoded({ extended: false }), (req, res) => {
     void lightningWebhookHandler(req, res);
   });
 
@@ -129,7 +130,7 @@ export function createApp() {
   // GET /auth/export). Generous enough that real use never hits it; signup/login keep
   // their own stricter limiters (separate buckets) inside the router, and IN-5 adds a
   // per-user limiter inside the router too.
-  app.use('/auth', rateLimit(300, 60_000, 'auth'), sameOriginOnly, authRouter);
+  app.use('/auth', rateLimit(300, 60_000), sameOriginOnly, authRouter);
 
   // AI housing assistant (AS-1). Same-origin guarded like /auth so a drive-by
   // cross-site POST can't spend model calls; its own per-IP + daily rate limits
@@ -156,7 +157,7 @@ export function createApp() {
 
   // Their weekly import. A script, not a browser, so no Origin
   // guard: its bearer token is what authenticates it, and no cookie is read.
-  app.put('/listings', rateLimit(20, 60 * 60 * 1000, 'listings-import'), importListings);
+  app.put('/listings', rateLimit(20, 60 * 60 * 1000), importListings);
 
   // Must be registered after routes — captures errors thrown from handlers.
   Sentry.setupExpressErrorHandler(app);

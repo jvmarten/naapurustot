@@ -1,5 +1,6 @@
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import express from 'express';
@@ -15,7 +16,7 @@ import { rateLimit } from './rateLimit.js';
  * JWT_SECRET must be set before app.ts (→ auth.ts) is first evaluated, so the app
  * is pulled in via a dynamic import inside before() rather than a static import.
  */
-const JWT_SECRET = 'test-jwt-secret-for-routes';
+const JWT_SECRET = randomBytes(32).toString('hex');
 process.env.JWT_SECRET = JWT_SECRET;
 process.env.NODE_ENV = 'test';
 
@@ -285,7 +286,7 @@ test('rate limiter returns 429 once the per-key window is exhausted', async () =
   // and a low limit, so the 429 path is covered without firing hundreds of requests
   // against the real app's generous limits.
   const mini = express();
-  mini.get('/x', rateLimit(2, 60_000, 'test429', () => 'user-abc'), (_req, res) => {
+  mini.get('/x', rateLimit(2, 60_000, () => 'user-abc'), (_req, res) => {
     res.json({ ok: true });
   });
 
@@ -298,7 +299,7 @@ test('rate limiter returns 429 once the per-key window is exhausted', async () =
 
 test('rate limiter with a null key skips limiting (unauthenticated per-user bucket)', async () => {
   const mini = express();
-  mini.get('/y', rateLimit(1, 60_000, 'testnull', () => null), (_req, res) => {
+  mini.get('/y', rateLimit(1, 60_000, () => null), (_req, res) => {
     res.json({ ok: true });
   });
   for (let i = 0; i < 5; i++) {

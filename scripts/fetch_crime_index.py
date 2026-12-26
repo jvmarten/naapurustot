@@ -45,6 +45,7 @@ Usage:
 import argparse
 import json
 import logging
+import math
 import sys
 import time
 from pathlib import Path
@@ -463,7 +464,7 @@ def _safe_float(v) -> float | None:
         return None
     try:
         val = float(v)
-        return val if val == val else None  # NaN check
+        return None if math.isnan(val) else val
     except (ValueError, TypeError):
         return None
 

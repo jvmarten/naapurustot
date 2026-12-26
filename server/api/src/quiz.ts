@@ -50,17 +50,13 @@ export function validAnswers(x: unknown): x is (number | null)[] {
     && x.every((v) => v === null || (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1e7));
 }
 
+const INSERT_ANSWERS = `INSERT INTO quiz_daily_answers (day, question, answer, n)
+  VALUES ${Array.from({ length: QUESTIONS }, (_, i) => `($1, $${2 * i + 2}, $${2 * i + 3}, 1)`).join(', ')}
+  ON CONFLICT (day, question, answer) DO UPDATE SET n = quiz_daily_answers.n + 1`;
+
+/** `answers` holds one per question (validAnswers). */
 export async function recordAnswers(day: string, answers: (number | null)[]): Promise<void> {
-  const params: (string | number)[] = [day];
-  const rows = answers.map((v, i) => {
-    params.push(i, v ?? NO_ANSWER);
-    return `($1, $${params.length - 1}, $${params.length}, 1)`;
-  });
-  await getPool().query(
-    `INSERT INTO quiz_daily_answers (day, question, answer, n) VALUES ${rows.join(', ')}
-       ON CONFLICT (day, question, answer) DO UPDATE SET n = quiz_daily_answers.n + 1`,
-    params,
-  );
+  await getPool().query(INSERT_ANSWERS, [day, ...answers.flatMap((v, i) => [i, v ?? NO_ANSWER])]);
 }
 
 /** Per question, each answer given and how many gave it: `[[[answer, n], …], …]`. */
@@ -96,7 +92,7 @@ export async function dailyStats(day: string, points: number): Promise<{ n: numb
 
 const router = Router();
 
-router.post('/daily', rateLimit(10, 60 * 60 * 1000, 'quiz-post'), async (req: Request, res: Response): Promise<void> => {
+router.post('/daily', rateLimit(10, 60 * 60 * 1000), async (req: Request, res: Response): Promise<void> => {
   const { day, points, answers } = (req.body ?? {}) as { day?: unknown; points?: unknown; answers?: unknown };
   // The answers are optional: a page loaded before they were collected sends none.
   if (!acceptedDay(day) || !validPoints(points) || (answers !== undefined && !validAnswers(answers))) {
@@ -114,7 +110,7 @@ router.post('/daily', rateLimit(10, 60 * 60 * 1000, 'quiz-post'), async (req: Re
   }
 });
 
-router.get('/daily', rateLimit(120, 60_000, 'quiz-get'), async (req: Request, res: Response): Promise<void> => {
+router.get('/daily', rateLimit(120, 60_000), async (req: Request, res: Response): Promise<void> => {
   const day = req.query.day;
   const points = Number(req.query.points);
   if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !validPoints(points)) {

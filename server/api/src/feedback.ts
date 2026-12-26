@@ -47,7 +47,7 @@ export function parseFeedback(body: unknown): { ok: true; feedback: Feedback } |
 
 const router = Router();
 
-router.post('/', rateLimit(5, 60 * 60 * 1000, 'feedback'), async (req: Request, res: Response): Promise<void> => {
+router.post('/', rateLimit(5, 60 * 60 * 1000), async (req: Request, res: Response): Promise<void> => {
   const parsed = parseFeedback(req.body);
   if (!parsed.ok) {
     res.status(400).json({ error: parsed.error });
