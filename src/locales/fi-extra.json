@@ -520,7 +520,7 @@
   "explorer.wx_sun": "aurinkotuntia",
   "explorer.wx_rain": "sadepäivää",
   "explorer.wx_months": "Sääpisteet kuukausittain",
-  "explorer.wx_note": "Joka päivä saa 0–100 pistettä: täydet, kun ylin lämpötila on 20–26 °C, ei sada ja aurinko paistaa suurimman osan päivästä. Hieno päivä: vähintään 18 °C, alle 1 mm sadetta ja aurinkoa vähintään puolet valoisasta ajasta. Sadepäivä: vähintään 1 mm. Lämpötila ja sade: MET Norway (NGCD, 1 km). Auringonpaiste: laskettu Copernicuksen ERA5-säteilystä (28 km), tasoitettu sääasemien mittauksiin.",
+  "explorer.wx_note": "Joka päivä saa 0–100 pistettä: täydet, kun ylin lämpötila on 20–26 °C, ei sada ja aurinko paistaa suurimman osan päivästä. Hieno päivä: vähintään 18 °C, alle 1 mm sadetta ja aurinkoa vähintään puolet valoisasta ajasta. Sadepäivä: vähintään 1 mm. Lämpötila, sade ja auringonpaiste: ECMWF:n säämalli (9 km), korjattu sääasemien mittausten mukaan.",
   "explorer.dir_north": "pohjoisesta",
   "explorer.dir_northeast": "koillisesta",
   "explorer.dir_east": "idästä",

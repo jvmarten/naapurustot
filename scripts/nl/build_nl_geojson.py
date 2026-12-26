@@ -39,6 +39,7 @@ from build_se_geojson import (  # noqa: E402
     OSM_SERVICES, SE_NOISE_BACKGROUND_DB, SE_NOISE_LOWEST_ZONE_DB, add_walkability, finnish_areas, pct, ratio,
     round_coords, services, simplified_geometry, write_outlines,
 )
+from weather_props import load_weather, weather_props  # noqa: E402
 
 OUT = ROOT / "public" / "data" / "nl_wijken.geojson"
 REGIONS_TS = ROOT / "src" / "utils" / "regionsNl.ts"
@@ -130,6 +131,7 @@ def main() -> None:
         }
 
     origin = json.loads((HERE.parent / "origin.json").read_text())["nl"]
+    weather = load_weather()
     geoms = simplified_geometry(HERE / "cache" / "nl_raw.geojson")
     if set(geoms) != set(wijken):
         raise SystemExit("simplified geometry and wijk list disagree")
@@ -198,6 +200,7 @@ def main() -> None:
             props["light_pollution"] = light.get(w)
             props["noise_pollution"] = noise.get(w)
             props["noise_floor_db"] = SE_NOISE_LOWEST_ZONE_DB if noise.get(w) == SE_NOISE_BACKGROUND_DB else None
+            props.update(weather_props(weather, w))
         features.append({"type": "Feature", "properties": props,
                          "geometry": {"type": geom["type"], "coordinates": round_coords(geom["coordinates"])}})
     if not base:

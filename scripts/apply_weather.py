@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Write scripts/weather.json into the four committed build inputs, in place.
+"""Write scripts/weather.json into the six committed build inputs, in place.
 
-Full rebuilds (prepare_data.py, build_se_geojson.py, build_se_regso.py, build_no_geojson.py)
-write the same two keys with the same function; those need caches that are not committed.
+Full rebuilds (prepare_data.py, build_se_geojson.py, build_se_regso.py, build_no_geojson.py,
+build_nl_geojson.py, build_ie_geojson.py) write the same two keys with the same function; those need caches that are not committed.
 
 Usage: python scripts/apply_weather.py   then npm run build:data
 """
@@ -16,7 +16,8 @@ from weather_props import WEATHER_KEYS, load_weather, weather_props
 DATA = Path(__file__).resolve().parent.parent / "public" / "data"
 # How each file is serialised, so that nothing but the new keys changes.
 COMPACT = {"ensure_ascii": False, "separators": (",", ":")}
-FILES = {"metro_neighborhoods.geojson": {}, "se_deso.geojson": COMPACT, "se_regso.geojson": COMPACT, "no_tracts.geojson": COMPACT}
+FILES = {"metro_neighborhoods.geojson": {}, "se_deso.geojson": COMPACT, "se_regso.geojson": COMPACT, "no_tracts.geojson": COMPACT,
+         "nl_wijken.geojson": COMPACT, "ie_eds.geojson": COMPACT}
 
 
 def main() -> None:

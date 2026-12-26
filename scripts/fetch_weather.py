@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Weather score per area for Finland, Sweden and Norway -> scripts/weather.json.
+"""Weather score per area for every country on the map -> scripts/weather.json.
 
-How often the weather is good for being outdoors, April to October, by one method in all
-three countries. Every day of YEARS gets 0-100 from three things that all have to be right
-at once, and the area's score is the mean over those days:
+How often the weather is good for being outdoors, April to October, by one method and from
+one source everywhere. Every day of YEARS gets 0-100 from three things that all have to be
+right at once, and the area's score is the mean over those days:
 
     100 x warmth(daily high) x dryness(rain) x sun(share of the day the sun shone)
 
@@ -14,42 +14,53 @@ at once, and the area's score is the mean over those days:
 The idea (a product of temperature, cloud and rain scores) is that of the tourism score
 WeatherSpark publishes; the thresholds are ours and none of its data is used: it is
 licensed and closed to crawlers. November to March is left out because a high of 10 C is
-rare then, so those months would only add zeros.
+rare then in the north, so those months would only add zeros. A country in the southern
+hemisphere needs its own season before it can be added.
 
 A "fine day" is counted beside it, in days a year: a high of 18 C or more, under 1 mm of
 rain, and sun for at least half of the daylight.
 
-Sources, both CC BY 4.0 and keyless:
-  * MET Norway, Nordic Gridded Climate Dataset (NGCD, type 1): observed daily high (TX) and
-    rain (RR) on a 1 km grid. THE FILE DATED D COVERS 06 UTC ON D-1 TO 06 UTC ON D, so a
-    day's weather is in the next day's file. MET asks callers not to open parallel
-    sessions: one download at a time, only the part of each file that holds the values.
-  * Copernicus ERA5 (hourly direct radiation, 0.25 degrees, ~28 km), read from Open-Meteo's
-    public archive on S3 in byte ranges. An hour counts as sunny by its direct radiation
-    against a clear sky's, interpolated between the cells and divided by SUN_BIAS.
+Source: ECMWF's global model IFS on its 9 km grid (O1280), hourly, read in byte ranges from
+Open-Meteo's public archive on S3 (CC BY 4.0, no key). It covers the world, so a new country
+needs no new source: a line in COUNTRIES and its population grid in population_cells(). It is
+a model fed with observations, not a measurement, so it was checked against them (daily
+figures, April-October 2021-2025):
 
-SMHI's STRANG has sunshine itself at 2.5 km and was tried first. Checked against stations
-(April-October 2023-2024) it ran 27-30 % too sunny in Helsinki and Vantaa but 8 % in
-Stockholm, which would have put sun on the map that never shone. The ERA5 figure is 12 %
-high on average in Finland (6 stations) and in Sweden (9), 5-22 % by station: an even error,
-so one factor takes it out. No Norwegian station could be read without a key.
+  * 32 KNMI stations in the Netherlands: highs 0.9 C too cool, too much drizzle (87 days
+    a season with 0.3 mm or more became 120), sun right once divided by SUN_BIAS, which had
+    been set on Finnish and Swedish stations. HIGH_BIAS and DRIZZLE were set here. With them
+    the station's score is met within 0.8 points on average.
+  * MET Norway's 1 km observation grid at 12,390 areas in Finland, Sweden and Norway, with
+    the same constants and nothing refitted: highs +0.1-0.3 C, days of 1 mm or more 68/69,
+    64/66, 89/88. The score differs by 1.1-1.5 points on average, r 0.95-0.98; up to 6 on
+    small islands, which read warmer than they are, and 12 in a few Norwegian valleys.
+  * Sunshine at 15 Finnish and Swedish stations: 0.95-1.07 of the measured hours. No
+    Norwegian station could be read without a key.
+  * Ireland, same constants: highs -0.3 to +0.9 C at six stations, rainy days right on average,
+    sunshine 0.98-1.19 of the measured at four (docs/IRELAND_EXPANSION.md).
+Check a new country the same way before publishing it; the constants are Europe's north.
+
+Tried before: MET Norway's grid (NGCD) itself, which stops at 52.4 N and dates its highs and
+its rain differently (the file of day D holds D's high but D-1's rain); ERA5 and ERA5-Land,
+coarser and further off; SMHI's STRANG sunshine, 27-30 % too high in Helsinki.
 
 Read at one point per area, where people live: the populated grid cell nearest the
-residents' centre of gravity (the national population grids the water layer uses), or a
-point inside the polygon when nobody lives there. A mean over the polygon would give a
-fjord village the weather of the mountains above it.
+residents' centre of gravity, or a point inside the polygon when nobody lives there. The
+high is moved from the model's ground level to the point's by LAPSE. A day missing from the
+source leaves the area without a score, never filled. Each country and variable is kept
+under scripts/cache/weather/ once fetched: delete a country's files after its areas change.
+Network, so NOT part of build:data.
 
-A day missing from any source is dropped, never filled. Resumable: everything fetched is kept
-under scripts/cache/weather/. Network, so NOT part of build:data.
+Needs omfiles, s3fs, scipy, pyproj, shapely 2.1+, and what the countries' own population-grid
+modules import (osmium, pyogrio, geopandas).
 
-Needs h5py, omfiles, s3fs, scipy, pyproj, shapely 2.1+ and osmium (imported by the population-grid module).
-
-Usage: python scripts/fetch_weather.py [--partial]   then python scripts/apply_weather.py
-       --partial scores whatever is cached, for a look before the download is done.
+Usage: python scripts/fetch_weather.py          every country, then writes weather.json
+       python scripts/fetch_weather.py nl       fetches one alone, to run several side by side
+       python scripts/fetch_weather.py nl --add replaces that country's values in weather.json
+       then python scripts/apply_weather.py and npm run build:data
 """
 from __future__ import annotations
 
-import io
 import json
 import sys
 import time
@@ -57,9 +68,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
-import h5py
 import numpy as np
-import requests
 import s3fs
 from omfiles import OmFileReader
 from pyproj import Transformer
@@ -73,219 +82,243 @@ CACHE = HERE / "cache" / "weather"
 OUT = HERE / "weather.json"
 YEARS = range(2021, 2026)
 MONTHS = range(4, 11)
-NGCD = ("https://thredds.met.no/thredds/fileServer/ngcd/version_26.09/{v}/type1/{d:%Y}/{d:%m}/"
-        "NGCD_{v}_type1_version_26.09_{d:%Y%m%d}.nc")
-# ERA5's rows and columns over the three countries (54-72 N, 4-32 E), as Open-Meteo counts them.
-ERA_ROWS, ERA_COLS = np.arange(576, 649), np.arange(736, 849)
+SEASON = 214  # days from 1 April to 31 October
+S3 = "openmeteo/data"
+MODEL = f"{S3}/ecmwf_ifs"
+LINES = 1280  # O1280: latitude lines from pole to equator, 20 cells on the first, 4 more on each next
+MAX_SHORE_KM = 30  # further than this from the model's land, no value
+LAPSE = 0.0065  # C per metre
+# What the model gets evenly wrong against stations (see above).
 SUN_BIAS = 1.12
-MAX_SHORE_M = 15_000  # a point on the grid's sea takes the nearest land cell this close
+HIGH_BIAS = 0.9  # C
+DRIZZLE = 0.8  # mm a day
 
-session = requests.Session()
-
-
-def request(url: str, headers: dict | None = None, status: int = 200) -> requests.Response:
-    for attempt in range(6):
-        try:
-            r = session.get(url, headers=headers, timeout=90)
-            if r.status_code == status:
-                return r
-            why = r.status_code
-        except requests.RequestException as e:
-            why = e
-        time.sleep(2 ** attempt)
-    raise SystemExit(f"{url}: {why}")
+# {country: the build inputs holding its areas}. A new country is one line here and one in
+# population_cells().
+COUNTRIES = {
+    "fi": ["metro_neighborhoods.geojson"],
+    "se": ["se_deso.geojson", "se_regso.geojson"],
+    "no": ["no_tracts.geojson"],
+    "nl": ["nl_wijken.geojson"],
+    "ie": ["ie_eds.geojson"],
+}
+fs = s3fs.S3FileSystem(anon=True, config_kwargs={"max_pool_connections": 40})
 
 
-def home_points() -> dict[str, tuple[float, float]]:
-    """{area id: (x, y)} in EPSG:3035, where the area's residents are."""
-    path = CACHE / "points.json"
+def population_cells(country: str) -> tuple[list, int]:
+    """(x, y, residents) of the national population grid and its EPSG code."""
+    sys.path[:0] = [str(HERE / d) for d in ("se", "no", "nl", "ie")]
+    if country == "fi":
+        path = HERE / "cache" / "population_grid_1km.json"
+        if not path.exists():
+            raise SystemExit("Run scripts/fetch_population_grid.py first")
+        return json.loads(path.read_text())["cells"], 3067
+    if country == "se":
+        import fetch_se_water_proximity
+        return fetch_se_water_proximity.population_grid(), 3006
+    if country == "no":
+        import fetch_no_layers
+        return fetch_no_layers.population_grid(), 25833
+    if country == "nl":
+        import fetch_nl_layers
+        return fetch_nl_layers.population_grid(), 28992
+    if country == "ie":  # the CSO's small areas, at a point inside each: finer than a 1 km grid
+        import fetch_ie_layers
+        return fetch_ie_layers.residents(), 2157
+    raise SystemExit(f"{country}: no population grid")
+
+
+def home_points(country: str) -> dict[str, tuple[float, float]]:
+    """{area id: (lon, lat)}: where the area's residents are."""
+    path = CACHE / f"points_{country}.json"
     if path.exists():
         return {k: tuple(v) for k, v in json.loads(path.read_text()).items()}
-    sys.path[:0] = [str(HERE / "se"), str(HERE / "no")]
-    import fetch_no_layers
-    import fetch_se_water_proximity
-    fi = HERE / "cache" / "population_grid_1km.json"
-    if not fi.exists():
-        raise SystemExit("Run scripts/fetch_population_grid.py first")
-    grids = [
-        (["metro_neighborhoods.geojson"], json.loads(fi.read_text())["cells"], 3067),
-        (["se_deso.geojson", "se_regso.geojson"], fetch_se_water_proximity.population_grid(), 3006),
-        (["no_tracts.geojson"], fetch_no_layers.population_grid(), 25833),
-    ]
-    to_laea = Transformer.from_crs(4326, 3035, always_xy=True).transform
-    out: dict[str, tuple[float, float]] = {}
-    for files, cells, epsg in grids:
-        c = np.array(cells, float)
-        x, y = Transformer.from_crs(epsg, 3035, always_xy=True).transform(c[:, 0], c[:, 1])
-        pop, tree = c[:, 2], STRtree(points(x, y))
-        for file in files:
-            for f in json.loads((DATA / file).read_text())["features"]:
-                poly = transform(shape(f["geometry"]), to_laea, interleaved=False).buffer(0)
-                i = tree.query(poly, predicate="contains")
-                if len(i):
-                    cx, cy = np.average(x[i], weights=pop[i]), np.average(y[i], weights=pop[i])
-                    j = i[np.argmin((x[i] - cx) ** 2 + (y[i] - cy) ** 2)]
-                    out[f["properties"]["pno"]] = (round(x[j]), round(y[j]))
-                else:
-                    p = poly.representative_point()
-                    out[f["properties"]["pno"]] = (round(p.x), round(p.y))
+    cells, epsg = population_cells(country)
+    c = np.array(cells, float)
+    x, y, pop, tree = c[:, 0], c[:, 1], c[:, 2], STRtree(points(c[:, 0], c[:, 1]))
+    project = Transformer.from_crs(4326, epsg, always_xy=True).transform
+    back = Transformer.from_crs(epsg, 4326, always_xy=True).transform
+    out = {}
+    for file in COUNTRIES[country]:
+        for f in json.loads((DATA / file).read_text())["features"]:
+            poly = transform(shape(f["geometry"]), project, interleaved=False).buffer(0)
+            i = tree.query(poly, predicate="contains")
+            if len(i):
+                cx, cy = np.average(x[i], weights=pop[i]), np.average(y[i], weights=pop[i])
+                j = i[np.argmin((x[i] - cx) ** 2 + (y[i] - cy) ** 2)]
+                px, py = x[j], y[j]
+            else:
+                p = poly.representative_point()
+                px, py = p.x, p.y
+            lon, lat = back(px, py)
+            out[f["properties"]["pno"]] = (round(lon, 5), round(lat, 5))
     path.write_text(json.dumps(out))
     return out
 
 
-def days() -> list[date]:
-    """Every day of the season, every 16th first, so a run cut short still spans all years."""
-    all_days = [date(y, 4, 1) + timedelta(n) for y in YEARS for n in range(214)]
-    return [d for k in range(16) for d in all_days[k * 5 % 16::16]]
+def elevations(country: str, lon: np.ndarray, lat: np.ndarray) -> np.ndarray:
+    """Metres above sea level at each point (Copernicus DEM, 90 m)."""
+    path = CACHE / f"dem_{country}.npy"
+    if path.exists():
+        return np.load(path)
+    readers = {b: OmFileReader.from_fsspec(fs, f"{S3}/copernicus_dem90/static/lat_{b}.om")
+               for b in np.unique(np.floor(lat).astype(int)).tolist()}
+
+    def one(p):
+        band = int(np.floor(p[1]))
+        r = readers[band]
+        row = min(int((p[1] - band) * r.shape[0]), r.shape[0] - 1)
+        col = int((p[0] + 180) / 360 * r.shape[1])
+        return float(r[row:row + 1, col:col + 1][0, 0])
+
+    with ThreadPoolExecutor(32) as pool:
+        dem = np.array(list(pool.map(one, zip(lon, lat))))
+    np.save(path, dem)
+    return dem
 
 
-class RemoteFile(io.RawIOBase):
-    """A file read over HTTP in ranges. Nine tenths of an NGCD file is the same lat/lon grid
-    every day; h5py asks only for the parts it needs, ~1.5 MB of 10."""
-
-    def __init__(self, url: str, ahead: list[tuple[int, int]]):
-        self.url, self.pos, self.parts, self.size = url, 0, [], 0
-        for a, b in ahead:
-            self.fetch(a, b)
-
-    def fetch(self, a: int, b: int) -> None:
-        r = request(self.url, {"Range": f"bytes={a}-{b - 1}"}, 206)
-        self.size = int(r.headers["Content-Range"].split("/")[1])
-        self.parts.append((a, r.content))
-
-    def readable(self): return True
-    def seekable(self): return True
-    def tell(self): return self.pos
-
-    def seek(self, n, whence=0):
-        self.pos = n + (0, self.pos, self.size)[whence]
-        return self.pos
-
-    def readinto(self, buf):
-        n = min(len(buf), self.size - self.pos)
-        if n <= 0:
-            return 0
-        for _ in range(2):
-            for a, data in self.parts:
-                if a <= self.pos and self.pos + n <= a + len(data):
-                    buf[:n] = data[self.pos - a:self.pos - a + n]
-                    self.pos += n
-                    return n
-            self.fetch(self.pos, min(self.size, self.pos + max(n, 1 << 17)))
-        raise OSError(f"{self.url}: short read")
+def grid() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """(lat, lon, height) of every cell, north to south; height is under -900 at sea."""
+    path = CACHE / "ifs_grid.npy"
+    if not path.exists():
+        per_line = 20 + 4 * np.minimum(np.arange(2 * LINES), 2 * LINES - 1 - np.arange(2 * LINES))
+        step = 180 / (2 * LINES + 0.5)
+        lat = np.repeat((LINES - 1 - np.arange(2 * LINES)) * step + step / 2, per_line)
+        lon = np.concatenate([np.arange(n) * 360 / n for n in per_line])
+        height = OmFileReader.from_fsspec(fs, f"{MODEL}/static/HSURF.om")[0:1, :][0]
+        np.save(path, np.stack([lat, np.where(lon >= 180, lon - 360, lon), height]))
+    return tuple(np.load(path))
 
 
-# Where the values sit in the files; a miss only costs one more request.
-AHEAD = {"TX": [(0, 1 << 16), (6_250_000, 7_480_000)], "RR": [(0, 760_000), (6_860_000, 7_060_000)]}
+def nearest(lon: np.ndarray, lat: np.ndarray, land_only: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The four model cells nearest each point, their weights (inverse square of the distance)
+    and their heights. Temperature is read over land alone: the sea's is not the shore's."""
+    glat, glon, height = grid()
+    pad = 2
+    near = np.flatnonzero((glat > lat.min() - pad) & (glat < lat.max() + pad)
+                          & (glon > lon.min() - 2 * pad) & (glon < lon.max() + 2 * pad)
+                          & ((height > -900) | (not land_only)))
+    xyz = lambda la, lo: np.c_[np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)] * 6371  # noqa: E731
+    km, k = cKDTree(xyz(np.radians(glat[near]), np.radians(glon[near]))).query(xyz(np.radians(lat), np.radians(lon)), 4)
+    w = 1 / np.maximum(km, 1) ** 2
+    w[km[:, 0] > MAX_SHORE_KM] = np.nan
+    return near[k], w / w.sum(axis=1, keepdims=True), height[near[k]]
 
 
-def ngcd_grid(v: str, day: date) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    with h5py.File(RemoteFile(NGCD.format(v=v, d=day + timedelta(1)), AHEAD[v]), "r") as d:
-        want = (day - date(1900, 1, 1)).days + 0.25
-        if abs(d["time_bounds"][0][0] - want) > 0.01:
-            raise SystemExit(f"{v} {day}: the file covers another day ({d['time_bounds'][0]})")
-        grid = d[v][0]
-        return np.where(grid == d[v].attrs["_FillValue"], np.nan, grid).astype("f4"), d["X"][:], d["Y"][:]
+def hour_of(d: date) -> int:
+    return (d - date(1970, 1, 1)).days * 24
 
 
-def fetch_ngcd(pts: np.ndarray) -> None:
-    idx_path = CACHE / "cells.npy"
-    if not idx_path.exists():
-        grid, gx, gy = ngcd_grid("TX", days()[0])
-        r, c = np.nonzero(np.isfinite(grid))
-        dist, k = cKDTree(np.c_[gx[c], gy[r]]).query(pts)
-        print(f"cells: {np.sum(dist > 1000)} points off the grid's land, furthest {dist.max():.0f} m", flush=True)
-        far = dist > MAX_SHORE_M
-        idx = np.where(far, -1, r[k] * grid.shape[1] + c[k])
-        np.save(idx_path, idx)
-    idx = np.load(idx_path)
-    todo = [(v, d) for d in days() for v in ("TX", "RR") if not (CACHE / f"{v}_{d}.npy").exists()]
-    t0 = time.time()
-    for n, (v, d) in enumerate(todo, 1):
-        grid = ngcd_grid(v, d)[0].ravel()
-        out = CACHE / f"{v}_{d}.npy"
-        tmp = out.with_suffix(".tmp.npy")
-        np.save(tmp, np.where(idx < 0, np.nan, grid[idx]))
-        tmp.replace(out)
-        if n % 50 == 0:
-            print(f"NGCD {n}/{len(todo)}  {(time.time() - t0) / n:.1f} s each", flush=True)
+def pieces(year: int) -> list[tuple[str, int, int]]:
+    """(file, first hour, end hour) covering the season and a day on each side."""
+    a, b = hour_of(date(year, 3, 31)), hour_of(date(year, 11, 2))
+    if year <= 2022:  # a file a year up to here, then one per 21 days
+        first = hour_of(date(year, 1, 1))
+        return [(f"year_{year}", first, a, b)]
+    return [(f"chunk_{n}", n * 504, max(a, n * 504), min(b, (n + 1) * 504)) for n in range(a // 504, (b - 1) // 504 + 1)]
+
+
+def hourly(var: str, cells: np.ndarray, year: int) -> np.ndarray:
+    """(cells, hours) from 31 March to 1 November, UTC. `cells` is sorted."""
+    files = pieces(year)
+    out = np.full((len(cells), files[-1][3] - files[0][2]), np.nan, "f4")
+    readers = {f[0]: OmFileReader.from_fsspec(fs, f"{MODEL}/{var}/{f[0]}.om") for f in files}
+    runs = np.split(np.arange(len(cells)), np.flatnonzero(np.diff(cells) > 60) + 1)
+    jobs = [(f, i) for f in files for i in runs]
+
+    def read(job):
+        (name, start, a, b), i = job
+        lo = int(cells[i[0]])
+        for attempt in range(5):
+            try:
+                block = readers[name][0:1, lo:int(cells[i[-1]]) + 1, a - start:b - start]
+                break
+            except Exception as e:  # noqa: BLE001 - the reader's own error types vary
+                if attempt == 4:
+                    raise SystemExit(f"{var} {name}: {e}") from e
+                time.sleep(2 ** attempt)
+        out[i, a - files[0][2]:b - files[0][2]] = block.reshape(-1, b - a)[cells[i] - lo]
+
+    with ThreadPoolExecutor(40) as pool:
+        list(pool.map(read, jobs))
+    return out
 
 
 def sin_altitude(lat: np.ndarray, lon: np.ndarray, hours: np.ndarray) -> np.ndarray:
-    """Sine of the sun's height, (hours, lat, lon); hours since 1970."""
+    """Sine of the sun's height, (cells, hours); hours since 1970."""
     n = hours / 24 - 10957.5
     g = np.radians((357.528 + 0.9856003 * n) % 360)
     lam = np.radians((280.46 + 0.9856474 * n) % 360 + 1.915 * np.sin(g) + 0.02 * np.sin(2 * g))
     eps = np.radians(23.439)
-    dec = np.arcsin(np.sin(eps) * np.sin(lam))[:, None, None]
+    dec = np.arcsin(np.sin(eps) * np.sin(lam))
     ra = np.arctan2(np.cos(eps) * np.sin(lam), np.cos(lam))
-    gmst = np.radians((18.697374558 + 24.06570982441908 * n) % 24 * 15)
-    h = (gmst - ra)[:, None, None] + np.radians(lon)[None, None, :]
-    la = np.radians(lat)[None, :, None]
+    h = np.radians((18.697374558 + 24.06570982441908 * n) % 24 * 15) - ra + np.radians(lon)[:, None]
+    la = np.radians(lat)[:, None]
     return np.sin(la) * np.sin(dec) + np.cos(la) * np.cos(dec) * np.cos(h)
 
 
-def sunny_share(direct: np.ndarray, hours: np.ndarray) -> np.ndarray:
-    """Share of each hour with sunshine, from ERA5's direct radiation on the level (W/m2,
-    mean of the hour ending at `hours`)."""
-    lat, lon = ERA_ROWS / 4 - 90, ERA_COLS / 4 - 180
+def sunny_minutes(direct: np.ndarray, lat: np.ndarray, lon: np.ndarray, hours: np.ndarray) -> np.ndarray:
+    """Minutes of sunshine in each hour, from the direct radiation on the level (W/m2, mean of
+    the hour ending at `hours`) against a clear sky's."""
     sines = np.stack([sin_altitude(lat, lon, hours - m / 60) for m in (5, 15, 25, 35, 45, 55)])
     up = (sines > np.sin(np.radians(3))).mean(axis=0)
     height = np.maximum(np.clip(sines, 0, None).mean(axis=0), 0.02)
     clear = 1353 * 0.7 ** ((1 / np.maximum(height, 0.05)) ** 0.678)  # Meinel, facing the sun
-    return up * np.clip(direct / height / (0.9 * clear), 0, 1) / SUN_BIAS
+    return 60 * up * np.clip(direct / height / (0.9 * clear), 0, 1) / SUN_BIAS
 
 
-def era_files() -> dict[str, int]:
-    """{file: its first hour since 1970}. Whole years up to 2021, then 21-day pieces."""
-    hour = lambda d: (d - date(1970, 1, 1)).days * 24  # noqa: E731
-    out = {}
-    for y in YEARS:
-        if y <= 2021:
-            out[f"year_{y}"] = hour(date(y, 1, 1))
-        else:
-            for n in range(hour(date(y, 4, 1)) // 504, hour(date(y, 10, 31)) // 504 + 1):
-                out[f"chunk_{n}"] = n * 504
-    return out
+def daily(country: str, var: str, cells: np.ndarray) -> np.ndarray:
+    """(cells, days of all seasons): the high, the rain or the minutes of sun of each local day,
+    the hour being the sun's (longitude / 15) rather than the clock's."""
+    path = CACHE / f"{var}_{country}.npy"
+    if path.exists():
+        return np.load(path)
+    lat, lon = (g[cells] for g in grid()[:2])
+    offset = np.round(lon / 15).astype(int)
+    out = []
+    for year in YEARS:
+        x = hourly(var, cells, year)
+        if var == "direct_radiation":
+            first = hour_of(date(year, 3, 31))
+            x = sunny_minutes(x, lat, lon, first + np.arange(x.shape[1], dtype=float))
+        # 1 April, 01:00 local to 24:00 local: each value is the hour that ends there.
+        take = 25 - offset[:, None] + np.arange(SEASON * 24)[None, :]
+        x = np.take_along_axis(x, take, axis=1).reshape(len(cells), SEASON, 24)
+        out.append(x.max(axis=2) if var == "temperature_2m" else x.sum(axis=2))
+        print(f"{country} {var} {year}", flush=True)
+    result = np.concatenate(out, axis=1)
+    np.save(path, result)
+    return result
 
 
-def fetch_sun() -> None:
-    """Minutes of sunshine per UTC day and ERA5 cell -> one array per file."""
-    fs = s3fs.S3FileSystem(anon=True, config_kwargs={"max_pool_connections": 32})
-    for n, (name, start) in enumerate(era_files().items(), 1):
-        path = CACHE / f"sun_{name}.npy"
-        if path.exists():
-            continue
-        reader = OmFileReader.from_fsspec(fs, f"openmeteo/data/copernicus_era5/direct_radiation/{name}.om")
-        row = lambda r: reader[r:r + 1, ERA_COLS[0]:ERA_COLS[-1] + 1, :][0]  # noqa: B023, E731
-        with ThreadPoolExecutor(32) as pool:
-            direct = np.stack(list(pool.map(row, ERA_ROWS)))  # lat, lon, hour
-        if not np.isfinite(direct).all():
-            raise SystemExit(f"ERA5 {name}: holes in the radiation")
-        hours = start + np.arange(direct.shape[2], dtype=float)
-        minutes = 60 * sunny_share(direct.transpose(2, 0, 1), hours)
-        np.save(path, minutes.reshape(-1, 24, *minutes.shape[1:]).sum(axis=1).astype("f4"))
-        print(f"ERA5 {n}/{len(era_files())}", flush=True)
+def at_points(country: str, var: str, cells: np.ndarray, weights: np.ndarray, shift=0.0) -> np.ndarray:
+    """(points, days): the cells around each point, weighted; `shift` is added per cell."""
+    unique, index = np.unique(cells, return_inverse=True)
+    values, index = daily(country, var, unique), index.reshape(cells.shape)
+    shift = np.broadcast_to(shift, weights.shape)
+    return sum((values[index[:, k]] + shift[:, k, None]) * weights[:, k, None] for k in range(4))
 
 
-def load_sun(lat: np.ndarray, lon: np.ndarray) -> dict[date, np.ndarray]:
-    """{day: minutes of sunshine at each point}, between the four nearest cells."""
-    y, x = (lat + 90) * 4 - ERA_ROWS[0], (lon + 180) * 4 - ERA_COLS[0]
-    y0, x0 = y.astype(int), x.astype(int)
-    fy, fx = y - y0, x - x0
-    out = {}
-    for name, start in era_files().items():
-        for i, g in enumerate(np.load(CACHE / f"sun_{name}.npy")):
-            out[date(1970, 1, 1) + timedelta(start // 24 + i)] = (
-                (g[y0, x0] * (1 - fx) + g[y0, x0 + 1] * fx) * (1 - fy)
-                + (g[y0 + 1, x0] * (1 - fx) + g[y0 + 1, x0 + 1] * fx) * fy)
-    return out
+def season_days() -> list[date]:
+    return [date(y, 4, 1) + timedelta(n) for y in YEARS for n in range(SEASON)]
 
 
-def day_minutes(lat: np.ndarray, day: date) -> np.ndarray:
-    """Minutes from sunrise to sunset."""
-    dec = np.radians(23.44) * np.sin(2 * np.pi * (day.timetuple().tm_yday - 81) / 365.25)
-    la = np.radians(lat)
+def country_days(country: str) -> tuple[list[str], np.ndarray, tuple[np.ndarray, np.ndarray, np.ndarray]]:
+    """Area ids, latitudes, and the model's own (high, rain, minutes of sun) as (areas, days)."""
+    home = home_points(country)
+    lon, lat = np.array(list(home.values())).T
+    cells, w, height = nearest(lon, lat, land_only=True)
+    lift = (height - elevations(country, lon, lat)[:, None]) * LAPSE
+    tx = at_points(country, "temperature_2m", cells, w, lift)
+    cells, w, _ = nearest(lon, lat, land_only=False)
+    return list(home), lat, (tx, at_points(country, "precipitation", cells, w),
+                             at_points(country, "direct_radiation", cells, w))
+
+
+def day_minutes(lat: np.ndarray, days: list[date]) -> np.ndarray:
+    """Minutes from sunrise to sunset, (areas, days)."""
+    dec = np.radians(23.44) * np.sin(2 * np.pi * (np.array([d.timetuple().tm_yday for d in days]) - 81) / 365.25)
+    la = np.radians(lat)[:, None]
     cos_h = (np.sin(np.radians(-0.833)) - np.sin(la) * np.sin(dec)) / (np.cos(la) * np.cos(dec))
     return 1440 * np.arccos(np.clip(cos_h, -1, 1)) / np.pi
 
@@ -298,55 +331,41 @@ def day_score(tx, rr, sun_share):
     return 100 * warmth * dryness * sun
 
 
+def score_country(country: str) -> dict[str, dict]:
+    ids, lat, (tx, rr, minutes) = country_days(country)
+    tx, rr = tx + HIGH_BIAS, np.maximum(0, rr - DRIZZLE)
+    days = season_days()
+    share = np.clip(minutes / day_minutes(lat, days), 0, 1)
+    ok = np.isfinite(tx) & np.isfinite(rr) & np.isfinite(minutes)
+    month = np.array([d.month for d in days])
+    a_year = lambda x: np.where(ok, x, 0).sum(axis=1) / len(YEARS)  # noqa: E731
+    score = np.where(ok, day_score(tx, rr, share), 0)
+    fine, sun, rain = a_year((tx >= 18) & (rr < 1) & (share >= 0.5)), a_year(minutes / 60), a_year(rr >= 1)
+    months = np.stack([score[:, month == m].mean(axis=1) for m in MONTHS], axis=1)
+    good = ok.all(axis=1)
+    print(f"{country}: {good.sum()} of {len(ids)} areas scored; without: {[a for a, g in zip(ids, good) if not g][:20]}")
+    print("  score 0/2/25/50/75/98/100 %:", np.percentile(score[good].mean(axis=1), [0, 2, 25, 50, 75, 98, 100]).round(1))
+    if good.mean() < 0.98:
+        raise SystemExit(f"{country}: too many areas without a score; nothing written")
+    return {a: {"score": round(float(score[i].mean()), 1), "fine": round(float(fine[i])), "sun": round(float(sun[i])),
+                "rain": round(float(rain[i])), "months": [round(float(x)) for x in months[i]]}
+            for i, a in enumerate(ids) if good[i]}
+
+
 def main() -> None:
     CACHE.mkdir(parents=True, exist_ok=True)
-    partial = "--partial" in sys.argv
-    home = home_points()
-    ids, pts = list(home), np.array(list(home.values()), float)
-    print(f"{len(ids)} areas", flush=True)
-    if not partial:
-        fetch_sun()
-        fetch_ngcd(pts)
-
-    lon, lat = Transformer.from_crs(3035, 4326, always_xy=True).transform(pts[:, 0], pts[:, 1])
-    suns = load_sun(lat, lon)
-
-    # Per calendar month: sums and how many days had all three figures.
-    n = np.zeros((len(MONTHS), len(ids)))
-    total, fine, rain, sunny = (np.zeros_like(n) for _ in range(4))
-    for d in days():
-        files = [CACHE / f"{v}_{d}.npy" for v in ("TX", "RR")]
-        if partial and not all(p.exists() for p in files):
-            continue
-        tx, rr = np.load(files[0]) - 273.15, np.load(files[1])
-        minutes = suns[d]
-        ok = np.isfinite(tx) & np.isfinite(rr) & np.isfinite(minutes)
-        share = np.clip(minutes / day_minutes(lat, d), 0, 1)
-        m = d.month - MONTHS[0]
-        n[m] += ok
-        total[m] += np.where(ok, day_score(tx, rr, share), 0)
-        fine[m] += ok & (tx >= 18) & (rr < 1) & (share >= 0.5)
-        rain[m] += ok & (rr >= 1)
-        sunny[m] += np.where(ok, minutes / 60, 0)
-
-    length = np.array([30, 31, 30, 31, 31, 30, 31])[:, None]
-    need = 0.3 if partial else 0.9
-    good = (n >= need * length * len(YEARS)).all(axis=0)
-    per_month = lambda s: s / np.maximum(n, 1)  # noqa: E731
-    year = lambda s: (per_month(s) * length).sum(axis=0)  # noqa: E731
-    score, fine_y, rain_y, sun_y, months = year(total) / length.sum(), year(fine), year(rain), year(sunny), per_month(total)
-    values = {a: {"score": round(float(score[i]), 1), "fine": round(float(fine_y[i])), "sun": round(float(sun_y[i])),
-                  "rain": round(float(rain_y[i])), "months": [round(float(x)) for x in months[:, i]]}
-              for i, a in enumerate(ids) if good[i]}
-    print(f"{len(values)} of {len(ids)} areas scored; without: {[a for i, a in enumerate(ids) if not good[i]][:20]}")
-    print("score 0/2/25/50/75/98/100 %:", np.percentile(score[good], [0, 2, 25, 50, 75, 98, 100]).round(1))
-    if partial:
-        json.dump(values, open(CACHE / "partial.json", "w"))
-        return
-    if len(values) < 0.98 * len(ids):
-        raise SystemExit("Too many areas without a score; nothing written")
+    only = [a for a in sys.argv[1:] if a != "--add"]
+    if only:  # one or a few countries, to fetch several side by side
+        values = {a: v for c in only for a, v in score_country(c).items()}
+        if "--add" not in sys.argv:
+            return
+        ids = {f["properties"]["pno"] for c in only for n in COUNTRIES[c]
+               for f in json.loads((DATA / n).read_text())["features"]}
+        values |= {a: v for a, v in json.loads(OUT.read_text())["values"].items() if a not in ids}
+    else:
+        values = {a: v for c in COUNTRIES for a, v in score_country(c).items()}
     OUT.write_text(json.dumps({
-        "source": "MET Norway NGCD 26.09 (type 1, 1 km: TX, RR); Copernicus ERA5 via Open-Meteo (0.25 deg: direct radiation)",
+        "source": "ECMWF IFS analysis and short forecasts, 9 km, via Open-Meteo (temperature, precipitation, direct radiation)",
         "years": [YEARS[0], YEARS[-1]], "months": [MONTHS[0], MONTHS[-1]],
         "values": dict(sorted(values.items())),
     }, separators=(",", ":")) + "\n")

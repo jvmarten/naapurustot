@@ -16,7 +16,7 @@ available.
 | # | Country | Likely unit | Note |
 |---|---|---|---|
 | 1 | Netherlands | wijk, ~3,400 | **Done 2026-12-26** (`docs/NETHERLANDS_EXPANSION.md`) |
-| 2 | Denmark | parish | **Checked in part: income per kommune only with free data; StatBank was down** |
+| 2 | Denmark | parish | **Checked in part: education and work free by parish, income per kommune only; StatBank does not answer** |
 | 3 | Estonia | municipality, city district, town: ~127 | **Checked: very coarse; see below** |
 | 4 | United Kingdom | MSOA and equivalents, ~8,000–9,000 | **Next. Check begun; see below** |
 | 5 | Ireland | electoral division | **Done 2026-12-26** (`docs/IRELAND_EXPANSION.md`) |
@@ -40,12 +40,15 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
 
 - **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
   fetched by plain path, so a new region costs none. A new country still costs its registry entry,
-  colour stops and labels. 2,011 bytes of `BUDGET` are free after Ireland, which cost
-  2,502: colour stops, labels and its entry in `data_sources.json`, which ships in the bundle. The next
+  colour stops and labels. 1,886 bytes of `BUDGET` are free after Ireland, which cost
+  2,627: colour stops, labels and its entry in `data_sources.json`, which ships in the bundle. The next
   country has to make room first.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.
+- **Weather score.** Its source covers the world, so a new country needs only a line in
+  `scripts/fetch_weather.py`, its population grid and a check against its own weather stations
+  (CLAUDE.md → Weather score). The southern hemisphere needs its own season first.
 - **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
   Netherlands' 3,352 added about 12,000, Ireland's 3,420 about 10,500 (100,822 in all, budget 111,000).
 - **Area properties: done (2026-12-26).** One file per country (`public/data/region_properties/`).
@@ -125,19 +128,38 @@ answered without a key.
 - **Not checked:** unemployment by the definition used elsewhere, rent, school results, elections,
   accidents, and the licence of the CBS and police tables (the CC0 above is the map service's).
 
-### Denmark: StatBank down, and no free parish income
+### Denmark: education and work free by parish, income not
 
-- **The servers did not answer.** `api.statbank.dk`, `dst.dk` and `rkr.statistikbank.dk` reset
-  the connection from the cloud container and gave HTTP 503 to a second fetcher. StatBank did
-  not load for the owner either, so it looks like an outage; try again later. The address API `api.dataforsyningen.dk` answered 401: it
-  needs a token. What follows comes from search results, not from the tables themselves.
-- **Free by parish:** population by sex and age, and church membership (`SOGN1`, `KM1`, `KM5`).
-- **Sold, so not used:** households, income, socio-economic status, education and car access by
-  parish (*Nøgletal på sogne*).
-- **Home prices by postal code** exist (Finans Danmark). An analysis by Bolius had enough sales in
-  430 of 603 postal codes. The current table and its terms were not read.
-- **So:** income and education would be per kommune (98), as in Norway or worse. When StatBank
-  answers, read its table list for anything else free below the kommune before deciding.
+- **StatBank does not answer.** `api.statbank.dk`, `dst.dk` and `rkr.statistikbank.dk` reset the
+  connection from the cloud container, twice on 2026-12-26, and did not load for the owner. The
+  tables below were read as descriptions in the national data catalogue (datavejviser.dk; its CKAN
+  API is `datavejviser-ckan.digst.govcloud.dk/api/3/action/package_search`), **not as figures**:
+  suppression and the exact classes are unknown.
+- **Free below the kommune, CC BY 4.0:**
+
+| Data | Level | Table | Latest |
+|---|---|---|---|
+| Education, 15+ | parish | `KMST007A` | 2025 |
+| Socio-economic status, 15+ | parish | `KMSTA005` | 2025 |
+| Commuting, 15+ | parish | `KMSTA009` | 2025 |
+| Origin | parish | `KMSTA001` | 2026 |
+| Age and sex | parish; postal code | `SOGN1`; `POSTNR1`, `POSTNR2` | 2026 |
+| General election 2026 | polling area | `FV26TOTA` | 2026 |
+
+- **Most of the parish tables are also split by church membership**, so sum over it.
+- **Sold, so not used:** income and households by parish (*Nøgletal på sogne*). Free income is per
+  kommune (98).
+- **Home prices by postal code:** Finans Danmark's m² prices, hidden under five sales. Quoting with
+  the source named is allowed; full reuse terms were not found.
+- **Without StatBank:** Eurostat's 2021 census grid (GISCO, `Eurostat_Census-GRID_2021_V2.2.zip`)
+  downloads and has residents, three age groups, employed persons and birthplace (Denmark, other
+  EU, elsewhere) for 38,842 populated 1 km cells in Denmark.
+- **Boundaries:** parishes, postal codes and polling areas are listed as CC BY 4.0, not
+  downloaded. `api.dataforsyningen.dk` answers 401 without a token.
+- **Looked at, no use:** opendata.dk (single cities, nothing national by parish), danmarkstat.dk
+  (98 kommuner, mostly from StatBank), openlanddata.com (farmland and lakes).
+- **So:** feasible, like Norway but with education and work by parish. Next: read the tables when
+  StatBank answers, and download the parish boundaries.
 
 ### Estonia: open data, but about 127 areas
 
@@ -161,7 +183,16 @@ boundary file.
 - **So:** cheap to add but coarser than the postal-code minimum in `CLAUDE.md`. It needs either a
   decision to accept that, or free settlement-level figures that this check did not find.
 
+### The "Stat" sites (danmarkstat.dk and its sisters)
+
+One publisher's sites for 14 countries, at municipality level or similar (Ireland 166 electoral
+areas, UK 361 local authorities): too coarse to use, but each has a `/sources/` page that names the
+national tables. Leads from them for the countries already on the map, none of them a layer today:
+
+- Netherlands: home energy use, from CBS's wijk and buurt table (`86165NED`, 2025).
+- Finland: cars (`11ic`) and debtors (`137z`), used there per municipality.
+
 ### What this means for the order
 
 The Netherlands and Ireland are done. The United Kingdom is next, then Belgium if its files can
-be had. Without paid data Denmark and Estonia are both coarse.
+be had. Denmark follows once StatBank answers; Estonia is coarse.

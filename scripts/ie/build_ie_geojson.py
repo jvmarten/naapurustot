@@ -35,6 +35,7 @@ from build_se_geojson import (  # noqa: E402
     OSM_SERVICES, SE_NOISE_BACKGROUND_DB, SE_NOISE_LOWEST_ZONE_DB, add_walkability, finnish_areas, pct, ratio,
     round_coords, services, simplified_geometry, write_outlines,
 )
+from weather_props import load_weather, weather_props  # noqa: E402
 
 OUT = ROOT / "public" / "data" / "ie_eds.geojson"
 REGIONS_TS = ROOT / "src" / "utils" / "regionsIe.ts"
@@ -85,6 +86,7 @@ def main() -> None:
         light, noise = load("light_ie.json")["values"], load("noise_ie.json")["values"]
         transit, election = load("transit_ie.json")["values"], load("election_ie.json")["values"]
 
+    weather = load_weather()
     geoms = simplified_geometry(HERE / "cache" / "ie_raw.geojson")
     if set(geoms) != set(divisions):
         raise SystemExit("simplified geometry and division list disagree")
@@ -146,6 +148,7 @@ def main() -> None:
             props["light_pollution"] = light.get(a)
             props["noise_pollution"] = noise.get(a)
             props["noise_floor_db"] = SE_NOISE_LOWEST_ZONE_DB if noise.get(a) == SE_NOISE_BACKGROUND_DB else None
+            props.update(weather_props(weather, a))
         features.append({"type": "Feature", "properties": props,
                          "geometry": {"type": geom["type"], "coordinates": round_coords(geom["coordinates"])}})
     if not base:

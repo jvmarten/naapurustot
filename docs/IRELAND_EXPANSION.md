@@ -18,7 +18,7 @@ different and why. Northern Ireland belongs to the United Kingdom's statistics a
 | Level | Metrics |
 |---|---|
 | Division | residents, age, sex, country of birth, households, income, education, work, tenure, house type, building age, population change |
-| Measured on the division | services, schools, stops, transit, air, canopy, noise, light, water |
+| Measured on the division | services, schools, stops, transit, air, canopy, noise, light, water, weather |
 | Local electoral area, 166 (`is_proxy: true`) | sale price, new homes |
 | Garda station area, 563 (`is_proxy: true`) | crime |
 | Constituency, 43 (`is_proxy: true`) | election |
@@ -45,11 +45,16 @@ Each has a panel or legend note (`note.ie_*`).
   takes 90 minutes or more, or there is none on a weekday morning.
 - **Noise** is the EPA's 2022 map: major roads and the Dublin, Cork and Limerick areas.
 
+- **Weather score** uses the constants of the other countries, nothing refitted. Highs at six
+  stations (GHCN): −0.3 to +0.9 °C. Days of 1 mm or more at nine: right on average, up to 14 a
+  season off. Sunshine at four stations, 2021–22 (CSO `MTM03`): 0.98 to 1.08 of the measured hours, but
+  1.19 at Dublin airport, so Dublin's coast may score a little too high. Met Éireann's own daily files
+  did not answer from the container.
+
 ## Left out
 
 - **Daycare, rent, jobs, low income, projection, crime change, broadband, party shares:** no free
   source below the county was found, or none was checked closely enough to publish.
-- **Weather score:** its grid does not reach Ireland.
 - **The profile page's tabs that ask Finnish sources,** as in the other countries.
 
 ## The index's safety level is too kind
@@ -77,5 +82,5 @@ Raw downloads go to `scripts/ie/cache/` (not committed).
 
 ## Measured on landing (2026-12-26)
 
-Map JS 356,187 → 358,689 B gzipped (budget 360,700, not raised). Page tree 90,294 → 100,822 files,
+Map JS 356,187 → 358,814 B gzipped (budget 360,700, not raised). Page tree 90,294 → 100,822 files,
 1,743 MB before the card PNGs.

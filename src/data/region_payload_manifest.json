@@ -1,1089 +1,1089 @@
 {
   "total": {
     "regions": 291,
-    "topojson_bytes": 33998798,
-    "gzip_bytes": 10956758,
+    "topojson_bytes": 34279784,
+    "gzip_bytes": 11013400,
     "feature_count": 14700
   },
   "regions": {
     "aanekoski": {
-      "topojson_bytes": 44482,
-      "gzip_bytes": 14865,
+      "topojson_bytes": 44474,
+      "gzip_bytes": 14885,
       "feature_count": 20
     },
     "aboland_turunmaa": {
-      "topojson_bytes": 940016,
-      "gzip_bytes": 255735,
+      "topojson_bytes": 940025,
+      "gzip_bytes": 255775,
       "feature_count": 31
     },
     "alands_landsbygd": {
-      "topojson_bytes": 326653,
-      "gzip_bytes": 96299,
+      "topojson_bytes": 326681,
+      "gzip_bytes": 96307,
       "feature_count": 18
     },
     "alands_skargard": {
-      "topojson_bytes": 355234,
-      "gzip_bytes": 101692,
+      "topojson_bytes": 355242,
+      "gzip_bytes": 101721,
       "feature_count": 13
     },
     "etela_pirkanmaa": {
       "topojson_bytes": 51146,
-      "gzip_bytes": 17366,
+      "gzip_bytes": 17348,
       "feature_count": 22
     },
     "forssa": {
-      "topojson_bytes": 49369,
-      "gzip_bytes": 16879,
+      "topojson_bytes": 49379,
+      "gzip_bytes": 16864,
       "feature_count": 22
     },
     "haapavesi_siikalatva": {
-      "topojson_bytes": 39766,
-      "gzip_bytes": 13061,
+      "topojson_bytes": 39770,
+      "gzip_bytes": 13030,
       "feature_count": 19
     },
     "hameenlinna": {
-      "topojson_bytes": 95807,
-      "gzip_bytes": 30694,
+      "topojson_bytes": 95801,
+      "gzip_bytes": 30659,
       "feature_count": 44
     },
     "helsinki_metro": {
-      "topojson_bytes": 902754,
-      "gzip_bytes": 259664,
+      "topojson_bytes": 902698,
+      "gzip_bytes": 259394,
       "feature_count": 296
     },
     "ie_carlow": {
-      "topojson_bytes": 68793,
-      "gzip_bytes": 24401,
+      "topojson_bytes": 71032,
+      "gzip_bytes": 25021,
       "feature_count": 54
     },
     "ie_cavan": {
-      "topojson_bytes": 129540,
-      "gzip_bytes": 43935,
+      "topojson_bytes": 133205,
+      "gzip_bytes": 44859,
       "feature_count": 89
     },
     "ie_clare": {
-      "topojson_bytes": 213095,
-      "gzip_bytes": 70078,
+      "topojson_bytes": 219385,
+      "gzip_bytes": 71706,
       "feature_count": 151
     },
     "ie_cork": {
-      "topojson_bytes": 530928,
-      "gzip_bytes": 165473,
+      "topojson_bytes": 547752,
+      "gzip_bytes": 169823,
       "feature_count": 411
     },
     "ie_donegal": {
-      "topojson_bytes": 272141,
-      "gzip_bytes": 89774,
+      "topojson_bytes": 278312,
+      "gzip_bytes": 91513,
       "feature_count": 149
     },
     "ie_dublin": {
-      "topojson_bytes": 266713,
-      "gzip_bytes": 81698,
+      "topojson_bytes": 279900,
+      "gzip_bytes": 84219,
       "feature_count": 322
     },
     "ie_galway": {
-      "topojson_bytes": 365635,
-      "gzip_bytes": 118176,
+      "topojson_bytes": 375257,
+      "gzip_bytes": 120463,
       "feature_count": 234
     },
     "ie_kerry": {
-      "topojson_bytes": 261197,
-      "gzip_bytes": 85518,
+      "topojson_bytes": 268059,
+      "gzip_bytes": 87431,
       "feature_count": 164
     },
     "ie_kildare": {
-      "topojson_bytes": 113243,
-      "gzip_bytes": 39006,
+      "topojson_bytes": 116917,
+      "gzip_bytes": 39886,
       "feature_count": 89
     },
     "ie_kilkenny": {
-      "topojson_bytes": 145186,
-      "gzip_bytes": 48541,
+      "topojson_bytes": 149834,
+      "gzip_bytes": 49766,
       "feature_count": 113
     },
     "ie_laois": {
-      "topojson_bytes": 124465,
-      "gzip_bytes": 42189,
+      "topojson_bytes": 128467,
+      "gzip_bytes": 43226,
       "feature_count": 97
     },
     "ie_leitrim": {
-      "topojson_bytes": 101553,
-      "gzip_bytes": 34673,
+      "topojson_bytes": 104539,
+      "gzip_bytes": 35525,
       "feature_count": 72
     },
     "ie_limerick": {
-      "topojson_bytes": 209906,
-      "gzip_bytes": 68433,
+      "topojson_bytes": 216971,
+      "gzip_bytes": 69988,
       "feature_count": 172
     },
     "ie_longford": {
-      "topojson_bytes": 71135,
-      "gzip_bytes": 25332,
+      "topojson_bytes": 73368,
+      "gzip_bytes": 25884,
       "feature_count": 54
     },
     "ie_louth": {
-      "topojson_bytes": 65188,
-      "gzip_bytes": 23839,
+      "topojson_bytes": 67060,
+      "gzip_bytes": 24444,
       "feature_count": 45
     },
     "ie_mayo": {
-      "topojson_bytes": 284282,
-      "gzip_bytes": 94083,
+      "topojson_bytes": 290561,
+      "gzip_bytes": 95737,
       "feature_count": 151
     },
     "ie_meath": {
-      "topojson_bytes": 134221,
-      "gzip_bytes": 45993,
+      "topojson_bytes": 138016,
+      "gzip_bytes": 47032,
       "feature_count": 92
     },
     "ie_monaghan": {
-      "topojson_bytes": 102766,
-      "gzip_bytes": 35315,
+      "topojson_bytes": 105651,
+      "gzip_bytes": 36096,
       "feature_count": 70
     },
     "ie_offaly": {
-      "topojson_bytes": 108184,
-      "gzip_bytes": 36725,
+      "topojson_bytes": 111729,
+      "gzip_bytes": 37616,
       "feature_count": 86
     },
     "ie_roscommon": {
-      "topojson_bytes": 143680,
-      "gzip_bytes": 47628,
+      "topojson_bytes": 148178,
+      "gzip_bytes": 48761,
       "feature_count": 109
     },
     "ie_sligo": {
-      "topojson_bytes": 119354,
-      "gzip_bytes": 40698,
+      "topojson_bytes": 122714,
+      "gzip_bytes": 41582,
       "feature_count": 80
     },
     "ie_tipperary": {
-      "topojson_bytes": 236290,
-      "gzip_bytes": 76938,
+      "topojson_bytes": 243468,
+      "gzip_bytes": 78770,
       "feature_count": 175
     },
     "ie_waterford": {
-      "topojson_bytes": 153132,
-      "gzip_bytes": 50298,
+      "topojson_bytes": 158436,
+      "gzip_bytes": 51768,
       "feature_count": 129
     },
     "ie_westmeath": {
-      "topojson_bytes": 129003,
-      "gzip_bytes": 42657,
+      "topojson_bytes": 133358,
+      "gzip_bytes": 43627,
       "feature_count": 106
     },
     "ie_wexford": {
-      "topojson_bytes": 163864,
-      "gzip_bytes": 54796,
+      "topojson_bytes": 168963,
+      "gzip_bytes": 56300,
       "feature_count": 124
     },
     "ie_wicklow": {
-      "topojson_bytes": 111905,
-      "gzip_bytes": 38737,
+      "topojson_bytes": 115293,
+      "gzip_bytes": 39856,
       "feature_count": 82
     },
     "imatra": {
-      "topojson_bytes": 101735,
-      "gzip_bytes": 29495,
+      "topojson_bytes": 101759,
+      "gzip_bytes": 29487,
       "feature_count": 37
     },
     "ita_lappi": {
-      "topojson_bytes": 205809,
-      "gzip_bytes": 40475,
+      "topojson_bytes": 205811,
+      "gzip_bytes": 40501,
       "feature_count": 62
     },
     "jakobstadsregionen": {
-      "topojson_bytes": 214687,
-      "gzip_bytes": 65683,
+      "topojson_bytes": 214683,
+      "gzip_bytes": 65688,
       "feature_count": 33
     },
     "jamsa": {
-      "topojson_bytes": 26790,
-      "gzip_bytes": 9719,
+      "topojson_bytes": 26796,
+      "gzip_bytes": 9724,
       "feature_count": 10
     },
     "jarviseutu": {
-      "topojson_bytes": 72338,
-      "gzip_bytes": 22476,
+      "topojson_bytes": 72340,
+      "gzip_bytes": 22481,
       "feature_count": 37
     },
     "joensuu": {
-      "topojson_bytes": 260710,
-      "gzip_bytes": 69719,
+      "topojson_bytes": 260724,
+      "gzip_bytes": 69794,
       "feature_count": 114
     },
     "joutsa": {
-      "topojson_bytes": 21343,
-      "gzip_bytes": 7815,
+      "topojson_bytes": 21342,
+      "gzip_bytes": 7818,
       "feature_count": 8
     },
     "jyvaskyla": {
-      "topojson_bytes": 149311,
-      "gzip_bytes": 46582,
+      "topojson_bytes": 149313,
+      "gzip_bytes": 46657,
       "feature_count": 68
     },
     "kajaani": {
       "topojson_bytes": 77568,
-      "gzip_bytes": 24725,
+      "gzip_bytes": 24723,
       "feature_count": 37
     },
     "kaustinen": {
       "topojson_bytes": 49643,
-      "gzip_bytes": 16354,
+      "gzip_bytes": 16334,
       "feature_count": 24
     },
     "kehys_kainuu": {
-      "topojson_bytes": 64919,
-      "gzip_bytes": 19196,
+      "topojson_bytes": 64921,
+      "gzip_bytes": 19236,
       "feature_count": 32
     },
     "kemi_tornio": {
-      "topojson_bytes": 161312,
-      "gzip_bytes": 48504,
+      "topojson_bytes": 161310,
+      "gzip_bytes": 48478,
       "feature_count": 48
     },
     "keski_karjala": {
-      "topojson_bytes": 64042,
-      "gzip_bytes": 20193,
+      "topojson_bytes": 64040,
+      "gzip_bytes": 20217,
       "feature_count": 26
     },
     "keuruu": {
-      "topojson_bytes": 27433,
-      "gzip_bytes": 9439,
+      "topojson_bytes": 27432,
+      "gzip_bytes": 9459,
       "feature_count": 11
     },
     "koillis_savo": {
-      "topojson_bytes": 35628,
-      "gzip_bytes": 11946,
+      "topojson_bytes": 35624,
+      "gzip_bytes": 11961,
       "feature_count": 16
     },
     "koillismaa": {
-      "topojson_bytes": 31102,
-      "gzip_bytes": 10865,
+      "topojson_bytes": 31100,
+      "gzip_bytes": 10861,
       "feature_count": 12
     },
     "kokkola": {
-      "topojson_bytes": 120739,
-      "gzip_bytes": 38087,
+      "topojson_bytes": 120735,
+      "gzip_bytes": 38072,
       "feature_count": 24
     },
     "kotka": {
-      "topojson_bytes": 337993,
-      "gzip_bytes": 98328,
+      "topojson_bytes": 337988,
+      "gzip_bytes": 98367,
       "feature_count": 59
     },
     "kouvola": {
-      "topojson_bytes": 102079,
-      "gzip_bytes": 31113,
+      "topojson_bytes": 102077,
+      "gzip_bytes": 31138,
       "feature_count": 49
     },
     "kuopio": {
       "topojson_bytes": 152962,
-      "gzip_bytes": 45863,
+      "gzip_bytes": 45903,
       "feature_count": 73
     },
     "kuusiokunnat": {
-      "topojson_bytes": 70090,
-      "gzip_bytes": 21986,
+      "topojson_bytes": 70098,
+      "gzip_bytes": 22004,
       "feature_count": 34
     },
     "lahti": {
       "topojson_bytes": 239595,
-      "gzip_bytes": 70980,
+      "gzip_bytes": 70951,
       "feature_count": 118
     },
     "lappeenranta": {
-      "topojson_bytes": 121060,
-      "gzip_bytes": 37509,
+      "topojson_bytes": 121057,
+      "gzip_bytes": 37513,
       "feature_count": 55
     },
     "loimaa": {
-      "topojson_bytes": 63512,
-      "gzip_bytes": 21158,
+      "topojson_bytes": 63520,
+      "gzip_bytes": 21118,
       "feature_count": 30
     },
     "lounais_pirkanmaa": {
-      "topojson_bytes": 52505,
-      "gzip_bytes": 17568,
+      "topojson_bytes": 52511,
+      "gzip_bytes": 17558,
       "feature_count": 24
     },
     "loviisa": {
-      "topojson_bytes": 189159,
-      "gzip_bytes": 59295,
+      "topojson_bytes": 189165,
+      "gzip_bytes": 59283,
       "feature_count": 26
     },
     "luoteis_pirkanmaa": {
-      "topojson_bytes": 38538,
-      "gzip_bytes": 13346,
+      "topojson_bytes": 38528,
+      "gzip_bytes": 13343,
       "feature_count": 17
     },
     "mariehamns_stad": {
-      "topojson_bytes": 10053,
+      "topojson_bytes": 10056,
       "gzip_bytes": 4190,
       "feature_count": 1
     },
     "mikkeli": {
-      "topojson_bytes": 157774,
-      "gzip_bytes": 47104,
+      "topojson_bytes": 157743,
+      "gzip_bytes": 47114,
       "feature_count": 76
     },
     "nivala_haapajarvi": {
       "topojson_bytes": 53995,
-      "gzip_bytes": 17882,
+      "gzip_bytes": 17874,
       "feature_count": 25
     },
     "nl_achterhoek": {
-      "topojson_bytes": 75877,
-      "gzip_bytes": 26988,
+      "topojson_bytes": 78315,
+      "gzip_bytes": 27453,
       "feature_count": 59
     },
     "nl_agglomeratie_haarlem": {
-      "topojson_bytes": 30506,
-      "gzip_bytes": 10822,
+      "topojson_bytes": 31892,
+      "gzip_bytes": 11092,
       "feature_count": 33
     },
     "nl_agglomeratie_leiden_en_bollenstreek": {
-      "topojson_bytes": 61289,
-      "gzip_bytes": 20549,
+      "topojson_bytes": 63944,
+      "gzip_bytes": 21035,
       "feature_count": 64
     },
     "nl_agglomeratie_s_gravenhage": {
-      "topojson_bytes": 74681,
-      "gzip_bytes": 24507,
+      "topojson_bytes": 78078,
+      "gzip_bytes": 25020,
       "feature_count": 82
     },
     "nl_alkmaar_en_omgeving": {
-      "topojson_bytes": 46831,
-      "gzip_bytes": 16025,
+      "topojson_bytes": 48935,
+      "gzip_bytes": 16407,
       "feature_count": 51
     },
     "nl_arnhem_nijmegen": {
-      "topojson_bytes": 124441,
-      "gzip_bytes": 40598,
+      "topojson_bytes": 129718,
+      "gzip_bytes": 41338,
       "feature_count": 128
     },
     "nl_delft_en_westland": {
-      "topojson_bytes": 25039,
-      "gzip_bytes": 9223,
+      "topojson_bytes": 26099,
+      "gzip_bytes": 9480,
       "feature_count": 25
     },
     "nl_delfzijl_en_omgeving": {
-      "topojson_bytes": 24167,
-      "gzip_bytes": 9031,
+      "topojson_bytes": 24983,
+      "gzip_bytes": 9214,
       "feature_count": 19
     },
     "nl_flevoland": {
-      "topojson_bytes": 95021,
-      "gzip_bytes": 30458,
+      "topojson_bytes": 99265,
+      "gzip_bytes": 31205,
       "feature_count": 103
     },
     "nl_groot_amsterdam": {
-      "topojson_bytes": 164908,
-      "gzip_bytes": 51047,
+      "topojson_bytes": 172808,
+      "gzip_bytes": 52138,
       "feature_count": 193
     },
     "nl_groot_rijnmond": {
-      "topojson_bytes": 184286,
-      "gzip_bytes": 57454,
+      "topojson_bytes": 192018,
+      "gzip_bytes": 58608,
       "feature_count": 189
     },
     "nl_het_gooi_en_vechtstreek": {
-      "topojson_bytes": 40283,
-      "gzip_bytes": 14638,
+      "topojson_bytes": 41813,
+      "gzip_bytes": 14919,
       "feature_count": 37
     },
     "nl_ijmond": {
-      "topojson_bytes": 39748,
-      "gzip_bytes": 14091,
+      "topojson_bytes": 41458,
+      "gzip_bytes": 14372,
       "feature_count": 41
     },
     "nl_kop_van_noord_holland": {
-      "topojson_bytes": 108681,
-      "gzip_bytes": 35186,
+      "topojson_bytes": 113140,
+      "gzip_bytes": 36085,
       "feature_count": 108
     },
     "nl_midden_limburg": {
-      "topojson_bytes": 77137,
-      "gzip_bytes": 26118,
+      "topojson_bytes": 80126,
+      "gzip_bytes": 26572,
       "feature_count": 72
     },
     "nl_midden_noord_brabant": {
-      "topojson_bytes": 131103,
-      "gzip_bytes": 41086,
+      "topojson_bytes": 136997,
+      "gzip_bytes": 41804,
       "feature_count": 143
     },
     "nl_noord_drenthe": {
-      "topojson_bytes": 72076,
-      "gzip_bytes": 24128,
+      "topojson_bytes": 74928,
+      "gzip_bytes": 24644,
       "feature_count": 69
     },
     "nl_noord_friesland": {
-      "topojson_bytes": 126672,
-      "gzip_bytes": 41090,
+      "topojson_bytes": 131078,
+      "gzip_bytes": 42042,
       "feature_count": 107
     },
     "nl_noord_limburg": {
-      "topojson_bytes": 76763,
-      "gzip_bytes": 25343,
+      "topojson_bytes": 80152,
+      "gzip_bytes": 25827,
       "feature_count": 82
     },
     "nl_noord_overijssel": {
-      "topojson_bytes": 118797,
-      "gzip_bytes": 37923,
+      "topojson_bytes": 123413,
+      "gzip_bytes": 38736,
       "feature_count": 113
     },
     "nl_noordoost_noord_brabant": {
-      "topojson_bytes": 112760,
-      "gzip_bytes": 36683,
+      "topojson_bytes": 117424,
+      "gzip_bytes": 37401,
       "feature_count": 113
     },
     "nl_oost_groningen": {
-      "topojson_bytes": 36026,
-      "gzip_bytes": 13187,
+      "topojson_bytes": 37326,
+      "gzip_bytes": 13466,
       "feature_count": 31
     },
     "nl_oost_zuid_holland": {
-      "topojson_bytes": 51608,
-      "gzip_bytes": 17788,
+      "topojson_bytes": 53769,
+      "gzip_bytes": 18175,
       "feature_count": 52
     },
     "nl_overig_groningen": {
-      "topojson_bytes": 88738,
-      "gzip_bytes": 30225,
+      "topojson_bytes": 91758,
+      "gzip_bytes": 30840,
       "feature_count": 73
     },
     "nl_overig_zeeland": {
-      "topojson_bytes": 129233,
-      "gzip_bytes": 42880,
+      "topojson_bytes": 133703,
+      "gzip_bytes": 43849,
       "feature_count": 109
     },
     "nl_twente": {
-      "topojson_bytes": 123036,
-      "gzip_bytes": 40719,
+      "topojson_bytes": 128061,
+      "gzip_bytes": 41473,
       "feature_count": 122
     },
     "nl_utrecht": {
-      "topojson_bytes": 202295,
-      "gzip_bytes": 62940,
+      "topojson_bytes": 211386,
+      "gzip_bytes": 64214,
       "feature_count": 222
     },
     "nl_veluwe": {
-      "topojson_bytes": 111919,
-      "gzip_bytes": 37842,
+      "topojson_bytes": 116202,
+      "gzip_bytes": 38595,
       "feature_count": 104
     },
     "nl_west_noord_brabant": {
-      "topojson_bytes": 101539,
-      "gzip_bytes": 33728,
+      "topojson_bytes": 105615,
+      "gzip_bytes": 34437,
       "feature_count": 99
     },
     "nl_zaanstreek": {
-      "topojson_bytes": 21638,
-      "gzip_bytes": 7969,
+      "topojson_bytes": 22565,
+      "gzip_bytes": 8183,
       "feature_count": 22
     },
     "nl_zeeuwsch_vlaanderen": {
-      "topojson_bytes": 70721,
-      "gzip_bytes": 24030,
+      "topojson_bytes": 73206,
+      "gzip_bytes": 24575,
       "feature_count": 60
     },
     "nl_zuid_limburg": {
-      "topojson_bytes": 98824,
-      "gzip_bytes": 33498,
+      "topojson_bytes": 102654,
+      "gzip_bytes": 34146,
       "feature_count": 93
     },
     "nl_zuidoost_drenthe": {
-      "topojson_bytes": 57763,
-      "gzip_bytes": 19268,
+      "topojson_bytes": 60295,
+      "gzip_bytes": 19701,
       "feature_count": 61
     },
     "nl_zuidoost_friesland": {
-      "topojson_bytes": 53712,
-      "gzip_bytes": 18548,
+      "topojson_bytes": 55914,
+      "gzip_bytes": 19068,
       "feature_count": 53
     },
     "nl_zuidoost_noord_brabant": {
-      "topojson_bytes": 114421,
-      "gzip_bytes": 37646,
+      "topojson_bytes": 119213,
+      "gzip_bytes": 38382,
       "feature_count": 117
     },
     "nl_zuidoost_zuid_holland": {
-      "topojson_bytes": 77832,
-      "gzip_bytes": 24571,
+      "topojson_bytes": 81580,
+      "gzip_bytes": 25048,
       "feature_count": 91
     },
     "nl_zuidwest_drenthe": {
-      "topojson_bytes": 58249,
-      "gzip_bytes": 19460,
+      "topojson_bytes": 60687,
+      "gzip_bytes": 19891,
       "feature_count": 59
     },
     "nl_zuidwest_friesland": {
-      "topojson_bytes": 82974,
-      "gzip_bytes": 26822,
+      "topojson_bytes": 85947,
+      "gzip_bytes": 27481,
       "feature_count": 72
     },
     "nl_zuidwest_gelderland": {
-      "topojson_bytes": 51789,
-      "gzip_bytes": 18630,
+      "topojson_bytes": 53667,
+      "gzip_bytes": 18979,
       "feature_count": 45
     },
     "nl_zuidwest_overijssel": {
-      "topojson_bytes": 38020,
-      "gzip_bytes": 13729,
+      "topojson_bytes": 39525,
+      "gzip_bytes": 13958,
       "feature_count": 36
     },
     "no_alesund": {
-      "topojson_bytes": 43124,
-      "gzip_bytes": 15779,
+      "topojson_bytes": 43125,
+      "gzip_bytes": 15785,
       "feature_count": 13
     },
     "no_alesund_omland": {
-      "topojson_bytes": 65432,
-      "gzip_bytes": 24175,
+      "topojson_bytes": 65435,
+      "gzip_bytes": 24162,
       "feature_count": 15
     },
     "no_arendal": {
-      "topojson_bytes": 63534,
-      "gzip_bytes": 22789,
+      "topojson_bytes": 63528,
+      "gzip_bytes": 22803,
       "feature_count": 18
     },
     "no_asker_baerum": {
-      "topojson_bytes": 64514,
-      "gzip_bytes": 21733,
+      "topojson_bytes": 64533,
+      "gzip_bytes": 21647,
       "feature_count": 45
     },
     "no_bergen": {
-      "topojson_bytes": 42807,
-      "gzip_bytes": 15706,
+      "topojson_bytes": 42812,
+      "gzip_bytes": 15665,
       "feature_count": 20
     },
     "no_bodo": {
       "topojson_bytes": 110587,
-      "gzip_bytes": 39280,
+      "gzip_bytes": 39272,
       "feature_count": 12
     },
     "no_bronnoysund": {
-      "topojson_bytes": 216302,
-      "gzip_bytes": 75373,
+      "topojson_bytes": 216300,
+      "gzip_bytes": 75380,
       "feature_count": 7
     },
     "no_dalane": {
-      "topojson_bytes": 38569,
-      "gzip_bytes": 14471,
+      "topojson_bytes": 38571,
+      "gzip_bytes": 14460,
       "feature_count": 11
     },
     "no_drammen": {
-      "topojson_bytes": 64379,
-      "gzip_bytes": 22458,
+      "topojson_bytes": 64386,
+      "gzip_bytes": 22419,
       "feature_count": 39
     },
     "no_elverum": {
       "topojson_bytes": 61639,
-      "gzip_bytes": 22201,
+      "gzip_bytes": 22207,
       "feature_count": 28
     },
     "no_flekkefjord": {
-      "topojson_bytes": 31658,
-      "gzip_bytes": 12096,
+      "topojson_bytes": 31656,
+      "gzip_bytes": 12097,
       "feature_count": 8
     },
     "no_follo": {
-      "topojson_bytes": 49576,
-      "gzip_bytes": 17765,
+      "topojson_bytes": 49591,
+      "gzip_bytes": 17749,
       "feature_count": 28
     },
     "no_fosen": {
-      "topojson_bytes": 139992,
-      "gzip_bytes": 49293,
+      "topojson_bytes": 139987,
+      "gzip_bytes": 49288,
       "feature_count": 14
     },
     "no_fredrikstad_sarpsborg": {
-      "topojson_bytes": 110175,
-      "gzip_bytes": 37050,
+      "topojson_bytes": 110190,
+      "gzip_bytes": 37042,
       "feature_count": 43
     },
     "no_gjovik": {
       "topojson_bytes": 67329,
-      "gzip_bytes": 23882,
+      "gzip_bytes": 23907,
       "feature_count": 37
     },
     "no_grenland": {
-      "topojson_bytes": 65715,
-      "gzip_bytes": 24075,
+      "topojson_bytes": 65717,
+      "gzip_bytes": 24074,
       "feature_count": 14
     },
     "no_halden": {
-      "topojson_bytes": 23240,
-      "gzip_bytes": 8979,
+      "topojson_bytes": 23245,
+      "gzip_bytes": 8973,
       "feature_count": 9
     },
     "no_hallingdal": {
-      "topojson_bytes": 24218,
-      "gzip_bytes": 9795,
+      "topojson_bytes": 24219,
+      "gzip_bytes": 9798,
       "feature_count": 9
     },
     "no_hamar": {
-      "topojson_bytes": 48755,
-      "gzip_bytes": 17259,
+      "topojson_bytes": 48757,
+      "gzip_bytes": 17272,
       "feature_count": 32
     },
     "no_haugaland": {
-      "topojson_bytes": 123669,
-      "gzip_bytes": 42735,
+      "topojson_bytes": 123675,
+      "gzip_bytes": 42720,
       "feature_count": 31
     },
     "no_holmestrand": {
-      "topojson_bytes": 21326,
-      "gzip_bytes": 8323,
+      "topojson_bytes": 21331,
+      "gzip_bytes": 8312,
       "feature_count": 8
     },
     "no_honefoss": {
-      "topojson_bytes": 31498,
+      "topojson_bytes": 31504,
       "gzip_bytes": 12001,
       "feature_count": 14
     },
     "no_indre_hardanger": {
-      "topojson_bytes": 29291,
-      "gzip_bytes": 11337,
+      "topojson_bytes": 29294,
+      "gzip_bytes": 11320,
       "feature_count": 9
     },
     "no_indre_ostfold": {
-      "topojson_bytes": 45359,
-      "gzip_bytes": 16278,
+      "topojson_bytes": 45379,
+      "gzip_bytes": 16279,
       "feature_count": 22
     },
     "no_indre_ryfylke": {
       "topojson_bytes": 52212,
-      "gzip_bytes": 19322,
+      "gzip_bytes": 19316,
       "feature_count": 9
     },
     "no_indre_sogn": {
-      "topojson_bytes": 64030,
-      "gzip_bytes": 23573,
+      "topojson_bytes": 64036,
+      "gzip_bytes": 23577,
       "feature_count": 14
     },
     "no_jaeren": {
-      "topojson_bytes": 70355,
-      "gzip_bytes": 25213,
+      "topojson_bytes": 70380,
+      "gzip_bytes": 25191,
       "feature_count": 31
     },
     "no_kongsberg": {
-      "topojson_bytes": 24659,
-      "gzip_bytes": 9692,
+      "topojson_bytes": 24658,
+      "gzip_bytes": 9686,
       "feature_count": 10
     },
     "no_kongsvinger": {
-      "topojson_bytes": 47011,
-      "gzip_bytes": 17192,
+      "topojson_bytes": 47012,
+      "gzip_bytes": 17175,
       "feature_count": 22
     },
     "no_kristiansand": {
-      "topojson_bytes": 70315,
-      "gzip_bytes": 24909,
+      "topojson_bytes": 70321,
+      "gzip_bytes": 24899,
       "feature_count": 24
     },
     "no_kristiansand_omland": {
-      "topojson_bytes": 47138,
-      "gzip_bytes": 17532,
+      "topojson_bytes": 47141,
+      "gzip_bytes": 17530,
       "feature_count": 9
     },
     "no_kristiansund": {
-      "topojson_bytes": 183614,
-      "gzip_bytes": 63159,
+      "topojson_bytes": 183610,
+      "gzip_bytes": 63141,
       "feature_count": 22
     },
     "no_levanger_verdalsora": {
-      "topojson_bytes": 36338,
-      "gzip_bytes": 13286,
+      "topojson_bytes": 36335,
+      "gzip_bytes": 13320,
       "feature_count": 15
     },
     "no_lillehammer": {
-      "topojson_bytes": 22432,
-      "gzip_bytes": 8739,
+      "topojson_bytes": 22435,
+      "gzip_bytes": 8733,
       "feature_count": 12
     },
     "no_lillestrom": {
-      "topojson_bytes": 89176,
-      "gzip_bytes": 30125,
+      "topojson_bytes": 89184,
+      "gzip_bytes": 30154,
       "feature_count": 53
     },
     "no_lofoten": {
-      "topojson_bytes": 176684,
-      "gzip_bytes": 59453,
+      "topojson_bytes": 176649,
+      "gzip_bytes": 59446,
       "feature_count": 13
     },
     "no_lyngdal_farsund": {
-      "topojson_bytes": 55089,
-      "gzip_bytes": 20270,
+      "topojson_bytes": 55092,
+      "gzip_bytes": 20262,
       "feature_count": 9
     },
     "no_mandal": {
       "topojson_bytes": 56113,
-      "gzip_bytes": 20458,
+      "gzip_bytes": 20455,
       "feature_count": 10
     },
     "no_midt_finnmark": {
-      "topojson_bytes": 281486,
-      "gzip_bytes": 88860,
+      "topojson_bytes": 281484,
+      "gzip_bytes": 88842,
       "feature_count": 15
     },
     "no_midt_gudbrandsdal": {
-      "topojson_bytes": 20279,
-      "gzip_bytes": 8041,
+      "topojson_bytes": 20280,
+      "gzip_bytes": 8044,
       "feature_count": 8
     },
     "no_midt_telemark": {
-      "topojson_bytes": 16714,
-      "gzip_bytes": 6820,
+      "topojson_bytes": 16715,
+      "gzip_bytes": 6806,
       "feature_count": 7
     },
     "no_midt_troms": {
-      "topojson_bytes": 112858,
-      "gzip_bytes": 39127,
+      "topojson_bytes": 112880,
+      "gzip_bytes": 39090,
       "feature_count": 18
     },
     "no_midthordland": {
-      "topojson_bytes": 221339,
-      "gzip_bytes": 75820,
+      "topojson_bytes": 221340,
+      "gzip_bytes": 75827,
       "feature_count": 29
     },
     "no_mo_i_rana": {
-      "topojson_bytes": 57963,
-      "gzip_bytes": 21346,
+      "topojson_bytes": 57962,
+      "gzip_bytes": 21334,
       "feature_count": 11
     },
     "no_molde": {
-      "topojson_bytes": 117622,
-      "gzip_bytes": 41295,
+      "topojson_bytes": 117633,
+      "gzip_bytes": 41254,
       "feature_count": 28
     },
     "no_mosjoen": {
       "topojson_bytes": 30293,
-      "gzip_bytes": 11864,
+      "gzip_bytes": 11858,
       "feature_count": 6
     },
     "no_moss": {
-      "topojson_bytes": 23132,
-      "gzip_bytes": 8674,
+      "topojson_bytes": 23130,
+      "gzip_bytes": 8653,
       "feature_count": 13
     },
     "no_namdal": {
-      "topojson_bytes": 344952,
-      "gzip_bytes": 115257,
+      "topojson_bytes": 344960,
+      "gzip_bytes": 115253,
       "feature_count": 19
     },
     "no_nord_gudbrandsdal": {
-      "topojson_bytes": 26545,
-      "gzip_bytes": 10285,
+      "topojson_bytes": 26540,
+      "gzip_bytes": 10297,
       "feature_count": 13
     },
     "no_nord_troms": {
-      "topojson_bytes": 181751,
-      "gzip_bytes": 61087,
+      "topojson_bytes": 181763,
+      "gzip_bytes": 61067,
       "feature_count": 19
     },
     "no_nordfjord_og_kinn": {
-      "topojson_bytes": 153789,
-      "gzip_bytes": 53371,
+      "topojson_bytes": 153800,
+      "gzip_bytes": 53363,
       "feature_count": 20
     },
     "no_nordhordland": {
-      "topojson_bytes": 198997,
-      "gzip_bytes": 68936,
+      "topojson_bytes": 199009,
+      "gzip_bytes": 68944,
       "feature_count": 15
     },
     "no_ofoten": {
-      "topojson_bytes": 74060,
-      "gzip_bytes": 26505,
+      "topojson_bytes": 74059,
+      "gzip_bytes": 26526,
       "feature_count": 17
     },
     "no_orkland_og_oyregionen": {
       "topojson_bytes": 268091,
-      "gzip_bytes": 91112,
+      "gzip_bytes": 91121,
       "feature_count": 21
     },
     "no_orsta_volda": {
-      "topojson_bytes": 36652,
-      "gzip_bytes": 13803,
+      "topojson_bytes": 36658,
+      "gzip_bytes": 13789,
       "feature_count": 11
     },
     "no_oslo": {
-      "topojson_bytes": 62129,
-      "gzip_bytes": 20518,
+      "topojson_bytes": 62140,
+      "gzip_bytes": 20442,
       "feature_count": 60
     },
     "no_ost_finnmark": {
-      "topojson_bytes": 135802,
-      "gzip_bytes": 44684,
+      "topojson_bytes": 135808,
+      "gzip_bytes": 44712,
       "feature_count": 15
     },
     "no_ost_telemark": {
       "topojson_bytes": 25246,
-      "gzip_bytes": 9927,
+      "gzip_bytes": 9914,
       "feature_count": 10
     },
     "no_ostregionen": {
-      "topojson_bytes": 55831,
-      "gzip_bytes": 20728,
+      "topojson_bytes": 55837,
+      "gzip_bytes": 20740,
       "feature_count": 11
     },
     "no_porsgrunn_skien": {
-      "topojson_bytes": 45921,
-      "gzip_bytes": 16051,
+      "topojson_bytes": 45919,
+      "gzip_bytes": 16005,
       "feature_count": 30
     },
     "no_salten": {
-      "topojson_bytes": 315590,
-      "gzip_bytes": 104631,
+      "topojson_bytes": 315592,
+      "gzip_bytes": 104615,
       "feature_count": 18
     },
     "no_sandefjord_larvik": {
-      "topojson_bytes": 74728,
-      "gzip_bytes": 25871,
+      "topojson_bytes": 74725,
+      "gzip_bytes": 25900,
       "feature_count": 34
     },
     "no_sandnessjoen": {
       "topojson_bytes": 384787,
-      "gzip_bytes": 131673,
+      "gzip_bytes": 131664,
       "feature_count": 8
     },
     "no_setesdal_og_sirdal": {
-      "topojson_bytes": 27503,
-      "gzip_bytes": 11025,
+      "topojson_bytes": 27497,
+      "gzip_bytes": 11026,
       "feature_count": 7
     },
     "no_sor_troms": {
-      "topojson_bytes": 116302,
-      "gzip_bytes": 40615,
+      "topojson_bytes": 116296,
+      "gzip_bytes": 40610,
       "feature_count": 19
     },
     "no_sore_sunnmore": {
-      "topojson_bytes": 62952,
-      "gzip_bytes": 22937,
+      "topojson_bytes": 62953,
+      "gzip_bytes": 22918,
       "feature_count": 13
     },
     "no_stavanger_sandnes": {
-      "topojson_bytes": 88710,
-      "gzip_bytes": 30398,
+      "topojson_bytes": 88716,
+      "gzip_bytes": 30450,
       "feature_count": 36
     },
     "no_steinkjer": {
       "topojson_bytes": 44727,
-      "gzip_bytes": 16400,
+      "gzip_bytes": 16415,
       "feature_count": 15
     },
     "no_stord": {
-      "topojson_bytes": 137591,
-      "gzip_bytes": 47282,
+      "topojson_bytes": 137586,
+      "gzip_bytes": 47293,
       "feature_count": 13
     },
     "no_sunndal_surnadal": {
-      "topojson_bytes": 33341,
-      "gzip_bytes": 12839,
+      "topojson_bytes": 33338,
+      "gzip_bytes": 12816,
       "feature_count": 10
     },
     "no_sunnfjord_og_ytre_sogn": {
-      "topojson_bytes": 164775,
-      "gzip_bytes": 57211,
+      "topojson_bytes": 164783,
+      "gzip_bytes": 57197,
       "feature_count": 15
     },
     "no_sunnhordland_aust": {
-      "topojson_bytes": 85451,
-      "gzip_bytes": 30227,
+      "topojson_bytes": 85452,
+      "gzip_bytes": 30211,
       "feature_count": 12
     },
     "no_tonsberg_horten": {
-      "topojson_bytes": 72543,
-      "gzip_bytes": 25251,
+      "topojson_bytes": 72539,
+      "gzip_bytes": 25223,
       "feature_count": 33
     },
     "no_tromso": {
-      "topojson_bytes": 103575,
-      "gzip_bytes": 36111,
+      "topojson_bytes": 103577,
+      "gzip_bytes": 36093,
       "feature_count": 20
     },
     "no_trondelag_sor": {
-      "topojson_bytes": 32030,
-      "gzip_bytes": 12366,
+      "topojson_bytes": 32034,
+      "gzip_bytes": 12365,
       "feature_count": 12
     },
     "no_trondheim": {
-      "topojson_bytes": 33455,
-      "gzip_bytes": 11919,
+      "topojson_bytes": 33456,
+      "gzip_bytes": 11914,
       "feature_count": 25
     },
     "no_trondheim_forstad": {
-      "topojson_bytes": 26510,
-      "gzip_bytes": 10053,
+      "topojson_bytes": 26518,
+      "gzip_bytes": 10069,
       "feature_count": 15
     },
     "no_tynset": {
-      "topojson_bytes": 39400,
-      "gzip_bytes": 15052,
+      "topojson_bytes": 39402,
+      "gzip_bytes": 15055,
       "feature_count": 14
     },
     "no_ullensaker_eidsvoll": {
-      "topojson_bytes": 39233,
-      "gzip_bytes": 14087,
+      "topojson_bytes": 39235,
+      "gzip_bytes": 14031,
       "feature_count": 20
     },
     "no_vaernes": {
-      "topojson_bytes": 18493,
-      "gzip_bytes": 7501,
+      "topojson_bytes": 18499,
+      "gzip_bytes": 7497,
       "feature_count": 8
     },
     "no_valdres": {
-      "topojson_bytes": 35071,
-      "gzip_bytes": 13533,
+      "topojson_bytes": 35082,
+      "gzip_bytes": 13525,
       "feature_count": 13
     },
     "no_vest_finnmark": {
-      "topojson_bytes": 117959,
-      "gzip_bytes": 39457,
+      "topojson_bytes": 117960,
+      "gzip_bytes": 39472,
       "feature_count": 9
     },
     "no_vest_telemark": {
-      "topojson_bytes": 32243,
-      "gzip_bytes": 12643,
+      "topojson_bytes": 32245,
+      "gzip_bytes": 12638,
       "feature_count": 9
     },
     "no_vesteralen": {
-      "topojson_bytes": 239758,
-      "gzip_bytes": 81817,
+      "topojson_bytes": 239765,
+      "gzip_bytes": 81847,
       "feature_count": 16
     },
     "no_voss": {
-      "topojson_bytes": 57610,
-      "gzip_bytes": 21175,
+      "topojson_bytes": 57613,
+      "gzip_bytes": 21153,
       "feature_count": 18
     },
     "oulu": {
-      "topojson_bytes": 202105,
-      "gzip_bytes": 60158,
+      "topojson_bytes": 202111,
+      "gzip_bytes": 60079,
       "feature_count": 60
     },
     "oulunkaari": {
-      "topojson_bytes": 114616,
-      "gzip_bytes": 32273,
+      "topojson_bytes": 114610,
+      "gzip_bytes": 32259,
       "feature_count": 45
     },
     "pieksamaki": {
-      "topojson_bytes": 69591,
-      "gzip_bytes": 21681,
+      "topojson_bytes": 69581,
+      "gzip_bytes": 21697,
       "feature_count": 33
     },
     "pielisen_karjala": {
       "topojson_bytes": 94666,
-      "gzip_bytes": 24456,
+      "gzip_bytes": 24452,
       "feature_count": 29
     },
     "pohjois_lappi": {
-      "topojson_bytes": 110498,
-      "gzip_bytes": 31881,
+      "topojson_bytes": 110499,
+      "gzip_bytes": 31913,
       "feature_count": 38
     },
     "pohjois_satakunta": {
-      "topojson_bytes": 55511,
-      "gzip_bytes": 18282,
+      "topojson_bytes": 55521,
+      "gzip_bytes": 18245,
       "feature_count": 25
     },
     "pori": {
-      "topojson_bytes": 239163,
-      "gzip_bytes": 72160,
+      "topojson_bytes": 239168,
+      "gzip_bytes": 72043,
       "feature_count": 64
     },
     "porvoo": {
-      "topojson_bytes": 187180,
-      "gzip_bytes": 59376,
+      "topojson_bytes": 187178,
+      "gzip_bytes": 59321,
       "feature_count": 36
     },
     "raahe": {
-      "topojson_bytes": 95326,
-      "gzip_bytes": 30244,
+      "topojson_bytes": 95320,
+      "gzip_bytes": 30249,
       "feature_count": 29
     },
     "raasepori": {
-      "topojson_bytes": 469231,
-      "gzip_bytes": 137967,
+      "topojson_bytes": 469258,
+      "gzip_bytes": 137952,
       "feature_count": 31
     },
     "rauma": {
-      "topojson_bytes": 193810,
-      "gzip_bytes": 59832,
+      "topojson_bytes": 193802,
+      "gzip_bytes": 59777,
       "feature_count": 46
     },
     "riihimaki": {
-      "topojson_bytes": 52934,
-      "gzip_bytes": 18082,
+      "topojson_bytes": 52926,
+      "gzip_bytes": 18079,
       "feature_count": 23
     },
     "rovaniemi": {
-      "topojson_bytes": 110499,
-      "gzip_bytes": 31981,
+      "topojson_bytes": 110493,
+      "gzip_bytes": 31909,
       "feature_count": 55
     },
     "saarijarvi_viitasaari": {
-      "topojson_bytes": 103502,
-      "gzip_bytes": 30365,
+      "topojson_bytes": 103492,
+      "gzip_bytes": 30398,
       "feature_count": 52
     },
     "salo": {
-      "topojson_bytes": 156691,
-      "gzip_bytes": 47744,
+      "topojson_bytes": 156695,
+      "gzip_bytes": 47694,
       "feature_count": 48
     },
     "savonlinna": {
-      "topojson_bytes": 106775,
-      "gzip_bytes": 32675,
+      "topojson_bytes": 106769,
+      "gzip_bytes": 32701,
       "feature_count": 51
     },
     "se_almhult": {
-      "topojson_bytes": 32862,
-      "gzip_bytes": 12513,
+      "topojson_bytes": 32860,
+      "gzip_bytes": 12517,
       "feature_count": 12
     },
     "se_arjang": {
-      "topojson_bytes": 14743,
-      "gzip_bytes": 6181,
+      "topojson_bytes": 14747,
+      "gzip_bytes": 6171,
       "feature_count": 4
     },
     "se_arjeplog": {
       "topojson_bytes": 10717,
-      "gzip_bytes": 4539,
+      "gzip_bytes": 4542,
       "feature_count": 4
     },
     "se_arvidsjaur": {
       "topojson_bytes": 14253,
-      "gzip_bytes": 5812,
+      "gzip_bytes": 5824,
       "feature_count": 4
     },
     "se_arvika": {
-      "topojson_bytes": 34640,
-      "gzip_bytes": 13060,
+      "topojson_bytes": 34661,
+      "gzip_bytes": 13034,
       "feature_count": 16
     },
     "se_asele": {
       "topojson_bytes": 7310,
-      "gzip_bytes": 3237,
+      "gzip_bytes": 3239,
       "feature_count": 2
     },
     "se_avesta_hedemora": {
-      "topojson_bytes": 24551,
-      "gzip_bytes": 9479,
+      "topojson_bytes": 24556,
+      "gzip_bytes": 9469,
       "feature_count": 10
     },
     "se_bengtsfors_dals_ed": {
-      "topojson_bytes": 28007,
-      "gzip_bytes": 10839,
+      "topojson_bytes": 28014,
+      "gzip_bytes": 10845,
       "feature_count": 9
     },
     "se_bollnas_ovanaker": {
-      "topojson_bytes": 30612,
-      "gzip_bytes": 11331,
+      "topojson_bytes": 30617,
+      "gzip_bytes": 11314,
       "feature_count": 16
     },
     "se_boras": {
-      "topojson_bytes": 148321,
-      "gzip_bytes": 47692,
+      "topojson_bytes": 148341,
+      "gzip_bytes": 47653,
       "feature_count": 92
     },
     "se_dorotea": {
@@ -1092,53 +1092,53 @@
       "feature_count": 2
     },
     "se_eskilstuna": {
-      "topojson_bytes": 44079,
-      "gzip_bytes": 15190,
+      "topojson_bytes": 44081,
+      "gzip_bytes": 15158,
       "feature_count": 30
     },
     "se_fagersta_norberg": {
-      "topojson_bytes": 24869,
-      "gzip_bytes": 9596,
+      "topojson_bytes": 24874,
+      "gzip_bytes": 9589,
       "feature_count": 11
     },
     "se_falun_borlange": {
-      "topojson_bytes": 100855,
-      "gzip_bytes": 33186,
+      "topojson_bytes": 100863,
+      "gzip_bytes": 33181,
       "feature_count": 60
     },
     "se_gallivare": {
       "topojson_bytes": 35949,
-      "gzip_bytes": 13181,
+      "gzip_bytes": 13165,
       "feature_count": 15
     },
     "se_gavle": {
-      "topojson_bytes": 108998,
-      "gzip_bytes": 37477,
+      "topojson_bytes": 109038,
+      "gzip_bytes": 37467,
       "feature_count": 43
     },
     "se_goteborg": {
-      "topojson_bytes": 787804,
-      "gzip_bytes": 234869,
+      "topojson_bytes": 787902,
+      "gzip_bytes": 234715,
       "feature_count": 419
     },
     "se_gotland": {
-      "topojson_bytes": 68443,
-      "gzip_bytes": 24702,
+      "topojson_bytes": 68437,
+      "gzip_bytes": 24681,
       "feature_count": 12
     },
     "se_hagfors": {
-      "topojson_bytes": 18656,
-      "gzip_bytes": 7468,
+      "topojson_bytes": 18658,
+      "gzip_bytes": 7470,
       "feature_count": 7
     },
     "se_hallefors": {
-      "topojson_bytes": 11068,
-      "gzip_bytes": 4638,
+      "topojson_bytes": 11066,
+      "gzip_bytes": 4643,
       "feature_count": 4
     },
     "se_halmstad": {
-      "topojson_bytes": 88152,
-      "gzip_bytes": 29987,
+      "topojson_bytes": 88169,
+      "gzip_bytes": 29972,
       "feature_count": 46
     },
     "se_haparanda": {
@@ -1147,188 +1147,188 @@
       "feature_count": 5
     },
     "se_harjedalen": {
-      "topojson_bytes": 18133,
-      "gzip_bytes": 7212,
+      "topojson_bytes": 18134,
+      "gzip_bytes": 7205,
       "feature_count": 7
     },
     "se_hudiksvall": {
-      "topojson_bytes": 98547,
-      "gzip_bytes": 34366,
+      "topojson_bytes": 98562,
+      "gzip_bytes": 34361,
       "feature_count": 23
     },
     "se_jonkoping": {
-      "topojson_bytes": 158319,
-      "gzip_bytes": 50993,
+      "topojson_bytes": 158384,
+      "gzip_bytes": 50924,
       "feature_count": 86
     },
     "se_kalmar": {
       "topojson_bytes": 138613,
-      "gzip_bytes": 47296,
+      "gzip_bytes": 47281,
       "feature_count": 47
     },
     "se_karlshamn_olofstrom": {
-      "topojson_bytes": 55312,
-      "gzip_bytes": 20034,
+      "topojson_bytes": 55318,
+      "gzip_bytes": 20041,
       "feature_count": 22
     },
     "se_karlskrona": {
-      "topojson_bytes": 124928,
-      "gzip_bytes": 43128,
+      "topojson_bytes": 124926,
+      "gzip_bytes": 43156,
       "feature_count": 37
     },
     "se_karlstad": {
-      "topojson_bytes": 127357,
-      "gzip_bytes": 41369,
+      "topojson_bytes": 127409,
+      "gzip_bytes": 41364,
       "feature_count": 88
     },
     "se_katrineholm_flen": {
-      "topojson_bytes": 49692,
-      "gzip_bytes": 17621,
+      "topojson_bytes": 49696,
+      "gzip_bytes": 17574,
       "feature_count": 27
     },
     "se_kiruna": {
-      "topojson_bytes": 36066,
-      "gzip_bytes": 13047,
+      "topojson_bytes": 36082,
+      "gzip_bytes": 13054,
       "feature_count": 14
     },
     "se_kramfors": {
-      "topojson_bytes": 59072,
-      "gzip_bytes": 21571,
+      "topojson_bytes": 59079,
+      "gzip_bytes": 21586,
       "feature_count": 13
     },
     "se_kristianstad_hassleholm": {
-      "topojson_bytes": 149120,
-      "gzip_bytes": 47347,
+      "topojson_bytes": 149140,
+      "gzip_bytes": 47371,
       "feature_count": 85
     },
     "se_lidkoping_gotene": {
-      "topojson_bytes": 64298,
-      "gzip_bytes": 22541,
+      "topojson_bytes": 64312,
+      "gzip_bytes": 22546,
       "feature_count": 32
     },
     "se_linkoping": {
-      "topojson_bytes": 126327,
-      "gzip_bytes": 41389,
+      "topojson_bytes": 126357,
+      "gzip_bytes": 41375,
       "feature_count": 77
     },
     "se_ljungby": {
-      "topojson_bytes": 36847,
-      "gzip_bytes": 13678,
+      "topojson_bytes": 36868,
+      "gzip_bytes": 13655,
       "feature_count": 17
     },
     "se_ljusdal": {
-      "topojson_bytes": 20412,
-      "gzip_bytes": 8073,
+      "topojson_bytes": 20410,
+      "gzip_bytes": 8058,
       "feature_count": 7
     },
     "se_ludvika": {
-      "topojson_bytes": 33473,
-      "gzip_bytes": 12390,
+      "topojson_bytes": 33471,
+      "gzip_bytes": 12399,
       "feature_count": 18
     },
     "se_lulea": {
-      "topojson_bytes": 267470,
-      "gzip_bytes": 87591,
+      "topojson_bytes": 267476,
+      "gzip_bytes": 87555,
       "feature_count": 66
     },
     "se_lycksele": {
       "topojson_bytes": 17951,
-      "gzip_bytes": 7118,
+      "gzip_bytes": 7098,
       "feature_count": 9
     },
     "se_malmo_lund": {
-      "topojson_bytes": 517531,
-      "gzip_bytes": 150433,
+      "topojson_bytes": 517588,
+      "gzip_bytes": 150068,
       "feature_count": 382
     },
     "se_malung_salen": {
-      "topojson_bytes": 13789,
-      "gzip_bytes": 5557,
+      "topojson_bytes": 13787,
+      "gzip_bytes": 5548,
       "feature_count": 6
     },
     "se_mora": {
-      "topojson_bytes": 40043,
-      "gzip_bytes": 14496,
+      "topojson_bytes": 40039,
+      "gzip_bytes": 14505,
       "feature_count": 21
     },
     "se_norrkoping": {
-      "topojson_bytes": 254453,
-      "gzip_bytes": 85888,
+      "topojson_bytes": 254455,
+      "gzip_bytes": 85839,
       "feature_count": 59
     },
     "se_nykoping_oxelosund": {
-      "topojson_bytes": 93016,
-      "gzip_bytes": 32770,
+      "topojson_bytes": 93008,
+      "gzip_bytes": 32757,
       "feature_count": 25
     },
     "se_orebro": {
-      "topojson_bytes": 165416,
-      "gzip_bytes": 53265,
+      "topojson_bytes": 165505,
+      "gzip_bytes": 53244,
       "feature_count": 99
     },
     "se_ornskoldsvik": {
-      "topojson_bytes": 72550,
-      "gzip_bytes": 26012,
+      "topojson_bytes": 72548,
+      "gzip_bytes": 26017,
       "feature_count": 20
     },
     "se_oskarshamn": {
-      "topojson_bytes": 129357,
-      "gzip_bytes": 45612,
+      "topojson_bytes": 129353,
+      "gzip_bytes": 45603,
       "feature_count": 22
     },
     "se_ostersund": {
-      "topojson_bytes": 101254,
-      "gzip_bytes": 33713,
+      "topojson_bytes": 101251,
+      "gzip_bytes": 33775,
       "feature_count": 54
     },
     "se_overkalix": {
       "topojson_bytes": 7845,
-      "gzip_bytes": 3475,
+      "gzip_bytes": 3470,
       "feature_count": 2
     },
     "se_overtornea": {
       "topojson_bytes": 15314,
-      "gzip_bytes": 6238,
+      "gzip_bytes": 6232,
       "feature_count": 4
     },
     "se_pajala": {
-      "topojson_bytes": 16275,
-      "gzip_bytes": 6530,
+      "topojson_bytes": 16273,
+      "gzip_bytes": 6526,
       "feature_count": 2
     },
     "se_skelleftea": {
-      "topojson_bytes": 94159,
-      "gzip_bytes": 32227,
+      "topojson_bytes": 94155,
+      "gzip_bytes": 32243,
       "feature_count": 27
     },
     "se_skovde_skara": {
-      "topojson_bytes": 143326,
-      "gzip_bytes": 46244,
+      "topojson_bytes": 143378,
+      "gzip_bytes": 46208,
       "feature_count": 84
     },
     "se_soderhamn": {
-      "topojson_bytes": 53415,
-      "gzip_bytes": 19848,
+      "topojson_bytes": 53435,
+      "gzip_bytes": 19861,
       "feature_count": 10
     },
     "se_solleftea": {
-      "topojson_bytes": 17674,
-      "gzip_bytes": 7062,
+      "topojson_bytes": 17676,
+      "gzip_bytes": 7071,
       "feature_count": 7
     },
     "se_stockholm_solna": {
-      "topojson_bytes": 1449475,
-      "gzip_bytes": 428283,
+      "topojson_bytes": 1449941,
+      "gzip_bytes": 427572,
       "feature_count": 665
     },
     "se_storuman": {
-      "topojson_bytes": 10858,
-      "gzip_bytes": 4553,
+      "topojson_bytes": 10861,
+      "gzip_bytes": 4562,
       "feature_count": 4
     },
     "se_stromstad": {
-      "topojson_bytes": 103534,
-      "gzip_bytes": 37745,
+      "topojson_bytes": 103538,
+      "gzip_bytes": 37743,
       "feature_count": 7
     },
     "se_stromsund": {
@@ -1337,128 +1337,128 @@
       "feature_count": 4
     },
     "se_sundsvall": {
-      "topojson_bytes": 121979,
-      "gzip_bytes": 40438,
+      "topojson_bytes": 122007,
+      "gzip_bytes": 40419,
       "feature_count": 53
     },
     "se_torsby": {
-      "topojson_bytes": 31550,
-      "gzip_bytes": 11794,
+      "topojson_bytes": 31560,
+      "gzip_bytes": 11779,
       "feature_count": 15
     },
     "se_umea": {
-      "topojson_bytes": 173181,
-      "gzip_bytes": 57978,
+      "topojson_bytes": 173183,
+      "gzip_bytes": 57984,
       "feature_count": 59
     },
     "se_vansbro": {
-      "topojson_bytes": 11718,
-      "gzip_bytes": 4910,
+      "topojson_bytes": 11720,
+      "gzip_bytes": 4904,
       "feature_count": 4
     },
     "se_varnamo_gislaved": {
-      "topojson_bytes": 64400,
-      "gzip_bytes": 22627,
+      "topojson_bytes": 64428,
+      "gzip_bytes": 22643,
       "feature_count": 29
     },
     "se_vasteras": {
-      "topojson_bytes": 131123,
-      "gzip_bytes": 41444,
+      "topojson_bytes": 131212,
+      "gzip_bytes": 41559,
       "feature_count": 93
     },
     "se_vastervik": {
-      "topojson_bytes": 124404,
-      "gzip_bytes": 44425,
+      "topojson_bytes": 124406,
+      "gzip_bytes": 44450,
       "feature_count": 16
     },
     "se_vaxjo": {
-      "topojson_bytes": 103480,
-      "gzip_bytes": 35061,
+      "topojson_bytes": 103521,
+      "gzip_bytes": 35024,
       "feature_count": 50
     },
     "se_vetlanda": {
-      "topojson_bytes": 47695,
-      "gzip_bytes": 17291,
+      "topojson_bytes": 47711,
+      "gzip_bytes": 17285,
       "feature_count": 18
     },
     "se_vilhelmina": {
-      "topojson_bytes": 12534,
-      "gzip_bytes": 5148,
+      "topojson_bytes": 12530,
+      "gzip_bytes": 5158,
       "feature_count": 5
     },
     "se_vimmerby_hultsfred": {
-      "topojson_bytes": 43259,
-      "gzip_bytes": 15833,
+      "topojson_bytes": 43265,
+      "gzip_bytes": 15825,
       "feature_count": 19
     },
     "seinajoki": {
-      "topojson_bytes": 198337,
-      "gzip_bytes": 59711,
+      "topojson_bytes": 198353,
+      "gzip_bytes": 59598,
       "feature_count": 94
     },
     "sisa_savo": {
       "topojson_bytes": 41221,
-      "gzip_bytes": 13770,
+      "gzip_bytes": 13777,
       "feature_count": 18
     },
     "suupohja": {
-      "topojson_bytes": 58726,
-      "gzip_bytes": 19415,
+      "topojson_bytes": 58748,
+      "gzip_bytes": 19394,
       "feature_count": 27
     },
     "sydosterbotten": {
-      "topojson_bytes": 157370,
-      "gzip_bytes": 49149,
+      "topojson_bytes": 157375,
+      "gzip_bytes": 49153,
       "feature_count": 22
     },
     "tampere": {
-      "topojson_bytes": 287430,
-      "gzip_bytes": 84968,
+      "topojson_bytes": 287463,
+      "gzip_bytes": 84941,
       "feature_count": 135
     },
     "torniolaakso": {
-      "topojson_bytes": 67890,
-      "gzip_bytes": 21785,
+      "topojson_bytes": 67886,
+      "gzip_bytes": 21727,
       "feature_count": 25
     },
     "tunturi_lappi": {
-      "topojson_bytes": 173107,
-      "gzip_bytes": 47068,
+      "topojson_bytes": 173104,
+      "gzip_bytes": 47087,
       "feature_count": 49
     },
     "turku": {
-      "topojson_bytes": 418941,
-      "gzip_bytes": 122843,
+      "topojson_bytes": 418957,
+      "gzip_bytes": 122793,
       "feature_count": 67
     },
     "vaasa": {
-      "topojson_bytes": 535302,
-      "gzip_bytes": 147822,
+      "topojson_bytes": 535316,
+      "gzip_bytes": 147814,
       "feature_count": 66
     },
     "vakka_suomi": {
-      "topojson_bytes": 332995,
-      "gzip_bytes": 98891,
+      "topojson_bytes": 333004,
+      "gzip_bytes": 98916,
       "feature_count": 15
     },
     "varkaus": {
-      "topojson_bytes": 81514,
-      "gzip_bytes": 25307,
+      "topojson_bytes": 81518,
+      "gzip_bytes": 25300,
       "feature_count": 39
     },
     "yla_pirkanmaa": {
-      "topojson_bytes": 65362,
-      "gzip_bytes": 20686,
+      "topojson_bytes": 65356,
+      "gzip_bytes": 20694,
       "feature_count": 32
     },
     "yla_savo": {
-      "topojson_bytes": 126837,
-      "gzip_bytes": 38068,
+      "topojson_bytes": 126845,
+      "gzip_bytes": 38070,
       "feature_count": 62
     },
     "ylivieska": {
-      "topojson_bytes": 93182,
-      "gzip_bytes": 30197,
+      "topojson_bytes": 93172,
+      "gzip_bytes": 30178,
       "feature_count": 31
     }
   }
