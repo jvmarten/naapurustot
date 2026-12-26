@@ -94,6 +94,9 @@ FOREIGN_LANG_FILE = Path(__file__).parent / "foreign_language_pct.json"
 # fetch_foreign_language_municipal.py.
 FOREIGN_LANG_MUNICIPAL_FILE = Path(__file__).parent / "foreign_language_municipal.json"
 
+# Residents of foreign background by world region, per municipality (fetch_origin.py)
+ORIGIN_FILE = Path(__file__).parent / "origin.json"
+
 # Per-postal foreign-language ESTIMATE time series (2020..latest), is_proxy for years
 # after 2020: the real 2020 postal distribution (foreign_language_pct) scaled per
 # municipality by the vaerak 159t municipal share change. 2020 is real; later years
@@ -877,6 +880,16 @@ def join_foreign_language_municipal(gdf):
             matched += 1
 
     logger.info("  Matched %s/%s postal codes", matched, len(gdf))
+    return gdf
+
+
+def join_origin(gdf):
+    """Join the municipality's residents of foreign background by world region
+    (origin_*_pct, is_proxy: StatFin publishes background country per municipality only)."""
+    areas = json.loads(ORIGIN_FILE.read_text(encoding="utf-8"))["fi"]["areas"]
+    kunta = gdf["kunta"].fillna("").astype(str).str.zfill(3)
+    for key in ("europe", "outside_europe", "asia", "africa"):
+        gdf[f"origin_{key}_pct"] = kunta.map(lambda k, key=key: areas.get(k, {}).get(key))
     return gdf
 
 
@@ -2734,6 +2747,7 @@ def main():
     # real, later years scaled by the vaerak 159t municipal share change).
     gdf = join_foreign_language_municipal(gdf)
     gdf = join_foreign_language_history(gdf)
+    gdf = join_origin(gdf)
 
     crime_data = load_crime_index()
     gdf = join_crime_index(gdf, crime_data)

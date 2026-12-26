@@ -7,7 +7,7 @@
  * module both re-validate, so a stale or malicious response can never apply a
  * bogus filter.
  */
-import { LAYERS, LAYER_MAP, type LayerId } from './colorScales';
+import { LAYERS, LAYER_MAP, ORIGIN_LAYERS, type LayerId } from './colorScales';
 import { t } from './i18n';
 import type { AssistCatalogEntry, AssistCriterion } from './api';
 import type { FilterCriterion } from './filterUtils';
@@ -16,7 +16,7 @@ import type { FilterCriterion } from './filterUtils';
  * Layers deliberately hidden from the assistant. Two reasons:
  *  - Not a "where do I want to live" preference: political party votes, turnout,
  *    and change/projection/trend layers describe a direction of travel, not a state.
- *  - Sensitive to steer on: foreign-language share and gender ratio are demographic
+ *  - Sensitive to steer on: foreign-language share, origin and gender ratio are demographic
  *    attributes we do not want an assistant filtering neighborhoods by.
  * Sub-crime layers are dropped as duplicative of the crime_rate total.
  */
@@ -26,7 +26,7 @@ const EXCLUDED: ReadonlySet<LayerId> = new Set<LayerId>([
   'income_change', 'population_change', 'population_projection',
   'unemployment_change', 'crime_index_change', 'property_price_change',
   'violent_crime', 'property_crime',
-  'foreign_lang', 'foreign_lang_municipal', 'gender_ratio',
+  'foreign_lang', 'foreign_lang_municipal', ...ORIGIN_LAYERS, 'gender_ratio',
 ]);
 
 /**

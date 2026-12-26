@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-26T11:14:45.798Z",
-  "source_hash": "0fa64ed7d4d725b7",
+  "generated": "2026-12-26T12:08:54.413Z",
+  "source_hash": "253c5fd8c2a7cd5f",
   "rows_total": 3018,
   "metrics": {
     "active_plan_count": {
@@ -320,6 +320,38 @@
       "vintage": "2012–2022",
       "granularity": "postal",
       "is_proxy": false,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_africa_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_asia_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_europe_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "row_count": 3018,
+      "coverage_pct": 100
+    },
+    "origin_outside_europe_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
       "row_count": 3018,
       "coverage_pct": 100
     },
@@ -952,6 +984,22 @@
           "row_count": 3363,
           "coverage_pct": 100
         },
+        "origin_europe_pct": {
+          "source": "SCB (Folkmängden efter födelseregion, DeSO/RegSO 2025)",
+          "vintage": 2025,
+          "granularity": "deso",
+          "is_proxy": false,
+          "row_count": 3363,
+          "coverage_pct": 100
+        },
+        "origin_outside_europe_pct": {
+          "source": "SCB (Folkmängden efter födelseregion, DeSO/RegSO 2025)",
+          "vintage": 2025,
+          "granularity": "deso",
+          "is_proxy": false,
+          "row_count": 3363,
+          "coverage_pct": 100
+        },
         "ownership_rate": {
           "source": "SCB (Antal personer efter upplåtelseform, DeSO/RegSO 2025)",
           "vintage": 2025,
@@ -1413,6 +1461,38 @@
           "row_count": 1547,
           "coverage_pct": 100
         },
+        "origin_africa_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
+        "origin_asia_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
+        "origin_europe_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
+        "origin_outside_europe_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "row_count": 1547,
+          "coverage_pct": 100
+        },
         "ownership_rate": {
           "source": "SSB (eierstatus; kommune og bydel, tabell 14891)",
           "vintage": 2025,
@@ -1777,6 +1857,22 @@
           "is_proxy": false,
           "row_count": 3352,
           "coverage_pct": 100
+        },
+        "origin_europe_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "row_count": 3202,
+          "coverage_pct": 95.5
+        },
+        "origin_outside_europe_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "row_count": 3202,
+          "coverage_pct": 95.5
         },
         "ownership_rate": {
           "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
