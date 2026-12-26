@@ -4,15 +4,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import type { Feature } from 'geojson';
-import regionProps from '../data/region_properties.json';
-import { decodeColumnar } from '../utils/columnar';
-import { countryOfId } from '../utils/areaId';
+import { areasOf } from './allAreas';
 import { parseTrendSeries } from '../utils/metrics';
 import { aggregateTrendHistories } from '../utils/metroAggregation';
 import { layerInCountry } from '../utils/colorScales';
 
 type Row = Record<string, unknown> & { pno: string };
-const se = decodeColumnar<Row>(regionProps as never).filter((r) => countryOfId(r.pno) === 'se');
+const se = areasOf<Row>('se');
 const series = (r: Row, key: string) => parseTrendSeries(r[key] as never);
 
 describe('Swedish history', () => {

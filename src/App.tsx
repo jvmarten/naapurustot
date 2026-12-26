@@ -314,7 +314,7 @@ const App: React.FC = () => {
   const fine = fineWanted && canFine;
 
   // Load only the selected region's data (or combined data for "all" view)
-  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine });
+  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine, country: hadInitialNationalNeed ? null : countryScope });
 
   // CF-8: prebuilt per-region aggregates for the all-cities first paint.
   const { aggregates, loading: aggLoading, error: aggError, retry: aggRetry } = useAllCitiesAggregates(cityFilter);
