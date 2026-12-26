@@ -149,6 +149,8 @@ export const QUALITY_FACTORS: QualityFactor[] = [
     label: { fi: 'Turvallisuus', en: 'Safety', sv: 'Säkerhet' },
     defaultWeight: 15,
     properties: ['violent_crime_rate'],
+    // The UK's three police systems count violence differently; the index evens them out.
+    byCountry: { uk: ['violent_crime_balanced'] },
     invert: true,
     primary: true,
   },
@@ -179,7 +181,7 @@ export const QUALITY_FACTORS: QualityFactor[] = [
     label: { fi: 'Tulotaso', en: 'Income', sv: 'Inkomst' },
     defaultWeight: 10,
     properties: ['hr_mtu'],
-    byCountry: { se: ['economic_standard_median'], no: ['household_income_nok'], nl: ['household_income_eur'], ie: ['household_income_eur'] },
+    byCountry: { se: ['economic_standard_median'], no: ['household_income_nok'], nl: ['household_income_eur'], ie: ['household_income_eur'], uk: ['disposable_income_gbp'] },
     invert: false,
     primary: true,
   },

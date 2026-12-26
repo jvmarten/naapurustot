@@ -2,10 +2,10 @@
  * Profile pages for the areas of the countries other than Finland, in all three languages
  * (FI/EN/SV), at the same /alue/, /en/area/ and /sv/omrade/ routes: Sweden's 3,363
  * RegSO areas and the 4,462 DeSO areas inside those made of several, Norway's 1,547
- * delområder, the Netherlands' 3,352 wijken and Ireland's 3,420 Electoral Divisions. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
+ * delområder, the Netherlands' 3,352 wijken, Ireland's 3,420 Electoral Divisions and the UK's 9,448 small areas. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
  * list the larger areas only, so these links are the way to the smaller ones' pages.
  *
- * Deliberately leaner than the Finnish page, because the page count matters (48,432 pages):
+ * Deliberately leaner than the Finnish page, because the page count matters (76,776 pages):
  *   - Content: the country's metrics in five sections, region and municipality, with its
  *     own statistics office named and the sources page linked. No quality index,
  *     percentiles, FAQ or "similar areas".
@@ -316,11 +316,85 @@ const TEXT_IE = {
   },
 };
 
+/** The United Kingdom (areas of the 2021 and 2022 censuses). */
+const SECTIONS_UK = [
+  { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
+    { prop: 'disposable_income_gbp', label: { fi: 'Käytettävissä oleva tulo asukasta kohti', en: 'Disposable income per resident', sv: 'Disponibel inkomst per invånare' }, fmt: 'gbp', schema: 'Gross disposable household income per resident (GBP/year, ONS 2023)' },
+    { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct', schema: 'In work, 16 and over (%, census)' },
+    { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct', schema: 'Unemployment, labour force 16 and over (%, census)' },
+    { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct', schema: 'Level 4 qualification or above, 16 and over (%; Scotland: degree)' },
+  ] },
+  { title: { fi: 'Väestö', en: 'Population', sv: 'Befolkning' }, metrics: [
+    { prop: 'he_vakiy', label: { fi: 'Väkiluku', en: 'Population', sv: 'Folkmängd' }, fmt: 'int', schema: 'Population' },
+    { prop: 'population_density', label: 'layer.population_density', fmt: 'density', schema: 'Population density (per km²)' },
+    { prop: 'he_kika', label: 'layer.avg_age', fmt: 'dec1', schema: 'Mean age' },
+    { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct', schema: 'Born outside the United Kingdom (%)' },
+    { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct', schema: 'Aged 65+ (%)' },
+    { prop: 'gender_ratio', label: 'layer.gender_ratio', fmt: 'dec2', schema: 'Women per man' },
+  ] },
+  { title: { fi: 'Asuminen', en: 'Housing', sv: 'Boende' }, metrics: [
+    { prop: 'home_value_gbp', label: { fi: 'Myytyjen asuntojen mediaanihinta', en: 'Median price of homes sold', sv: 'Medianpris på sålda bostäder' }, fmt: 'gbp', schema: 'Median price of homes sold in 2023 (GBP)' },
+    { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct', schema: 'Owner-occupying households (%)' },
+    { prop: 'rental_rate', label: 'layer.rental', fmt: 'pct', schema: 'Renting households (%)' },
+    { prop: 'detached_house_share', label: 'layer.detached_houses', fmt: 'pct', schema: 'Houses, terraced included (% of homes)' },
+    { prop: 'avg_construction_year', label: 'layer.building_age', fmt: 'year', schema: 'Mean construction year of homes' },
+    { prop: 'avg_household_size', label: 'layer.avg_household_size', fmt: 'dec2', schema: 'Average household size' },
+    { prop: 'families_with_children_pct', label: 'layer.families_with_children', fmt: 'pct', schema: 'Households with dependent children (%)' },
+  ] },
+  { title: { fi: 'Turvallisuus', en: 'Safety', sv: 'Trygghet' }, metrics: [
+    { prop: 'crime_index', label: 'panel.crime_rate', fmt: 'dec1', schema: 'Recorded crimes per 1,000 residents a year' },
+    { prop: 'traffic_accident_rate', label: 'layer.traffic_accidents', fmt: 'dec1', schema: 'Road collisions with injuries per 1,000 residents a year (local authority)' },
+  ] },
+  { title: { fi: 'Palvelut', en: 'Services', sv: 'Service' }, metrics: [
+    { prop: 'transit_stop_density', label: 'layer.transit_access', fmt: 'poi', schema: 'Public transport stops per km² (NaPTAN)' },
+    { prop: 'school_density', label: 'layer.school_density', fmt: 'poi', schema: 'State-funded schools per km²' },
+    { prop: 'healthcare_density', label: 'layer.healthcare_access', fmt: 'poi', schema: 'Healthcare facilities per km² (OpenStreetMap)' },
+    { prop: 'grocery_density', label: 'layer.grocery_access', fmt: 'poi', schema: 'Grocery stores per km² (OpenStreetMap)' },
+    { prop: 'restaurant_density', label: 'layer.restaurant_density', fmt: 'poi', schema: 'Restaurants and cafés per km² (OpenStreetMap)' },
+    { prop: 'walkability_index', label: 'layer.walkability', fmt: 'int', schema: 'Walkability (0–100)' },
+  ] },
+  { title: { fi: 'Ympäristö', en: 'Environment', sv: 'Miljö' }, metrics: [
+    { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index (FMI SILAM; higher is worse)' },
+    { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'm', schema: 'Residents\' mean distance to water (m)' },
+  ] },
+];
+
+const TEXT_UK = {
+  fi: {
+    country: 'Yhdistynyt kuningaskunta',
+    titleCat: 'asuinalue ja tilastot',
+    intro: (n, m, r) => `${n} on väestölaskennan pienalue paikallishallintoalueella ${m}, seutu ${r}, Yhdistyneessä kuningaskunnassa. Tiedot: maan tilastoviranomaiset (ONS, NRS, NISRA).`,
+    desc: (n, m) => `${n}, ${m}, Yhdistynyt kuningaskunta: väkiluku, tulot, asuntojen hinnat, turvallisuus, koulutus ja asuminen. Lähteet: ONS, NRS ja NISRA.`,
+    sources: 'Lähteet: väestölaskennat 2021 ja 2022 (ONS, NRS, NISRA), ONS:n pienaluetulot, HM Land Registry ja Registers of Scotland, data.police.uk, Department for Transport, koulurekisterit; Open Government Licence v3.0. Muut palvelut: © OpenStreetMap-tekijät (ODbL). Liikenneonnettomuudet ovat paikallishallintoalueen luku, samoin rikokset Skotlannissa ja Suur-Manchesterissa. Määritelmät noudattavat maan omia tilastoja.',
+    mapLink: 'Avaa kartalla',
+    sourcesLink: 'Tietolähteet',
+  },
+  en: {
+    country: 'United Kingdom',
+    titleCat: 'neighbourhood & statistics',
+    intro: (n, m, r) => `${n} is a small census area in ${m} (${r}), United Kingdom. Data: the UK's statistics offices (ONS, NRS, NISRA).`,
+    desc: (n, m) => `${n}, ${m}, UK: population, income, home prices, crime, education and housing. Sources: ONS, NRS and NISRA.`,
+    sources: 'Sources: Census 2021 and 2022 (ONS, NRS, NISRA), ONS small-area income, HM Land Registry and Registers of Scotland, data.police.uk, Department for Transport and school registers; Open Government Licence v3.0. Other services: © OpenStreetMap contributors (ODbL). Road collisions are the local authority\'s figure, and so is crime in Scotland and Greater Manchester. Definitions follow the UK\'s own statistics.',
+    mapLink: 'Open on the map',
+    sourcesLink: 'Data sources',
+  },
+  sv: {
+    country: 'Storbritannien',
+    titleCat: 'bostadsområde och statistik',
+    intro: (n, m, r) => `${n} är ett småområde i folkräkningen i ${m} (${r}), Storbritannien. Data: landets statistikmyndigheter (ONS, NRS, NISRA).`,
+    desc: (n, m) => `${n}, ${m}, Storbritannien: folkmängd, inkomst, bostadspriser, trygghet, utbildning och boende. Källor: ONS, NRS och NISRA.`,
+    sources: 'Källor: folkräkningarna 2021 och 2022 (ONS, NRS, NISRA), ONS inkomster för småområden, HM Land Registry och Registers of Scotland, data.police.uk, Department for Transport och skolregister; Open Government Licence v3.0. Övrig service: © OpenStreetMaps bidragsgivare (ODbL). Trafikolyckorna är lokalförvaltningens siffra, liksom brotten i Skottland och Stormanchester. Definitionerna följer landets egen statistik.',
+    mapLink: 'Öppna på kartan',
+    sourcesLink: 'Datakällor',
+  },
+};
+
 /** One entry per country other than Finland. */
 const PAGES = {
   se: { sections: SECTIONS_SE, text: TEXT_SE, iso: 'SE', rights: 'Data: Statistics Sweden (SCB), CC0' },
   no: { sections: SECTIONS_NO, text: TEXT_NO, iso: 'NO', rights: 'Data: Statistics Norway (SSB), CC BY 4.0' },
   nl: { sections: SECTIONS_NL, text: TEXT_NL, iso: 'NL', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0' },
+  uk: { sections: SECTIONS_UK, text: TEXT_UK, iso: 'GB', rights: 'Data: ONS, NRS, NISRA, HM Land Registry and other UK public sources, Open Government Licence v3.0' },
   ie: { sections: SECTIONS_IE, text: TEXT_IE, iso: 'IE', rights: 'Data: Central Statistics Office (CSO), CC BY 4.0' },
 };
 
@@ -362,6 +436,7 @@ export function generateCountryPage(feature, lang, ctx) {
     switch (f) {
       case 'sek': case 'nok': return `${num(v, 0)} kr`;
       case 'eur': return `${num(v, 0)} €`;
+      case 'gbp': return `£${num(v, 0)}`;
       // A year, not a quantity: no thousands separator.
       case 'year': return String(Math.round(v));
       case 'nokm2': return `${num(v, 0)} kr/m²`;

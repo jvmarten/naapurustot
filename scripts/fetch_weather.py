@@ -101,13 +101,14 @@ COUNTRIES = {
     "no": ["no_tracts.geojson"],
     "nl": ["nl_wijken.geojson"],
     "ie": ["ie_eds.geojson"],
+    "uk": ["uk_areas.geojson"],
 }
 fs = s3fs.S3FileSystem(anon=True, config_kwargs={"max_pool_connections": 40})
 
 
 def population_cells(country: str) -> tuple[list, int]:
     """(x, y, residents) of the national population grid and its EPSG code."""
-    sys.path[:0] = [str(HERE / d) for d in ("se", "no", "nl", "ie")]
+    sys.path[:0] = [str(HERE / d) for d in ("se", "no", "nl", "ie", "uk")]
     if country == "fi":
         path = HERE / "cache" / "population_grid_1km.json"
         if not path.exists():
@@ -125,6 +126,8 @@ def population_cells(country: str) -> tuple[list, int]:
     if country == "ie":  # the CSO's small areas, at a point inside each: finer than a 1 km grid
         import fetch_ie_layers
         return fetch_ie_layers.residents(), 2157
+    if country == "uk":  # output areas, about 130 households each
+        return json.loads((HERE / "uk" / "cache" / "residents.json").read_text()), 27700
     raise SystemExit(f"{country}: no population grid")
 
 

@@ -38,13 +38,20 @@ country's units (`scripts/lib/shared-ranges.mjs`, written to `national_ranges.js
 The converted ranges feed the index only. Never write a balanced figure to a measured key or show
 it as an area's income or crime rate.
 
-| Factor (weight) | Eurostat table | FI | SE | NO | NL | IE |
-|---|---|---|---|---|---|---|
-| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 | 25,449 |
-| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 | 4.2 |
-| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 | 58.7 |
-| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 | 31.7 |
-| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 | 0.25 |
+| Factor (weight) | Eurostat table | FI | SE | NO | NL | IE | UK* |
+|---|---|---|---|---|---|---|---|
+| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 | 25,449 | 22,138 |
+| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 | 4.2 | 5.0 |
+| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 | 58.7 | 41.5 |
+| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 | 31.7 | 21.1 |
+| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 | 0.25 | 0.78 |
+
+\* Eurostat has no UK figures after 2018–2019. The UK's level is Finland's current one times how the
+two compared then: income 0.919 (2018), unemployment 0.557 (2019, `une_rt_a_h`), education 0.972
+(2019), road deaths 0.632 (2016–18), safety 0.725 (2016–18). Safety uses homicides recorded by
+the police (`crim_off_cat`), because a British death by assault is registered as an open verdict
+until its inquest. Within the UK the same homicide figures even out its three police systems
+(`docs/UK_EXPANSION.md`).
 
 `python scripts/fetch_eurostat.py` (network, no key; NOT in `build:data`) refreshes
 `scripts/eurostat_levels.json`. A new country needs its column there and its list in
@@ -52,7 +59,7 @@ it as an area's income or crime rate.
 
 ## Result
 
-Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, Ireland 66.6, the
+Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, the United Kingdom 62.2, Ireland 66.6, the
 Netherlands 67.3, Norway 69.9.
 
 ## Known weaknesses
@@ -63,6 +70,7 @@ Netherlands 67.3, Norway 69.9.
   offences are not comparable. Without this level Norway would average about six points less.
   Ireland's figure is about a third of the homicides its police record, so Ireland scores some
   1.7 points too high.
+- **The UK's level is years old** (see the table's note).
 - **Norway tops out on income.** Its incomes lie so far above Finland's that 72 % of Norwegians
   live in areas with full income points. A wider range would change Finnish scores. The
   own-country comparison still tells those areas apart.

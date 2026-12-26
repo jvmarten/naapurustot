@@ -61,7 +61,7 @@ describe('columnar codec', () => {
   });
 
   it('the committed files are in the expected format and hold each country\'s areas', () => {
-    const counts = { fi: 3018, se: 3363, no: 1547, nl: 3352, ie: 3420 };
+    const counts = { fi: 3018, se: 3363, no: 1547, nl: 3352, ie: 3420, uk: 9448 };
     for (const [country, payload] of Object.entries(AREA_FILES) as [CountryId, (typeof AREA_FILES)['fi']][]) {
       expect(payload.format).toBe(COLUMNAR_FORMAT);
       expect(payload.keys).toContain('pno');

@@ -16,7 +16,7 @@ describe('country registry', () => {
   });
 
   it('keeps area-id patterns disjoint, so an id names its country', () => {
-    const samples: Record<string, string> = { fi: '00100', se: '0180C1090', no: '03010100', nl: 'WK036300', ie: 'ED017001' };
+    const samples: Record<string, string> = { fi: '00100', se: '0180C1090', no: '03010100', nl: 'WK036300', ie: 'ED017001', uk: 'E02000001' };
     for (const c of COUNTRIES) {
       const id = samples[c.id];
       expect(id, `add a sample id for ${c.id}`).toBeDefined();

@@ -491,6 +491,117 @@ const MUNI_TEXT_IE = {
   },
 };
 
+const TEXT_UK = {
+  fi: {
+    title: (r) => `${r} (Yhdistynyt kuningaskunta) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (r, n) => `${r}, Yhdistynyt kuningaskunta: ${n} alueen tilastot — väkiluku, tulot, asuntojen hinnat, asuminen ja palvelut. Lähteet: ONS, NRS ja NISRA.`,
+    lead: (r, n, pop) => `${r} on seutu Yhdistyneessä kuningaskunnassa. naapurustot.fi kattaa sen ${n} aluetta, joissa asuu noin ${pop} ihmistä.`,
+    summary: (n, pop) => `${n} aluetta · noin ${pop} asukasta`,
+    country: 'Yhdistynyt kuningaskunta',
+    statsHeading: 'Seudun tunnusluvut',
+    munisHeading: 'Paikallishallintoalueet',
+    areasHeading: 'Alueet',
+    tableCaption: (r) => `${r} — alueet väkiluvun mukaan`,
+    colArea: 'Alue', colCode: 'Aluekoodi', colPop: 'Väkiluku', colIncome: 'Tulo asukasta kohti',
+    mapCta: (r) => `Avaa ${r} kartalla`,
+    sources: 'Lähteet: ONS, NRS ja NISRA (väestölaskennat 2021 ja 2022, ONS:n tuloarviot 2023), Open Government Licence v3.0. Alueet: Englannin ja Walesin MSOA-alueet, Skotlannin Intermediate Zonet ja Pohjois-Irlannin Super Data Zonet. Tulo on käytettävissä oleva tulo asukasta kohti, lapset mukaan lukien. Kaikki luvut eivät ole suoraan verrattavissa Suomen lukuihin.',
+    footer: 'Tiedot: ONS, NRS, NISRA, HM Land Registry, data.police.uk, OpenStreetMap ja muut avoimet julkiset lähteet.',
+    back: '← Kaikki alueet',
+    dirHeading: 'Yhdistynyt kuningaskunta',
+    dirLead: (n, pop) => `${n} seutua (Englannin ja Walesin kreivikunnat sekä Skotlannin ja Pohjois-Irlannin paikallishallintoalueet), yhteensä noin ${pop} asukasta.`,
+    dirCaption: 'Yhdistyneen kuningaskunnan seudut',
+    colRegion: 'Seutu', colAreas: 'Alueita',
+  },
+  en: {
+    title: (r) => `${r} (UK) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (r, n) => `${r}, United Kingdom: statistics for ${n} areas — population, income, home prices, housing and services. Sources: ONS, NRS and NISRA.`,
+    lead: (r, n, pop) => `naapurustot.fi covers the ${n} areas of ${r}, United Kingdom, home to about ${pop} people.`,
+    summary: (n, pop) => `${n} areas · about ${pop} residents`,
+    country: 'United Kingdom',
+    statsHeading: 'Key figures',
+    munisHeading: 'Local authorities',
+    areasHeading: 'Areas',
+    tableCaption: (r) => `${r} — areas by population`,
+    colArea: 'Area', colCode: 'Area code', colPop: 'Population', colIncome: 'Income per resident',
+    mapCta: (r) => `Open ${r} on the map`,
+    sources: 'Sources: ONS, NRS and NISRA (Census 2021 and 2022, ONS income estimates 2023), Open Government Licence v3.0. Areas: MSOAs in England and Wales, Intermediate Zones in Scotland, Super Data Zones in Northern Ireland. Income is disposable income per resident, children included. Not all figures compare directly with Finland\'s.',
+    footer: 'Data: ONS, NRS, NISRA, HM Land Registry, data.police.uk, OpenStreetMap and other open public sources.',
+    back: '← All areas',
+    dirHeading: 'United Kingdom',
+    dirLead: (n, pop) => `${n} regions (the counties of England and Wales and the council areas of Scotland and Northern Ireland), about ${pop} residents in all.`,
+    dirCaption: 'Regions of the United Kingdom',
+    colRegion: 'Region', colAreas: 'Areas',
+  },
+  sv: {
+    title: (r) => `${r} (Storbritannien) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (r, n) => `${r}, Storbritannien: statistik för ${n} områden — folkmängd, inkomst, bostadspriser, boende och service. Källor: ONS, NRS och NISRA.`,
+    lead: (r, n, pop) => `${r} är en region i Storbritannien. naapurustot.fi täcker dess ${n} områden, där omkring ${pop} personer bor.`,
+    summary: (n, pop) => `${n} områden · omkring ${pop} invånare`,
+    country: 'Storbritannien',
+    statsHeading: 'Regionen i siffror',
+    munisHeading: 'Lokalförvaltningar',
+    areasHeading: 'Områden',
+    tableCaption: (r) => `${r} — områden efter folkmängd`,
+    colArea: 'Område', colCode: 'Områdeskod', colPop: 'Folkmängd', colIncome: 'Inkomst per invånare',
+    mapCta: (r) => `Öppna ${r} på kartan`,
+    sources: 'Källor: ONS, NRS och NISRA (folkräkningarna 2021 och 2022, ONS inkomstuppskattningar 2023), Open Government Licence v3.0. Områden: MSOA i England och Wales, Intermediate Zones i Skottland och Super Data Zones i Nordirland. Inkomsten är disponibel inkomst per invånare, barn medräknade. Alla siffror är inte direkt jämförbara med Finlands.',
+    footer: 'Data: ONS, NRS, NISRA, HM Land Registry, data.police.uk, OpenStreetMap och andra öppna offentliga källor.',
+    back: '← Alla områden',
+    dirHeading: 'Storbritannien',
+    dirLead: (n, pop) => `${n} regioner (Englands och Wales grevskap samt Skottlands och Nordirlands lokalförvaltningar), sammanlagt omkring ${pop} invånare.`,
+    dirCaption: 'Storbritanniens regioner',
+    colRegion: 'Region', colAreas: 'Områden',
+  },
+};
+
+const STATS_UK = [
+  { prop: 'disposable_income_gbp', label: { fi: 'Käytettävissä oleva tulo asukasta kohti', en: 'Disposable income per resident', sv: 'Disponibel inkomst per invånare' }, fmt: 'gbp' },
+  { prop: 'home_value_gbp', label: { fi: 'Myytyjen asuntojen mediaanihinta', en: 'Median price of homes sold', sv: 'Medianpris på sålda bostäder' }, fmt: 'gbp' },
+  { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct' },
+  { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct' },
+  { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct' },
+  { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct' },
+  { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct' },
+  { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct' },
+];
+
+/** What is published per local authority and its areas all share. */
+const MUNI_STATS_UK = [
+  { prop: 'house_price_change_pct', label: 'layer.property_price_change', fmt: 'signed' },
+  { prop: 'construction_activity', label: 'layer.construction_activity', fmt: 'dec1' },
+  { prop: 'traffic_accident_rate', label: 'layer.traffic_accidents', fmt: 'dec1' },
+];
+
+const MUNI_TEXT_UK = {
+  fi: {
+    title: (m) => `${m} (Yhdistynyt kuningaskunta) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (m, n) => `${m}, Yhdistynyt kuningaskunta: ${n} alueen tilastot — väkiluku, tulot, asuminen ja palvelut. Lähteet: ONS, NRS ja NISRA.`,
+    lead: (m, r, n, pop) => `${m} on brittiläinen paikallishallintoalue, seutu ${r}. naapurustot.fi kattaa sen ${n} aluetta, joissa asuu noin ${pop} ihmistä.`,
+    statsHeading: 'Tunnusluvut',
+    statsNote: 'Paikallishallintoalueen luvut, samat jotka kartta näyttää sen jokaiselle alueelle.',
+    regionLabel: 'Seutu',
+    tableCaption: (m) => `${m} — alueet väkiluvun mukaan`,
+  },
+  en: {
+    title: (m) => `${m} (UK) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (m, n) => `${m}, United Kingdom: statistics for ${n} areas — population, income, housing and services. Sources: ONS, NRS and NISRA.`,
+    lead: (m, r, n, pop) => `${m} is a local authority area in ${r}, United Kingdom. naapurustot.fi covers its ${n} areas, home to about ${pop} people.`,
+    statsHeading: 'Key figures',
+    statsNote: 'The local authority\'s figures, the same the map shows for each of its areas.',
+    regionLabel: 'Region',
+    tableCaption: (m) => `${m} — areas by population`,
+  },
+  sv: {
+    title: (m) => `${m} (Storbritannien) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (m, n) => `${m}, Storbritannien: statistik för ${n} områden — folkmängd, inkomst, boende och service. Källor: ONS, NRS och NISRA.`,
+    lead: (m, r, n, pop) => `${m} är en brittisk lokalförvaltning i ${r}. naapurustot.fi täcker dess ${n} områden, där omkring ${pop} personer bor.`,
+    statsHeading: 'Nyckeltal',
+    statsNote: 'Lokalförvaltningens siffror, samma som kartan visar för vart och ett av dess områden.',
+    regionLabel: 'Region',
+    tableCaption: (m) => `${m} — områden efter folkmängd`,
+  },
+};
+
 /** One entry per country other than Finland. `income` is the area table's last column, in `unit` (kronor unless said). */
 const HUBS = {
   se: {
@@ -507,6 +618,11 @@ const HUBS = {
     text: TEXT_NL, muniText: MUNI_TEXT_NL, stats: STATS_NL, muniStats: MUNI_STATS_NL,
     income: 'household_income_eur', unit: '€', iso: 'NL', sort: 'nl',
     rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0, and other public sources',
+  },
+  uk: {
+    text: TEXT_UK, muniText: MUNI_TEXT_UK, stats: STATS_UK, muniStats: MUNI_STATS_UK,
+    income: 'disposable_income_gbp', unit: '£', iso: 'GB', sort: 'en',
+    rights: 'Data: ONS, NRS, NISRA and other UK public sources, Open Government Licence v3.0',
   },
   ie: {
     text: TEXT_IE, muniText: MUNI_TEXT_IE, stats: STATS_IE, muniStats: MUNI_STATS_IE,
@@ -609,11 +725,12 @@ ${rows}
 /** Area table rows, largest first, each linked to its profile page. */
 function areaRows(features, { income: incomeProp, unit = 'kr' }, lang, h) {
   const { escapeHtml, fmtNum, toSlug } = h;
+  const money = (v) => (unit === '£' ? `£${fmtNum(v, lang)}` : `${fmtNum(v, lang)} ${unit}`);
   return [...features]
     .sort((a, b) => (Number(b.properties.he_vakiy) || 0) - (Number(a.properties.he_vakiy) || 0) || a.properties.pno.localeCompare(b.properties.pno))
     .map((f) => {
       const p = f.properties;
-      const income = Number(p[incomeProp]) > 0 ? `${fmtNum(p[incomeProp], lang)} ${unit}` : '—';
+      const income = Number(p[incomeProp]) > 0 ? money(p[incomeProp]) : '—';
       const pop = Number.isFinite(Number(p.he_vakiy)) ? fmtNum(p.he_vakiy, lang) : '—';
       return `        <tr><td><a href="${h.AREA_PREFIX[lang]}/${escapeHtml(toSlug(p.pno, p.nimi))}/">${escapeHtml(p.nimi)}</a></td>` +
         `<td>${escapeHtml(p.pno)}</td><td class="num">${pop}</td><td class="num">${income}</td></tr>`;
@@ -722,7 +839,7 @@ export function buildCountryRegionHub(region, lang, h) {
   const alternates = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [l, h.cityUrl(region.id, l)]));
   const label = (k) => (typeof k === 'object' ? k[lang] : LOCALES[lang]?.[k] || LOCALES.fi[k] || k);
   const num = (v, d) => Number(v).toLocaleString(LOCALE_TAG[lang], { minimumFractionDigits: d, maximumFractionDigits: d });
-  const fmt = (v, f) => (v == null || !Number.isFinite(Number(v)) ? null : f === 'sek' ? `${fmtNum(v, lang)} kr` : f === 'krm2' ? `${fmtNum(v, lang)} kr/m²` : f === 'eur' ? `${fmtNum(v, lang)} €` : `${num(v, 1)} %`);
+  const fmt = (v, f) => (v == null || !Number.isFinite(Number(v)) ? null : f === 'sek' ? `${fmtNum(v, lang)} kr` : f === 'krm2' ? `${fmtNum(v, lang)} kr/m²` : f === 'eur' ? `${fmtNum(v, lang)} €` : f === 'gbp' ? `£${fmtNum(v, lang)}` : `${num(v, 1)} %`);
 
   const stats = hub.stats.map((s) => [label(s.label), fmt(region.avg[s.prop], s.fmt)]).filter(([, v]) => v != null)
     .map(([l, v]) => `        <tr><th scope="row">${escapeHtml(l)}</th><td class="num">${escapeHtml(v)}</td></tr>`).join('\n');

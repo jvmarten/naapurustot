@@ -178,3 +178,19 @@ describe('Irish hubs', () => {
     expect(page.rights).toMatch(/Central Statistics Office/);
   });
 });
+
+describe('British hubs', () => {
+  const uk: Region[] = loadCountryRegions(ROOT, 'uk');
+
+  it('cover all 98 regions and every area once', () => {
+    expect(uk).toHaveLength(98);
+    expect(uk.reduce((s, r) => s + r.count, 0)).toBe(9448);
+  });
+
+  it('credit the statistics offices in pounds, with nothing of the other countries\'', () => {
+    const page = buildCountryRegionHub(uk.find((r) => r.id === 'uk_kent')!, 'en', h) as { body: string; footer: string; rights: string };
+    expect(page.body).toMatch(/>£\d/);
+    expect(page.body).not.toMatch(/ kr<| €<|SCB|SSB|DeSO|CBS|\[object/);
+    expect(page.rights).toMatch(/NISRA/);
+  });
+});

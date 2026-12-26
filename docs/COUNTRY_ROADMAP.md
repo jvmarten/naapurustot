@@ -1,6 +1,6 @@
 # Country roadmap
 
-Which countries come after Finland, Sweden, Norway, the Netherlands and Ireland, in what order, and what has been checked.
+Which countries come after Finland, Sweden, Norway, the Netherlands, Ireland and the United Kingdom, in what order, and what has been checked.
 Written 2026-12-26. Only the countries under "Source checks" have been checked; the units
 and counts of the others are from general knowledge and need the same check before any work.
 
@@ -18,9 +18,9 @@ available.
 | 1 | Netherlands | wijk, ~3,400 | **Done 2026-12-26** (`docs/NETHERLANDS_EXPANSION.md`) |
 | 2 | Denmark | parish | **Checked in part: education and work free by parish, income per kommune only; StatBank does not answer** |
 | 3 | Estonia | municipality, city district, town: ~127 | **Checked: very coarse; see below** |
-| 4 | United Kingdom | MSOA and equivalents, ~8,000–9,000 | **Next. Check begun; see below** |
+| 4 | United Kingdom | MSOA and equivalents, 9,448 | **Done 2026-12-26** (`docs/UK_EXPANSION.md`) |
 | 5 | Ireland | electoral division | **Done 2026-12-26** (`docs/IRELAND_EXPANSION.md`) |
-| 6 | Belgium | statistical sector, probably grouped | **Check begun: the good data sits behind a bot check** |
+| 6 | Belgium | statistical sector, probably grouped | **Skipped: its data sits behind a bot check; see below** |
 | 7 | France | IRIS and communes | Good income and sale prices; very large |
 | 8 | Spain | census section, probably grouped | Income by section |
 | 9 | Switzerland | municipality | Less within cities |
@@ -34,15 +34,13 @@ available.
 | 29–32 | New Zealand, Australia, Canada, United States | census areas | Strong data and audience; the Europe-wide layers need other sources |
 | 33–42 | Japan, South Korea, Taiwan, Singapore, Israel, Chile, Brazil, Mexico, Uruguay, South Africa | varies | Not looked at |
 
-If audience matters more than data, the UK goes first and the US, Canada and Australia follow it.
+If audience matters more than data, the US, Canada and Australia come next.
 
 ## Platform work first
 
 - **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
   fetched by plain path, so a new region costs none. A new country still costs its registry entry,
-  colour stops and labels. 1,407 bytes of `BUDGET` are free after Ireland, which cost
-  2,627: colour stops, labels and its entry in `data_sources.json`, which ships in the bundle. The next
-  country has to make room first.
+  colour stops and labels: the United Kingdom's brought the bundle to 355,852 of 360,700 bytes.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.
@@ -50,22 +48,22 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
   `scripts/fetch_weather.py`, its population grid and a check against its own weather stations
   (CLAUDE.md → Weather score). The southern hemisphere needs its own season first.
 - **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
-  Netherlands' 3,352 added about 12,000, Ireland's 3,420 about 10,500 (100,822 in all, budget 111,000).
+  Netherlands' 3,352 added about 12,000, Ireland's 3,420 about 10,500, the
+  United Kingdom's 9,448 about 30,900 (131,683 in all, budget 145,000).
 - **Area properties: done (2026-12-26).** One file per country (`public/data/region_properties/`).
   A one-country view reads that country's and Finland's; only World reads them all. For a large
   country (UK, France, US), consider area pages for larger areas only.
 
-## The run under way (from 2026-12-26)
+## The run of 2026-12-26
 
-The owner asked for the United Kingdom, Ireland and Belgium, one at a time and nothing after
-them. Rules: free data only; skip a country whose income or education has no free data below
-the municipality; page budgets may rise to 10 % over the measured tree; the map JavaScript
-budget may not; Finnish scores must not change.
+The owner asked for the United Kingdom, Ireland and Belgium, and nothing after them.
 
-1. **Groundwork:** done and live (region tables and area properties per country).
-2. **Ireland:** built; live once its commit is in `main` and deployed.
-3. **United Kingdom:** next.
-4. **Belgium:** only if its data can be had without the bot check.
+1. **Groundwork:** region tables and area properties per country.
+2. **Ireland:** done.
+3. **United Kingdom:** done.
+4. **Belgium:** skipped, see below.
+
+No other country is started without the owner's word.
 
 ## Source checks (2026-12-26)
 
@@ -74,23 +72,23 @@ budget may not; Finnish scores must not change.
 `docs/IRELAND_EXPANSION.md`. The CSO's PxStat API answers without a key, and has income,
 education, work and housing per Electoral Division.
 
-### United Kingdom: passes the check so far
+### United Kingdom: done
 
-- **Income:** ONS disposable income (GDHI) for small areas, 2010–2023, published May 2026: every LSOA in
-  England and Wales, Data Zone in Scotland and Super Output Area in Northern Ireland, one method.
-  Modelled, and a total per area, so it has to be divided by residents.
-- **Education and the rest of the census:** 2021 for England and Wales per MSOA (Nomis, no key), 2021 for
-  Northern Ireland (NISRA zips; the household tables have Super Data Zones, the others are unopened), 2022 for
-  Scotland per output area (one zip).
-- **Units:** MSOA (7,264), Intermediate Zone in Scotland, Super Data Zone in Northern Ireland.
-- **Eurostat may have no recent UK figures** (not looked up), so the index's country level may need
-  another harmonised source.
+`docs/UK_EXPANSION.md`. The hard parts were Northern Ireland's registers, three police systems
+and Eurostat, whose UK figures end in 2018–2019.
 
-### Belgium: begun
+### Belgium: skipped
 
-- Statbel has income, education, residents, tenure and dwellings per statistical sector, but its
-  site answers scripted downloads with a JavaScript bot check, which is not worked around.
-  It needs an official copy elsewhere, or the files downloaded by a person.
+The data is there and free, but programs are not let in, and that is not worked around.
+
+- **Statbel** has income, education, residents, tenure and dwellings per statistical sector (about
+  20,000). Its site answers every scripted request, the open-data files and `robots.txt`
+  included, with a JavaScript bot check. `data.gov.be` does the same.
+- **What does answer:** Statbel's table service (`bestat.statbel.fgov.be`), which names no table
+  of a smaller area than the municipality, and the EU's data portal, whose entries link back to Statbel's site.
+- **What would open it:** a person downloads the files in a browser. They are the statistical sectors'
+  map, population, fiscal income and the Census 2021 tables (education, work, tenure, dwellings), and go in
+  `scripts/be/cache/`. Asking Statbel for access by program is the other way.
 
 ### Netherlands: done
 
@@ -194,5 +192,5 @@ national tables. Leads from them for the countries already on the map, none of t
 
 ### What this means for the order
 
-The Netherlands and Ireland are done. The United Kingdom is next, then Belgium if its files can
-be had. Denmark follows once StatBank answers; Estonia is coarse.
+The Netherlands, Ireland and the United Kingdom are done. Belgium waits for its files, Denmark for
+StatBank to answer; Estonia is coarse.

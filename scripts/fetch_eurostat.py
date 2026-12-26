@@ -10,6 +10,15 @@ Keys are the HOME property each level belongs to. Counts that are few in a small
 (road deaths, deaths by assault) are three-year means.
 
 Nothing is written unless every country has every figure for the same years.
+
+The United Kingdom is the exception: Eurostat's figures for it end in 2018-2019. Its level is
+Finland's current one times how the two compared in the last years both have, so a change since
+is not seen. Two of its tables differ:
+  unemployment  the discontinued series une_rt_a_h, the only one with the UK
+  safety        intentional homicides recorded by the police (crim_off_cat), not deaths by
+                assault: a British death waits for its inquest and is registered as an open
+                verdict meanwhile, which leaves out six homicides of seven (0.14 against 1.17
+                per 100,000)
 """
 import json
 import sys
@@ -35,11 +44,19 @@ LEVELS = {
                            "Deaths by assault per 100,000, age-standardised"),
 }
 
+# {key: (table, query)} where the UK's comes from another table than the rest.
+UK_OTHER = {
+    "unemployment_rate": ("une_rt_a_h", LEVELS["unemployment_rate"][2]),
+    "violent_crime_rate": ("crim_off_cat", {"iccs": "ICCS0101", "unit": "P_HTHAB"}),
+}
+# Eurostat has the three police jurisdictions apart; weighted by residents of 2018 (millions).
+UK_POLICE = {"UKC-L": 59.1, "UKM": 5.4, "UKN": 1.9}
 
-def fetch(table: str, query: dict) -> tuple[dict, str]:
+
+def fetch(table: str, query: dict, geos=tuple(COUNTRIES.values()), periods: int = 6) -> tuple[dict, str]:
     """{(geo, year): value} for a query that leaves only geo and time open."""
-    params = [(k, v) for k, v in query.items()] + [("geo", g) for g in COUNTRIES.values()]
-    url = f"{API}/{table}?{urllib.parse.urlencode(params + [('lastTimePeriod', 6), ('format', 'JSON')])}"
+    params = [(k, v) for k, v in query.items()] + [("geo", g) for g in geos]
+    url = f"{API}/{table}?{urllib.parse.urlencode(params + [('lastTimePeriod', periods), ('format', 'JSON')])}"
     with urllib.request.urlopen(url, timeout=60) as r:
         d = json.load(r)
     names = [sorted(c, key=c.get) for c in (d["dimension"][i]["category"]["index"] for i in d["id"])]
@@ -57,6 +74,23 @@ def fetch(table: str, query: dict) -> tuple[dict, str]:
     return out, d["updated"][:10]
 
 
+def united_kingdom(prop: str) -> tuple[float, str, str, dict]:
+    """(the UK's figure ÷ Finland's, years, table) in the last years Eurostat has both, and each
+    police jurisdiction's own figure for them (build_uk_geojson.py evens the three out with it)."""
+    table, n_years, query, _ = LEVELS[prop]
+    table, query = UK_OTHER.get(prop, (table, query))
+    police = table == "crim_off_cat"
+    values, _ = fetch(table, query, ("FI", *(UK_POLICE if police else ("UK",))), 16)
+    if police:
+        for y in {y for _, y in values}:
+            if all((g, y) in values for g in UK_POLICE):
+                values["UK", y] = sum(values[g, y] * n for g, n in UK_POLICE.items()) / sum(UK_POLICE.values())
+    years = [y for y in sorted({y for _, y in values}) if ("UK", y) in values and ("FI", y) in values][-n_years:]
+    ratio = sum(values["UK", y] for y in years) / sum(values["FI", y] for y in years)
+    by_police = {g: round(sum(values[g, y] for y in years) / n_years, 3) for g in UK_POLICE} if police else {}
+    return ratio, years[0] if n_years == 1 else f"{years[0]}–{years[-1]}", table, by_police
+
+
 def main() -> None:
     levels = {}
     for prop, (table, n_years, query, what) in LEVELS.items():
@@ -68,6 +102,9 @@ def main() -> None:
             "table": table, "what": what, "years": years[0] if n_years == 1 else f"{years[0]}–{years[-1]}", "updated": updated,
             "values": {c: round(sum(values[g, y] for y in years) / n_years, 3) for c, g in COUNTRIES.items()},
         }
+        ratio, when, uk_table, by_police = united_kingdom(prop)
+        levels[prop]["values"]["uk"] = round(levels[prop]["values"]["fi"] * ratio, 3)
+        levels[prop]["uk"] = {"table": uk_table, "years": when, "of_finland": round(ratio, 3)} | ({"police": by_police} if by_police else {})
     OUT.write_text(json.dumps({"source": "Eurostat", "levels": levels}, ensure_ascii=False, indent=1) + "\n")
     print(json.dumps({k: (v["years"], v["values"]) for k, v in levels.items()}, ensure_ascii=False, indent=1), file=sys.stderr)
 

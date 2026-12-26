@@ -1,6 +1,6 @@
 /**
  * Where each prefixed country's areas live: the build inputs its pipeline writes
- * (scripts/se/, scripts/no/, scripts/nl/, scripts/ie/). None of them ships (vite.config.ts strips them from dist).
+ * (scripts/se/, scripts/no/, scripts/nl/, scripts/ie/, scripts/uk/). None of them ships (vite.config.ts strips them from dist).
  * Finland's own file is public/data/metro_neighborhoods.geojson.
  *
  * Sweden has two levels. The one the map opens on, and every ranking, range and region
@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PREFIXED_COUNTRIES } from '../../src/utils/countries.ts';
 
-const COUNTRY_FILES = { se: ['se_regso.geojson', 'se_deso.geojson'], no: ['no_tracts.geojson'], nl: ['nl_wijken.geojson'], ie: ['ie_eds.geojson'] };
+const COUNTRY_FILES = { se: ['se_regso.geojson', 'se_deso.geojson'], no: ['no_tracts.geojson'], nl: ['nl_wijken.geojson'], ie: ['ie_eds.geojson'], uk: ['uk_areas.geojson'] };
 
 /** The countries other than Finland, in the registry's order. */
 export const ABROAD = PREFIXED_COUNTRIES.map((c) => c.id);

@@ -994,6 +994,13 @@ COUNTRY_DATASETS = {
                       "property_crime_rate", "crime_index", "traffic_accident_rate", "voter_turnout_pct",
                       "party_diversity_index"],
     },
+    "uk": {
+        # MSOAs, Intermediate Zones and Super Data Zones (scripts/uk/fetch_uk_boundaries.py)
+        "files": {"uk_areas.geojson": (9448, r"(?:[EWS]02|N21)\d{6}")},
+        # Per local authority or constituency; crime in Scotland and Greater Manchester (build_uk_geojson.py).
+        "municipal": ["construction_activity", "house_price_change_pct", "violent_crime_rate", "property_crime_rate",
+                      "crime_index", "traffic_accident_rate", "voter_turnout_pct", "party_diversity_index"],
+    },
 }
 
 

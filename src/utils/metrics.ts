@@ -112,6 +112,11 @@ export interface NeighborhoodProperties {
    *  disposable household income (€/yr) and mean assessed value of a home (WOZ, €). */
   household_income_eur?: number | null;
   home_value_eur?: number | null;
+  /** United Kingdom: disposable income per resident (ONS), median price of homes sold. */
+  disposable_income_gbp?: number | null;
+  home_value_gbp?: number | null;
+  /** The UK's violent crime with its three police systems evened out: the index's alone, never shown. */
+  violent_crime_balanced?: number | null;
   /** SCB numerators/denominators behind the Swedish rates (region aggregation only). */
   se_lf?: number | null;
   se_unemp?: number | null;
@@ -442,6 +447,7 @@ const FOREIGN_SHARE_SOURCE: Partial<Record<CountryId, keyof NeighborhoodProperti
   no: 'foreign_background_pct',
   nl: 'foreign_background_pct',
   ie: 'foreign_background_pct',
+  uk: 'foreign_background_pct',
 };
 
 export function computeQuickWinMetrics(features: GeoJSON.Feature[]): void {
@@ -648,7 +654,7 @@ export interface MetricSource {
  * in the info popover alongside the source attribution.
  */
 export const METRIC_EXPLANATIONS: ReadonlySet<string> = new Set([
-  'he_vakiy', 'hr_mtu', 'hr_ktu', 'economic_standard_median', 'low_economic_standard_pct', 'foreign_background_pct', 'household_income_nok', 'house_price_sqm_nok', 'household_income_eur', 'home_value_eur', 'low_income_pct', 'job_self_sufficiency', 'unemployment_rate', 'employment_rate',
+  'he_vakiy', 'hr_mtu', 'hr_ktu', 'economic_standard_median', 'low_economic_standard_pct', 'foreign_background_pct', 'household_income_nok', 'house_price_sqm_nok', 'household_income_eur', 'home_value_eur', 'disposable_income_gbp', 'home_value_gbp', 'low_income_pct', 'job_self_sufficiency', 'unemployment_rate', 'employment_rate',
   'higher_education_rate', 'property_price_sqm', 'foreign_language_pct',
   'foreign_language_municipal_pct', 'foreign_language_est_pct',
   'origin_europe_pct', 'origin_outside_europe_pct', 'origin_asia_pct', 'origin_africa_pct',
@@ -957,6 +963,8 @@ const METRIC_DEFS: MetricDef[] = [
   { property: 'house_price_sqm_nok', weight: 'population', precision: 0 },
   { property: 'household_income_eur', weight: 'population', precision: 0, requirePositive: true },
   { property: 'home_value_eur', weight: 'population', precision: 0, requirePositive: true },
+  { property: 'disposable_income_gbp', weight: 'population', precision: 0, requirePositive: true },
+  { property: 'home_value_gbp', weight: 'population', precision: 0, requirePositive: true },
   { property: 'house_price_change_pct', weight: 'population', precision: 1 },
   { property: 'new_buildings_pct', weight: 'population', precision: 1 },
   { property: 'school_grade_points', weight: 'population', precision: 1 },
@@ -1138,7 +1146,7 @@ export function computeMetroAverages(features: GeoJSON.Feature[]): Record<string
       };
       seAdd('unemployment_rate', p.se_unemp, p.se_lf);
       // Finland's and Sweden's is one definition (20–64), so a mixed selection pools them.
-      // Norway's covers ages 20–66, the Netherlands' 15–74, Ireland's 15 and over: each stays its own.
+      // Norway's covers ages 20–66, the Netherlands' 15–74, Ireland's 15 and over, the UK's 16 and over: each stays its own.
       if (p.se_emp != null && p.se_pop2064 != null && p.se_pop2064 > 0) {
         totalEmployed2064 += p.se_emp;
         totalPop2064 += p.se_pop2064;

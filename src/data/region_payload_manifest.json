@@ -1,9 +1,9 @@
 {
   "total": {
-    "regions": 291,
-    "topojson_bytes": 34279784,
-    "gzip_bytes": 11013400,
-    "feature_count": 14700
+    "regions": 389,
+    "topojson_bytes": 48037115,
+    "gzip_bytes": 15559679,
+    "feature_count": 24148
   },
   "regions": {
     "aanekoski": {
@@ -1430,6 +1430,496 @@
       "topojson_bytes": 418957,
       "gzip_bytes": 122793,
       "feature_count": 67
+    },
+    "uk_aberdeen_city": {
+      "topojson_bytes": 55594,
+      "gzip_bytes": 18769,
+      "feature_count": 51
+    },
+    "uk_aberdeenshire": {
+      "topojson_bytes": 139939,
+      "gzip_bytes": 47500,
+      "feature_count": 62
+    },
+    "uk_angus": {
+      "topojson_bytes": 51300,
+      "gzip_bytes": 18879,
+      "feature_count": 27
+    },
+    "uk_antrim_and_newtownabbey": {
+      "topojson_bytes": 71220,
+      "gzip_bytes": 23083,
+      "feature_count": 67
+    },
+    "uk_ards_and_north_down": {
+      "topojson_bytes": 88078,
+      "gzip_bytes": 27880,
+      "feature_count": 80
+    },
+    "uk_argyll_and_bute": {
+      "topojson_bytes": 231707,
+      "gzip_bytes": 77761,
+      "feature_count": 23
+    },
+    "uk_armagh_city_banbridge_and_craigavon": {
+      "topojson_bytes": 118133,
+      "gzip_bytes": 36740,
+      "feature_count": 93
+    },
+    "uk_bedfordshire": {
+      "topojson_bytes": 95402,
+      "gzip_bytes": 32969,
+      "feature_count": 76
+    },
+    "uk_belfast": {
+      "topojson_bytes": 136957,
+      "gzip_bytes": 40219,
+      "feature_count": 175
+    },
+    "uk_berkshire": {
+      "topojson_bytes": 133200,
+      "gzip_bytes": 44814,
+      "feature_count": 109
+    },
+    "uk_bristol": {
+      "topojson_bytes": 59991,
+      "gzip_bytes": 21075,
+      "feature_count": 57
+    },
+    "uk_buckinghamshire": {
+      "topojson_bytes": 143461,
+      "gzip_bytes": 48498,
+      "feature_count": 102
+    },
+    "uk_cambridgeshire": {
+      "topojson_bytes": 139490,
+      "gzip_bytes": 47412,
+      "feature_count": 98
+    },
+    "uk_causeway_coast_and_glens": {
+      "topojson_bytes": 85008,
+      "gzip_bytes": 28355,
+      "feature_count": 61
+    },
+    "uk_cheshire": {
+      "topojson_bytes": 191480,
+      "gzip_bytes": 63393,
+      "feature_count": 140
+    },
+    "uk_city_of_edinburgh": {
+      "topojson_bytes": 112157,
+      "gzip_bytes": 34842,
+      "feature_count": 117
+    },
+    "uk_clackmannanshire": {
+      "topojson_bytes": 20127,
+      "gzip_bytes": 7756,
+      "feature_count": 12
+    },
+    "uk_clwyd": {
+      "topojson_bytes": 114370,
+      "gzip_bytes": 39989,
+      "feature_count": 68
+    },
+    "uk_cornwall": {
+      "topojson_bytes": 165400,
+      "gzip_bytes": 56742,
+      "feature_count": 74
+    },
+    "uk_county_durham": {
+      "topojson_bytes": 158388,
+      "gzip_bytes": 53208,
+      "feature_count": 116
+    },
+    "uk_cumbria": {
+      "topojson_bytes": 152534,
+      "gzip_bytes": 52855,
+      "feature_count": 64
+    },
+    "uk_derbyshire": {
+      "topojson_bytes": 185860,
+      "gzip_bytes": 62443,
+      "feature_count": 130
+    },
+    "uk_derry_city_and_strabane": {
+      "topojson_bytes": 78777,
+      "gzip_bytes": 25364,
+      "feature_count": 65
+    },
+    "uk_devon": {
+      "topojson_bytes": 272799,
+      "gzip_bytes": 90567,
+      "feature_count": 158
+    },
+    "uk_dorset": {
+      "topojson_bytes": 142701,
+      "gzip_bytes": 48675,
+      "feature_count": 96
+    },
+    "uk_dumfries_and_galloway": {
+      "topojson_bytes": 124491,
+      "gzip_bytes": 42343,
+      "feature_count": 40
+    },
+    "uk_dundee_city": {
+      "topojson_bytes": 32996,
+      "gzip_bytes": 11401,
+      "feature_count": 33
+    },
+    "uk_dyfed": {
+      "topojson_bytes": 148092,
+      "gzip_bytes": 51254,
+      "feature_count": 50
+    },
+    "uk_east_ayrshire": {
+      "topojson_bytes": 56057,
+      "gzip_bytes": 20041,
+      "feature_count": 30
+    },
+    "uk_east_dunbartonshire": {
+      "topojson_bytes": 33872,
+      "gzip_bytes": 11780,
+      "feature_count": 28
+    },
+    "uk_east_lothian": {
+      "topojson_bytes": 39805,
+      "gzip_bytes": 14487,
+      "feature_count": 26
+    },
+    "uk_east_renfrewshire": {
+      "topojson_bytes": 28461,
+      "gzip_bytes": 10137,
+      "feature_count": 23
+    },
+    "uk_east_riding_of_yorkshire": {
+      "topojson_bytes": 111052,
+      "gzip_bytes": 37715,
+      "feature_count": 76
+    },
+    "uk_east_sussex": {
+      "topojson_bytes": 140141,
+      "gzip_bytes": 47779,
+      "feature_count": 102
+    },
+    "uk_essex": {
+      "topojson_bytes": 319028,
+      "gzip_bytes": 105089,
+      "feature_count": 215
+    },
+    "uk_falkirk": {
+      "topojson_bytes": 52563,
+      "gzip_bytes": 18196,
+      "feature_count": 44
+    },
+    "uk_fermanagh_and_omagh": {
+      "topojson_bytes": 111730,
+      "gzip_bytes": 38091,
+      "feature_count": 49
+    },
+    "uk_fife": {
+      "topojson_bytes": 130144,
+      "gzip_bytes": 42348,
+      "feature_count": 106
+    },
+    "uk_glasgow_city": {
+      "topojson_bytes": 131245,
+      "gzip_bytes": 39718,
+      "feature_count": 142
+    },
+    "uk_gloucestershire": {
+      "topojson_bytes": 167086,
+      "gzip_bytes": 56849,
+      "feature_count": 110
+    },
+    "uk_greater_london": {
+      "topojson_bytes": 976427,
+      "gzip_bytes": 280194,
+      "feature_count": 1002
+    },
+    "uk_greater_manchester": {
+      "topojson_bytes": 384993,
+      "gzip_bytes": 114850,
+      "feature_count": 353
+    },
+    "uk_gwent": {
+      "topojson_bytes": 108227,
+      "gzip_bytes": 37937,
+      "feature_count": 77
+    },
+    "uk_gwynedd": {
+      "topojson_bytes": 87821,
+      "gzip_bytes": 31624,
+      "feature_count": 26
+    },
+    "uk_hampshire": {
+      "topojson_bytes": 288894,
+      "gzip_bytes": 93973,
+      "feature_count": 229
+    },
+    "uk_herefordshire": {
+      "topojson_bytes": 63049,
+      "gzip_bytes": 23401,
+      "feature_count": 23
+    },
+    "uk_hertfordshire": {
+      "topojson_bytes": 174783,
+      "gzip_bytes": 56973,
+      "feature_count": 154
+    },
+    "uk_highland": {
+      "topojson_bytes": 443089,
+      "gzip_bytes": 142302,
+      "feature_count": 58
+    },
+    "uk_inverclyde": {
+      "topojson_bytes": 27264,
+      "gzip_bytes": 10037,
+      "feature_count": 19
+    },
+    "uk_isle_of_wight": {
+      "topojson_bytes": 31875,
+      "gzip_bytes": 12360,
+      "feature_count": 18
+    },
+    "uk_kent": {
+      "topojson_bytes": 297344,
+      "gzip_bytes": 97476,
+      "feature_count": 221
+    },
+    "uk_lancashire": {
+      "topojson_bytes": 253240,
+      "gzip_bytes": 83760,
+      "feature_count": 190
+    },
+    "uk_leicestershire": {
+      "topojson_bytes": 160356,
+      "gzip_bytes": 53584,
+      "feature_count": 122
+    },
+    "uk_lincolnshire": {
+      "topojson_bytes": 209114,
+      "gzip_bytes": 69955,
+      "feature_count": 133
+    },
+    "uk_lisburn_and_castlereagh": {
+      "topojson_bytes": 69510,
+      "gzip_bytes": 22587,
+      "feature_count": 61
+    },
+    "uk_merseyside": {
+      "topojson_bytes": 198402,
+      "gzip_bytes": 63882,
+      "feature_count": 185
+    },
+    "uk_mid_and_east_antrim": {
+      "topojson_bytes": 76462,
+      "gzip_bytes": 25329,
+      "feature_count": 65
+    },
+    "uk_mid_glamorgan": {
+      "topojson_bytes": 76153,
+      "gzip_bytes": 27139,
+      "feature_count": 57
+    },
+    "uk_mid_ulster": {
+      "topojson_bytes": 87989,
+      "gzip_bytes": 29878,
+      "feature_count": 57
+    },
+    "uk_midlothian": {
+      "topojson_bytes": 32860,
+      "gzip_bytes": 12068,
+      "feature_count": 24
+    },
+    "uk_moray": {
+      "topojson_bytes": 56107,
+      "gzip_bytes": 20718,
+      "feature_count": 24
+    },
+    "uk_na_h_eileanan_siar": {
+      "topojson_bytes": 230558,
+      "gzip_bytes": 74562,
+      "feature_count": 8
+    },
+    "uk_newry_mourne_and_down": {
+      "topojson_bytes": 106273,
+      "gzip_bytes": 34544,
+      "feature_count": 77
+    },
+    "uk_norfolk": {
+      "topojson_bytes": 199982,
+      "gzip_bytes": 68453,
+      "feature_count": 113
+    },
+    "uk_north_ayrshire": {
+      "topojson_bytes": 55811,
+      "gzip_bytes": 19398,
+      "feature_count": 38
+    },
+    "uk_north_lanarkshire": {
+      "topojson_bytes": 94014,
+      "gzip_bytes": 30282,
+      "feature_count": 84
+    },
+    "uk_north_yorkshire": {
+      "topojson_bytes": 234113,
+      "gzip_bytes": 77052,
+      "feature_count": 139
+    },
+    "uk_northamptonshire": {
+      "topojson_bytes": 135335,
+      "gzip_bytes": 45695,
+      "feature_count": 93
+    },
+    "uk_northumberland": {
+      "topojson_bytes": 87406,
+      "gzip_bytes": 31558,
+      "feature_count": 38
+    },
+    "uk_nottinghamshire": {
+      "topojson_bytes": 168142,
+      "gzip_bytes": 55847,
+      "feature_count": 137
+    },
+    "uk_orkney_islands": {
+      "topojson_bytes": 75886,
+      "gzip_bytes": 27281,
+      "feature_count": 6
+    },
+    "uk_oxfordshire": {
+      "topojson_bytes": 134702,
+      "gzip_bytes": 46190,
+      "feature_count": 87
+    },
+    "uk_perth_and_kinross": {
+      "topojson_bytes": 105308,
+      "gzip_bytes": 36667,
+      "feature_count": 37
+    },
+    "uk_powys": {
+      "topojson_bytes": 73054,
+      "gzip_bytes": 26845,
+      "feature_count": 19
+    },
+    "uk_renfrewshire": {
+      "topojson_bytes": 48771,
+      "gzip_bytes": 16555,
+      "feature_count": 42
+    },
+    "uk_rutland": {
+      "topojson_bytes": 15638,
+      "gzip_bytes": 6532,
+      "feature_count": 5
+    },
+    "uk_scottish_borders": {
+      "topojson_bytes": 77478,
+      "gzip_bytes": 27389,
+      "feature_count": 32
+    },
+    "uk_shetland_islands": {
+      "topojson_bytes": 136678,
+      "gzip_bytes": 47178,
+      "feature_count": 7
+    },
+    "uk_shropshire": {
+      "topojson_bytes": 116987,
+      "gzip_bytes": 40756,
+      "feature_count": 63
+    },
+    "uk_somerset": {
+      "topojson_bytes": 200332,
+      "gzip_bytes": 67189,
+      "feature_count": 124
+    },
+    "uk_south_ayrshire": {
+      "topojson_bytes": 48537,
+      "gzip_bytes": 17502,
+      "feature_count": 27
+    },
+    "uk_south_glamorgan": {
+      "topojson_bytes": 73405,
+      "gzip_bytes": 25789,
+      "feature_count": 63
+    },
+    "uk_south_lanarkshire": {
+      "topojson_bytes": 105165,
+      "gzip_bytes": 34112,
+      "feature_count": 82
+    },
+    "uk_south_yorkshire": {
+      "topojson_bytes": 208229,
+      "gzip_bytes": 68257,
+      "feature_count": 171
+    },
+    "uk_staffordshire": {
+      "topojson_bytes": 196567,
+      "gzip_bytes": 65276,
+      "feature_count": 141
+    },
+    "uk_stirling": {
+      "topojson_bytes": 64654,
+      "gzip_bytes": 23640,
+      "feature_count": 24
+    },
+    "uk_suffolk": {
+      "topojson_bytes": 161905,
+      "gzip_bytes": 55979,
+      "feature_count": 90
+    },
+    "uk_surrey": {
+      "topojson_bytes": 182583,
+      "gzip_bytes": 60652,
+      "feature_count": 151
+    },
+    "uk_tyne_and_wear": {
+      "topojson_bytes": 163626,
+      "gzip_bytes": 53532,
+      "feature_count": 150
+    },
+    "uk_warwickshire": {
+      "topojson_bytes": 101775,
+      "gzip_bytes": 35657,
+      "feature_count": 67
+    },
+    "uk_west_dunbartonshire": {
+      "topojson_bytes": 26471,
+      "gzip_bytes": 9794,
+      "feature_count": 19
+    },
+    "uk_west_glamorgan": {
+      "topojson_bytes": 73271,
+      "gzip_bytes": 26482,
+      "feature_count": 48
+    },
+    "uk_west_lothian": {
+      "topojson_bytes": 50183,
+      "gzip_bytes": 17651,
+      "feature_count": 39
+    },
+    "uk_west_midlands": {
+      "topojson_bytes": 372960,
+      "gzip_bytes": 115232,
+      "feature_count": 357
+    },
+    "uk_west_sussex": {
+      "topojson_bytes": 147165,
+      "gzip_bytes": 50362,
+      "feature_count": 100
+    },
+    "uk_west_yorkshire": {
+      "topojson_bytes": 349646,
+      "gzip_bytes": 110294,
+      "feature_count": 301
+    },
+    "uk_wiltshire": {
+      "topojson_bytes": 138582,
+      "gzip_bytes": 47558,
+      "feature_count": 91
+    },
+    "uk_worcestershire": {
+      "topojson_bytes": 121344,
+      "gzip_bytes": 41494,
+      "feature_count": 85
     },
     "vaasa": {
       "topojson_bytes": 535316,

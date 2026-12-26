@@ -11,7 +11,13 @@
     "se": 24826.0,
     "no": 33801.0,
     "nl": 29714.0,
-    "ie": 25449.0
+    "ie": 25449.0,
+    "uk": 22138.293
+   },
+   "uk": {
+    "table": "ilc_di03",
+    "years": "2018",
+    "of_finland": 0.919
    }
   },
   "unemployment_rate": {
@@ -24,7 +30,13 @@
     "se": 7.6,
     "no": 3.4,
     "nl": 3.3,
-    "ie": 4.2
+    "ie": 4.2,
+    "uk": 5.016
+   },
+   "uk": {
+    "table": "une_rt_a_h",
+    "years": "2019",
+    "of_finland": 0.557
    }
   },
   "higher_education_rate": {
@@ -37,7 +49,13 @@
     "se": 50.8,
     "no": 50.2,
     "nl": 46.1,
-    "ie": 58.7
+    "ie": 58.7,
+    "uk": 41.493
+   },
+   "uk": {
+    "table": "edat_lfse_03",
+    "years": "2019",
+    "of_finland": 0.972
    }
   },
   "traffic_accident_rate": {
@@ -50,7 +68,13 @@
     "se": 21.333,
     "no": 19.0,
     "nl": 34.333,
-    "ie": 31.667
+    "ie": 31.667,
+    "uk": 21.052
+   },
+   "uk": {
+    "table": "tran_sf_roadus",
+    "years": "2016–2018",
+    "of_finland": 0.632
    }
   },
   "violent_crime_rate": {
@@ -63,7 +87,18 @@
     "se": 1.08,
     "no": 0.583,
     "nl": 0.673,
-    "ie": 0.253
+    "ie": 0.253,
+    "uk": 0.781
+   },
+   "uk": {
+    "table": "crim_off_cat",
+    "years": "2016–2018",
+    "of_finland": 0.725,
+    "police": {
+     "UKC-L": 1.167,
+     "UKM": 1.113,
+     "UKN": 1.163
+    }
    }
   }
  }

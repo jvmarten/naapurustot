@@ -44,7 +44,7 @@ describe('whole countries in the World view', () => {
     const fromAreas = buildMetroAreaFeatures(areas, true).features;
     const pick = (fs: Feature[]) => fs.map((f) => [f.properties!.pno, f.properties!.nimi, f.properties!.quality_index, f.geometry.type]).sort();
     expect(pick(fromArtifact)).toEqual(pick(fromAreas));
-    expect(fromArtifact.map((f) => f.properties!.nimi).sort()).toEqual(['Alankomaat', 'Irlanti', 'Norja', 'Ruotsi', 'Suomi']);
+    expect(fromArtifact.map((f) => f.properties!.nimi).sort()).toEqual(['Alankomaat', 'Irlanti', 'Norja', 'Ruotsi', 'Suomi', 'Yhdistynyt kuningaskunta']);
     // Back to regions from the same areas: the cached grouping must not stick.
     expect(buildMetroAreaFeatures(areas).features.length).toBe(Object.keys(regions).length);
   }, 20_000);
