@@ -1,6 +1,7 @@
 /**
  * Tulossa: building permits within a chosen radius of the point (1.5 km until changed; Syke's Ryhti register, permits.ts)
- * — what is being built, what is planned, what is coming down — and the zoning plans and
+ * — what is being built, what is planned, what is coming down — the public construction projects put out to tender within it
+ * (tenders.ts) — and the zoning plans and
  * infrastructure projects that lie in or cross the area (from the region's kaavat & hankkeet
  * shards the main map's planning overlay uses).
  */
@@ -9,6 +10,7 @@ import maplibregl from 'maplibre-gl';
 import { t, fillTemplate } from './i18nBits';
 import { getLang } from '../../../utils/i18n';
 import { permitsNear, PERMIT_COLOR, PERMIT_YEARS, type Permit, type PermitKind } from './permits';
+import { tenderState, loadTenders, type Tenders } from './tenders';
 import { circle, distanceM, touchesArea } from './geo';
 import { usePlanningArea, usePlanningOverlay, regionHasPlanningGeometry } from '../../../hooks/usePlanningData';
 import { drop, esc, setGeo } from './mapUtil';
@@ -25,11 +27,13 @@ const planColor = (key: 'status' | 'ptype') =>
 
 const KINDS: PermitKind[] = ['building', 'planned', 'demolition'];
 
-const PermitsPanel: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) => {
+type Radius = { r: ReturnType<typeof useRadius> };
+
+const PermitsPanel: React.FC<TabProps & Radius> = ({ map, point, pointLabel, finnish, r }) => {
   const [kinds, setKinds] = useState<PermitKind[]>(KINDS);
   const [minor, setMinor] = useState(false);
   const [all, setAll] = useState<Permit[] | null | undefined>(undefined);
-  const { radius, reach, set: setRadius } = useRadius(map, point);
+  const { radius, reach, set: setRadius } = r;
 
   useEffect(() => setAll(undefined), [point]);
 
@@ -120,12 +124,77 @@ const PermitsPanel: React.FC<TabProps> = ({ map, point, pointLabel, finnish }) =
   );
 };
 
-export const ComingTab: React.FC<TabProps> = (tp) => (
-  <div className="space-y-3">
-    <PermitsPanel {...tp} />
-    <PlansPanel {...tp} />
-  </div>
-);
+const TENDER_COLOR = '#db2777';
+const LINK = 'hover:text-brand-600 underline decoration-dotted underline-offset-2';
+
+const TendersPanel: React.FC<TabProps & Radius> = ({ map, point, r: { radius } }) => {
+  const [data, setData] = useState<Tenders | null | undefined>(undefined);
+  useEffect(() => {
+    let on = true;
+    loadTenders().then((d) => on && setData(d), () => on && setData(null));
+    return () => { on = false; };
+  }, []);
+  const near = useMemo(() => (data?.items ?? []).filter((i) => distanceM(point, [i.lon, i.lat]) <= radius), [data, point, radius]);
+  const lang = getLang();
+  const day = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString(lang, o);
+  const stateText = (i: Tenders['items'][number]) => {
+    const s = tenderState(i, new Date());
+    return fillTemplate(t(`explorer.tender_${s}`), { d: s === 'open' ? day(i.deadline!, { day: 'numeric', month: 'numeric', year: 'numeric' }) : day(i.published, { month: 'numeric', year: 'numeric' }) });
+  };
+
+  useEffect(() => {
+    if (!map) return;
+    setGeo(map, 'tnd', { type: 'FeatureCollection', features: near.map((i) => ({ type: 'Feature', properties: { n: i.title, b: i.buyer, a: i.address, s: stateText(i) }, geometry: { type: 'Point', coordinates: [i.lon, i.lat] } })) });
+    if (!map.getLayer('tnd')) {
+      map.addLayer({
+        id: 'tnd', type: 'circle', source: 'tnd',
+        paint: { 'circle-color': TENDER_COLOR, 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 6, 16, 10], 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 },
+      }, 'pt');
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- stateText only words what `near` and `lang` decide
+  }, [map, near, lang]);
+
+  useEffect(() => {
+    if (!map) return;
+    const onClick = (e: maplibregl.MapLayerMouseEvent) => {
+      const p = e.features?.[0]?.properties;
+      if (p) new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setHTML(`<strong>${esc(p.n)}</strong><br>${esc(p.a)} · ${esc(p.b)}<br>${esc(p.s)}`).addTo(map);
+    };
+    map.on('click', 'tnd', onClick);
+    return () => { map.off('click', 'tnd', onClick); drop(map, ['tnd'], ['tnd']); };
+  }, [map]);
+
+  return (
+    <Panel title={t('explorer.tenders_title')} sub={fillTemplate(t('explorer.tenders_sub'), { r: kmText(radius) })}>
+      {data === null && <p className="text-xs text-red-600 dark:text-red-400">{t('explorer.env_failed')}</p>}
+      {data && (near.length ? (
+        <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1">
+          {near.map((i) => (
+            <li key={i.id} className="flex gap-2 text-xs leading-snug">
+              <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: TENDER_COLOR }} />
+              <span className="min-w-0 break-words">
+                <a href={`https://ted.europa.eu/${lang}/notice/-/detail/${i.id}`} target="_blank" rel="noopener noreferrer" className={LINK}>{i.title}</a>
+                <span className="text-surface-600"> · {i.address} · {i.buyer} · {stateText(i)}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm">{t('explorer.tenders_none')}</p>)}
+      {data && <Note>{fillTemplate(t('explorer.tenders_source'), { s: day(data.snapshot, { dateStyle: 'medium' }), f: day(data.since, { dateStyle: 'medium' }) })}</Note>}
+    </Panel>
+  );
+};
+
+export const ComingTab: React.FC<TabProps> = (tp) => {
+  const r = useRadius(tp.map, tp.point); // one slider, in the permits panel, for both lists
+  return (
+    <div className="space-y-3">
+      <PermitsPanel {...tp} r={r} />
+      {tp.finnish && <TendersPanel {...tp} r={r} />}
+      <PlansPanel {...tp} />
+    </div>
+  );
+};
 
 const PlansPanel: React.FC<TabProps> = ({ map, region, finnish, feature, geom }) => {
   const has = finnish && regionHasPlanningGeometry(region);
@@ -183,7 +252,7 @@ const PlansPanel: React.FC<TabProps> = ({ map, region, finnish, feature, geom })
                 <li key={e.url + e.name} className="flex gap-2 text-xs leading-snug">
                   <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: PLAN_HEX[e.kind === 'project' ? e.ptype : e.status] ?? '#f59e0b' }} />
                   <span>
-                    {/^https?:\/\//.test(e.url) ? <a href={e.url} target="_blank" rel="noopener noreferrer" className="hover:text-brand-600 underline decoration-dotted underline-offset-2">{e.name}</a> : e.name}
+                    {/^https?:\/\//.test(e.url) ? <a href={e.url} target="_blank" rel="noopener noreferrer" className={LINK}>{e.name}</a> : e.name}
                     {t(`panel.plan_status_${e.status}`) && <span className="text-surface-600"> · {t(`panel.plan_status_${e.status}`)}</span>}
                   </span>
                 </li>
