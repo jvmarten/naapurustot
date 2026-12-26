@@ -16,6 +16,7 @@ import { centreOf, distanceM } from './geo';
 import { CARD, INSET, Note, Panel, type TabProps } from './shared';
 import { Compare } from './Compare';
 import { YieldCard } from './YieldCard';
+import { WeatherCard } from './WeatherCard';
 import { ReviewsCard } from './ReviewsCard';
 import { OriginCard } from './OriginCard';
 import { BuildingCard, SubareaCard } from './helsinkiLazy';
@@ -107,6 +108,7 @@ export const AreaTab: React.FC<Props> = (tp) => {
       )}
       <SubareaCard {...tp} box={details && INSET} />
       <OriginCard pno={pno} kunta={feature.properties?.kunta} place={(feature.properties?.municipality as string) || ''} box={details && INSET} />
+      <WeatherCard props={feature.properties ?? {}} box={details && INSET} />
       {finnish && <YieldCard key={`y${pno}`} props={{ ...feature.properties, ...d }} box={details && INSET} />}
       <ReviewsCard key={`r${pno}`} pno={pno} box={details && INSET} />
     </>

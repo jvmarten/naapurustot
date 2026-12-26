@@ -10,6 +10,7 @@ import { usePlanningArea, planningInfo } from '../hooks/usePlanningData';
 import { computeAreaSummary, fillTemplate } from '../utils/areaSummary';
 import { SchoolCatchmentCard } from './SchoolCatchmentCard';
 import { useNationalAverages } from '../utils/nationalAverages';
+import { scopeLabel, type ComparisonScope } from '../utils/comparisonScope';
 import { loadNationalPercentiles, getCountryRanges, type NationalLadder } from '../utils/nationalRanges';
 import { exportCsv, exportPdf, exportGeoJson, exportJson } from '../utils/export';
 import { TrendSection } from './TrendChart';
@@ -93,7 +94,7 @@ interface PanelProps {
   referenceName?: string | null;
   onSetReference?: (pno: string | null) => void;
   /** CF-8: which range the Quality Index was normalized against. */
-  qualityScope?: 'national' | 'region';
+  qualityScope?: ComparisonScope;
   /** Several regions on the map: the region scope spans all of them ("within these regions"). */
   qualityScopeMulti?: boolean;
   /** Callback to navigate to postal code view for a metro area */
@@ -710,7 +711,7 @@ PriceCard.displayName = 'PriceCard';
 const AreaSummarySection: React.FC<{
   props: NeighborhoodProperties;
   allFeatures: GeoJSON.Feature[];
-  scope?: 'national' | 'region';
+  scope?: ComparisonScope;
   region?: string;
   /** True when the displayed quality_index came from the user's own weights. */
   isCustomWeights?: boolean;
@@ -741,12 +742,12 @@ const AreaSummarySection: React.FC<{
   const useNational = !!ladders && !isAggregate;
   // The national quality_index ladder is built once with the DEFAULT weights, but the
   // value on `props` is recomputed in place from the live weights and is renormalized
-  // within-region under the 'region' scope. Either makes the two incommensurable, so
+  // within its country or region under those scopes. Either makes the two incommensurable, so
   // drop the metric instead of publishing a rank that inverts for most areas. The
   // aggregate branch keeps it: there the cohort is the 69 region aggregates, re-averaged
   // from the same mutated features, so that comparison is already apples-to-apples.
   const skipProps = useMemo(
-    () => (isCustomWeights || scope === 'region' ? ['quality_index'] : []),
+    () => (isCustomWeights || (scope && scope !== 'all') ? ['quality_index'] : []),
     [isCustomWeights, scope],
   );
   const summary = useMemo(
@@ -927,7 +928,7 @@ const QualityBadge: React.FC<{
                   ))}
                 </ul>
                 <p className="mt-2 text-[10px] font-normal text-surface-600 dark:text-surface-400">
-                  {t('quality.methodology_note')}
+                  {t('note.quality_methodology')}
                 </p>
               </span>
             )}
@@ -989,7 +990,7 @@ QualityBadge.displayName = 'QualityBadge';
 // flagship number auditable by showing how many of the evaluative factors had
 // data for this specific area, grouped by dimension, with missing factors struck
 // through. A low "X/Y" chip flags a confident-looking score built on few inputs.
-const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 'national' | 'region'; multi?: boolean; qualityWeights?: QualityWeights }> = React.memo(({ props, scope = 'national', multi = false, qualityWeights }) => {
+const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: ComparisonScope; multi?: boolean; qualityWeights?: QualityWeights }> = React.memo(({ props, scope = 'all', multi = false, qualityWeights }) => {
   useI18nVersion();
   const [open, setOpen] = useState(false);
   const lang = getLang();
@@ -1029,7 +1030,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
       </button>
       {open && (
         <div className="pb-2 space-y-2.5">
-          <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">{t('panel.quality_coverage_help')}</p>
+          <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">{t('note.quality_coverage')}</p>
           {/* PO-11: separate "thin everywhere" gaps from genuine local holes. */}
           {coverage.missingThinNationally > 0 && (
             <p className="text-[11px] leading-snug text-amber-700 dark:text-amber-400">
@@ -1039,9 +1040,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
           {/* CF-8: which national-vs-region range the score was normalized against */}
           <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">
             <span className="text-surface-600 dark:text-surface-400">{t('panel.quality_scope_label')}:</span>{' '}
-            {/* National scope means the area's OWN country: a Swedish area is scored against Sweden. */}
-            {t(scope === 'region' ? (multi ? 'scope.region_multi' : 'panel.quality_scope_region')
-              : countryOfId(props.pno) === HOME_COUNTRY ? 'panel.quality_scope_national' : `panel.quality_scope_national_${countryOfId(props.pno)}`)}
+            {scopeLabel(scope, countryOfId(props.pno), multi)}
           </p>
           {coverage.dimensions.map((dim) => {
             const score = dimScores[dim.id];
@@ -1153,7 +1152,7 @@ const NotesEditor: React.FC<{ pno: string; userId?: string | null }> = React.mem
 });
 NotesEditor.displayName = 'NotesEditor';
 
-export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, metroAverages: avg, onClose, onPin, onUnpin, isPinned, pinCount = 0, onCustomize, isCustomWeights = false, qualityWeights, allFeatures, activeLayer, timeYear = null, onFlyTo, isFavorite = false, onToggleFavorite, isInShortlist = false, onToggleShortlist, referencePno, referenceName, onSetReference, qualityScope = 'national', qualityScopeMulti = false, onExploreCity, userId, isochroneEnabled = false, isochroneMode = 'walk', isochroneBudget = 20, isochroneLoading = false, isochroneError = false, isochroneActive = false, onIsochroneChange, onIsochroneClear, similarityWeights, onSimilarityWeightChange, onSimilarityToggle, regionName, scopeRegionName, wizardProfile, onOpenWizard, addressPin, variant, extra }) => {
+export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, metroAverages: avg, onClose, onPin, onUnpin, isPinned, pinCount = 0, onCustomize, isCustomWeights = false, qualityWeights, allFeatures, activeLayer, timeYear = null, onFlyTo, isFavorite = false, onToggleFavorite, isInShortlist = false, onToggleShortlist, referencePno, referenceName, onSetReference, qualityScope = 'all', qualityScopeMulti = false, onExploreCity, userId, isochroneEnabled = false, isochroneMode = 'walk', isochroneBudget = 20, isochroneLoading = false, isochroneError = false, isochroneActive = false, onIsochroneChange, onIsochroneClear, similarityWeights, onSimilarityWeightChange, onSimilarityToggle, regionName, scopeRegionName, wizardProfile, onOpenWizard, addressPin, variant, extra }) => {
   // QW-4: re-render this memoized panel on a language switch / lazy-dict arrival.
   useI18nVersion();
   // "Fit for you": a match score for this area vs the saved priority profile (or a
@@ -1537,8 +1536,8 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   useEffect(() => {
     if (!similarExpanded || similarityScope !== 'national' || nationalFeatures || nationalLoading) return;
     setNationalLoading(true);
-    loadAllData()
-      .then((res) => setNationalFeatures(res.data.features))
+    loadAllData(countryOfId(d.pno))
+      .then((res) => setNationalFeatures(res.data.features.filter((f) => countryOfId(f.properties?.pno) === countryOfId(d.pno))))
       .catch(() => {
         // PO-1: the promised fallback was never written, so on an offline failure
         // nationalFeatures stayed null and this effect refetched the 10.6 MB national
@@ -1547,7 +1546,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         setScope('region');
       })
       .finally(() => setNationalLoading(false));
-  }, [similarExpanded, similarityScope, nationalFeatures, nationalLoading, setScope]);
+  }, [similarExpanded, similarityScope, nationalFeatures, nationalLoading, setScope, d.pno]);
 
   const scopeFeatures = similarityScope === 'national' ? nationalFeatures : allFeatures;
   // CF-5: only metrics with a positive weight participate; their weights scale the
@@ -1884,7 +1883,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         {layerRows(['walkability', 'transit_access', 'transit_reachability', 'school_density', 'school_grades_se', 'daycare_density', 'healthcare_access', 'grocery_access', 'restaurant_density', 'cycling_infra', 'ev_charging_density', 'broadband_coverage'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.environment')} defaultOpen>
-        {layerRows(['air_quality', 'noise_pollution', 'light_pollution', 'tree_canopy', 'water_proximity'])}
+        {layerRows(['air_quality', 'noise_pollution', 'light_pollution', 'tree_canopy', 'water_proximity', 'weather_score'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.safety')} defaultOpen>
         {layerRows(['violent_crime', 'property_crime', 'crime_rate', 'traffic_accidents'])}
@@ -2090,6 +2089,13 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             diff={formatDiff(d.tree_canopy_pct, avg.tree_canopy_pct)}
             diffClass={diffColor(d.tree_canopy_pct, avg.tree_canopy_pct)}
             property="tree_canopy_pct"
+          />
+          <StatRow
+            label={t('layer.weather_score')}
+            value={d.weather_score != null ? `${Math.round(d.weather_score)} / 100` : '—'}
+            diff={formatDiff(d.weather_score ?? null, avg.weather_score)}
+            diffClass={diffColor(d.weather_score ?? null, avg.weather_score)}
+            property="weather_score"
           />
         </div>
       </CollapsibleSection>

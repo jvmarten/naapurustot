@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom/vitest';
+import '../utils/regionTablesAll';
 import en from '../locales/en.json';
 import sv from '../locales/sv.json';
 import fiExtra from '../locales/fi-extra.json';

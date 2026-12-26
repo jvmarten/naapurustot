@@ -20,12 +20,14 @@
  *
  * Sweden's 71 FA25 functional regions (Tillväxtverket) follow the Finnish ones. They
  * are generated into `regionsSe.ts` by scripts/se/build_se_geojson.py and carry an
- * `se_` id prefix, so the two countries' ids can never collide.
+ * `se_` id prefix, so the two countries' ids can never collide. Only their id types are
+ * imported here: the tables are fetched (regionTables.ts) before this module is evaluated.
  */
 
-import { SE_REGION_ROWS, type SeRegionId } from './regionsSe.ts';
-import { NO_REGION_ROWS, type NoRegionId } from './regionsNo.ts';
-import { NL_REGION_ROWS, type NlRegionId } from './regionsNl.ts';
+import type { SeRegionId } from './regionsSe.ts';
+import type { NoRegionId } from './regionsNo.ts';
+import type { NlRegionId } from './regionsNl.ts';
+import { regionRows } from './regionTables.ts';
 
 /** A Finnish region (seutukunta) identifier. */
 type FiRegionId =
@@ -764,9 +766,9 @@ function zoomFor(w: number, s: number, e: number, n: number): number {
   return Math.min(11, Math.max(5, Math.round((8.05 - Math.log2(span)) * 10) / 10));
 }
 
-/** Another country's generated region table (regionsSe.ts, regionsNo.ts, regionsNl.ts) as configs. */
-const fromRows = <T extends string>(rows: readonly (readonly [T, number, number, number, number, number])[]) => Object.fromEntries(
-  rows.map(([id, w, s, e, n, municipalityCount]) => [id, {
+/** The other countries' generated region tables (regionTables.ts) as configs. */
+const abroad = () => Object.fromEntries(
+  regionRows.map(([id, w, s, e, n, municipalityCount]) => [id, {
     labelKey: `city.${id}`,
     center: [(w + e) / 2, (s + n) / 2],
     zoom: zoomFor(w, s, e, n),
@@ -775,10 +777,10 @@ const fromRows = <T extends string>(rows: readonly (readonly [T, number, number,
     municipalityCount,
     dataFile: `${id}.topojson`,
   }]),
-) as unknown as Record<T, RegionConfig>;
+) as unknown as Record<Exclude<RegionId, FiRegionId>, RegionConfig>;
 
-/** All regions: Finland's, then Sweden's, Norway's and the Netherlands'. Order determines display order in the selector. */
-export const REGIONS: Record<RegionId, RegionConfig> = { ...FI_REGIONS, ...fromRows(SE_REGION_ROWS), ...fromRows(NO_REGION_ROWS), ...fromRows(NL_REGION_ROWS) };
+/** All regions: Finland's, then the other countries' in the registry's order. Order determines display order in the selector. */
+export const REGIONS: Record<RegionId, RegionConfig> = { ...FI_REGIONS, ...abroad() };
 
 /** All region IDs in display order. */
 export const REGION_IDS = Object.keys(REGIONS) as RegionId[];

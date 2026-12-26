@@ -223,7 +223,12 @@ import { join } from 'node:path';
 // a third column in the per-country tables (stops, labels, quality-factor properties, source
 // registry, ranges) and its two money layers in kroner. Measured 350,290 → 357,816, +7,526;
 // Sweden's same step cost 8,288. Norwegian area data stays out of JS.)
-const BUDGET = 359_300;
+// → 360700 B (2026-12-26: one quality scale for every country and the own-country
+// comparison: a second set of ranges per country, the three-way switch, its strings).
+// (2026-12-26, budget unchanged: the other countries' region tables left the bundle for
+// public/data/region_tables/, fetched before the map starts (src/utils/regionTables.ts).
+// Measured 360,334 → 356,078.)
+const BUDGET = 360_700;
 const ASSETS_DIR = 'dist/assets';
 
 // Second budget: the /live/ realtime sub-app.

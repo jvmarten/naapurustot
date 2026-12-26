@@ -49,8 +49,8 @@ const LEGACY_SCHEMA_VERSION = 1;
 /** The URL param key carrying the schema version. */
 const SCHEMA_VERSION_KEY = '_v';
 
-/** CF-1: comparison scope carried in the URL ('all' = whole Finland, 'region' = within region). */
-export type UrlScope = 'all' | 'region';
+/** CF-1: comparison scope carried in the URL ('all' = one scale for everything, 'country' = each country on its own, 'region' = within region). */
+export type UrlScope = 'all' | 'country' | 'region';
 
 /** CF-1: a saved travel-time isochrone (re-fetched for the selected pno on restore). */
 export interface UrlIsochrone {
@@ -469,7 +469,7 @@ function parseUrl(): UrlState {
     city: cityParam.city,
     extraCities: cityParam.extra,
     country: cityParam.country ?? null,
-    scope: scopeRaw === 'all' || scopeRaw === 'region' ? scopeRaw : null,
+    scope: scopeRaw === 'all' || scopeRaw === 'country' || scopeRaw === 'region' ? scopeRaw : null,
     year: yearRaw && /^\d{4}$/.test(yearRaw) ? Number(yearRaw) : null,
     colorblind: cbRaw && VALID_CB.has(cbRaw) ? (cbRaw as ColorblindType) : null,
     lang: langRaw && VALID_LANG.has(langRaw) ? (langRaw as Lang) : null,

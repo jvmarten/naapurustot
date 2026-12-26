@@ -26,6 +26,7 @@ const ROWS: Array<[key: string, label: string, unit: string, digits: number]> = 
   ['he_kika', 'layer.avg_age', '', 1],
   ['property_price_sqm', 'layer.property_price', ' €/m²', 0],
   ['tree_canopy_pct', 'layer.tree_canopy', ' %', 1],
+  ['weather_score', 'layer.weather_score', ' / 100', 0],
 ];
 const OTHER = '#ea580c';
 const OTHER_BAR = 'bg-orange-600';

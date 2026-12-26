@@ -53,7 +53,7 @@ import { computeNeighbourhoodPercentiles, standingFromTop } from '../src/utils/p
 // direction-aware percentiles as the client panel, so the SEO meta/noscript copy
 // matches the in-app summary exactly.
 import { computeAreaSummary, composeSummarySentences, fillTemplate, composeResidentClauses, residentsSentence } from '../src/utils/areaSummary.ts';
-import { decodeColumnar } from './lib/columnar.mjs';
+import { loadCountryProperties } from './lib/region-properties.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
@@ -160,8 +160,7 @@ const SIMILAR_ELSEWHERE = (() => {
   try {
     // Finland's areas only — Sweden's carry SCB definitions on shared keys and would move
     // the min-max normalization every Finnish pairing is computed on.
-    areas = decodeColumnar(JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'region_properties.json'), 'utf-8')))
-      .filter((a) => /^\d{5}$/.test(String(a.pno)));
+    areas = loadCountryProperties(ROOT);
   } catch {
     return {};
   }
@@ -579,6 +578,7 @@ const SECTIONS = [
     { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index' },
     { prop: 'tree_canopy_pct', label: 'layer.tree_canopy', fmt: 'pct', schema: 'Tree canopy cover (%)' },
     { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'meters', schema: 'Distance to water (m)' },
+    { prop: 'weather_score', label: 'layer.weather_score', fmt: 'score', schema: 'Weather score, April to October (0-100)' },
     { prop: 'noise_pollution', label: 'layer.noise_pollution', fmt: 'db', schema: 'Noise level (dB)' },
     { prop: 'walkability_index', label: 'layer.walkability', fmt: 'score', schema: 'Walkability index' },
     { prop: 'crime_index', label: 'layer.crime_rate', fmt: 'per1000', schema: 'Crime index' },

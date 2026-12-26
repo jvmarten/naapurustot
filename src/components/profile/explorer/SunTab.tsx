@@ -12,6 +12,8 @@
  *    changes the sun's direction, so a scrub and Play run at the screen's own rate.
  *  - That layer also draws the buildings, walls and roofs at the heights that cast, so shade
  *    falls on them too. With shadows off the map's own extrusions are lit from the sun.
+ *  - UV: the clear-sky index of /live/uv/ (src/live/uvTheory.ts), from the sun's height alone.
+ *    It knows nothing of clouds or of the shadows above, and the panel says so.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { t, fillTemplate } from './i18nBits';
@@ -19,8 +21,10 @@ import { getLang } from '../../../utils/i18n';
 import { sunPosition, sunTimes } from '../../../utils/sun';
 import { BUILDINGS_ID, SOFT_LIGHT, aboveRoadsId } from '../../../utils/map3d';
 import { ShadeLayer, type ShadeState } from './shade/shadeLayer';
+import { clearSkyUvi, sunDistanceFactor } from '../../../live/uvTheory';
 import { drop } from './mapUtil';
 import { Note, Panel, type TabProps } from './shared';
+import { UvDay } from './UvDay';
 import { SunDome, type SkyPoint, type SunClock } from './sunDome';
 import { TZ, helsinkiInstant, helsinkiToday, nowMinutes } from './time';
 
@@ -132,6 +136,10 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, da
     try { map.setLight(SOFT_LIGHT); } catch { /* gone */ }
   }, [map]);
 
+  // The day's UV from the path already computed: one value every ten minutes.
+  const uvDist = sunDistanceFactor(day.getTime());
+  const uv = useMemo(() => sky.path.map(([, alt]) => clearSkyUvi(alt, uvDist)), [sky, uvDist]);
+
   const hh = String(Math.floor(minute / 60)).padStart(2, '0'), mm = String(Math.floor(minute) % 60).padStart(2, '0');
   const daylight = times.sunrise && times.sunset ? Math.round((times.sunset.getTime() - times.sunrise.getTime()) / 60000) : null;
   const sameDay = (a: Date, b2: Date) => a.toISOString().slice(0, 10) === b2.toISOString().slice(0, 10);
@@ -178,6 +186,7 @@ export const SunTab: React.FC<TabProps> = ({ map, point, pointLabel, finnish, da
             onChange={(e) => setMinute(Number(e.target.value))} />
         </div>
       </div>
+      <UvDay day={uv} minute={minute} now={clearSkyUvi(pos.altitude, uvDist)} />
       <label className="flex items-center justify-between gap-3 rounded-lg border border-surface-200 dark:border-surface-800 px-3 py-2 cursor-pointer">
         <span className="text-sm font-medium">{t('explorer.shadow_toggle')}</span>
         <input type="checkbox" role="switch" checked={shadows} onChange={(e) => setShadows(e.target.checked)} className="peer sr-only" />

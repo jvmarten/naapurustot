@@ -65,7 +65,7 @@ const LAYER_GROUPS: LayerGroup[] = [
   { labelKey: 'layers.services', ids: ['restaurant_density', 'grocery_access', 'daycare_density', 'school_density', 'healthcare_access', 'school_quality', 'school_grades_se', 'sports_facilities'] },
   { labelKey: 'layers.safety', ids: ['violent_crime', 'property_crime', 'crime_rate', 'traffic_accidents'] },
   { labelKey: 'layers.mobility', ids: ['cycling_infra', 'ev_charging_density'] },
-  { labelKey: 'layers.environment', ids: ['tree_canopy', 'water_proximity', 'light_pollution', 'noise_pollution', 'radon', 'flood_risk'] },
+  { labelKey: 'layers.environment', ids: ['weather_score', 'tree_canopy', 'water_proximity', 'light_pollution', 'noise_pollution', 'radon', 'flood_risk'] },
   { labelKey: 'layers.health', ids: ['health_index', 'sickness_se'] },
   { labelKey: 'layers.voting', ids: ['voter_turnout', 'party_diversity', 'political_lean', 'party_kok', 'party_sdp', 'party_ps', 'party_kesk', 'party_vihr', 'party_vas', 'party_rkp', 'party_se_s', 'party_se_m', 'party_se_sd', 'party_se_v', 'party_se_c', 'party_se_kd', 'party_se_mp', 'party_se_l'] },
   { labelKey: 'layers.connectivity', ids: ['broadband_coverage'] },

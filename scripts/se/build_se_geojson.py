@@ -66,6 +66,9 @@ from pathlib import Path
 from shapely.geometry import shape
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+from weather_props import load_weather, weather_props  # noqa: E402
+
 ROOT = HERE.parent.parent
 OUT = ROOT / "public" / "data" / "se_deso.geojson"
 REGIONS_TS = ROOT / "src" / "utils" / "regionsSe.ts"
@@ -209,14 +212,19 @@ WALK_COMPONENTS = [
 WALK_MIN_COMPONENTS = 3
 
 
-def add_walkability(features: list[dict], cohort: list[dict] | None = None) -> None:
+def finnish_areas() -> list[dict]:
+    """Finland's postal areas, which walkability is a standing among in every country."""
+    return json.loads((ROOT / "public" / "data" / "metro_neighborhoods.geojson").read_text())["features"]
+
+
+def add_walkability(features: list[dict], cohort: list[dict]) -> None:
     """walkability_index: the mean mid-rank percentile of the six service densities, as
-    Finland's — taken over Sweden's DeSO areas, so it is each area's standing in its own
-    country. A tie block scores at its midpoint (prepare_data's `_percentile_score`).
-    `cohort` is what the areas stand in, when it is not themselves: a RegSO is placed among
-    the DeSOs, so an area scores the same whichever level it is read at."""
+    Finland's. `cohort` is what the areas stand in: Finland's postal areas, so that 70 is the
+    same density of services on both sides of a border. (Until 2026-12-26 each country's own
+    areas, which made the average the same in every country.) A tie block scores at its
+    midpoint (prepare_data's `_percentile_score`)."""
     import bisect
-    cols = {c: sorted(f["properties"][c] for f in cohort or features if f["properties"].get(c) is not None)
+    cols = {c: sorted(f["properties"][c] for f in cohort if f["properties"].get(c) is not None)
             for c in WALK_COMPONENTS}
     for f in features:
         scores = []
@@ -582,6 +590,7 @@ def main() -> None:
     transit = load("transit_deso.json")
     history = load("history_deso.json")
     origin = json.loads((ROOT / "scripts" / "origin.json").read_text())["se"]
+    weather = load_weather()
 
     region_of = {k: r["id"] for r in fa25 for k in r["kommuner"]}
     names = display_names(index, regso)
@@ -626,10 +635,11 @@ def main() -> None:
         props.update(transit_props(transit, deso))
         props.update(history_props(history, deso))
         props.update(origin_props(origin, deso))
+        props.update(weather_props(weather, deso))
         features.append({"type": "Feature", "properties": props, "geometry": {
             "type": geom["type"], "coordinates": round_coords(geom["coordinates"])}})
 
-    add_walkability(features)
+    add_walkability(features, finnish_areas())
     write_regions(fa25, features)
     write_outlines(features)
 

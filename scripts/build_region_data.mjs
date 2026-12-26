@@ -4,8 +4,9 @@
  *
  * Reads the main GeoJSON, groups features by their `city` property (which maps
  * to region IDs), and writes a separate TopoJSON file for each region into
- * src/data/regions/ (Finland) and public/data/regions/ (the other countries). Also writes src/data/region_properties.json — a
- * geometry-stripped properties array used as the all-cities aggregation input.
+ * src/data/regions/ (Finland) and public/data/regions/ (the other countries). Also writes the geometry-stripped
+ * properties per country (lib/region-properties.mjs), the all-cities aggregation input, and the
+ * other countries' region tables (src/utils/regionTables.ts).
  *
  * Also computes per-region metric coverage into src/data/region_coverage.json.
  *
@@ -14,24 +15,24 @@
  *
  * Usage: node scripts/build_region_data.mjs
  */
-import { exec } from 'node:child_process';
-import { promisify } from 'node:util';
-import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
+import { topology as toTopology } from 'topojson-server';
+import { dirname, resolve } from 'node:path';
 import { buildAdjacency } from './lib/adjacency.mjs';
 import { computeDataUpdateEvents, mergeDataUpdates } from './lib/data-updates.mjs';
 import { encodeColumnar } from './lib/columnar.mjs';
+import { propertiesFile } from './lib/region-properties.mjs';
+import { REGION_TABLES } from '../src/utils/regionTablesAll.ts';
 // Node's TypeScript stripping loads it (same path build_region_aggregates.mjs uses).
 import { addNeighbourEstimates, isEstimateKey } from '../src/utils/spatialEstimate.ts';
-import { COUNTRY_IDS, regionCountry } from '../src/utils/countries.ts';
+import { COUNTRY_IDS, HOME_COUNTRY, regionCountry } from '../src/utils/countries.ts';
 import { ABROAD, loadCountryLevels, readCountryFiles } from './lib/country-files.mjs';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const geojsonPath = resolve(rootDir, 'public', 'data', 'metro_neighborhoods.geojson');
 const regionsDir = resolve(rootDir, 'src', 'data', 'regions');
-const propertiesOutput = resolve(rootDir, 'src', 'data', 'region_properties.json');
 const payloadManifestPath = resolve(rootDir, 'src', 'data', 'region_payload_manifest.json');
 
 // Ensure regions output directory exists
@@ -103,17 +104,13 @@ console.log(`  ${byRegion.size} region(s) found: ${[...byRegion.keys()].join(', 
 const payloadByRegion = {};
 
 // Write per-region GeoJSON and convert to TopoJSON
-const run = promisify(exec);
-async function writeRegionFile(dir, regionId, regionFeatures) {
+function writeRegionFile(dir, regionId, regionFeatures) {
   const regionGeojson = {
     type: 'FeatureCollection',
     features: regionFeatures,
   };
 
-  // Write temporary GeoJSON
-  const tempPath = resolve(dir, `${regionId}.geojson`);
   const topoPath = resolve(dir, `${regionId}.topojson`);
-  writeFileSync(tempPath, JSON.stringify(regionGeojson));
 
   // Convert to TopoJSON.
   console.log(`  ${regionId}: ${regionFeatures.length} features → ${regionId}.topojson`);
@@ -124,19 +121,16 @@ async function writeRegionFile(dir, regionId, regionFeatures) {
   // far finer than the rendered border needs, so no visible boundary change. We do NOT
   // run toposimplify here: removing points would visibly alter small/intricate postal
   // polygons, and quantization alone captures most of the saving losslessly-in-practice.
-  // Double-quote interpolated paths so a checkout path containing spaces (common
-  // on dev/CI machines, e.g. "C:\Users\First Last\...") doesn't make the shell
-  // split the input/redirect target and silently corrupt or skip the output.
-  await run(`npx -p topojson-server geo2topo -q 1e5 neighborhoods="${tempPath}" > "${topoPath}"`);
+  // topology() edits its input, so it gets a copy.
+  const topology = toTopology({ neighborhoods: JSON.parse(JSON.stringify(regionGeojson)) }, 1e5);
 
-  // Columnar properties: geo2topo copies the full ~198-key property object onto
+  // Columnar properties: topology() copies the full ~198-key property object onto
   // every geometry in the region, so the key names alone dominate the file.
   // Store them once per region under `propertiesColumnar` and leave each
   // geometry holding only its row index. helsinki_metro: 350,718 -> 234,111 B gz
   // (-33 %). Consumers: dataLoader.processTopology rehydrates after decoding,
   // and lib/adjacency.mjs resolves the postal code through the same block.
   {
-    const topology = JSON.parse(readFileSync(topoPath, 'utf-8'));
     const objectName = Object.keys(topology.objects)[0];
     const geometries = topology.objects[objectName]?.geometries ?? [];
     topology.propertiesColumnar = encodeColumnar(
@@ -146,20 +140,18 @@ async function writeRegionFile(dir, regionId, regionFeatures) {
     writeFileSync(topoPath, JSON.stringify(topology));
   }
 
-  // IN-6: measure the emitted TopoJSON. Read the bytes geo2topo just wrote
-  // (rather than re-serializing) so the recorded raw size is exactly the
+  // IN-6: measure the emitted TopoJSON. Read the bytes just written
+  // so the recorded raw size is exactly the
   // committed artifact, then gzip at a fixed level for a reproducible figure.
   const topoBuffer = readFileSync(topoPath);
-  // Clean up temporary GeoJSON
-  unlinkSync(tempPath);
   return {
     topojson_bytes: topoBuffer.length,
     gzip_bytes: gzipSync(topoBuffer, { level: 9 }).length,
     feature_count: regionFeatures.length,
   };
 }
-const jobs = [...byRegion].map(([regionId, regionFeatures]) => async () => {
-  payloadByRegion[regionId] = await writeRegionFile(regionCountry(regionId) === 'fi' ? regionsDir : abroadDir, regionId, regionFeatures);
+const jobs = [...byRegion].map(([regionId, regionFeatures]) => () => {
+  payloadByRegion[regionId] = writeRegionFile(regionCountry(regionId) === 'fi' ? regionsDir : abroadDir, regionId, regionFeatures);
 });
 
 // The finer level's region files, fetched by plain path (dataLoader.ts): importing 71 more
@@ -169,11 +161,7 @@ mkdirSync(fineDir, { recursive: true });
 for (const [regionId, regionFeatures] of Map.groupBy(fineFeatures, (f) => f.properties.city)) {
   jobs.push(() => writeRegionFile(fineDir, regionId, regionFeatures));
 }
-// geo2topo is a process of its own per file, most of it start-up, so a few run at once. Each
-// writes only its own file, and a failure rejects here and stops the build.
-await Promise.all(Array.from({ length: 4 }, async () => {
-  for (let job; (job = jobs.shift());) await job();
-}));
+for (const job of jobs) job();
 
 // IN-6: write the payload manifest with deterministically sorted region keys
 // and a top-level total, matching the stable-diff convention used for
@@ -224,10 +212,21 @@ console.log(
 // so it never needs the ~3000 postal-code polygons — shipping them as a
 // combined TopoJSON was ~35 MB of dead weight. The properties array is a
 // fraction of that.
-console.log('Writing region_properties.json (all-cities aggregation input)...');
+// One file per country: a reader of one country does not download the others.
+console.log('Writing region properties per country (all-cities aggregation input)...');
 // Columnar: the 198 key names were 71.4 % of this file when repeated once per
 // record. See scripts/lib/columnar.mjs — 2,088,611 B gz -> 1,005,079 B gz.
-writeFileSync(propertiesOutput, JSON.stringify(encodeColumnar(features.map((f) => f.properties))));
+for (const c of [{ id: HOME_COUNTRY, features: fiFeatures }, ...abroad]) {
+  const out = propertiesFile(rootDir, c.id);
+  mkdirSync(dirname(out), { recursive: true });
+  // weather_detail is the profile card's alone, which reads the region file.
+  writeFileSync(out, JSON.stringify(encodeColumnar(c.features.map(({ properties: { weather_detail: _, ...p } }) => p))));
+}
+
+// The other countries' region tables, fetched before the map starts (src/utils/regionTables.ts).
+const tablesDir = resolve(rootDir, 'public', 'data', 'region_tables');
+mkdirSync(tablesDir, { recursive: true });
+for (const id of ABROAD) writeFileSync(resolve(tablesDir, `${id}.json`), JSON.stringify(REGION_TABLES[id]) + '\n');
 
 // CF-8: a tiny eager search index. The all-Finland landing no longer loads the
 // ~10.6 MB region_properties.json (CF-8 paints from region_aggregates.json), so the
@@ -284,6 +283,8 @@ const EXCLUDED_PROPS = new Set([
   'price_sqm_rowhouse_history', 'property_sales_count_history',
   // Foreign-language estimate time series — trend data, not a coverage metric.
   'foreign_language_history',
+  // The weather card's figures behind weather_score.
+  'weather_detail',
   // The noise layer's display bound for areas no mapped zone reaches, not a metric.
   'noise_floor_db',
 ]);

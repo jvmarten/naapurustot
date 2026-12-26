@@ -92,6 +92,7 @@
     "voter_turnout_pct": 2023,
     "walkability_index": 2024,
     "water_proximity_m": 2026,
+    "weather_score": "2021–2025",
     "youth_ratio_pct": 2024,
     "radon": 2023,
     "health_index": 2023,
@@ -129,6 +130,7 @@
         "air_quality_index": 2026,
         "walkability_index": 2026,
         "water_proximity_m": 2026,
+        "weather_score": "2021–2025",
         "violent_crime_rate": "2021–2025",
         "property_crime_rate": 2025,
         "crime_index": 2025,
@@ -213,6 +215,7 @@
         "air_quality_index": 2026,
         "walkability_index": 2026,
         "water_proximity_m": 2026,
+        "weather_score": "2021–2025",
         "tree_canopy_pct": 2024,
         "light_pollution": 2024,
         "noise_pollution": 2022

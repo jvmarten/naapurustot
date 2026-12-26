@@ -14,7 +14,8 @@ import { LayerSelector } from './components/LayerSelector';
 import { SearchBar } from './components/SearchBar';
 import { ContactMenu } from './components/ContactMenu';
 import { CitySelector, type CityFilter, type ScopeId } from './components/CitySelector';
-import { ComparisonScopeToggle, type ComparisonScope } from './components/ComparisonScopeToggle';
+import { ComparisonScopeToggle } from './components/ComparisonScopeToggle';
+import { scopeLabel, type ComparisonScope } from './utils/comparisonScope';
 import { TooltipOverlay } from './components/TooltipOverlay';
 import { RegionSwitchPrompt, RegionChips, BackToScope } from './components/RegionSwitch';
 import { regionReducer, displayedRegions, regionKey, regionsViewport, averagesByRegion } from './utils/regionSet';
@@ -313,7 +314,7 @@ const App: React.FC = () => {
   const fine = fineWanted && canFine;
 
   // Load only the selected region's data (or combined data for "all" view)
-  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine });
+  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine, country: hadInitialNationalNeed ? null : countryScope });
 
   // CF-8: prebuilt per-region aggregates for the all-cities first paint.
   const { aggregates, loading: aggLoading, error: aggError, retry: aggRetry } = useAllCitiesAggregates(cityFilter);
@@ -782,7 +783,14 @@ const App: React.FC = () => {
   // 'region' with several regions on the map means all of them together: every
   // region-scoped consumer (colour rescale, quality index, ranking, legend) reads the
   // merged `filteredData`, i.e. the union of the displayed regions.
-  const [comparisonScope, setComparisonScope] = useState<ComparisonScope>(initialUrl.scope ?? 'all');
+  // 'country' (each country on its own scale) is offered only where it differs from 'all':
+  // not in the World view, where scores of different countries stand side by side, and not
+  // over Finland alone, whose scale is the shared one.
+  const [scopeState, setComparisonScope] = useState<ComparisonScope>(initialUrl.scope ?? 'all');
+  const ownOffered = !HOME_ONLY && (mixedCountries || (!!viewCountry && viewCountry !== HOME_COUNTRY));
+  const comparisonScope = scopeState === 'country' && !ownOffered ? 'all' : scopeState;
+  const scopeOptions = useMemo<ComparisonScope[] | undefined>(
+    () => (ownOffered ? (cityFilter === 'all' ? ['all', 'country'] : ['all', 'country', 'region']) : undefined), [ownOffered, cityFilter]);
 
   // C4: explain the region-scoping rescale the FIRST time the user switches to
   // 'region' (persisted flag mirrors the fill-opacity localStorage try/catch).
@@ -816,12 +824,19 @@ const App: React.FC = () => {
     if (cityFilter !== 'all') return null;
     const fc = data
       ? buildMetroAreaFeatures(data.features)
-      : aggregates ? buildMetroAreaFeaturesFromAggregates(aggregates.regions, aggregates.qualityCohort) : null;
+      : aggregates ? buildMetroAreaFeaturesFromAggregates(aggregates.regions, aggregates.qualityCohort, comparisonScope === 'country') : null;
     // A country picked in the region selector: only its regions are on the map.
     if (!fc || !countryScope) return fc;
     return { ...fc, features: fc.features.filter((f) => regionCountry(String(f.properties?.city)) === countryScope) };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18nVersion triggers rebuild so region names follow the language: it bumps on a switch AND when the lazy en/sv dictionary lands (keying on `lang` alone left a non-Finnish first load with the Finnish fallback names for good); unionReady signals the pre-baked region outlines fetch resolved; qualityVersion signals in-place data mutation
-  }, [data, aggregates, cityFilter, countryScope, i18nVersion, unionReady, qualityVersion]);
+  }, [data, aggregates, cityFilter, countryScope, i18nVersion, unionReady, qualityVersion, comparisonScope]);
+  // An open region panel follows its region's score (new weights, another comparison).
+  useEffect(() => {
+    if (!selected?._isMetroArea) return;
+    const p = allCitiesData?.features.find((f) => f.properties?.pno === selected.pno)?.properties as NeighborhoodProperties | undefined;
+    if (p && p.quality_index !== selected.quality_index) select(p);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only a rebuilt set can carry another score
+  }, [allCitiesData]);
 
   const filteredData = cityFilter === 'all' ? allCitiesData : singleCityData;
 
@@ -1028,7 +1043,7 @@ const App: React.FC = () => {
     trackEvent('switch-city', { city });
     setCityFilter(city);
     if (city === 'all') {
-      setComparisonScope('all');
+      setComparisonScope((s) => (s === 'region' ? 'all' : s));
       resetAreaTools();
     }
     deselect();
@@ -1219,15 +1234,13 @@ const App: React.FC = () => {
     // The region scope is never what dataLoader computed (it scores nationally), so a
     // region-scoped view recomputes on every load — including the first, where a shared
     // `scope=region` link otherwise showed national scores under a "within" label.
-    const needsRecompute = scopeChanged || cityChanged || customWeights || comparisonScope === 'region';
+    const needsRecompute = scopeChanged || cityChanged || customWeights || comparisonScope !== 'all';
 
     if (needsRecompute) {
       // Default ("all") normalizes against national ranges so scores are
       // comparable across regions; "region" scope re-normalizes within the
       // loaded region only.
-      const regionScoped = comparisonScope === 'region' && cityFilter !== 'all' && !!filteredData;
-      const features = regionScoped ? filteredData!.features : data.features;
-      computeQualityIndices(features, qualityWeights, regionScoped ? null : getCountryRanges());
+      rescore(data.features, qualityWeights);
     }
     // Only quality_index changed (computeQualityIndices mutates nothing else),
     // so recompute just the metro-area quality_index averages, not all ~46.
@@ -1380,16 +1393,14 @@ const App: React.FC = () => {
   selectedRef.current = selected;
   const pinnedRef = useRef(pinned);
   pinnedRef.current = pinned;
-  const comparisonScopeRef = useRef(comparisonScope);
-  comparisonScopeRef.current = comparisonScope;
+  const filteredDataRef = useRef(filteredData);
+  filteredDataRef.current = filteredData;
   const cityFilterRef = useRef(cityFilter);
   cityFilterRef.current = cityFilter;
   // Regions on the map: a target region already among them needs no switch (a pno in an
   // added region selects in place instead of collapsing the view to that region).
   const displayedRef = useRef<readonly string[]>(displayed);
   displayedRef.current = displayed;
-  const filteredDataRef = useRef(filteredData);
-  filteredDataRef.current = filteredData;
   const pnoFeatureMapRef = useRef(pnoFeatureMap);
   pnoFeatureMapRef.current = pnoFeatureMap;
   const pnoRegionMapRef = useRef(pnoRegionMap);
@@ -1397,6 +1408,16 @@ const App: React.FC = () => {
   // Postal code awaiting selection after a cross-subregion search switches
   // regions — resolved once the target region's geometry finishes loading.
   const pendingSearchRef = useRef<string | null>(null);
+  // Score `features` under the picked comparison: on the scale all countries share, each
+  // country against itself, or within the regions on the map.
+  const scopeRef = useRef({ comparisonScope, cityFilter, filteredData });
+  scopeRef.current = { comparisonScope, cityFilter, filteredData };
+  const rescore = useCallback((features: GeoJSON.Feature[], weights: QualityWeights) => {
+    const { comparisonScope: scope, cityFilter: city, filteredData: shown } = scopeRef.current;
+    if (scope === 'region' && city !== 'all' && shown) computeQualityIndices(shown.features, weights, null, getCountryRanges());
+    else computeQualityIndices(features, weights, getCountryRanges(scope === 'country'));
+  }, []);
+
   // CF-2: track the latest weights set via slider edits so a server-sync update
   // from useQualityWeights can be detected and routed through the same recompute path.
   const lastInteractiveWeightsRef = useRef(qualityWeights);
@@ -1407,9 +1428,7 @@ const App: React.FC = () => {
       if (qualityDebounceRef.current) clearTimeout(qualityDebounceRef.current);
       qualityDebounceRef.current = setTimeout(() => {
         if (data) {
-          const regionScoped = comparisonScopeRef.current === 'region' && cityFilterRef.current !== 'all' && !!filteredDataRef.current;
-          const features = regionScoped ? filteredDataRef.current!.features : data.features;
-          computeQualityIndices(features, newWeights, regionScoped ? null : getCountryRanges());
+          rescore(data.features, newWeights);
           clearMetroAreaCache({ qualityIndexOnly: true });
           clearRescaleCache();
           setQualityVersion((v) => v + 1);
@@ -1433,7 +1452,7 @@ const App: React.FC = () => {
         }
       }, 150);
     },
-    [data, select, refreshPinned, setQualityWeights],
+    [data, select, refreshPinned, setQualityWeights, rescore],
   );
   const handleResetQuality = useCallback(() => handleQualityWeightsChange(getDefaultWeights()), [handleQualityWeightsChange]);
   // Clean up debounce timer on unmount
@@ -1445,9 +1464,7 @@ const App: React.FC = () => {
     if (lastInteractiveWeightsRef.current === qualityWeights) return;
     lastInteractiveWeightsRef.current = qualityWeights;
     if (!data) return;
-    const regionScoped = comparisonScopeRef.current === 'region' && cityFilterRef.current !== 'all' && !!filteredDataRef.current;
-    const features = regionScoped ? filteredDataRef.current!.features : data.features;
-    computeQualityIndices(features, qualityWeights, regionScoped ? null : getCountryRanges());
+    rescore(data.features, qualityWeights);
     clearMetroAreaCache({ qualityIndexOnly: true });
     clearRescaleCache();
     setQualityVersion((v) => v + 1);
@@ -1464,7 +1481,7 @@ const App: React.FC = () => {
         .filter((p): p is NeighborhoodProperties => p != null);
       refreshPinned(updated);
     }
-  }, [qualityWeights, data, select, refreshPinned]);
+  }, [qualityWeights, data, select, refreshPinned, rescore]);
 
   const handleHover = useCallback(
     (props: NeighborhoodProperties | null, x: number, y: number, gridValue?: number | null) => {
@@ -2236,12 +2253,12 @@ const App: React.FC = () => {
     // With several regions on the map, "within" means all of them together.
     // Beside it, the desktop "add to map" list — the keyboard (and discoverable) path to
     // the multi-region view; mobile has the per-row "+" in the header region list.
-    cityFilter === 'all' ? null : (
+    cityFilter === 'all' && !scopeOptions ? null : (
       // Below xl the size switch drops under the others: in a row they reach the search box.
       <div className="flex flex-col-reverse xl:flex-row items-end gap-1.5">
         {areaSizeSwitch}
         <div className="flex gap-1.5">
-        <CitySelector addOnly value={cityFilter} onChange={handleCityChange} displayed={displayed} onAdd={handleAddRegion} lang={lang} />
+        {cityFilter !== 'all' && <CitySelector addOnly value={cityFilter} onChange={handleCityChange} displayed={displayed} onAdd={handleAddRegion} lang={lang} />}
         {/* pointer-events-auto: re-enables events on this child of LayerSelector's
             pointer-events-none wrapper (which lets map drags pass through the gap). */}
         <div className="pointer-events-auto rounded-xl bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border border-surface-200 dark:border-surface-700/40 shadow-2xl overflow-hidden">
@@ -2251,14 +2268,14 @@ const App: React.FC = () => {
             disabled={false}
             multi={multiRegion}
             country={viewCountry}
-            mixed={mixedCountries}
+            options={scopeOptions}
           />
         </div>
         </div>
       </div>
     )
   // eslint-disable-next-line react-hooks/exhaustive-deps -- areaSizeSwitch is fine, showAreaSize and handleAreaSize
-  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, displayed, handleAddRegion, lang, viewCountry, mixedCountries, fine, showAreaSize, handleAreaSize]);
+  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, displayed, handleAddRegion, lang, viewCountry, scopeOptions, fine, showAreaSize, handleAreaSize]);
   // Mobile-only planning overlay controls, folded into the Layers sheet. On desktop
   // the same PlanningControls render as a standalone floating panel below (see the
   // `hidden md:block` block near the LayerSelector); LayerSelector renders this slot
@@ -2959,7 +2976,7 @@ const App: React.FC = () => {
               <div className="w-32 h-3 rounded-md bg-surface-200 dark:bg-surface-700 animate-pulse" />
               <div className="w-10 h-10 rounded-full bg-surface-200 dark:bg-surface-700 animate-pulse mt-2" />
             </div>
-            <h1 className="text-xl font-display font-bold text-surface-900 dark:text-white">{BRAND.logo[0]}</h1>
+            <h1 className="text-xl font-display font-bold text-surface-900 dark:text-white"><Wordmark /></h1>
             <p className="text-surface-500 dark:text-surface-400 text-sm">{t(cityFilter === 'all' ? 'loading.nationwide' : 'loading.title')}</p>
             {/* LO-2: a stalled fetch never rejects, so no banner ever fires. After the
                 grace period, say so and offer the retry the overlay already had access
@@ -3192,7 +3209,7 @@ const App: React.FC = () => {
           DT-4: hidden in embed mode and on the all-Finland view (no sub-region to compare within). */}
       {/* The hint stacks UNDER the button: beside it, it ran into the search column
           (w-52) on phones up to ~390px wide. */}
-      {!IS_EMBED && cityFilter !== 'all' && (
+      {!IS_EMBED && (cityFilter !== 'all' || scopeOptions) && (
         <div className="absolute top-[3.5rem] right-3 z-10 md:hidden flex flex-col items-end gap-1.5">
           <ComparisonScopeToggle
             scope={comparisonScope}
@@ -3200,13 +3217,13 @@ const App: React.FC = () => {
             disabled={false}
             multi={multiRegion}
             country={viewCountry}
-            mixed={mixedCountries}
+            options={scopeOptions}
           />
           {/* A row lower on a phone: the way back to the country sits beside it. */}
           {areaSizeSwitch && <div className="mt-14">{areaSizeSwitch}</div>}
-          {comparisonScope === 'region' && (
+          {comparisonScope !== 'all' && (
             <div className="px-2.5 py-1 rounded-lg bg-amber-500/90 text-white text-[10px] font-semibold backdrop-blur-sm">
-              {t(multiRegion ? 'scope.region_multi' : 'scope.active_hint')}
+              {scopeLabel(comparisonScope, viewCountry, multiRegion)}
             </div>
           )}
         </div>
@@ -3352,7 +3369,7 @@ const App: React.FC = () => {
 
       {/* Legend — repositioned for mobile (MO2: suppressed on mobile when an area panel covers it;
           UX MO-2: also during the touch peek — the peek bar paints over the same bottom band) */}
-      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} onResetQuality={customWeights ? handleResetQuality : undefined} />
+      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} comparison={!HOME_ONLY && viewCountry !== HOME_COUNTRY ? scopeLabel(comparisonScope, viewCountry, multiRegion) : undefined} onResetQuality={customWeights ? handleResetQuality : undefined} />
 
       {/* PO-2: Time slider / historical playback (only when a time-series metric is active) */}
       {!IS_EMBED && timeYear != null && availableYears.length > 1 && (
@@ -3420,7 +3437,7 @@ const App: React.FC = () => {
             scopeRegionName={scopeRegionName}
             wizardProfile={wizardProfile}
             onOpenWizard={handleOpenWizard}
-            qualityScope={comparisonScope === 'region' && cityFilter !== 'all' ? 'region' : 'national'}
+            qualityScope={comparisonScope}
             qualityScopeMulti={multiRegion}
             onExploreCity={handleExploreCity}
             userId={user?.id ?? null}
@@ -3465,6 +3482,7 @@ const App: React.FC = () => {
               onSelectRegion={handleExploreCity}
               onClose={() => setShowRegionRanking(false)}
               qualityWeights={qualityWeights}
+              ownCountry={comparisonScope === 'country'}
               selectedRegion={selected?.city ?? null}
             />
           </Suspense>

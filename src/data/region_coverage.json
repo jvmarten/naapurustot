@@ -1,903 +1,903 @@
 {
   "helsinki_metro": {
-    "present": 197,
-    "total": 199
+    "present": 198,
+    "total": 200
   },
   "raasepori": {
-    "present": 193,
-    "total": 199
+    "present": 194,
+    "total": 200
   },
   "turku": {
-    "present": 194,
-    "total": 199
+    "present": 195,
+    "total": 200
   },
   "riihimaki": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "hameenlinna": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "lahti": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "porvoo": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "loviisa": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "alands_landsbygd": {
-    "present": 177,
-    "total": 199
+    "present": 178,
+    "total": 200
   },
   "aboland_turunmaa": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "tampere": {
-    "present": 192,
-    "total": 199
+    "present": 193,
+    "total": 200
   },
   "mikkeli": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "joutsa": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "loimaa": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "mariehamns_stad": {
-    "present": 180,
-    "total": 199
+    "present": 181,
+    "total": 200
   },
   "alands_skargard": {
-    "present": 171,
-    "total": 199
+    "present": 172,
+    "total": 200
   },
   "vakka_suomi": {
-    "present": 192,
-    "total": 199
+    "present": 193,
+    "total": 200
   },
   "salo": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "rauma": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "saarijarvi_viitasaari": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "imatra": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "pori": {
-    "present": 192,
-    "total": 199
+    "present": 193,
+    "total": 200
   },
   "sydosterbotten": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "forssa": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "pohjois_satakunta": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "etela_pirkanmaa": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "lounais_pirkanmaa": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "vaasa": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "kotka": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "yla_pirkanmaa": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "jamsa": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "jyvaskyla": {
-    "present": 192,
-    "total": 199
+    "present": 193,
+    "total": 200
   },
   "luoteis_pirkanmaa": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "jakobstadsregionen": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "ita_lappi": {
-    "present": 158,
-    "total": 199
+    "present": 159,
+    "total": 200
   },
   "keuruu": {
-    "present": 159,
-    "total": 199
+    "present": 160,
+    "total": 200
   },
   "kemi_tornio": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "aanekoski": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "kouvola": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "suupohja": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "lappeenranta": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "joensuu": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "pieksamaki": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "haapavesi_siikalatva": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "tunturi_lappi": {
-    "present": 183,
-    "total": 199
+    "present": 184,
+    "total": 200
   },
   "oulunkaari": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "savonlinna": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "yla_savo": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "nivala_haapajarvi": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "keski_karjala": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "jarviseutu": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "seinajoki": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "kuusiokunnat": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "kajaani": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "kuopio": {
-    "present": 191,
-    "total": 199
+    "present": 192,
+    "total": 200
   },
   "kokkola": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "ylivieska": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "kaustinen": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "koillis_savo": {
-    "present": 188,
-    "total": 199
+    "present": 189,
+    "total": 200
   },
   "varkaus": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "sisa_savo": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "pohjois_lappi": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "pielisen_karjala": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "raahe": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "kehys_kainuu": {
-    "present": 184,
-    "total": 199
+    "present": 185,
+    "total": 200
   },
   "oulu": {
-    "present": 194,
-    "total": 199
+    "present": 195,
+    "total": 200
   },
   "koillismaa": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "torniolaakso": {
-    "present": 189,
-    "total": 199
+    "present": 190,
+    "total": 200
   },
   "rovaniemi": {
-    "present": 190,
-    "total": 199
+    "present": 191,
+    "total": 200
   },
   "se_stockholm_solna": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_gavle": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_katrineholm_flen": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_nykoping_oxelosund": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_eskilstuna": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_linkoping": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_jonkoping": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_norrkoping": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_varnamo_gislaved": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_vetlanda": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_vaxjo": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_almhult": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_ljungby": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_oskarshamn": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_kalmar": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_vimmerby_hultsfred": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_vastervik": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_gotland": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_karlshamn_olofstrom": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_karlskrona": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_kristianstad_hassleholm": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_malmo_lund": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_halmstad": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_goteborg": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_stromstad": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_bengtsfors_dals_ed": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_lidkoping_gotene": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_skovde_skara": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_boras": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_karlstad": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_arvika": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_torsby": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_orebro": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_arjang": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_hagfors": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_hallefors": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_fagersta_norberg": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_vasteras": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_vansbro": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_malung_salen": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_falun_borlange": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_mora": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_ludvika": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_avesta_hedemora": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_bollnas_ovanaker": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_hudiksvall": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_ljusdal": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_soderhamn": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_sundsvall": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_kramfors": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_solleftea": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_ornskoldsvik": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_ostersund": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_stromsund": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_harjedalen": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_umea": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_skelleftea": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_lycksele": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_storuman": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_arjeplog": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_dorotea": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_vilhelmina": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_asele": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_arvidsjaur": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_gallivare": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_overkalix": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_lulea": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_overtornea": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_pajala": {
-    "present": 88,
-    "total": 89
+    "present": 89,
+    "total": 90
   },
   "se_haparanda": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "se_kiruna": {
-    "present": 87,
-    "total": 89
+    "present": 88,
+    "total": 90
   },
   "no_oslo": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_dalane": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_stavanger_sandnes": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_haugaland": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_jaeren": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_indre_ryfylke": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_kristiansund": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_molde": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_alesund": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_sore_sunnmore": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_orsta_volda": {
-    "present": 58,
-    "total": 60
+    "present": 59,
+    "total": 61
   },
   "no_alesund_omland": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_sunndal_surnadal": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_bodo": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_ofoten": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_bronnoysund": {
-    "present": 59,
-    "total": 60
+    "present": 60,
+    "total": 61
   },
   "no_sandnessjoen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_mosjoen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_mo_i_rana": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_salten": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_vesteralen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_lofoten": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_halden": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_moss": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_fredrikstad_sarpsborg": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_indre_ostfold": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_asker_baerum": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_lillestrom": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_follo": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_ullensaker_eidsvoll": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_drammen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_kongsberg": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_honefoss": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_hallingdal": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_kongsvinger": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_hamar": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_lillehammer": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_gjovik": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_elverum": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_tynset": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_nord_gudbrandsdal": {
-    "present": 59,
-    "total": 60
+    "present": 60,
+    "total": 61
   },
   "no_midt_gudbrandsdal": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_valdres": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_tonsberg_horten": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_holmestrand": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_sandefjord_larvik": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_porsgrunn_skien": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_ost_telemark": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_grenland": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_midt_telemark": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_vest_telemark": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_ostregionen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_arendal": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_kristiansand": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_mandal": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_lyngdal_farsund": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_flekkefjord": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_kristiansand_omland": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_setesdal_og_sirdal": {
-    "present": 59,
-    "total": 60
+    "present": 60,
+    "total": 61
   },
   "no_bergen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_nordfjord_og_kinn": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_sunnhordland_aust": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_stord": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_indre_hardanger": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_voss": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_midthordland": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_nordhordland": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_sunnfjord_og_ytre_sogn": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_indre_sogn": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_trondheim": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_steinkjer": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_namdal": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_orkland_og_oyregionen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_fosen": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_trondelag_sor": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_trondheim_forstad": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_vaernes": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_levanger_verdalsora": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_tromso": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_sor_troms": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_midt_troms": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_nord_troms": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_vest_finnmark": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_midt_finnmark": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "no_ost_finnmark": {
-    "present": 60,
-    "total": 60
+    "present": 61,
+    "total": 61
   },
   "nl_overig_groningen": {
     "present": 69,

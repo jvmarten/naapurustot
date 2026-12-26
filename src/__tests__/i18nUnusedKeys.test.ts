@@ -22,15 +22,15 @@ import fiDetail from '../locales/fi-detail.json';
 // literal, so a substring scan can't find it. Each entry notes its composition
 // site (verified in QW-8's investigation).
 const DYNAMIC_PREFIXES = [
-  'panel.quality_scope_national_', // NeighborhoodPanel → `panel.quality_scope_national_${country}`
   'panel.se_no_trends', 'panel.no_no_trends', 'panel.nl_no_trends', // NeighborhoodPanel → `panel.${country}_no_trends`
-  'scope.all_', 'scope.national_hint_', // ComparisonScopeToggle → `scope.all_${country}`
+  'scope.all_', 'scope.country_', // comparisonScope → `scope.all_${country}`; ComparisonScopeToggle → `scope.${scope}_hint`
   'sources.se_intro', 'sources.no_intro', 'sources.nl_intro', // DataSourcesPage → `sources.${country}_intro`
   'quality_axis.',       // QualityRadar → `quality_axis.${axis.id}` (QUALITY_AXES)
   'yield.',              // explorer/YieldCard → `yield.${field}` (FIELDS)
   'explorer.svc_',       // explorer/ServicesTab → `explorer.svc_${category}` (SERVICE_CATEGORIES)
   'explorer.leg_',       // explorer/RouteTab → `explorer.leg_${mode}` (OTP leg modes)
   'explorer.dir_',       // explorer/SunTab → `explorer.dir_${compass}` (COMPASS)
+  'explorer.wx_',        // explorer/WeatherCard → `explorer.wx_${fine, sun or rain}`
   'explorer.purpose_',   // explorer/ComingTab → `explorer.purpose_${code}` (avoin_rakennusluokitus)
   'explorer.action_',    // explorer/ComingTab → `explorer.action_${code}` (Rakentamistoimenpide)
   'explorer.tender_',    // explorer/ComingTab → `explorer.tender_${state}` (tenderState)
