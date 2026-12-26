@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fetch where residents come from, by world region -> scripts/origin.json.
+"""Fetch where residents come from -> scripts/origin.json (world regions, for the map) and
+src/data/origin_countries.json (the most common single countries, for the profile page).
 
 Shares of all residents, per area: `europe` (outside the country itself),
 `outside_europe` (everything else, unknown and stateless included), `asia` and `africa`.
@@ -27,6 +28,11 @@ CBS rounds counts to the nearest 5, so a wijk of 5 residents can add up to 200 %
 NL_MIN_RESIDENTS a wijk has no share. SSB replaces every count of 1 or 2 with 0 or 3, so a small kommune's sum can be a few
 people off.
 
+Single countries: Finland (StatFin vaerak 11rv) and Norway (SSB 09817) only, per municipality.
+A country with under MIN_PEOPLE people there is left out, and so are the unknown ones. A
+former state (Soviet Union, Yugoslavia) stays itself, as published: it is never split
+between, or renamed to, today's countries.
+
 Usage: python scripts/fetch_origin.py, then python scripts/apply_origin.py
 """
 
@@ -48,6 +54,37 @@ SCB = "https://api.scb.se/OV0104/v1/doris/sv/ssd/START/BE/BE0101/"
 SSB = "https://data.ssb.no/api/v0/no/table/"
 CBS = "https://opendata.cbs.nl/ODataFeed/odata/85618NED"
 NL_MIN_RESIDENTS = 100
+COUNTRIES_OUT = HERE.parent / "src" / "data" / "origin_countries.json"
+TOP, MIN_PEOPLE = 8, 10
+# The publishers' country codes -> ISO alpha-2, from which the browser names the country.
+# SU, YU and CS are former states, named in the locale files. A country new to some
+# municipality's list stops the run until it is added here.
+FI_ISO = dict(p.split(":") for p in (
+    "578:NO 752:SE 208:DK 233:EE 428:LV 440:LT 616:PL 276:DE 250:FR 826:GB 372:IE 528:NL 056:BE "
+    "442:LU 756:CH 040:AT 380:IT 724:ES 620:PT 300:GR 642:RO 100:BG 348:HU 203:CZ 703:SK 705:SI "
+    "191:HR 070:BA 688:RS 499:ME 807:MK 008:AL 498:MD 804:UA 112:BY 643:RU 792:TR 196:CY 352:IS "
+    "810:SU 890:YU 891:CS 012:DZ 818:EG 504:MA 788:TN 434:LY 729:SD 728:SS 232:ER 231:ET 706:SO "
+    "404:KE 834:TZ 800:UG 646:RW 108:BI 180:CD 178:CG 120:CM 288:GH 566:NG 270:GM 686:SN 694:SL "
+    "430:LR 324:GN 384:CI 894:ZM 716:ZW 024:AO 710:ZA 508:MZ 516:NA 840:US 124:CA 484:MX 192:CU "
+    "214:DO 076:BR 032:AR 152:CL 170:CO 604:PE 862:VE 218:EC 068:BO 004:AF 050:BD 356:IN 586:PK "
+    "524:NP 144:LK 104:MM 764:TH 704:VN 608:PH 360:ID 458:MY 418:LA 116:KH 156:CN 392:JP 410:KR "
+    "496:MN 368:IQ 364:IR 760:SY 422:LB 400:JO 275:PS 376:IL 887:YE 682:SA 784:AE 051:AM 031:AZ "
+    "268:GE 398:KZ 860:UZ 417:KG 762:TJ 795:TM 036:AU 554:NZ "
+).split())
+NO_ISO = dict(p.split(":") for p in (
+    "101:DK 103:FI 104:FO 105:IS 106:SE 111:AL 112:BE 113:BG 115:EE 117:FR 119:GR 120:BY 121:IE "
+    "122:HR 123:IT 124:LV 125:CS 127:NL 131:PL 132:PT 133:RO 136:LT 137:ES 138:MD 139:GB 140:RU "
+    "141:CH 143:TR 144:DE 146:SI 148:UA 152:HU 153:AT 155:BA 156:MK 157:SK 158:CZ 159:RS 160:ME "
+    "161:XK 203:DZ 204:AO 216:BI 241:ER 246:ET 249:EG 256:GM 260:GH 264:GN 270:CM 276:KE 279:CD "
+    "278:CG 283:LR 286:LY 303:MA 313:NG 329:RW 336:SN 339:SL 346:SO 356:SD 355:SS 359:ZA 369:TZ "
+    "379:TN 386:UG 389:ZM 326:ZW 404:AF 406:AM 407:AZ 410:BD 412:BT 420:MM 424:LK 426:AE 428:PH "
+    "430:GE 436:HK 444:IN 448:ID 452:IQ 456:IR 460:IL 464:JP 476:JO 478:KH 480:KZ 484:CN 492:KR "
+    "502:KG 504:LA 508:LB 512:MY 516:MN 524:PS 528:NP 534:PK 544:SA 554:UZ 564:SY 568:TH 575:VN "
+    "578:YE 612:CA 620:CU 624:DO 652:MX 684:US 705:AR 710:BO 715:BR 725:CL 730:CO 735:EC 760:PE "
+    "775:VE 805:AU 820:NZ "
+).split())
+NOT_COUNTRIES = {"SSS", "246", "ULK", "EUR", "AFR", "AME", "AAS", "OSE", "MUU", "X",
+                 "999", "VES", "IVE", "980", "990"}
 
 
 def item(code: str, values: list[str]) -> dict:
@@ -87,6 +124,28 @@ def share(n: float | None, pop: float | None) -> float | None:
     return None if n is None or not pop else round(100 * n / pop, 1)
 
 
+def most_common(row: dict[str, float | None], pop: float, iso: dict[str, str], names: dict[str, str]) -> dict:
+    """{"pop": residents, "top": [[ISO code, people], ...]}, largest first."""
+    top = sorted(((-n, c) for c, n in row.items() if c not in NOT_COUNTRIES and (n or 0) >= MIN_PEOPLE))[:TOP]
+    if new := [(c, names[c]) for _, c in top if c not in iso]:
+        raise SystemExit(f"no ISO code for {new}")
+    return {"pop": int(pop), "top": [[iso[c], int(-n)] for n, c in top]}
+
+
+def names_of(var: dict) -> dict[str, str]:
+    return dict(zip(var["values"], var["valueTexts"]))
+
+
+def finland_countries(year: str) -> dict:
+    url = STATFIN.replace("11ru", "11rv")
+    meta = call(url)
+    area, land, sex = (variable(meta, p) for p in ("alue", "valtio", "sukupuoli"))
+    got = table(call(url, [item(area["code"], [c for c in area["values"] if c.startswith("KU")]),
+                           item(land["code"], land["values"]), item(sex["code"], ["SSS"]),
+                           item("timeperiod_y", [year])]), area["code"], land["code"])
+    return {c[2:]: most_common(r, r["SSS"], FI_ISO, names_of(land)) for c, r in sorted(got.items())}
+
+
 def finland() -> dict:
     meta = call(STATFIN)
     area, land, birth, sex = (variable(meta, p)["code"] for p in ("alue", "valtio", "syntypera", "sukupuoli"))
@@ -96,7 +155,7 @@ def finland() -> dict:
                                item(land, ["SSS", "ULK", "EUR", "AFR", "AAS"]), item("timeperiod_y", [year])]), area, land)
     if any(v is None for r in got.values() for v in r.values()):
         raise SystemExit("Finland: empty cells")
-    return {"year": int(year), "areas": {c[2:]: {
+    return {"year": int(year), "countries": finland_countries(year), "areas": {c[2:]: {
         "europe": share(r["EUR"], r["SSS"]), "outside_europe": share(r["ULK"] - r["EUR"], r["SSS"]),
         "asia": share(r["AAS"], r["SSS"]), "africa": share(r["AFR"], r["SSS"])} for c, r in sorted(got.items())}}
 
@@ -126,7 +185,7 @@ def sweden() -> dict:
 def norway() -> dict:
     kommuner = sorted(json.loads((HERE / "no" / "kommuner.json").read_text()))
     ssb = json.loads((HERE / "no" / "ssb.json").read_text())
-    meta = call(SSB + "09817")
+    meta = meta_land = call(SSB + "09817")
     year = str(ssb["tables"]["immigrants"]["years"][-1])
     lands = variable(meta, "Landbakgrunn")["values"]
     got = table(call(SSB + "09817", [item("Region", kommuner), item("InnvandrKat", ["B-C"]), item("Landbakgrunn", lands),
@@ -181,7 +240,9 @@ def norway() -> dict:
                             for key in ("europe", "outside_europe", "asia", "africa")}
         else:
             areas[tract] = dict.fromkeys(("europe", "outside_europe", "asia", "africa"))
-    return {"year": int(year), "areas": dict(sorted(areas.items()))}
+    names = names_of(variable(meta_land, "Landbakgrunn"))
+    countries = {k: most_common(row, pop[k][year], NO_ISO, names) for k, row in got.items()}
+    return {"year": int(year), "countries": countries, "areas": dict(sorted(areas.items()))}
 
 
 def netherlands() -> dict:
@@ -211,6 +272,8 @@ def main() -> None:
     with ThreadPoolExecutor(4) as pool:
         jobs = {k: pool.submit(f) for k, f in (("fi", finland), ("se", sweden), ("no", norway), ("nl", netherlands))}
         out = {k: j.result() for k, j in jobs.items()}
+    countries = {k: {"year": c["year"], "areas": c.pop("countries")} for k, c in out.items() if "countries" in c}
+    COUNTRIES_OUT.write_text(json.dumps(countries, sort_keys=True, separators=(",", ":")) + "\n")
     OUT.write_text(json.dumps(out, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n")
     for k, c in out.items():
         print(f"{k} {c['year']}: {len(c['areas'])} areas", file=sys.stderr)

@@ -185,7 +185,7 @@ All map data is produced by the Python pipeline in `scripts/` and baked into sta
 | [Väylävirasto](https://vayla.fi/) | Traffic accidents | CC BY 4.0 |
 | YTL / Opintopolku | School quality (matriculation exam results) | © YTL public statistics |
 | OKM / Statistics Finland | Foreign-language speaker share | — |
-| Statistics Finland / SCB / SSB / CBS | Residents by world region of origin | CC BY 4.0 / CC0 / CC BY 4.0 / CC BY 4.0 |
+| Statistics Finland / SCB / SSB / CBS | Residents by world region of origin; most common countries per municipality (Finland, Norway) | CC BY 4.0 / CC0 / CC BY 4.0 / CC BY 4.0 |
 | [NASA VIIRS Black Marble](https://blackmarble.gsfc.nasa.gov/) | Light pollution (VNP46A4 radiance, ~500 m grid) | Public domain (NASA) |
 | Helsinki/Tampere meluselvitys, HRI | Noise pollution | — |
 | [LIPAS](https://www.lipas.fi/) | Sports facility density | CC BY 4.0 |
