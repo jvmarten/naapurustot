@@ -1,0 +1,951 @@
+[
+ {
+  "authorities": [
+   "S12000033"
+  ],
+  "id": "uk_aberdeen_city",
+  "name": "Aberdeen City"
+ },
+ {
+  "authorities": [
+   "S12000034"
+  ],
+  "id": "uk_aberdeenshire",
+  "name": "Aberdeenshire"
+ },
+ {
+  "authorities": [
+   "S12000041"
+  ],
+  "id": "uk_angus",
+  "name": "Angus"
+ },
+ {
+  "authorities": [
+   "N09000001"
+  ],
+  "id": "uk_antrim_and_newtownabbey",
+  "name": "Antrim and Newtownabbey"
+ },
+ {
+  "authorities": [
+   "N09000011"
+  ],
+  "id": "uk_ards_and_north_down",
+  "name": "Ards and North Down"
+ },
+ {
+  "authorities": [
+   "S12000035"
+  ],
+  "id": "uk_argyll_and_bute",
+  "name": "Argyll and Bute"
+ },
+ {
+  "authorities": [
+   "N09000002"
+  ],
+  "id": "uk_armagh_city_banbridge_and_craigavon",
+  "name": "Armagh City, Banbridge and Craigavon"
+ },
+ {
+  "authorities": [
+   "E06000032",
+   "E06000055",
+   "E06000056"
+  ],
+  "id": "uk_bedfordshire",
+  "name": "Bedfordshire"
+ },
+ {
+  "authorities": [
+   "N09000003"
+  ],
+  "id": "uk_belfast",
+  "name": "Belfast"
+ },
+ {
+  "authorities": [
+   "E06000036",
+   "E06000037",
+   "E06000038",
+   "E06000039",
+   "E06000040",
+   "E06000041"
+  ],
+  "id": "uk_berkshire",
+  "name": "Berkshire"
+ },
+ {
+  "authorities": [
+   "E06000023"
+  ],
+  "id": "uk_bristol",
+  "name": "Bristol"
+ },
+ {
+  "authorities": [
+   "E06000042",
+   "E06000060"
+  ],
+  "id": "uk_buckinghamshire",
+  "name": "Buckinghamshire"
+ },
+ {
+  "authorities": [
+   "E06000031",
+   "E07000008",
+   "E07000009",
+   "E07000010",
+   "E07000011",
+   "E07000012"
+  ],
+  "id": "uk_cambridgeshire",
+  "name": "Cambridgeshire"
+ },
+ {
+  "authorities": [
+   "N09000004"
+  ],
+  "id": "uk_causeway_coast_and_glens",
+  "name": "Causeway Coast and Glens"
+ },
+ {
+  "authorities": [
+   "E06000006",
+   "E06000007",
+   "E06000049",
+   "E06000050"
+  ],
+  "id": "uk_cheshire",
+  "name": "Cheshire"
+ },
+ {
+  "authorities": [
+   "S12000036"
+  ],
+  "id": "uk_city_of_edinburgh",
+  "name": "City of Edinburgh"
+ },
+ {
+  "authorities": [
+   "S12000005"
+  ],
+  "id": "uk_clackmannanshire",
+  "name": "Clackmannanshire"
+ },
+ {
+  "authorities": [
+   "W06000003",
+   "W06000004",
+   "W06000005",
+   "W06000006"
+  ],
+  "id": "uk_clwyd",
+  "name": "Clwyd"
+ },
+ {
+  "authorities": [
+   "E06000052",
+   "E06000053"
+  ],
+  "id": "uk_cornwall",
+  "name": "Cornwall"
+ },
+ {
+  "authorities": [
+   "E06000001",
+   "E06000004",
+   "E06000005",
+   "E06000047"
+  ],
+  "id": "uk_county_durham",
+  "name": "County Durham"
+ },
+ {
+  "authorities": [
+   "E06000063",
+   "E06000064"
+  ],
+  "id": "uk_cumbria",
+  "name": "Cumbria"
+ },
+ {
+  "authorities": [
+   "E06000015",
+   "E07000032",
+   "E07000033",
+   "E07000034",
+   "E07000035",
+   "E07000036",
+   "E07000037",
+   "E07000038",
+   "E07000039"
+  ],
+  "id": "uk_derbyshire",
+  "name": "Derbyshire"
+ },
+ {
+  "authorities": [
+   "N09000005"
+  ],
+  "id": "uk_derry_city_and_strabane",
+  "name": "Derry City and Strabane"
+ },
+ {
+  "authorities": [
+   "E06000026",
+   "E06000027",
+   "E07000040",
+   "E07000041",
+   "E07000042",
+   "E07000043",
+   "E07000044",
+   "E07000045",
+   "E07000046",
+   "E07000047"
+  ],
+  "id": "uk_devon",
+  "name": "Devon"
+ },
+ {
+  "authorities": [
+   "E06000058",
+   "E06000059"
+  ],
+  "id": "uk_dorset",
+  "name": "Dorset"
+ },
+ {
+  "authorities": [
+   "S12000006"
+  ],
+  "id": "uk_dumfries_and_galloway",
+  "name": "Dumfries and Galloway"
+ },
+ {
+  "authorities": [
+   "S12000042"
+  ],
+  "id": "uk_dundee_city",
+  "name": "Dundee City"
+ },
+ {
+  "authorities": [
+   "W06000008",
+   "W06000009",
+   "W06000010"
+  ],
+  "id": "uk_dyfed",
+  "name": "Dyfed"
+ },
+ {
+  "authorities": [
+   "S12000008"
+  ],
+  "id": "uk_east_ayrshire",
+  "name": "East Ayrshire"
+ },
+ {
+  "authorities": [
+   "S12000045"
+  ],
+  "id": "uk_east_dunbartonshire",
+  "name": "East Dunbartonshire"
+ },
+ {
+  "authorities": [
+   "S12000010"
+  ],
+  "id": "uk_east_lothian",
+  "name": "East Lothian"
+ },
+ {
+  "authorities": [
+   "S12000011"
+  ],
+  "id": "uk_east_renfrewshire",
+  "name": "East Renfrewshire"
+ },
+ {
+  "authorities": [
+   "E06000010",
+   "E06000011"
+  ],
+  "id": "uk_east_riding_of_yorkshire",
+  "name": "East Riding of Yorkshire"
+ },
+ {
+  "authorities": [
+   "E06000043",
+   "E07000061",
+   "E07000062",
+   "E07000063",
+   "E07000064",
+   "E07000065"
+  ],
+  "id": "uk_east_sussex",
+  "name": "East Sussex"
+ },
+ {
+  "authorities": [
+   "E06000033",
+   "E06000034",
+   "E07000066",
+   "E07000067",
+   "E07000068",
+   "E07000069",
+   "E07000070",
+   "E07000071",
+   "E07000072",
+   "E07000073",
+   "E07000074",
+   "E07000075",
+   "E07000076",
+   "E07000077"
+  ],
+  "id": "uk_essex",
+  "name": "Essex"
+ },
+ {
+  "authorities": [
+   "S12000014"
+  ],
+  "id": "uk_falkirk",
+  "name": "Falkirk"
+ },
+ {
+  "authorities": [
+   "N09000006"
+  ],
+  "id": "uk_fermanagh_and_omagh",
+  "name": "Fermanagh and Omagh"
+ },
+ {
+  "authorities": [
+   "S12000047"
+  ],
+  "id": "uk_fife",
+  "name": "Fife"
+ },
+ {
+  "authorities": [
+   "S12000049"
+  ],
+  "id": "uk_glasgow_city",
+  "name": "Glasgow City"
+ },
+ {
+  "authorities": [
+   "E06000025",
+   "E07000078",
+   "E07000079",
+   "E07000080",
+   "E07000081",
+   "E07000082",
+   "E07000083"
+  ],
+  "id": "uk_gloucestershire",
+  "name": "Gloucestershire"
+ },
+ {
+  "authorities": [
+   "E09000001",
+   "E09000002",
+   "E09000003",
+   "E09000004",
+   "E09000005",
+   "E09000006",
+   "E09000007",
+   "E09000008",
+   "E09000009",
+   "E09000010",
+   "E09000011",
+   "E09000012",
+   "E09000013",
+   "E09000014",
+   "E09000015",
+   "E09000016",
+   "E09000017",
+   "E09000018",
+   "E09000019",
+   "E09000020",
+   "E09000021",
+   "E09000022",
+   "E09000023",
+   "E09000024",
+   "E09000025",
+   "E09000026",
+   "E09000027",
+   "E09000028",
+   "E09000029",
+   "E09000030",
+   "E09000031",
+   "E09000032",
+   "E09000033"
+  ],
+  "id": "uk_greater_london",
+  "name": "Greater London"
+ },
+ {
+  "authorities": [
+   "E08000001",
+   "E08000002",
+   "E08000003",
+   "E08000004",
+   "E08000005",
+   "E08000006",
+   "E08000007",
+   "E08000008",
+   "E08000009",
+   "E08000010"
+  ],
+  "id": "uk_greater_manchester",
+  "name": "Greater Manchester"
+ },
+ {
+  "authorities": [
+   "W06000018",
+   "W06000019",
+   "W06000020",
+   "W06000021",
+   "W06000022"
+  ],
+  "id": "uk_gwent",
+  "name": "Gwent"
+ },
+ {
+  "authorities": [
+   "W06000001",
+   "W06000002"
+  ],
+  "id": "uk_gwynedd",
+  "name": "Gwynedd"
+ },
+ {
+  "authorities": [
+   "E06000044",
+   "E06000045",
+   "E07000084",
+   "E07000085",
+   "E07000086",
+   "E07000087",
+   "E07000088",
+   "E07000089",
+   "E07000090",
+   "E07000091",
+   "E07000092",
+   "E07000093",
+   "E07000094"
+  ],
+  "id": "uk_hampshire",
+  "name": "Hampshire"
+ },
+ {
+  "authorities": [
+   "E06000019"
+  ],
+  "id": "uk_herefordshire",
+  "name": "Herefordshire"
+ },
+ {
+  "authorities": [
+   "E07000095",
+   "E07000096",
+   "E07000098",
+   "E07000099",
+   "E07000102",
+   "E07000103",
+   "E07000240",
+   "E07000241",
+   "E07000242",
+   "E07000243"
+  ],
+  "id": "uk_hertfordshire",
+  "name": "Hertfordshire"
+ },
+ {
+  "authorities": [
+   "S12000017"
+  ],
+  "id": "uk_highland",
+  "name": "Highland"
+ },
+ {
+  "authorities": [
+   "S12000018"
+  ],
+  "id": "uk_inverclyde",
+  "name": "Inverclyde"
+ },
+ {
+  "authorities": [
+   "E06000046"
+  ],
+  "id": "uk_isle_of_wight",
+  "name": "Isle of Wight"
+ },
+ {
+  "authorities": [
+   "E06000035",
+   "E07000105",
+   "E07000106",
+   "E07000107",
+   "E07000108",
+   "E07000109",
+   "E07000110",
+   "E07000111",
+   "E07000112",
+   "E07000113",
+   "E07000114",
+   "E07000115",
+   "E07000116"
+  ],
+  "id": "uk_kent",
+  "name": "Kent"
+ },
+ {
+  "authorities": [
+   "E06000008",
+   "E06000009",
+   "E07000117",
+   "E07000118",
+   "E07000119",
+   "E07000120",
+   "E07000121",
+   "E07000122",
+   "E07000123",
+   "E07000124",
+   "E07000125",
+   "E07000126",
+   "E07000127",
+   "E07000128"
+  ],
+  "id": "uk_lancashire",
+  "name": "Lancashire"
+ },
+ {
+  "authorities": [
+   "E06000016",
+   "E07000129",
+   "E07000130",
+   "E07000131",
+   "E07000132",
+   "E07000133",
+   "E07000134",
+   "E07000135"
+  ],
+  "id": "uk_leicestershire",
+  "name": "Leicestershire"
+ },
+ {
+  "authorities": [
+   "E06000012",
+   "E06000013",
+   "E07000136",
+   "E07000137",
+   "E07000138",
+   "E07000139",
+   "E07000140",
+   "E07000141",
+   "E07000142"
+  ],
+  "id": "uk_lincolnshire",
+  "name": "Lincolnshire"
+ },
+ {
+  "authorities": [
+   "N09000007"
+  ],
+  "id": "uk_lisburn_and_castlereagh",
+  "name": "Lisburn and Castlereagh"
+ },
+ {
+  "authorities": [
+   "E08000011",
+   "E08000012",
+   "E08000013",
+   "E08000014",
+   "E08000015"
+  ],
+  "id": "uk_merseyside",
+  "name": "Merseyside"
+ },
+ {
+  "authorities": [
+   "N09000008"
+  ],
+  "id": "uk_mid_and_east_antrim",
+  "name": "Mid and East Antrim"
+ },
+ {
+  "authorities": [
+   "W06000013",
+   "W06000016",
+   "W06000024"
+  ],
+  "id": "uk_mid_glamorgan",
+  "name": "Mid Glamorgan"
+ },
+ {
+  "authorities": [
+   "N09000009"
+  ],
+  "id": "uk_mid_ulster",
+  "name": "Mid Ulster"
+ },
+ {
+  "authorities": [
+   "S12000019"
+  ],
+  "id": "uk_midlothian",
+  "name": "Midlothian"
+ },
+ {
+  "authorities": [
+   "S12000020"
+  ],
+  "id": "uk_moray",
+  "name": "Moray"
+ },
+ {
+  "authorities": [
+   "S12000013"
+  ],
+  "id": "uk_na_h_eileanan_siar",
+  "name": "Na h-Eileanan Siar"
+ },
+ {
+  "authorities": [
+   "N09000010"
+  ],
+  "id": "uk_newry_mourne_and_down",
+  "name": "Newry, Mourne and Down"
+ },
+ {
+  "authorities": [
+   "E07000143",
+   "E07000144",
+   "E07000145",
+   "E07000146",
+   "E07000147",
+   "E07000148",
+   "E07000149"
+  ],
+  "id": "uk_norfolk",
+  "name": "Norfolk"
+ },
+ {
+  "authorities": [
+   "S12000021"
+  ],
+  "id": "uk_north_ayrshire",
+  "name": "North Ayrshire"
+ },
+ {
+  "authorities": [
+   "S12000050"
+  ],
+  "id": "uk_north_lanarkshire",
+  "name": "North Lanarkshire"
+ },
+ {
+  "authorities": [
+   "E06000002",
+   "E06000003",
+   "E06000014",
+   "E06000065"
+  ],
+  "id": "uk_north_yorkshire",
+  "name": "North Yorkshire"
+ },
+ {
+  "authorities": [
+   "E06000061",
+   "E06000062"
+  ],
+  "id": "uk_northamptonshire",
+  "name": "Northamptonshire"
+ },
+ {
+  "authorities": [
+   "E06000057"
+  ],
+  "id": "uk_northumberland",
+  "name": "Northumberland"
+ },
+ {
+  "authorities": [
+   "E06000018",
+   "E07000170",
+   "E07000171",
+   "E07000172",
+   "E07000173",
+   "E07000174",
+   "E07000175",
+   "E07000176"
+  ],
+  "id": "uk_nottinghamshire",
+  "name": "Nottinghamshire"
+ },
+ {
+  "authorities": [
+   "S12000023"
+  ],
+  "id": "uk_orkney_islands",
+  "name": "Orkney Islands"
+ },
+ {
+  "authorities": [
+   "E07000177",
+   "E07000178",
+   "E07000179",
+   "E07000180",
+   "E07000181"
+  ],
+  "id": "uk_oxfordshire",
+  "name": "Oxfordshire"
+ },
+ {
+  "authorities": [
+   "S12000048"
+  ],
+  "id": "uk_perth_and_kinross",
+  "name": "Perth and Kinross"
+ },
+ {
+  "authorities": [
+   "W06000023"
+  ],
+  "id": "uk_powys",
+  "name": "Powys"
+ },
+ {
+  "authorities": [
+   "S12000038"
+  ],
+  "id": "uk_renfrewshire",
+  "name": "Renfrewshire"
+ },
+ {
+  "authorities": [
+   "E06000017"
+  ],
+  "id": "uk_rutland",
+  "name": "Rutland"
+ },
+ {
+  "authorities": [
+   "S12000026"
+  ],
+  "id": "uk_scottish_borders",
+  "name": "Scottish Borders"
+ },
+ {
+  "authorities": [
+   "S12000027"
+  ],
+  "id": "uk_shetland_islands",
+  "name": "Shetland Islands"
+ },
+ {
+  "authorities": [
+   "E06000020",
+   "E06000051"
+  ],
+  "id": "uk_shropshire",
+  "name": "Shropshire"
+ },
+ {
+  "authorities": [
+   "E06000022",
+   "E06000024",
+   "E06000066"
+  ],
+  "id": "uk_somerset",
+  "name": "Somerset"
+ },
+ {
+  "authorities": [
+   "S12000028"
+  ],
+  "id": "uk_south_ayrshire",
+  "name": "South Ayrshire"
+ },
+ {
+  "authorities": [
+   "W06000014",
+   "W06000015"
+  ],
+  "id": "uk_south_glamorgan",
+  "name": "South Glamorgan"
+ },
+ {
+  "authorities": [
+   "S12000029"
+  ],
+  "id": "uk_south_lanarkshire",
+  "name": "South Lanarkshire"
+ },
+ {
+  "authorities": [
+   "E08000016",
+   "E08000017",
+   "E08000018",
+   "E08000019"
+  ],
+  "id": "uk_south_yorkshire",
+  "name": "South Yorkshire"
+ },
+ {
+  "authorities": [
+   "E06000021",
+   "E07000192",
+   "E07000193",
+   "E07000194",
+   "E07000195",
+   "E07000196",
+   "E07000197",
+   "E07000198",
+   "E07000199"
+  ],
+  "id": "uk_staffordshire",
+  "name": "Staffordshire"
+ },
+ {
+  "authorities": [
+   "S12000030"
+  ],
+  "id": "uk_stirling",
+  "name": "Stirling"
+ },
+ {
+  "authorities": [
+   "E07000200",
+   "E07000202",
+   "E07000203",
+   "E07000244",
+   "E07000245"
+  ],
+  "id": "uk_suffolk",
+  "name": "Suffolk"
+ },
+ {
+  "authorities": [
+   "E07000207",
+   "E07000208",
+   "E07000209",
+   "E07000210",
+   "E07000211",
+   "E07000212",
+   "E07000213",
+   "E07000214",
+   "E07000215",
+   "E07000216",
+   "E07000217"
+  ],
+  "id": "uk_surrey",
+  "name": "Surrey"
+ },
+ {
+  "authorities": [
+   "E08000021",
+   "E08000022",
+   "E08000023",
+   "E08000024",
+   "E08000037"
+  ],
+  "id": "uk_tyne_and_wear",
+  "name": "Tyne and Wear"
+ },
+ {
+  "authorities": [
+   "E07000218",
+   "E07000219",
+   "E07000220",
+   "E07000221",
+   "E07000222"
+  ],
+  "id": "uk_warwickshire",
+  "name": "Warwickshire"
+ },
+ {
+  "authorities": [
+   "S12000039"
+  ],
+  "id": "uk_west_dunbartonshire",
+  "name": "West Dunbartonshire"
+ },
+ {
+  "authorities": [
+   "W06000011",
+   "W06000012"
+  ],
+  "id": "uk_west_glamorgan",
+  "name": "West Glamorgan"
+ },
+ {
+  "authorities": [
+   "S12000040"
+  ],
+  "id": "uk_west_lothian",
+  "name": "West Lothian"
+ },
+ {
+  "authorities": [
+   "E08000025",
+   "E08000026",
+   "E08000027",
+   "E08000028",
+   "E08000029",
+   "E08000030",
+   "E08000031"
+  ],
+  "id": "uk_west_midlands",
+  "name": "West Midlands"
+ },
+ {
+  "authorities": [
+   "E07000223",
+   "E07000224",
+   "E07000225",
+   "E07000226",
+   "E07000227",
+   "E07000228",
+   "E07000229"
+  ],
+  "id": "uk_west_sussex",
+  "name": "West Sussex"
+ },
+ {
+  "authorities": [
+   "E08000032",
+   "E08000033",
+   "E08000034",
+   "E08000035",
+   "E08000036"
+  ],
+  "id": "uk_west_yorkshire",
+  "name": "West Yorkshire"
+ },
+ {
+  "authorities": [
+   "E06000030",
+   "E06000054"
+  ],
+  "id": "uk_wiltshire",
+  "name": "Wiltshire"
+ },
+ {
+  "authorities": [
+   "E07000234",
+   "E07000235",
+   "E07000236",
+   "E07000237",
+   "E07000238",
+   "E07000239"
+  ],
+  "id": "uk_worcestershire",
+  "name": "Worcestershire"
+ }
+]

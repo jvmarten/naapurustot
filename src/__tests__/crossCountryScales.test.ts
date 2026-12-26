@@ -19,6 +19,8 @@ const NOT_COMPARABLE_NL = [...NOT_COMPARABLE, 'employment_rate', 'low_income'].s
 
 // Ireland's: the same, and work among everyone over 15.
 const NOT_COMPARABLE_IE = [...NOT_COMPARABLE, 'employment_rate'].sort();
+// The United Kingdom's: the same, from 16.
+const NOT_COMPARABLE_UK = NOT_COMPARABLE_IE;
 
 const seStops = (l: { byCountry?: { se?: { stops?: number[] } } }) => l.byCountry?.se?.stops;
 
@@ -78,6 +80,11 @@ describe('cross-country scales', () => {
   it('flags exactly the not-comparable shared layers with Ireland\'s own stops', () => {
     const shared = LAYERS.filter((l) => layerInCountry(l.id, 'ie') && !ONLY_LAYERS.ie!.has(l.id));
     expect(shared.filter((l) => l.byCountry?.ie?.stops).map((l) => l.id).sort()).toEqual(NOT_COMPARABLE_IE);
+  });
+
+  it('flags exactly the not-comparable shared layers with the United Kingdom\'s own stops', () => {
+    const shared = LAYERS.filter((l) => layerInCountry(l.id, 'uk') && !ONLY_LAYERS.uk!.has(l.id));
+    expect(shared.filter((l) => l.byCountry?.uk?.stops).map((l) => l.id).sort()).toEqual(NOT_COMPARABLE_UK);
   });
 
   it('gives every country\'s own stops one per colour', () => {

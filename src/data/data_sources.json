@@ -274,6 +274,46 @@
       "name": "Environmental Protection Agency (EPA Ireland)",
       "url": "https://gis.epa.ie/",
       "license": "CC BY 4.0"
+    },
+    "ons": {
+      "name": "Office for National Statistics (ONS)",
+      "url": "https://www.ons.gov.uk/",
+      "license": "Open Government Licence v3.0"
+    },
+    "uk_census": {
+      "name": "ONS / National Records of Scotland / NISRA (censuses)",
+      "url": "https://www.nomisweb.co.uk/sources/census_2021",
+      "license": "Open Government Licence v3.0"
+    },
+    "land_registry": {
+      "name": "HM Land Registry / Registers of Scotland",
+      "url": "https://www.gov.uk/government/collections/price-paid-data",
+      "license": "Open Government Licence v3.0"
+    },
+    "voa": {
+      "name": "Valuation Office Agency",
+      "url": "https://www.gov.uk/government/organisations/valuation-office-agency",
+      "license": "Open Government Licence v3.0"
+    },
+    "police_uk": {
+      "name": "data.police.uk / ONS / Scottish Government",
+      "url": "https://data.police.uk/",
+      "license": "Open Government Licence v3.0"
+    },
+    "dft": {
+      "name": "Department for Transport",
+      "url": "https://www.data.gov.uk/",
+      "license": "Open Government Licence v3.0"
+    },
+    "uk_parliament": {
+      "name": "UK Parliament",
+      "url": "https://electionresults.parliament.uk/",
+      "license": "Open Parliament Licence v3.0"
+    },
+    "uk_schools": {
+      "name": "Department for Education / Welsh Government / Scottish Government",
+      "url": "https://get-information-schools.service.gov.uk/",
+      "license": "Open Government Licence v3.0"
     }
   },
   "metrics": {
@@ -2678,6 +2718,373 @@
           "granularity": "Electoral Division",
           "is_proxy": false,
           "note": "note.ie_noise"
+        }
+      }
+    },
+    "uk": {
+      "metrics": {
+        "he_vakiy": {
+          "source": "Census 2021 / 2022 (TS007A, UV102b, AGE_BAND)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false
+        },
+        "population_density": {
+          "source": "Census 2021 / 2022 (TS007A, UV102b, AGE_BAND)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_population_density"
+        },
+        "elderly_ratio_pct": {
+          "source": "Census 2021 / 2022 (TS007A, UV102b, AGE_BAND)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false
+        },
+        "gender_ratio": {
+          "source": "Census 2021 / 2022 (TS008, UV102b, UR_SEX)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false
+        },
+        "foreign_background_pct": {
+          "source": "Census 2021 / 2022 (TS004, UV204, COB)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_foreign_background"
+        },
+        "foreign_share_pct": {
+          "source": "Census 2021 / 2022 (TS004, UV204, COB)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "stored": false,
+          "note": "note.uk_foreign_background"
+        },
+        "origin_europe_pct": {
+          "source": "Census 2021 / 2022 (TS004, UV204, COB)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.origin_uk"
+        },
+        "origin_outside_europe_pct": {
+          "source": "Census 2021 / 2022 (TS004, UV204, COB)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.origin_uk"
+        },
+        "origin_asia_pct": {
+          "source": "Census 2021 / 2022 (TS004, UV204, COB)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.origin_uk"
+        },
+        "origin_africa_pct": {
+          "source": "Census 2021 / 2022 (TS004, UV204, COB)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.origin_uk"
+        },
+        "disposable_income_gbp": {
+          "source": "ONS (small-area gross disposable household income 2023)",
+          "publisher": "ons",
+          "vintage": 2023,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_income"
+        },
+        "home_value_gbp": {
+          "source": "HM Land Registry (Price Paid Data 2023) / Registers of Scotland",
+          "publisher": "land_registry",
+          "vintage": 2023,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_home_value"
+        },
+        "avg_household_size": {
+          "source": "Census 2021 / 2022 (TS017, UV406, HH_SIZE)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false
+        },
+        "single_person_hh_pct": {
+          "source": "Census 2021 / 2022 (TS003, UV113, HH_FAMILY)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_households"
+        },
+        "families_with_children_pct": {
+          "source": "Census 2021 / 2022 (TS003, UV113, HH_FAMILY)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_households"
+        },
+        "single_parent_hh_pct": {
+          "source": "Census 2021 / 2022 (TS003, UV113, HH_FAMILY)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_households"
+        },
+        "ownership_rate": {
+          "source": "Census 2021 / 2022 (TS054, UV404, HH_TENURE)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_tenure"
+        },
+        "rental_rate": {
+          "source": "Census 2021 / 2022 (TS054, UV404, HH_TENURE)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_tenure"
+        },
+        "detached_house_share": {
+          "source": "Census 2021 / 2022 (TS044, UV402, ACCOMMODATION)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_detached"
+        },
+        "higher_education_rate": {
+          "source": "Census 2021 / 2022 (TS067, UV501, HIGHEST_QUALIFICATION)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_education"
+        },
+        "employment_rate": {
+          "source": "Census 2021 / 2022 (TS066, UV601, ECONOMIC_ACTIVITY)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_employment"
+        },
+        "unemployment_rate": {
+          "source": "Census 2021 / 2022 (TS066, UV601, ECONOMIC_ACTIVITY)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_unemployment"
+        },
+        "he_kika": {
+          "source": "Census 2021 / 2022 (TS007A, UV102b, AGE_BAND)",
+          "publisher": "uk_census",
+          "vintage": "2021–2022",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_avg_age"
+        },
+        "house_price_change_pct": {
+          "source": "HM Land Registry / ONS (UK House Price Index per local authority)",
+          "publisher": "land_registry",
+          "vintage": "2020–2025",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_price_change"
+        },
+        "avg_construction_year": {
+          "source": "Valuation Office Agency (council tax stock of properties 2025)",
+          "publisher": "voa",
+          "vintage": 2025,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_building_age"
+        },
+        "construction_activity": {
+          "source": "ONS (house building, completions per local authority)",
+          "publisher": "ons",
+          "vintage": "2021–2026",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_construction"
+        },
+        "population_change_pct": {
+          "source": "ONS (mid-year population estimates)",
+          "publisher": "ons",
+          "vintage": "2019–2024",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "stored": false,
+          "note": "note.uk_population_change"
+        },
+        "violent_crime_rate": {
+          "source": "data.police.uk; ONS and Scottish Government (recorded crime)",
+          "publisher": "police_uk",
+          "vintage": "2024–2026",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_violent_crime"
+        },
+        "property_crime_rate": {
+          "source": "data.police.uk; ONS and Scottish Government (recorded crime)",
+          "publisher": "police_uk",
+          "vintage": "2024–2026",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_property_crime"
+        },
+        "crime_index": {
+          "source": "data.police.uk; ONS and Scottish Government (recorded crime)",
+          "publisher": "police_uk",
+          "vintage": "2024–2026",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_crime_index"
+        },
+        "traffic_accident_rate": {
+          "source": "Department for Transport (STATS19, collisions per local authority)",
+          "publisher": "dft",
+          "vintage": "2023–2025",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_accidents"
+        },
+        "voter_turnout_pct": {
+          "source": "UK Parliament (general election, 4 July 2024)",
+          "publisher": "uk_parliament",
+          "vintage": 2024,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_election"
+        },
+        "party_diversity_index": {
+          "source": "UK Parliament (general election, 4 July 2024)",
+          "publisher": "uk_parliament",
+          "vintage": 2024,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_election"
+        },
+        "healthcare_density": {
+          "source": "OpenStreetMap (United Kingdom, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "grocery_density": {
+          "source": "OpenStreetMap (United Kingdom, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "restaurant_density": {
+          "source": "OpenStreetMap (United Kingdom, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "cycling_density": {
+          "source": "OpenStreetMap (United Kingdom, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "ev_charging_density": {
+          "source": "OpenStreetMap (United Kingdom, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false
+        },
+        "transit_stop_density": {
+          "source": "Department for Transport (NaPTAN, 2026)",
+          "publisher": "dft",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_transit_stops"
+        },
+        "school_density": {
+          "source": "DfE, Welsh Government, Scottish Government (school registers, 2026)",
+          "publisher": "uk_schools",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_schools"
+        },
+        "air_quality_index": {
+          "source": "FMI SILAM (Eurooppa, PM2.5 + NO2)",
+          "publisher": "fmi",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_air_quality"
+        },
+        "walkability_index": {
+          "source": "OpenStreetMap + NaPTAN + school registers (koostettu)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": true,
+          "note": "note.uk_walkability"
+        },
+        "water_proximity_m": {
+          "source": "OpenStreetMap (vesistöt) / Census 2021 and 2022 (output areas)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false
+        },
+        "weather_score": {
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+          "publisher": "ecmwf",
+          "vintage": "2021–2025",
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.weather_score"
+        },
+        "tree_canopy_pct": {
+          "source": "Copernicus HRL Tree Cover Density (10 m)",
+          "publisher": "copernicus",
+          "vintage": 2024,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false
+        },
+        "light_pollution": {
+          "source": "NASA VIIRS Black Marble (VNP46A4 nighttime radiance, 2024 annual composite)",
+          "publisher": "nasa",
+          "vintage": 2024,
+          "granularity": "MSOA / Intermediate Zone / Super Data Zone",
+          "is_proxy": false,
+          "note": "note.uk_light"
         }
       }
     }

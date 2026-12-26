@@ -19,7 +19,7 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g
 const url = `${GLOBAL_ORIGIN}/`;
 const image = `${GLOBAL_ORIGIN}/og-image-global.png`;
 const title = esc(brand.title);
-const description = esc(rebrand(en['meta.site_description'], brand).replace('neighbourhoods', 'neighbourhoods in Finland, Sweden, Norway, the Netherlands and Ireland'));
+const description = esc(rebrand(en['meta.site_description'], brand).replace('neighbourhoods', 'neighbourhoods in Finland, Sweden, Norway, the Netherlands, Ireland and the United Kingdom'));
 
 let html = readFileSync(join(ROOT, 'dist', 'index.html'), 'utf-8');
 /** Replace the one match; a head that no longer has it must fail the build. */
@@ -49,7 +49,7 @@ for (const [attr, prefix] of [['property', 'og'], ['name', 'twitter']]) {
 }
 meta('property', 'og:url', url);
 meta('property', 'og:site_name', brand.name);
-meta('property', 'og:image:alt', `${brand.name} — the areas of Finland, Sweden, Norway, the Netherlands and Ireland on a map, coloured by quality index`);
+meta('property', 'og:image:alt', `${brand.name} — the areas of Finland, Sweden, Norway, the Netherlands, Ireland and the United Kingdom on a map, coloured by quality index`);
 meta('property', 'og:locale', 'en_US');
 put(/<meta property="og:locale:alternate" content="en_US" \/>/, '<meta property="og:locale:alternate" content="fi_FI" />');
 
@@ -70,7 +70,7 @@ put(/<noscript>[\s\S]*?<\/noscript>/, `<noscript>
         <h1>${title}</h1>
         <p>${description}</p>
         <ul>
-          <li><a href="/cities/">All areas in Finland, Sweden, Norway, the Netherlands and Ireland</a></li>
+          <li><a href="/cities/">All areas in Finland, Sweden, Norway, the Netherlands, Ireland and the United Kingdom</a></li>
           <li><a href="/quality-index/">How the quality index is made</a></li>
           <li><a href="/data-sources/">Data sources</a></li>
         </ul>

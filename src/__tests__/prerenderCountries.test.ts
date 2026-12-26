@@ -131,3 +131,21 @@ describe('Irish profile pages', () => {
     expect(html).not.toMatch(/CBS|SCB|SSB|Netherlands| kr\b/);
   });
 });
+
+describe('British profile pages', () => {
+  const british = {
+    properties: {
+      pno: 'E02000977', nimi: 'Bloomsbury West', namn: 'Bloomsbury West', municipality: 'Camden', city: 'uk_greater_london',
+      lat: 51.52, lon: -0.13, he_vakiy: 9100, disposable_income_gbp: 38450, home_value_gbp: 720000,
+    },
+  };
+
+  it('credit the statistics offices, place the area in the UK and put the pound first', () => {
+    const html: string = generateCountryPage(british, 'en', ctx);
+    expect(() => assertHeadIntegrity(html, { context: 'uk', expectProfilePayload: true })).not.toThrow();
+    expect(html).toContain('Open Government Licence v3.0');
+    expect(html).toContain('"addressCountry":"GB"');
+    expect(html).toContain('£38,450');
+    expect(html).not.toMatch(/CBS|SCB|SSB|CSO|Netherlands| kr\b| €/);
+  });
+});

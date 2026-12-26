@@ -1248,7 +1248,7 @@ const BEST_SIDE_METRICS = BEST_SIDE_SLUGS.map((s) => RANKING_METRICS.find((m) =>
 // The other countries' pages: the same layout over their own figures. What differs is a
 // table — the area code, the income column (SCB's median economic standard, SSB's median
 // household income), the families measure (households with children: under 25 and living at
-// home in Sweden, under 18 in Norway, any age in the Netherlands and Ireland; Finland's is the share of children 0–6) and the prose
+// home in Sweden, under 18 in Norway, any age in the Netherlands and Ireland, dependent children in the UK; Finland's is the share of children 0–6) and the prose
 // naming the sources. They have no per-metric ranking pages, so the side lists carry no
 // "full list" link.
 const ABROAD_SIDE_METRICS = [
@@ -1261,7 +1261,9 @@ const ABROAD_FI_NAME = { Stockholm: 'Tukholma', "'s-Gravenhage": 'Haag' };
 const ABROAD_FI_GENITIVE = { Tukholma: 'Tukholman', Göteborg: 'Göteborgin', Malmö: 'Malmön', Uppsala: 'Uppsalan',
   Oslo: 'Oslon', Bergen: 'Bergenin', Trondheim: 'Trondheimin', Stavanger: 'Stavangerin',
   Amsterdam: 'Amsterdamin', Rotterdam: 'Rotterdamin', Haag: 'Haagin', Utrecht: 'Utrechtin', Eindhoven: 'Eindhovenin', Groningen: 'Groningenin',
-  'Dublin City': 'Dublinin', 'Cork City': 'Corkin', 'Galway City': 'Galwayn' };
+  'Dublin City': 'Dublinin', 'Cork City': 'Corkin', 'Galway City': 'Galwayn',
+  Birmingham: 'Birminghamin', Manchester: 'Manchesterin', Liverpool: 'Liverpoolin', Leeds: 'Leedsin', Sheffield: 'Sheffieldin',
+  'Glasgow City': 'Glasgow’n', 'City of Edinburgh': 'Edinburghin', Cardiff: 'Cardiffin', Belfast: 'Belfastin' };
 
 /** Headings and questions, the same in every country but for its name. */
 const abroadBestText = (country) => ({
@@ -1424,11 +1426,39 @@ const BEST_IE_TEXT = {
   },
 };
 
+const BEST_UK_TEXT = {
+  fi: {
+    scope: (n) => `Vertailussa on ${n} väestölaskennan pienaluetta. Luvut ovat maan tilastoviranomaisten (ONS, NRS, NISRA) ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Pisteet lasketaan kaikille maille samalla, Suomen alueista tehdyllä asteikolla, joten ne ovat vertailukelpoisia rajan yli. Eri tavoin tilastoiduissa mittareissa maan taso on Eurostatin, jonka brittiluvut päättyvät vuosiin 2018–2019. Tulot, koulutus, työttömyys ja rikokset ovat alueen omia lukuja; Skotlannissa ja Suur-Manchesterissa rikokset ja kaikkialla onnettomuudet ovat paikallishallintoalueen. Poliisit tilastoivat väkivallan eri osissa maata eri tavoin, ja indeksi tasaa eron. Vertailussa on ${n} aluetta; lähteet ovat ONS, NRS, NISRA, data.police.uk, Department for Transport, Eurostat, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
+    tableCaption: (place) => `${abroadBestText(BEST_NAMES.uk).fi.best(place)} laatuindeksillä`,
+    colCode: 'Aluekoodi', colIncome: 'Tulo asukasta kohti',
+    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. Lapsiksi lasketaan alle 16-vuotiaat ja 16–18-vuotiaat opiskelijat.`,
+    footer: 'Tiedot: ONS, NRS, NISRA, data.police.uk, Department for Transport, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+  },
+  en: {
+    scope: (n) => `${n} small census areas are compared. The figures are open public data from the UK's statistics offices (ONS, NRS, NISRA) and other sources – the method is explained below.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, water), work and livelihood, and everyday ease (walkability, public transport, services). Every country is scored on one scale made from Finland's areas, so scores compare across borders. For figures counted differently, the country's level is Eurostat's, whose UK figures end in 2018–2019. Income, education, unemployment and crime are the area's own figures; road collisions, and crime in Scotland and Greater Manchester, are the local authority's. The police record violence differently in the UK's nations, and the index evens that out. ${n} areas are compared; sources are the ONS, NRS, NISRA, data.police.uk, the Department for Transport, Eurostat, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
+    tableCaption: (place) => `Best areas in ${place || 'the United Kingdom'} by quality index`,
+    colCode: 'Area code', colIncome: 'Income per resident',
+    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. Children are those under 16, and 16–18 if in full-time education.`,
+    footer: 'Data: ONS, NRS, NISRA, data.police.uk, Department for Transport, Copernicus, OpenStreetMap and other open public sources.',
+  },
+  sv: {
+    scope: (n) => `${n} småområden i folkräkningen jämförs. Siffrorna är öppna offentliga data från landets statistikmyndigheter (ONS, NRS, NISRA) och andra källor – beräkningen förklaras nedan.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Alla länder poängsätts på en skala gjord av Finlands områden, så poängen går att jämföra över gränserna. För mått som räknas olika är landets nivå Eurostats, vars brittiska siffror slutar 2018–2019. Inkomst, utbildning, arbetslöshet och brott är områdets egna siffror; trafikolyckorna, och brotten i Skottland och Stormanchester, är lokalförvaltningens. Polisen registrerar våld olika i landets delar, och indexet jämnar ut skillnaden. ${n} områden jämförs; källorna är ONS, NRS, NISRA, data.police.uk, Department for Transport, Eurostat, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
+    tableCaption: (place) => `Bästa områdena i ${place || 'Storbritannien'} enligt kvalitetsindex`,
+    colCode: 'Områdeskod', colIncome: 'Inkomst per invånare',
+    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. Som barn räknas de under 16 år och studerande 16–18 år.`,
+    footer: 'Data: ONS, NRS, NISRA, data.police.uk, Department for Transport, Copernicus, OpenStreetMap och andra öppna offentliga källor.',
+  },
+};
+
 const BEST_NAMES = {
   se: { fi: 'Ruotsi', fiGen: 'Ruotsin', en: 'Sweden', sv: 'Sverige' },
   no: { fi: 'Norja', fiGen: 'Norjan', en: 'Norway', sv: 'Norge' },
   nl: { fi: 'Alankomaat', fiGen: 'Alankomaiden', en: 'the Netherlands', sv: 'Nederländerna' },
   ie: { fi: 'Irlanti', fiGen: 'Irlannin', en: 'Ireland', sv: 'Irland' },
+  uk: { fi: 'Yhdistynyt kuningaskunta', fiGen: 'Yhdistyneen kuningaskunnan', en: 'the United Kingdom', sv: 'Storbritannien' },
 };
 
 /** One other country's entry in BEST_COUNTRY: its own words, income column and scopes. */
@@ -1446,7 +1476,7 @@ function abroadBest(id, { slug, ownText, incomeProp, unit = 'kr', rights }) {
     title: (h, y) => `${h} ${y} | naapurustot.fi`,
     codeCol: (lang) => text[lang].colCode,
     incomeCol: (lang) => text[lang].colIncome,
-    income: (p, lang) => (typeof p[incomeProp] === 'number' && p[incomeProp] > 0 ? `${fmtNum(p[incomeProp], lang)} ${unit}` : null),
+    income: (p, lang) => (typeof p[incomeProp] === 'number' && p[incomeProp] > 0 ? (unit === '£' ? `£${fmtNum(p[incomeProp], lang)}` : `${fmtNum(p[incomeProp], lang)} ${unit}`) : null),
     scopes: () => abroadBestScopes[id],
     fullList: () => null,
     footer: (lang) => text[lang].footer,
@@ -1474,6 +1504,7 @@ const BEST_COUNTRY = {
   se: abroadBest('se', { slug: 'sverige', ownText: BEST_SE_TEXT, incomeProp: 'economic_standard_median', rights: 'Data: Statistics Sweden (SCB), CC0, and other public sources' }),
   no: abroadBest('no', { slug: 'norge', ownText: BEST_NO_TEXT, incomeProp: 'household_income_nok', rights: 'Data: Statistics Norway (SSB), CC BY 4.0, and other public sources' }),
   nl: abroadBest('nl', { slug: 'nederland', ownText: BEST_NL_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0, and other public sources' }),
+  uk: abroadBest('uk', { slug: 'united-kingdom', ownText: BEST_UK_TEXT, incomeProp: 'disposable_income_gbp', unit: '£', rights: 'Data: ONS, NRS, NISRA and other UK public sources, Open Government Licence v3.0' }),
   ie: abroadBest('ie', { slug: 'ireland', ownText: BEST_IE_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Central Statistics Office (CSO), CC BY 4.0, and other public sources' }),
 };
 

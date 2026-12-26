@@ -61,6 +61,7 @@ export const SUMMARY_METRICS: SummaryMetric[] = [
   { prop: 'household_income_nok', labelKey: 'layer.household_income_no', higherIsBetter: true, requirePositive: true },
   // The Netherlands' (CBS, standardised disposable household income) and Ireland's (CSO, median net).
   { prop: 'household_income_eur', labelKey: 'layer.household_income_nl', higherIsBetter: true, requirePositive: true },
+  { prop: 'disposable_income_gbp', labelKey: 'layer.disposable_income_uk', higherIsBetter: true, requirePositive: true },
   { prop: 'transit_reachability_score', labelKey: 'layer.transit_reachability', higherIsBetter: true },
   { prop: 'walkability_index', labelKey: 'layer.walkability', higherIsBetter: true },
   { prop: 'healthcare_density', labelKey: 'layer.healthcare_access', higherIsBetter: true },

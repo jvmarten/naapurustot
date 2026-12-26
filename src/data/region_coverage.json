@@ -1162,5 +1162,397 @@
   "ie_dublin": {
     "present": 62,
     "total": 62
+  },
+  "uk_greater_london": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_greater_manchester": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_merseyside": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_south_yorkshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_tyne_and_wear": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_west_midlands": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_west_yorkshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_county_durham": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_north_yorkshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_cheshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_lancashire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_east_riding_of_yorkshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_lincolnshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_derbyshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_leicestershire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_rutland": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_nottinghamshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_herefordshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_shropshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_staffordshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_somerset": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_bristol": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_gloucestershire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_devon": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_dorset": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_wiltshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_cambridgeshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_bedfordshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_essex": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_kent": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_berkshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_buckinghamshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_east_sussex": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_hampshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_isle_of_wight": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_cornwall": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_cumbria": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_hertfordshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_norfolk": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_northamptonshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_northumberland": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_oxfordshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_suffolk": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_surrey": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_warwickshire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_west_sussex": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_worcestershire": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_antrim_and_newtownabbey": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_armagh_city_banbridge_and_craigavon": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_belfast": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_causeway_coast_and_glens": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_derry_city_and_strabane": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_fermanagh_and_omagh": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_lisburn_and_castlereagh": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_mid_and_east_antrim": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_mid_ulster": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_newry_mourne_and_down": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_ards_and_north_down": {
+    "present": 59,
+    "total": 65
+  },
+  "uk_aberdeen_city": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_aberdeenshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_angus": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_argyll_and_bute": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_city_of_edinburgh": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_clackmannanshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_dumfries_and_galloway": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_dundee_city": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_east_ayrshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_east_dunbartonshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_east_lothian": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_east_renfrewshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_falkirk": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_fife": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_glasgow_city": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_highland": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_inverclyde": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_midlothian": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_moray": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_na_h_eileanan_siar": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_north_ayrshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_north_lanarkshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_orkney_islands": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_perth_and_kinross": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_renfrewshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_scottish_borders": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_shetland_islands": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_south_ayrshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_south_lanarkshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_stirling": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_west_dunbartonshire": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_west_lothian": {
+    "present": 64,
+    "total": 65
+  },
+  "uk_gwynedd": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_clwyd": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_powys": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_dyfed": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_west_glamorgan": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_mid_glamorgan": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_south_glamorgan": {
+    "present": 65,
+    "total": 65
+  },
+  "uk_gwent": {
+    "present": 65,
+    "total": 65
   }
 }

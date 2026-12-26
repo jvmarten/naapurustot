@@ -100,17 +100,21 @@ const MiB = 1024 * 1024;
 // 2026-12-26, Ireland (docs/IRELAND_EXPANSION.md): 3,420 Electoral Divisions, 26 counties and
 // 8 local authorities × 3 languages, no cards. Measured pages profile 1,742.3 MB / 100,822
 // files: ~25 s more sync. All budgets set ~10 % over.
+//
+// 2026-12-26, the United Kingdom (docs/UK_EXPANSION.md): 9,448 areas, 98 regions and the local
+// authorities × 3 languages, no cards. Measured pages profile 2,390.9 MB / 131,683 files:
+// ~30 s more sync; the droplet had 20 GB free. All budgets set ~10 % over.
 const PROFILES = {
   pages: {
     hard: true,
-    budget: 1915 * MiB,
-    fileBudget: 111_000,
+    budget: 2630 * MiB,
+    fileBudget: 145_000,
     label: 'Prerendered page mesh (pre-rasterize)',
   },
   deploy: {
     hard: true,
-    budget: 2410 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
-    fileBudget: 111_000, // same file count as `pages` — sync time tracks this more than bytes
+    budget: 3130 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
+    fileBudget: 145_000, // same file count as `pages` — sync time tracks this more than bytes
     label: 'Full published site (post-rasterize)',
   },
 };

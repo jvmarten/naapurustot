@@ -12,7 +12,7 @@
  * per-country table leaves out (national ranges, stops, labels, quality-index inputs).
  */
 
-export type CountryId = 'fi' | 'se' | 'no' | 'nl' | 'ie';
+export type CountryId = 'fi' | 'se' | 'no' | 'nl' | 'ie' | 'uk';
 
 export interface CountryDef {
   id: CountryId;
@@ -41,6 +41,9 @@ export const COUNTRIES: readonly CountryDef[] = [
   // CSO Electoral Division: ED and the CSO's code, A or B for the halves of one cut by an
   // electoral area, e.g. ED017005.
   { id: 'ie', iso3: 'IRL', area: /^ED\d{6,7}[AB]?$/, regionPrefix: 'ie_' },
+  // England's and Wales' MSOA (E02…, W02…), Scotland's Intermediate Zone (S02…) or Northern
+  // Ireland's Super Data Zone (N21…).
+  { id: 'uk', iso3: 'GBR', area: /^(?:[EWS]02|N21)\d{6}$/, regionPrefix: 'uk_' },
 ];
 
 export const COUNTRY_IDS: readonly CountryId[] = COUNTRIES.map((c) => c.id);

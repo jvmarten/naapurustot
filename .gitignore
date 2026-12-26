@@ -57,3 +57,6 @@ scripts/no/cache/
 scripts/nl/cache/
 # Ireland: downloads of scripts/ie/
 scripts/ie/cache/
+
+# United Kingdom: downloads of scripts/uk/
+scripts/uk/cache/
