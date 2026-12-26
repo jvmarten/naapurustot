@@ -16,6 +16,7 @@ import { usePlanningArea, usePlanningOverlay, regionHasPlanningGeometry } from '
 import { drop, esc, setGeo } from './mapUtil';
 import { Note, Panel, RadiusSlider, type TabProps } from './shared';
 import { kmText, useRadius } from './radius';
+import { WorksCard } from './helsinkiLazy';
 
 // Plan polygons by Ryhti status, projects by type — the main map's planning palette.
 const PLAN_HEX: Record<string, string> = {
@@ -186,11 +187,12 @@ const TendersPanel: React.FC<TabProps & Radius> = ({ map, point, r: { radius } }
 };
 
 export const ComingTab: React.FC<TabProps> = (tp) => {
-  const r = useRadius(tp.map, tp.point); // one slider, in the permits panel, for both lists
+  const r = useRadius(tp.map, tp.point); // one slider, in the permits panel, for all three lists
   return (
     <div className="space-y-3">
       <PermitsPanel {...tp} r={r} />
       {tp.finnish && <TendersPanel {...tp} r={r} />}
+      <WorksCard {...tp} radius={r.radius} reach={r.reach} />
       <PlansPanel {...tp} />
     </div>
   );

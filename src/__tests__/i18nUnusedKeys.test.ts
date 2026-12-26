@@ -35,6 +35,13 @@ const DYNAMIC_PREFIXES = [
   'explorer.action_',    // explorer/ComingTab → `explorer.action_${code}` (Rakentamistoimenpide)
   'explorer.tender_',    // explorer/ComingTab → `explorer.tender_${state}` (tenderState)
   'explorer.permit_',    // explorer/ComingTab → `explorer.permit_${kind}`
+  // explorer/HelsinkiCards: the city's building codes, then each card's own rows.
+  'explorer.hel_frame_', 'explorer.hel_facade_', 'explorer.hel_heat_',
+  'explorer.hel_degree', 'explorer.hel_foreign', 'explorer.hel_owned', 'explorer.hel_rented', 'explorer.hel_unemployed',
+  'explorer.hel_park_paid', 'explorer.hel_park_short', 'explorer.hel_park_long', 'explorer.hel_park_disabled', 'explorer.hel_park_ev',
+  'explorer.hel_works_now', 'explorer.hel_works_later',
+  'explorer.hel_noise_tram', 'explorer.hel_noise_metro', 'explorer.hel_noise_all',
+  'explorer.hel_bike_main', 'explorer.hel_bike_other', 'explorer.hel_bike_road', 'explorer.hel_bike_tunnel',
   'privacy.s_',          // PrivacyPage SECTION_KEYS → `${base}_h` / `${base}_b`
   'summary.sentence.',   // areaSummary.ts → `${base}` and `${base}_region`
   'metric_explanation.', // NeighborhoodPanel → `metric_explanation.${property}`

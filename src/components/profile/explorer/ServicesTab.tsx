@@ -12,8 +12,9 @@ import { pointsAround, countWithin } from './services';
 import { drop, esc, setGeo } from './mapUtil';
 import { Note, Panel, RadiusSlider, type TabProps } from './shared';
 import { kmText, useRadius } from './radius';
+import { ParkingCard } from './helsinkiLazy';
 
-export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, regionFeatures, feature }) => {
+const ServicesPanel: React.FC<TabProps> = ({ map, point, pointLabel, regionFeatures, feature }) => {
   const [cats, setCats] = useState<ServiceCategory[]>([]);
   const [cmp, setCmp] = useState('');
   // undefined = loading, null = failed (said so, never shown as "none here").
@@ -118,3 +119,10 @@ export const ServicesTab: React.FC<TabProps> = ({ map, point, pointLabel, region
     </Panel>
   );
 };
+
+export const ServicesTab: React.FC<TabProps> = (tp) => (
+  <div className="space-y-3">
+    <ServicesPanel {...tp} />
+    <ParkingCard {...tp} />
+  </div>
+);

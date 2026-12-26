@@ -12,6 +12,7 @@ import { drop, setGeo } from './mapUtil';
 import { Note, Panel, Pills, type TabProps } from './shared';
 import type { LngLat } from './geo';
 import { TZ, fromHelsinkiWall, toHelsinkiWall } from './time';
+import { CyclingCard } from './helsinkiLazy';
 
 type WhenKind = 'now' | 'depart' | 'arrive' | 'morning';
 
@@ -22,7 +23,7 @@ const mins = (s: number) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 };
 
-export const RouteTab: React.FC<TabProps> = ({ map, point, pointLabel, clickRef }) => {
+const RoutePanel: React.FC<TabProps> = ({ map, point, pointLabel, clickRef }) => {
   const [dest, setDest] = useState<{ p: LngLat; label: string } | null>(null);
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<GeocodeResult[]>([]);
@@ -144,3 +145,10 @@ export const RouteTab: React.FC<TabProps> = ({ map, point, pointLabel, clickRef 
     </Panel>
   );
 };
+
+export const RouteTab: React.FC<TabProps> = (tp) => (
+  <div className="space-y-3">
+    <RoutePanel {...tp} />
+    <CyclingCard {...tp} />
+  </div>
+);
