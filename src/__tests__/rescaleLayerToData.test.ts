@@ -105,4 +105,25 @@ describe('rescaleLayerToData', () => {
       expect(result.stops[i]).toBeGreaterThan(result.stops[i - 1]);
     }
   });
+
+  it('one extreme area does not set the scale of a large region', () => {
+    const features = Array.from({ length: 100 }, (_, i) => feat('hr_mtu', 100 + i));
+    features.push(feat('hr_mtu', 100000));
+    const { stops } = rescaleLayerToData(baseLayer, features);
+    expect(stops[0]).toBe(102);
+    expect(stops[stops.length - 1]).toBe(198);
+  });
+
+  it('spans the full range when the trimmed one is a single value', () => {
+    const features = Array.from({ length: 60 }, () => feat('hr_mtu', 0));
+    features.push(feat('hr_mtu', 30));
+    expect(rescaleLayerToData(baseLayer, features).stops).toEqual([0, 10, 20, 30]);
+  });
+
+  it("ignores the placeholder 0 of areas with no residents", () => {
+    const empty = feat('hr_mtu', 0);
+    empty.properties!.he_vakiy = 0;
+    const { stops } = rescaleLayerToData(baseLayer, [empty, feat('hr_mtu', 20000), feat('hr_mtu', 30000)]);
+    expect(stops[0]).toBe(20000);
+  });
 });
