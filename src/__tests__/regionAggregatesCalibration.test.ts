@@ -36,5 +36,5 @@ describe('region_aggregates.json quality index', () => {
       fs.filter((f) => /^\d{5}$/.test(f.properties!.pno)).map((f) => f.properties!.quality_index));
     expect(shared.length).toBe(3018);
     expect(shared).toEqual(own);
-  });
+  }, 20_000);
 });

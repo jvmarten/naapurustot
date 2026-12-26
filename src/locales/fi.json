@@ -534,6 +534,7 @@
   "panel.employed": "Työlliset",
   "panel.employment_rate": "Työllisyysaste (%)",
   "panel.explore_postal_codes": "Tutki postinumeroalueita",
+  "panel.explore_regions": "Tutki seutuja",
   "panel.region_overview": "Seutukunnan yleiskatsaus",
   "panel.explore_postal_codes_se": "Tutki alueita",
   "panel.foreign_lang": "Vieraskieliset",
@@ -953,6 +954,8 @@
   "quality_axis.services": "Palvelut",
   "layer.rental_yield": "Vuokratuotto (brutto)",
   "areas.label": "Alueiden koko",
+  "areas.countries": "Maat",
+  "areas.regions": "Seudut",
   "areas.large": "Suuret alueet",
   "areas.small": "Pienet alueet"
 }

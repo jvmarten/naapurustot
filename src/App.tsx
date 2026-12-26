@@ -7,7 +7,7 @@ import React, { useState, useCallback, useEffect, useRef, useMemo, useReducer, l
 // gate, so this is budget-neutral. Declared with the other lazy components below.
 import { DEFAULT_CENTER, DEFAULT_ZOOM, CITY_VIEWPORTS } from './utils/mapConstants';
 import { REGION_IDS, DEFAULT_CITY, type RegionId } from './utils/regions';
-import { COUNTRY_IDS, HOME_COUNTRY, hasFineAreas, regionCountry } from './utils/countries';
+import { COUNTRY_IDS, HOME_COUNTRY, hasFineAreas, isCountryId, placeKey, regionCountry } from './utils/countries';
 import type { CountryId } from './utils/areaId';
 import { loadRegionData, loadAllData } from './utils/dataLoader';
 import { LayerSelector } from './components/LayerSelector';
@@ -312,6 +312,13 @@ const App: React.FC = () => {
   const [fineWanted, setFineWanted] = useState(initialUrl.fine);
   const canFine = displayed.some(hasFineAreas);
   const fine = fineWanted && canFine;
+
+  // The World view draws each country whole, or its regions (`areas=regions`). A link to a
+  // region, and an embed made before there was a choice, open on the regions.
+  const [worldRegions, setWorldRegions] = useState(initialUrl.worldAreas === 'regions'
+    || (!initialUrl.worldAreas && (IS_EMBED || (!!initialUrl.pno && REGION_ID_SET.has(initialUrl.pno)))));
+  const isWorld = cityFilter === 'all' && !countryScope;
+  const wholeCountries = isWorld && !worldRegions;
 
   // Load only the selected region's data (or combined data for "all" view)
   const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine, country: hadInitialNationalNeed ? null : countryScope });
@@ -823,13 +830,13 @@ const App: React.FC = () => {
   const allCitiesData = useMemo(() => {
     if (cityFilter !== 'all') return null;
     const fc = data
-      ? buildMetroAreaFeatures(data.features)
-      : aggregates ? buildMetroAreaFeaturesFromAggregates(aggregates.regions, aggregates.qualityCohort, comparisonScope === 'country') : null;
+      ? buildMetroAreaFeatures(data.features, wholeCountries)
+      : aggregates ? buildMetroAreaFeaturesFromAggregates((wholeCountries && aggregates.countries) || aggregates.regions, aggregates.qualityCohort, comparisonScope === 'country', wholeCountries && !!aggregates.countries) : null;
     // A country picked in the region selector: only its regions are on the map.
     if (!fc || !countryScope) return fc;
     return { ...fc, features: fc.features.filter((f) => regionCountry(String(f.properties?.city)) === countryScope) };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18nVersion triggers rebuild so region names follow the language: it bumps on a switch AND when the lazy en/sv dictionary lands (keying on `lang` alone left a non-Finnish first load with the Finnish fallback names for good); unionReady signals the pre-baked region outlines fetch resolved; qualityVersion signals in-place data mutation
-  }, [data, aggregates, cityFilter, countryScope, i18nVersion, unionReady, qualityVersion, comparisonScope]);
+  }, [data, aggregates, cityFilter, countryScope, i18nVersion, unionReady, qualityVersion, comparisonScope, wholeCountries]);
   // An open region panel follows its region's score (new weights, another comparison).
   useEffect(() => {
     if (!selected?._isMetroArea) return;
@@ -1345,7 +1352,7 @@ const App: React.FC = () => {
   // that don't change. Without this, findSimilarNeighborhoods (O(n×m)) re-runs
   // on every quality weight adjustment.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed on data/cityFilter, not filteredData, to avoid re-running similarity on qualityVersion bumps
-  const allFeatures = useMemo(() => filteredData?.features ?? undefined, [data, cityFilter]);
+  const allFeatures = useMemo(() => filteredData?.features ?? undefined, [data, cityFilter, wholeCountries]);
 
   // Keep URL in sync with current state (including pinned comparisons)
   // Suppress URL writes until the view is ready and initial URL state (pno, compare) has been
@@ -1361,6 +1368,7 @@ const App: React.FC = () => {
   useSyncUrlState(selected?.pno ?? null, activeLayer, pinnedPnos, regionParam, !!filteredData && (!needFullNational || !!data) && deepLinkSettled, {
     scope: comparisonScope,
     fine,
+    worldRegions: isWorld && worldRegions,
     year: timeYear,
     colorblind,
     lang,
@@ -1795,7 +1803,7 @@ const App: React.FC = () => {
     // QW-3: a region-id deep link is restored by the resolver effect below from the
     // already-loaded 69-region aggregate set — never route it through pnoRegionMap
     // (postal-only, always a miss), which would fall back to the 12.3 MB national fetch.
-    if (REGION_ID_SET.has(pno)) return;
+    if (REGION_ID_SET.has(pno) || isCountryId(pno)) return;
     if (!searchIndex) return; // wait for the eager index that backs pnoRegionMap
     deepLinkRoutedRef.current = true; // resolve once, hit or miss
     const region = pnoRegionMap.get(pno);
@@ -1828,16 +1836,24 @@ const App: React.FC = () => {
       deselect();
     }
   }, [selected, deselect]);
-  const areaSizeSwitch = showAreaSize && (
+  const handleWorldAreas = useCallback((regions: boolean) => {
+    setWorldRegions(regions);
+    trackEvent('area-size', { size: regions ? 'regions' : 'countries' });
+    setPeek(null);
+    deselect();
+  }, [deselect]);
+  const sizeSwitch = (labels: [string, string], second: boolean, onPick: (second: boolean) => void) => (
     <div role="group" aria-label={t('areas.label')} className="pointer-events-auto flex h-11 md:h-[46px] gap-0.5 rounded-xl p-1 bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border border-surface-200 dark:border-surface-700/40 shadow-2xl">
-      {[false, true].map((small) => (
-        <button key={String(small)} type="button" aria-pressed={fine === small} onClick={() => fine !== small && handleAreaSize(small)}
-          className={`rounded-lg px-2 md:px-2.5 text-xs md:text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${fine === small ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300' : 'text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800'}`}>
-          {t(small ? 'areas.small' : 'areas.large')}
+      {labels.map((label, i) => (
+        <button key={label} type="button" aria-pressed={second === !!i} onClick={() => second !== !!i && onPick(!!i)}
+          className={`rounded-lg px-2 md:px-2.5 text-xs md:text-sm font-medium whitespace-nowrap transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/60 ${second === !!i ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300' : 'text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800'}`}>
+          {t(label)}
         </button>
       ))}
     </div>
   );
+  const areaSizeSwitch = isWorld && !HOME_ONLY ? sizeSwitch(['areas.countries', 'areas.regions'], worldRegions, handleWorldAreas)
+    : showAreaSize && sizeSwitch(['areas.large', 'areas.small'], fine, handleAreaSize);
 
   // QW-3: restore a region-id deep link (?pno=<regionId>) from the already-built 69-
   // region aggregate set, with no national fetch. buildMetroAreaFeaturesFromAggregates
@@ -1849,7 +1865,7 @@ const App: React.FC = () => {
   useEffect(() => {
     if (deepLinkRoutedRef.current) return;
     const pno = initialUrl.pno;
-    if (!bareDeepLink || !pno || !REGION_ID_SET.has(pno)) return;
+    if (!bareDeepLink || !pno || !(REGION_ID_SET.has(pno) || isCountryId(pno))) return;
     if (!filteredData) return; // wait for the aggregate features (+ region outlines)
     const feature = filteredData.features.find((f) => f.properties?.pno === pno);
     if (!feature?.properties) return; // outline not loaded yet — re-run on next data change
@@ -1864,7 +1880,7 @@ const App: React.FC = () => {
     if (!bareDeepLink || searchIndex || deepLinkRoutedRef.current) return;
     // QW-3: a region-id link is resolved by the aggregate resolver above, not by the
     // search index, so a slow or failed index must not drag it into the national fetch.
-    if (initialUrl.pno && REGION_ID_SET.has(initialUrl.pno)) return;
+    if (initialUrl.pno && (REGION_ID_SET.has(initialUrl.pno) || isCountryId(initialUrl.pno))) return;
     const id = setTimeout(() => {
       if (!deepLinkRoutedRef.current) {
         deepLinkRoutedRef.current = true;
@@ -2253,7 +2269,7 @@ const App: React.FC = () => {
     // With several regions on the map, "within" means all of them together.
     // Beside it, the desktop "add to map" list — the keyboard (and discoverable) path to
     // the multi-region view; mobile has the per-row "+" in the header region list.
-    cityFilter === 'all' && !scopeOptions ? null : (
+    isWorld ? areaSizeSwitch || null : cityFilter === 'all' && !scopeOptions ? null : (
       // Below xl the size switch drops under the others: in a row they reach the search box.
       <div className="flex flex-col-reverse xl:flex-row items-end gap-1.5">
         {areaSizeSwitch}
@@ -2274,8 +2290,8 @@ const App: React.FC = () => {
         </div>
       </div>
     )
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- areaSizeSwitch is fine, showAreaSize and handleAreaSize
-  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, displayed, handleAddRegion, lang, viewCountry, scopeOptions, fine, showAreaSize, handleAreaSize]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- areaSizeSwitch is the rest of the list's end
+  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, displayed, handleAddRegion, lang, viewCountry, scopeOptions, fine, showAreaSize, handleAreaSize, isWorld, worldRegions, handleWorldAreas]);
   // Mobile-only planning overlay controls, folded into the Layers sheet. On desktop
   // the same PlanningControls render as a standalone floating panel below (see the
   // `hidden md:block` block near the LayerSelector); LayerSelector renders this slot
@@ -2298,13 +2314,14 @@ const App: React.FC = () => {
     if (selected) toggleShortlist(selected.pno);
   }, [selected, toggleShortlist]);
   const handleExploreCity = useCallback((cityId: string) => {
-    handleCityChange(cityId as CityFilter);
-  }, [handleCityChange]);
+    if (isCountryId(cityId)) handleScope(cityId);
+    else handleCityChange(cityId as CityFilter);
+  }, [handleCityChange, handleScope]);
 
   // Build favorite entries with names for UserMenu.
   // Uses pnoFeatureMap for real neighborhoods and i18n for metro area region IDs.
   // Does NOT depend on filteredData/qualityVersion since favorites only need names.
-  const regionIdSet = useMemo(() => new Set<string>(REGION_IDS), []);
+  const regionIdSet = useMemo(() => new Set<string>([...REGION_IDS, ...COUNTRY_IDS]), []);
   const favoriteEntries: FavoriteEntry[] = useMemo(() => {
     return favorites
       .map(pno => {
@@ -2315,7 +2332,7 @@ const App: React.FC = () => {
         }
         // Metro area or region ID — resolve name from i18n
         if (regionIdSet.has(pno)) {
-          return { pno, name: t(`city.${pno}`) };
+          return { pno, name: t(placeKey(pno)) };
         }
         // ES-1: fall back to the global search index so postal-code favorites resolve a
         // name on the all-Finland view (where pnoFeatureMap is empty). Lang-aware for sv.
@@ -2348,6 +2365,7 @@ const App: React.FC = () => {
     // selection until that data is available.
     if (regionIdSet.has(pno)) {
       pendingFavoritePno.current = pno;
+      setWorldRegions(!isCountryId(pno));
       resetAreaTools(); // PO-1: this path jumps to the all view without handleCityChange, so mirror its reset
       setCityFilter({ country: HOME_ONLY ? HOME_COUNTRY : null });
       return;
@@ -2384,10 +2402,10 @@ const App: React.FC = () => {
   // starting it cold — the first drill-in is the slowest step to the app's differentiator.
   // No-op when the region is already loaded/loading, or when a real postal area is selected.
   useEffect(() => {
-    if (selected?._isMetroArea && selected.pno && regionIdSet.has(selected.pno)) {
+    if (selected?._isMetroArea && selected.pno && REGION_ID_SET.has(selected.pno)) {
       loadRegionData(selected.pno as RegionId).catch(() => { /* prewarm only; the real load surfaces errors */ });
     }
-  }, [selected, regionIdSet]);
+  }, [selected]);
 
   // QW-2: shortlist tray entries (pno → name) and the "compare" action, which pins
   // the shortlist up to the comparison max (pin() dedupes + caps internally).
@@ -2400,7 +2418,7 @@ const App: React.FC = () => {
     () => shortlist.map((pno) => {
       const feature = pnoFeatureMap.get(pno);
       if (feature) return { pno, name: (feature.properties?.nimi as string) ?? pno };
-      if (regionIdSet.has(pno)) return { pno, name: t(`city.${pno}`) };
+      if (regionIdSet.has(pno)) return { pno, name: t(placeKey(pno)) };
       const idx = pnoNameMap.get(pno);
       if (idx) return { pno, name: (lang === 'sv' ? (idx.namn ?? idx.nimi) : (idx.nimi ?? idx.namn)) ?? pno };
       return { pno, name: pno };
@@ -2632,16 +2650,18 @@ const App: React.FC = () => {
 
   // QW-7: build the iframe embed snippet for the current map state. X1: exposed as
   // a getter so SettingsDropdown can reveal it for a manual select-all copy fallback.
+  const worldAreas = !isWorld || HOME_ONLY ? undefined : worldRegions ? 'regions' as const : 'countries' as const;
   const getEmbedSnippet = useCallback((): string => buildEmbedSnippet({
     pno: selected?.pno ?? null,
     layer: activeLayer,
     city: regionParam,
     compare: pinnedPnos,
     scope: comparisonScope,
+    areas: worldAreas,
     year: timeYear,
     colorblind,
     lang,
-  }), [selected?.pno, activeLayer, regionParam, pinnedPnos, comparisonScope, timeYear, colorblind, lang]);
+  }), [selected?.pno, activeLayer, regionParam, pinnedPnos, comparisonScope, worldAreas, timeYear, colorblind, lang]);
 
   // CF-1: build a shareable link to the exact configured view — selection, layer,
   // comparison, scope, year, filters, custom weights, isochrone and shortlist are
@@ -2656,7 +2676,7 @@ const App: React.FC = () => {
   // (src/pages/NeighborhoodProfilePage.tsx:238-242). With nothing selected we keep
   // the existing root viewport-share URL (which still serves generic root OG).
   const getShareUrl = useCallback((): string => {
-    if (selected) {
+    if (selected && !selected._isMetroArea) {
       const slug = toSlug(selected.pno, selected.nimi);
       return `${window.location.origin}${PATHS.area[lang]}/${slug}/`;
     }
@@ -2955,7 +2975,7 @@ const App: React.FC = () => {
             onMoveEnd={handleMapMoveEnd}
             onReady={handleMapReady}
             onRegionClick={(cityFilter === 'all' && !countryScope) || IS_EMBED ? undefined : handleRegionClick}
-            country={cityFilter === 'all' ? countryScope : null}
+            country={wholeCountries ? 'none' : cityFilter === 'all' ? countryScope : null}
             dataCountries={dataCountries}
           />
           </Suspense>
@@ -3209,18 +3229,18 @@ const App: React.FC = () => {
           DT-4: hidden in embed mode and on the all-Finland view (no sub-region to compare within). */}
       {/* The hint stacks UNDER the button: beside it, it ran into the search column
           (w-52) on phones up to ~390px wide. */}
-      {!IS_EMBED && (cityFilter !== 'all' || scopeOptions) && (
+      {!IS_EMBED && (cityFilter !== 'all' || scopeOptions || areaSizeSwitch) && (
         <div className="absolute top-[3.5rem] right-3 z-10 md:hidden flex flex-col items-end gap-1.5">
-          <ComparisonScopeToggle
+          {!isWorld && <ComparisonScopeToggle
             scope={comparisonScope}
             onChange={handleScopeChange}
             disabled={false}
             multi={multiRegion}
             country={viewCountry}
             options={scopeOptions}
-          />
+          />}
           {/* A row lower on a phone: the way back to the country sits beside it. */}
-          {areaSizeSwitch && <div className="mt-14">{areaSizeSwitch}</div>}
+          {areaSizeSwitch && <div className={isWorld ? '' : 'mt-14'}>{areaSizeSwitch}</div>}
           {comparisonScope !== 'all' && (
             <div className="px-2.5 py-1 rounded-lg bg-amber-500/90 text-white text-[10px] font-semibold backdrop-blur-sm">
               {scopeLabel(comparisonScope, viewCountry, multiRegion)}
@@ -3795,6 +3815,7 @@ const App: React.FC = () => {
               city: regionParam,
               compare: pinnedPnos,
               scope: comparisonScope,
+              areas: worldAreas,
               year: timeYear,
               colorblind,
               lang,
