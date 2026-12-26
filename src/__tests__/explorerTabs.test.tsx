@@ -287,20 +287,16 @@ describe('SunTab', () => {
     expect(map.layers.has('sun-shade')).toBe(true);
     const layer = shade.made[0];
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_summer' }));
-    for (const l of ['sun-ring', 'sun-path', 'sun-rise', 'sun-set', 'sun-ray', 'sun-dot']) expect(map.layers.has(l)).toBe(true);
-    expect([...map.layers.keys()].some((l) => /label|tick/.test(l))).toBe(false); // no hour numbers on the map
+    const dome = map.layers.get('sun-dome') as unknown as { clock: { sun: number[]; paths: number[][][] } };
+    expect(dome.clock.paths[0].length).toBeGreaterThan(100); // midsummer: ~19 h in 10 min steps
     expect(map.setLight).toHaveBeenCalled();
-    const sunUp = () => {
-      const calls = map.sources.get('sun-now')!.setData.mock.calls;
-      const fc = calls[calls.length - 1][0] as { features: Array<{ properties: { k: string; up?: number } }> };
-      return fc.features.find((f) => f.properties.k === 'sun')!.properties.up;
-    };
+    const sunUp = () => dome.clock.sun[1] > 0;
     fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '720' } });
     expect(screen.getByText('explorer.sun_now')).toBeInTheDocument();
-    expect(sunUp()).toBe(1);
+    expect(sunUp()).toBe(true);
     expect(layer.sun.at(-1)![1]).toBeGreaterThan(45); // midsummer noon in Helsinki
     fireEvent.change(screen.getAllByRole('slider')[1], { target: { value: '0' } });
-    expect(sunUp()).toBe(0); // set: the sun stays on the clock, drawn dark
+    expect(sunUp()).toBe(false); // set: the sun stays on the clock, drawn dark
     expect(layer.sun.at(-1)![1]).toBeLessThan(0);
     expect(shade.made).toHaveLength(1); // the clock moves the sun, never rebuilds the layer
     fireEvent.click(screen.getByRole('button', { name: 'explorer.sun_play' }));
