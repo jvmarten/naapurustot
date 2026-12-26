@@ -65,7 +65,8 @@ hand: run it when a country is added, and put the country in the global card's t
 
 ## Left for the owner
 
-1. Search Console: add kindofplace.com and submit `https://kindofplace.com/sitemap.xml`.
-2. Umami: count the new domain as its own website.
+1. *(done 2026-12-26)* Search Console: kindofplace.com added, its sitemap submitted.
+2. *(done 2026-12-26)* Umami counts kindofplace.com as its own website (`GLOBAL_ANALYTICS_ID` in
+   `scripts/lib/two-sites.mjs`).
 3. Digitransit: allow kindofplace.com for the key, if it has an allowed-origin list.
 4. Resend: verify kindofplace.com, if its emails should come from its own address.
