@@ -18,6 +18,10 @@ export type LayerId =
   | 'education'
   | 'foreign_lang'
   | 'foreign_lang_municipal'
+  | 'origin_europe'
+  | 'origin_outside_europe'
+  | 'origin_asia'
+  | 'origin_africa'
   | 'avg_age'
   | 'pensioners'
   | 'ownership'
@@ -309,6 +313,9 @@ const seParty = (p: string, colors: string[], stops: number[]): LayerConfig => (
   format: pct,
 });
 
+/** Residents by world region of origin; Sweden and the Netherlands have the first two. */
+export const ORIGIN_LAYERS: LayerId[] = ['origin_europe', 'origin_outside_europe', 'origin_asia', 'origin_africa'];
+
 export const LAYERS: LayerConfig[] = [
   {
     id: 'quality_index',
@@ -488,6 +495,26 @@ export const LAYERS: LayerConfig[] = [
     stops: [2, 5, 10, 15, 20, 25, 35, 50],
     format: pct,
   },
+  // Where residents come from, by world region (scripts/fetch_origin.py). Finland:
+  // foreign background, the municipality's figure. Sweden: country of birth, the area's
+  // own, and only Europe / the rest of the world. The Netherlands: the same two
+  // groups by CBS's origin, the area's own. Norway: immigrants and their
+  // Norwegian-born children, the kommune's or Oslo district's.
+  ...ORIGIN_LAYERS.map((id, i): LayerConfig => ({
+    id,
+    labelKey: `layer.${id}`,
+    crossCountryNoteKey: 'note.origin_cross_country',
+    property: `${id}_pct`,
+    unit: '%',
+    colors: ['#f0f0f0', '#d4b9da', '#c994c7', '#df65b0', '#e7298a', '#ce1256', '#980043', '#67001f'],
+    stops: [
+      [2, 4, 6, 9, 12, 16, 22, 30],
+      [1, 3, 6, 10, 15, 25, 40, 60],
+      [0.5, 1, 2, 4, 6, 9, 14, 25],
+      [0.2, 0.5, 1, 2, 3, 4, 6, 10],
+    ][i],
+    format: pct,
+  })),
   {
     id: 'avg_age',
     labelKey: 'layer.avg_age',
@@ -1526,7 +1553,7 @@ const SE_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'grocery_access', 'cycling_infra', 'air_quality', 'walkability', 'water_proximity', 'weather_score',
   'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
   'construction_activity', 'population_projection', 'crime_index_change', 'political_lean', 'population_change',
-  'transit_reachability', 'employment_rate', 'foreign_lang',
+  'transit_reachability', 'employment_rate', 'foreign_lang', 'origin_europe', 'origin_outside_europe',
   // Not comparable (own `byCountry` stops): different registers (unemployment), counting rules (Brå's
   // crime, Trafikanalys's injury-only accidents), bases (households vs residents for
   // tenure and house type; children under 25 vs 18; education 25–65 vs 18+) or party
@@ -1549,6 +1576,7 @@ const NO_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'healthcare_access', 'restaurant_density', 'grocery_access', 'cycling_infra', 'air_quality', 'walkability',
   'water_proximity', 'weather_score', 'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
   'construction_activity', 'population_projection', 'foreign_lang',
+  ...ORIGIN_LAYERS,
   // Not comparable (own stops): 67+ rather than 65+, rates over ages 20–66, SSB's own
   // counting of crime, and distributions so much narrower that Finland's scale is one colour.
   'elderly_ratio', 'employment_rate', 'unemployment', 'education', 'ownership', 'rental', 'detached_houses',
@@ -1568,6 +1596,7 @@ const NL_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'daycare_density', 'healthcare_access', 'restaurant_density', 'grocery_access', 'cycling_infra', 'air_quality',
   'walkability', 'water_proximity', 'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
   'construction_activity', 'population_projection', 'crime_index_change', 'population_change', 'foreign_lang',
+  'origin_europe', 'origin_outside_europe',
   // Not comparable (own stops): ages 15–74 for work, CBS's low-income line, shares of
   // dwellings rather than households, children of any age, Dutch counting of crime.
   'low_income', 'employment_rate', 'unemployment', 'education', 'ownership', 'rental', 'detached_houses',

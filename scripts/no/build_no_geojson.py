@@ -105,6 +105,16 @@ export const NO_REGION_ROWS: readonly (readonly [NoRegionId, number, number, num
 """)
 
 
+ORIGIN_KEYS = ["origin_europe_pct", "origin_outside_europe_pct", "origin_asia_pct", "origin_africa_pct"]
+
+
+def origin_props(origin: dict, tract: str) -> dict:
+    """Background by world region, the kommune's or Oslo district's (fetch_origin.py);
+    scripts/apply_origin.py patches the committed file with it."""
+    a = origin["areas"][tract]
+    return {f"origin_{k}_pct": a[k] for k in ("europe", "outside_europe", "asia", "africa")}
+
+
 def main() -> None:
     base = "--base" in sys.argv
     tracts, kommuner, regions, ssb = load("tracts.json"), load("kommuner.json"), load("regions.json"), load("ssb.json")
@@ -204,6 +214,7 @@ def main() -> None:
             "party_diversity_index": diversity(votes),
         }
 
+    origin = json.loads((HERE.parent / "origin.json").read_text())["no"]
     geoms = simplified_geometry(HERE / "cache" / "no_land.geojson")
     if set(geoms) != set(tracts):
         raise SystemExit("simplified geometry and tract list disagree")
@@ -228,6 +239,7 @@ def main() -> None:
             "elderly_ratio_pct": pct(sum(ages.get(f"{s}|{a}", 0) for s in "12" for a in ELDERLY), pop),
             "gender_ratio": ratio(women, men),
             "foreign_background_pct": district(tract, kommune, immigrants, cities=("0301",)),
+            **origin_props(origin, tract),
             "te_taly": hh["0000"],
             "avg_household_size": ratio(pop, hh["0000"]),
             "single_person_hh_pct": pct(hh["0001"], hh["0000"]),

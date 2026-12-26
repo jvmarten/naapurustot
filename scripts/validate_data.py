@@ -77,6 +77,10 @@ PERCENTAGE_FIELDS = [
     "foreign_language_pct",
     "foreign_language_municipal_pct",
     "foreign_language_est_pct",
+    "origin_europe_pct",
+    "origin_outside_europe_pct",
+    "origin_asia_pct",
+    "origin_africa_pct",
     "voter_turnout_pct",
     "tree_canopy_pct",
     "single_person_hh_pct",
@@ -731,6 +735,11 @@ MUNICIPALITY_DISTRIBUTED_PROXIES = {
     # speakers at municipality granularity only; each postal code inherits its
     # municipality's latest-year share (flat). Current companion to the 2020 postal layer.
     "foreign_language_municipal_pct": "fetch_foreign_language_municipal.py + apply_foreign_language_municipal_to_geojson.py (latest municipal share per postal code)",
+    # Background country by world region (vaerak 11ru), municipality at the finest.
+    "origin_europe_pct": "fetch_origin.py + apply_origin.py (municipal share per postal code)",
+    "origin_outside_europe_pct": "fetch_origin.py + apply_origin.py (municipal share per postal code)",
+    "origin_asia_pct": "fetch_origin.py + apply_origin.py (municipal share per postal code)",
+    "origin_africa_pct": "fetch_origin.py + apply_origin.py (municipal share per postal code)",
     # Foreign-language estimate after 2020: StatFin publishes postal-code language data
     # only for 2020 (foreign_language_pct), so later years are estimated by scaling the
     # real 2020 postal distribution by each municipality's vaerak 159t share change. The
@@ -929,7 +938,8 @@ def check_pno_format(features: list) -> list[str]:
 # ── The other countries (scripts/se/, scripts/no/) ───────────────────
 # Shares both countries' files may carry; a key a country lacks is simply absent.
 COUNTRY_PCT_PROPS = [
-    "elderly_ratio_pct", "foreign_background_pct", "families_with_children_pct",
+    "elderly_ratio_pct", "foreign_background_pct", "origin_europe_pct", "origin_outside_europe_pct",
+    "origin_asia_pct", "origin_africa_pct", "families_with_children_pct",
     "single_person_hh_pct", "single_parent_hh_pct", "ownership_rate", "rental_rate", "detached_house_share",
     "low_economic_standard_pct", "employment_rate", "unemployment_rate", "higher_education_rate",
     "voter_turnout_pct", "party_vote_se_s_pct", "party_vote_se_m_pct", "party_vote_se_sd_pct",
@@ -961,7 +971,8 @@ COUNTRY_DATASETS = {
         # delområder 2024 on the mainland (Svalbard's one has no geometry)
         "files": {"no_tracts.geojson": (1547, r"\d{6}00")},
         # SSB publishes these per kommune, some per city district (build_no_geojson.py).
-        "municipal": ["foreign_background_pct", "ownership_rate", "rental_rate", "detached_house_share",
+        "municipal": ["foreign_background_pct", "origin_europe_pct", "origin_outside_europe_pct",
+                      "origin_asia_pct", "origin_africa_pct", "ownership_rate", "rental_rate", "detached_house_share",
                       "higher_education_rate", "employment_rate", "unemployment_rate", "job_self_sufficiency",
                       "he_kika", "house_price_sqm_nok", "avg_construction_year", "construction_activity",
                       "population_projection_pct", "violent_crime_rate", "property_crime_rate", "crime_index",

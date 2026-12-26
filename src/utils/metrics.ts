@@ -143,6 +143,12 @@ export interface NeighborhoodProperties {
   /** The foreign_lang layer's value: foreign_language_est_pct in Finland, SCB's
    *  foreign_background_pct in Sweden (no language statistics there). Client-derived. */
   foreign_share_pct?: number | null;
+  /** Residents by world region of origin (%), see the origin_* layers. Sweden and
+   *  the Netherlands have only the first two. */
+  origin_europe_pct?: number | null;
+  origin_outside_europe_pct?: number | null;
+  origin_asia_pct?: number | null;
+  origin_africa_pct?: number | null;
   quality_index: number | null;
   /** The composite as presented under the active display scale (see qualityScale.ts).
    *  Equals quality_index in the default 'raw' mode. This is what the map, panel and
@@ -643,6 +649,7 @@ export const METRIC_EXPLANATIONS: ReadonlySet<string> = new Set([
   'he_vakiy', 'hr_mtu', 'hr_ktu', 'economic_standard_median', 'low_economic_standard_pct', 'foreign_background_pct', 'household_income_nok', 'house_price_sqm_nok', 'household_income_eur', 'home_value_eur', 'low_income_pct', 'job_self_sufficiency', 'unemployment_rate', 'employment_rate',
   'higher_education_rate', 'property_price_sqm', 'foreign_language_pct',
   'foreign_language_municipal_pct', 'foreign_language_est_pct',
+  'origin_europe_pct', 'origin_outside_europe_pct', 'origin_asia_pct', 'origin_africa_pct',
   'population_density', 'child_ratio', 'student_share', 'single_person_hh_pct',
   'youth_ratio_pct', 'elderly_ratio_pct', 'gender_ratio', 'avg_household_size',
   'single_parent_hh_pct', 'families_with_children_pct', 'ownership_rate',
@@ -907,6 +914,10 @@ const METRIC_DEFS: MetricDef[] = [
   // Postal foreign-language estimate (is_proxy); same population-weighted treatment.
   { property: 'foreign_language_est_pct', weight: 'population', precision: 1, pctOfPop: true },
   { property: 'foreign_share_pct', weight: 'population', precision: 1, pctOfPop: true },
+  { property: 'origin_europe_pct', weight: 'population', precision: 1, pctOfPop: true },
+  { property: 'origin_outside_europe_pct', weight: 'population', precision: 1, pctOfPop: true },
+  { property: 'origin_asia_pct', weight: 'population', precision: 1, pctOfPop: true },
+  { property: 'origin_africa_pct', weight: 'population', precision: 1, pctOfPop: true },
   { property: 'single_person_hh_pct', weight: 'household', precision: 1, pctOfHh: true },
 
   // Mobility

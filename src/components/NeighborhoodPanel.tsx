@@ -20,7 +20,7 @@ import type { IsochroneMode } from '../utils/isochrone';
 import { findSimilarNeighborhoods, AVAILABLE_SIMILARITY_METRICS, SIMILARITY_WEIGHT_MIN, SIMILARITY_WEIGHT_MAX, SIMILARITY_WEIGHT_DEFAULT } from '../utils/similarity';
 import { resolveNeighborPnos } from '../utils/adjacency';
 import { getFeatureCenter } from '../utils/geometryFilter';
-import { formatNoise, getLayerById, layerForCountry, layerInCountry, getInterpolatedColor, TIME_SERIES_LAYERS, rampGradientCss, readableTextColor, type LayerId } from '../utils/colorScales';
+import { formatNoise, getLayerById, ORIGIN_LAYERS, layerForCountry, layerInCountry, getInterpolatedColor, TIME_SERIES_LAYERS, rampGradientCss, readableTextColor, type LayerId } from '../utils/colorScales';
 import { histogram, percentileRank, binIndexOf } from '../utils/correlation';
 import { toSlug } from '../utils/slug';
 import { useNavigate } from 'react-router-dom';
@@ -927,7 +927,7 @@ const QualityBadge: React.FC<{
                   ))}
                 </ul>
                 <p className="mt-2 text-[10px] font-normal text-surface-600 dark:text-surface-400">
-                  {t('quality.methodology_note')}
+                  {t('note.quality_methodology')}
                 </p>
               </span>
             )}
@@ -1029,7 +1029,7 @@ const QualityCoverageSection: React.FC<{ props: NeighborhoodProperties; scope?: 
       </button>
       {open && (
         <div className="pb-2 space-y-2.5">
-          <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">{t('panel.quality_coverage_help')}</p>
+          <p className="text-[11px] leading-snug text-surface-600 dark:text-surface-400">{t('note.quality_coverage')}</p>
           {/* PO-11: separate "thin everywhere" gaps from genuine local holes. */}
           {coverage.missingThinNationally > 0 && (
             <p className="text-[11px] leading-snug text-amber-700 dark:text-amber-400">
@@ -1760,6 +1760,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             value={formatPct(d.foreign_language_est_pct ?? d.foreign_language_pct)}
             property={d.foreign_language_est_pct != null ? 'foreign_language_est_pct' : 'foreign_language_pct'}
           />
+          {!slim && layerRows(ORIGIN_LAYERS)}
         </div>
       </div>
 
@@ -1877,7 +1878,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         {layerRows(['rent_se', 'house_price_no', 'home_value_nl', 'house_price_se', 'house_price_change_se', 'ownership', 'rental', 'detached_houses', 'building_age', 'new_buildings_se', 'construction_activity', 'planned_homes_se', 'population_projection', 'avg_household_size'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.demographics')} defaultOpen>
-        {layerRows(['population_density', 'avg_age', 'foreign_background', 'elderly_ratio', 'pensioners_se', 'gender_ratio', 'families_with_children', 'single_parent_hh', 'single_person_hh', 'sickness_se'])}
+        {layerRows(['population_density', 'avg_age', 'foreign_background', ...ORIGIN_LAYERS, 'elderly_ratio', 'pensioners_se', 'gender_ratio', 'families_with_children', 'single_parent_hh', 'single_person_hh', 'sickness_se'])}
       </CollapsibleSection>
       <CollapsibleSection title={t('layers.services')} defaultOpen>
         {layerRows(['walkability', 'transit_access', 'transit_reachability', 'school_density', 'school_grades_se', 'daycare_density', 'healthcare_access', 'grocery_access', 'restaurant_density', 'cycling_infra', 'ev_charging_density', 'broadband_coverage'])}

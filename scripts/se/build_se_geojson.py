@@ -368,6 +368,16 @@ def transit_props(transit: dict, deso: str) -> dict:
     return {"transit_reachability_score": transit["values"].get(deso)}
 
 
+ORIGIN_KEYS = ["origin_europe_pct", "origin_outside_europe_pct"]
+
+
+def origin_props(origin: dict, area: str) -> dict:
+    """Residents born in the rest of Europe / outside it (fetch_origin.py). Written after
+    history_props; scripts/apply_origin.py patches the committed files with it."""
+    a = origin["areas"][area]
+    return {"origin_europe_pct": a["europe"], "origin_outside_europe_pct": a["outside_europe"]}
+
+
 HISTORY_KEYS = ["population_history", "economic_standard_history", "unemployment_history"]
 
 
@@ -574,6 +584,7 @@ def main() -> None:
     light = load("light_deso.json")
     transit = load("transit_deso.json")
     history = load("history_deso.json")
+    origin = json.loads((ROOT / "scripts" / "origin.json").read_text())["se"]
     weather = load_weather()
 
     region_of = {k: r["id"] for r in fa25 for k in r["kommuner"]}
@@ -618,6 +629,7 @@ def main() -> None:
         props.update(light_props(light, deso))
         props.update(transit_props(transit, deso))
         props.update(history_props(history, deso))
+        props.update(origin_props(origin, deso))
         props.update(weather_props(weather, deso))
         features.append({"type": "Feature", "properties": props, "geometry": {
             "type": geom["type"], "coordinates": round_coords(geom["coordinates"])}})

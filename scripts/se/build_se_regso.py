@@ -43,7 +43,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from build_se_geojson import (  # noqa: E402
     OSM_SERVICES, OUT as DESO_GEOJSON, ROOT, add_walkability, crime_props, election_props, extra2_props,
-    extra_props, history_props, later_props, light_props, load, round_coords, scb_props, services, transit_props,
+    extra_props, history_props, later_props, light_props, load, origin_props, round_coords, scb_props, services, transit_props,
 )
 from regso import regso_members  # noqa: E402
 from weather_props import load_weather, weather_props  # noqa: E402
@@ -119,6 +119,8 @@ def main() -> None:
     election, history = load("election_regso.json"), load("history_regso.json")
     weather = load_weather()
 
+    origin = json.loads((ROOT / "scripts" / "origin.json").read_text())["se"]
+
     district_of = {}
     deso_district = load("deso_district.json")
     for r, ds in members.items():
@@ -158,6 +160,7 @@ def main() -> None:
         props.update(light_props(light, r))
         props.update(transit_props(transit, r))
         props.update(history_props(history, r))
+        props.update(origin_props(origin, r))
         props.update(weather_props(weather, r))
         features.append({"type": "Feature", "properties": props, "geometry": geom})
 

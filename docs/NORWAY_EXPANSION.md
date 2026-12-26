@@ -24,7 +24,7 @@ Sweden, and the reason so many Norwegian layers carry the estimate badge.
 | Tract | residents, age 67+, sex, density, household income, household types and size |
 | Measured on the tract | services, schools, kindergartens, EV charging, air, canopy, noise, light, water |
 | City district (bydel) in Oslo, Bergen, Trondheim and Stavanger, else kommune | education, tenure, house type |
-| City district in Oslo, else kommune | foreign background |
+| City district in Oslo, else kommune | foreign background, origin by world region |
 | Kommune | employment, unemployment, jobs, prices, building age, new homes, projection, mean age, crime, accidents, election |
 
 Every row below the second is `is_proxy: true` in `src/data/data_sources.json` →

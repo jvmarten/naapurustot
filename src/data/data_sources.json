@@ -382,6 +382,38 @@
       "stored": false,
       "note": "note.foreign_language_estimate"
     },
+    "origin_europe_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "publisher": "tilastokeskus",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "note": "note.origin_fi"
+    },
+    "origin_outside_europe_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "publisher": "tilastokeskus",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "note": "note.origin_fi"
+    },
+    "origin_asia_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "publisher": "tilastokeskus",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "note": "note.origin_fi"
+    },
+    "origin_africa_pct": {
+      "source": "Tilastokeskus (Väestörakenne, vaerak 11ru)",
+      "publisher": "tilastokeskus",
+      "vintage": 2025,
+      "granularity": "postal",
+      "is_proxy": true,
+      "note": "note.origin_fi"
+    },
     "population_density": {
       "source": "Tilastokeskus (Paavo)",
       "publisher": "tilastokeskus",
@@ -993,6 +1025,22 @@
           "is_proxy": false,
           "note": "note.se_foreign_background"
         },
+        "origin_europe_pct": {
+          "source": "SCB (Folkmängden efter födelseregion, DeSO/RegSO 2025)",
+          "publisher": "scb",
+          "vintage": 2025,
+          "granularity": "deso",
+          "is_proxy": false,
+          "note": "note.origin_se"
+        },
+        "origin_outside_europe_pct": {
+          "source": "SCB (Folkmängden efter födelseregion, DeSO/RegSO 2025)",
+          "publisher": "scb",
+          "vintage": 2025,
+          "granularity": "deso",
+          "is_proxy": false,
+          "note": "note.origin_se"
+        },
         "foreign_share_pct": {
           "source": "SCB (Folkmängden efter utländsk/svensk bakgrund, DeSO/RegSO 2025)",
           "publisher": "scb",
@@ -1496,6 +1544,38 @@
           "is_proxy": true,
           "note": "note.no_foreign_background"
         },
+        "origin_europe_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.origin_no"
+        },
+        "origin_outside_europe_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.origin_no"
+        },
+        "origin_asia_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.origin_no"
+        },
+        "origin_africa_pct": {
+          "source": "SSB (innvandrere og norskfødte med innvandrerforeldre etter landbakgrunn; kommune, bydel i Oslo, tabell 09817, 12610)",
+          "publisher": "ssb",
+          "vintage": 2026,
+          "granularity": "delomrade",
+          "is_proxy": true,
+          "note": "note.origin_no"
+        },
         "foreign_share_pct": {
           "source": "SSB (innvandrere og norskfødte med innvandrerforeldre; kommune, bydel i Oslo, tabell 09817, 12610)",
           "publisher": "ssb",
@@ -1846,6 +1926,22 @@
           "granularity": "wijk",
           "is_proxy": false,
           "note": "note.nl_foreign_background"
+        },
+        "origin_europe_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.origin_nl"
+        },
+        "origin_outside_europe_pct": {
+          "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",
+          "publisher": "cbs",
+          "vintage": 2023,
+          "granularity": "wijk",
+          "is_proxy": false,
+          "note": "note.origin_nl"
         },
         "foreign_share_pct": {
           "source": "CBS (Kerncijfers wijken en buurten 2023, tabel 85618NED)",

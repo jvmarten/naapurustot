@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { LAYER_MAP, layerInCountry, countryLabelKey, type LayerId } from '../utils/colorScales';
+import { LAYER_MAP, ORIGIN_LAYERS, layerInCountry, countryLabelKey, type LayerId } from '../utils/colorScales';
 import type { CountryId } from '../utils/areaId';
 import {
   getCoveragePct,
@@ -59,7 +59,7 @@ type LayerGroup = {
 const LAYER_GROUPS: LayerGroup[] = [
   { labelKey: 'layers.quality', ids: ['transit_access', 'transit_reachability', 'air_quality', 'walkability'] },
   { labelKey: 'layers.trends', ids: ['income_change', 'population_change', 'population_projection', 'net_migration', 'unemployment_change', 'property_price_change', 'house_price_change_se', 'crime_index_change'] },
-  { labelKey: 'layers.demographics', ids: ['avg_age', 'population_density', 'child_ratio', 'youth_ratio', 'elderly_ratio', 'gender_ratio', 'student_share', 'foreign_lang', 'foreign_lang_municipal', 'pensioners', 'pensioners_se', 'single_person_hh', 'single_parent_hh', 'families_with_children', 'avg_household_size'] },
+  { labelKey: 'layers.demographics', ids: ['avg_age', 'population_density', 'child_ratio', 'youth_ratio', 'elderly_ratio', 'gender_ratio', 'student_share', 'foreign_lang', 'foreign_lang_municipal', ...ORIGIN_LAYERS, 'pensioners', 'pensioners_se', 'single_person_hh', 'single_parent_hh', 'families_with_children', 'avg_household_size'] },
   { labelKey: 'layers.economy', ids: ['median_income', 'disposable_income', 'economic_standard', 'household_income_no', 'household_income_nl', 'low_income', 'low_economic_standard', 'job_self_sufficiency', 'unemployment', 'employment_rate', 'education', 'property_price', 'house_price_se', 'house_price_no', 'home_value_nl', 'municipal_tax', 'tech_sector_jobs', 'healthcare_workers', 'manufacturing_jobs', 'public_sector_jobs', 'service_sector_jobs'] },
   { labelKey: 'layers.housing', ids: ['ownership', 'rental', 'apt_size', 'living_space', 'detached_houses', 'new_construction', 'new_buildings_se', 'construction_activity', 'active_plan_count', 'planned_homes_se', 'building_age', 'rental_price', 'rent_se', 'price_to_rent', 'rental_yield'] },
   { labelKey: 'layers.services', ids: ['restaurant_density', 'grocery_access', 'daycare_density', 'school_density', 'healthcare_access', 'school_quality', 'school_grades_se', 'sports_facilities'] },
