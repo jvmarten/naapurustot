@@ -394,8 +394,8 @@ the mapped return periods", never "no risk".
 
 Public construction projects put out to tender in the last 18 months, from TED (the EU's tender
 journal, keyless), located with Syke's Ryhti address table (keyless). One static list,
-`src/data/tenders.json`, refreshed by hand or by the quarterly refresh; network, so NOT in
-`build:data`.
+`src/data/tenders.json`, refreshed weekly by `refresh-tenders.yml` (through auto-merge) or by
+hand; network, so NOT in `build:data`.
 
 - **A pin is never a guess.** About half the notices give no site address and some give a wrong
   one (the buyer's office, or the address of its previous notice). A project needs the exact street, number

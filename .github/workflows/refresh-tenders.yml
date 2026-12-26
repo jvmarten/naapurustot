@@ -1,0 +1,76 @@
+name: Refresh tenders
+
+# Public construction tenders for the profile page's Tulossa tab (scripts/fetch_tenders.mjs),
+# once a week: bids are often open for only about a month, so the quarterly refresh is too slow.
+on:
+  schedule:
+    - cron: '41 2 * * 3' # Wednesdays 02:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # to dispatch auto-merge.yml, as data-refresh.yml does
+
+concurrency:
+  group: refresh-tenders
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # Needs no npm ci: the script uses only Node itself. It writes nothing on a partial read.
+      - run: node scripts/fetch_tenders.mjs
+      - name: See whether the projects changed
+        id: diff
+        run: |
+          # The first line holds the dates, which change on every run.
+          if diff <(git show HEAD:src/data/tenders.json | tail -n +2) <(tail -n +2 src/data/tenders.json) > /dev/null; then
+            echo "::notice::No new or changed projects"
+          else echo "changed=true" >> "$GITHUB_OUTPUT"; fi
+      # Auto-merge runs share one concurrency group, so starting ours would cancel another's.
+      - name: Wait for any merge in progress
+        if: steps.diff.outputs.changed
+        run: |
+          for _ in $(seq 40); do
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/auto-merge.yml/runs?per_page=20" --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+            [ "$busy" = 0 ] && exit 0
+            sleep 60
+          done
+          echo "::error::Auto-merge stayed busy for 40 minutes"; exit 1
+      - name: Push and dispatch auto-merge
+        if: steps.diff.outputs.changed
+        run: |
+          BRANCH="claude/refresh-tenders-$(date +%Y-%m-%d)-$GITHUB_RUN_ID"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add src/data/tenders.json
+          git commit -m "chore(data): weekly construction tenders"
+          git push origin "$BRANCH"
+          # A GITHUB_TOKEN push starts no workflow, so the gate is started by hand.
+          gh workflow run auto-merge.yml --ref "$BRANCH"
+
+  notify-failure:
+    needs: [refresh]
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue for the failed run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Tender refresh failed (run ${{ github.run_id }})" \
+            --body "The site keeps the last list. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
