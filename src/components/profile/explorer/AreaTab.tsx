@@ -126,7 +126,7 @@ export const AreaTab: React.FC<Props> = (tp) => {
             ))}
           </dl>
         )}
-        <Note>{t('explorer.point_hint')}</Note>
+        <Note>{t(finnish ? 'explorer.point_hint' : 'explorer.point_hint_abroad')}</Note>
       </div>
       {/* The centre is nobody's building: asked only once a spot is chosen. */}
       {pointMoved && <BuildingCard {...tp} />}

@@ -63,7 +63,8 @@ A cell CBS suppresses is null, and so is any figure built on it.
 - **Rent, price per m², broadband, school grades, sickness, radon, municipal tax, flood risk:** no
   free source below the gemeente was found, or none was checked closely enough to publish.
 - **Time series** and an income change.
-- **Area pages' explorer and the live noise, flood and permit queries,** which are Finland's.
+- **The profile page's Services, Coming, Environment and Route tabs,** which ask Finnish sources. Abroad
+  the page shows only Area and Sun (`TABS_ABROAD` in `AreaExplorer.tsx`).
 - **The islands in the Caribbean** and a Dutch interface language: the pages are in Finnish, English
   and Swedish like the rest of the site.
 - **Turnout in four island gemeenten** (Vlieland and others): people from elsewhere vote there with a voter's
@@ -95,7 +96,7 @@ claimant as a side.
 
 ## Measured on landing (2026-12-26)
 
-Map JS 358,934 → 358,799 B gzipped (budget 359,300). Page tree 78,302 → 90,294 files, 1,513 MB
+Map JS 358,934 → 358,857 B gzipped (budget 359,300). Page tree 78,302 → 90,294 files, 1,513 MB
 before the card PNGs.
 
 ## Region files

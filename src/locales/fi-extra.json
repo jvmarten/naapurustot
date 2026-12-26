@@ -416,6 +416,7 @@
   "explorer.point_picked": "Valittu kohta",
   "explorer.point_reset": "← Palaa alueen keskustaan ({name})",
   "explorer.point_hint": "Vinkki: klikkaa naapurialuetta kartalla avataksesi sen. Alueen sisällä klikkaus valitsee kohdan, josta palvelut, melu, aurinko ja reitit lasketaan.",
+  "explorer.point_hint_abroad": "Vinkki: klikkaa naapurialuetta kartalla avataksesi sen. Alueen sisällä klikkaus valitsee kohdan, jolle aurinko näytetään.",
   "explorer.cmp_title": "Vertailu",
   "explorer.cmp_finland": "Koko Suomi",
   "explorer.cmp_near": "Vertaa naapurialueeseen",
