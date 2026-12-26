@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { visualizer } from 'rollup-plugin-visualizer'
 import { sentryVitePlugin } from '@sentry/vite-plugin'
 import { existsSync, readdirSync, rmSync, readFileSync } from 'node:fs'
+// @ts-expect-error -- a plain script module shared with build:data
+import { splitRegistry } from './scripts/lib/split-registry.mjs'
 import { resolve as resolvePath, join as joinPath } from 'node:path'
 
 // QW-1: inline ONLY the data-freshness timestamp from build_metadata.json via a
@@ -72,6 +74,20 @@ const COUNTRY_COVERAGE_PCT = readCountryCoverage()
 // (the TopoJSON is the runtime form). Raw-GeoJSON grids that are served directly
 // — e.g. light_pollution_grid.geojson, which useGridData fetches as-is — have no
 // TopoJSON sibling and are therefore kept.
+// The other countries' source rows are fetched instead (src/utils/regionTables.ts): every new
+// country would otherwise cost the map's bundle its rows and publishers.
+function homeSourcesOnly(): Plugin {
+  return {
+    name: 'naapurustot-home-sources-only',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.split('?')[0].endsWith('/src/data/data_sources.json')) return
+      return { code: JSON.stringify(splitRegistry(JSON.parse(code)).home), map: null }
+    },
+  }
+}
+
 function stripBuildOnlyData(): Plugin {
   let outDir = 'dist'
   return {
@@ -163,6 +179,7 @@ const SENTRY_RELEASE = process.env.VITE_SENTRY_RELEASE
 export default defineConfig({
   plugins: [
     react(),
+    homeSourcesOnly(),
     // Re-add the home-route App + maplibre preloads that code-splitting App removed
     // from the entry's static graph (stripped from cloned profile pages by prerender).
     injectHomePreloads(),

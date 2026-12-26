@@ -4,6 +4,7 @@ import { HOME_COUNTRY, PREFIXED_COUNTRIES, forCountry } from './countries.ts';
 // Import attribute required so this module runs under Node's type-stripping in
 // scripts/prerender.mjs (which imports metrics.ts directly), not just under Vite.
 import dataSources from '../data/data_sources.json' with { type: 'json' };
+import { countrySources } from './regionTables.ts';
 
 /** Supported city/region identifiers. */
 export type CityId = RegionId;
@@ -731,7 +732,13 @@ interface DataSourceRegistry {
 // hand-maintained attribution map can no longer silently drift from the
 // documented, dated, licensed sources. Parity is enforced by
 // src/__tests__/dataSourceRegistry.test.ts and scripts/validate_data.py.
-const REGISTRY = dataSources as unknown as DataSourceRegistry;
+// The app's bundle holds Finland's part; the other countries' arrives with their region
+// tables, before this module is evaluated.
+const REGISTRY = {
+  ...dataSources,
+  publishers: { ...dataSources.publishers, ...countrySources.publishers },
+  countries: { ...(dataSources as { countries?: object }).countries, ...countrySources.countries },
+} as unknown as DataSourceRegistry;
 
 /** All publishers in the data-source registry, keyed by publisher id. */
 export const DATA_SOURCE_PUBLISHERS: Record<string, DataSourcePublisher> = REGISTRY.publishers;
