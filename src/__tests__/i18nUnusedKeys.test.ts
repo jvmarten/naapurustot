@@ -33,6 +33,7 @@ const DYNAMIC_PREFIXES = [
   'explorer.dir_',       // explorer/SunTab → `explorer.dir_${compass}` (COMPASS)
   'explorer.purpose_',   // explorer/ComingTab → `explorer.purpose_${code}` (avoin_rakennusluokitus)
   'explorer.action_',    // explorer/ComingTab → `explorer.action_${code}` (Rakentamistoimenpide)
+  'explorer.tender_',    // explorer/ComingTab → `explorer.tender_${state}` (tenderState)
   'explorer.permit_',    // explorer/ComingTab → `explorer.permit_${kind}`
   'privacy.s_',          // PrivacyPage SECTION_KEYS → `${base}_h` / `${base}_b`
   'summary.sentence.',   // areaSummary.ts → `${base}` and `${base}_region`

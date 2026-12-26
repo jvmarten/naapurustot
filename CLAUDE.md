@@ -390,6 +390,23 @@ the mapped return periods", never "no risk".
 - The shards add ~2,900 files (plus ~1,400 `.gz`) to the deploy tree: keep an eye on
   `check-dist-size.mjs`' file budget before making the cells smaller.
 
+### Construction tenders in Tulossa (`scripts/fetch_tenders.mjs`, `explorer/tenders.ts`)
+
+Public construction projects put out to tender in the last 18 months, from TED (the EU's tender
+journal, keyless), located with Syke's Ryhti address table (keyless). One static list,
+`src/data/tenders.json`, refreshed weekly by `refresh-tenders.yml` (through auto-merge) or by
+hand; network, so NOT in `build:data`.
+
+- **A pin is never a guess.** About half the notices give no site address and some give a wrong
+  one (the buyer's office, or the address of its previous notice). A project needs the exact street, number
+  and postal code in the register; an address shared by two of a buyer's projects, or equal to
+  the buyer's own, counts only when the notice's text names the street. Don't loosen this.
+- Buyers that do not look like organisations are dropped (`isOrganisation`): private people
+  publish subsidised building works there too.
+- It is a partial list, so never a layer, a count per area or an index input. A tender is not
+  proof of building, which the panel says. Hilma (hankintailmoitukset.fi) has the smaller
+  national tenders behind an API key; not used yet.
+
 ### Homes for sale and for rent: a public pilot in Kallio (`scripts/import_oikotie.mjs`, `server/api/src/listings.ts`, `explorer/ListingsTab.tsx`)
 
 A seventh explorer tab, *Asunnot* (for sale or for rent, with a few filters), on 00530's profile page alone. Public since 2026-12-24: `GET /listings?pno=` needs no account, and
