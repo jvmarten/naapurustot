@@ -196,15 +196,17 @@ data is available. This catalogue is generated from the live layer registry.
 - **Disposable Income**
 - **Economic standard (Sweden)**
 - **Household income (Norway)**
+- **Household income (Netherlands)**
 - **Low-income Share**
 - **Low economic standard (Sweden)**
 - **Job Self-sufficiency** — Jobs located in the area per 100 employed residents (tp_tyopy / pt_tyoll). Above 100 = a net job importer / employment hub; below 100 = a residential area residents commute out of.
 - **Unemployment Rate**
-- **Employment Rate** — Employed residents per 100 residents aged 20–64 — the same definition in Finland and Sweden; ages 20–66 in Norway.
+- **Employment Rate** — Employed residents per 100 residents aged 20–64 — the same definition in Finland and Sweden; ages 20–66 in Norway and 15–74 in the Netherlands.
 - **Higher Education**
 - **Property Prices**
 - **Average detached-house price**
 - **Home price per m² (Norway)**
+- **Assessed home value (Netherlands)**
 - **Municipal tax rate (%)**
 - **Tech Sector Jobs**
 - **Healthcare Workers**

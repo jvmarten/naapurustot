@@ -194,18 +194,19 @@ export function addWaterNeighbours(topology, into = {}) {
 }
 
 /**
- * Read every src/data/regions/<region>.topojson and build the full adjacency
+ * Read every <region>.topojson in `dirs` and build the full adjacency
  * map. Returns a plain object pno -> sorted string[] with deterministically
  * sorted keys, so the committed artifact has a stable diff.
  */
-export function buildAdjacencyFromRegions(regionsDir) {
-  const files = readdirSync(regionsDir)
+export function buildAdjacencyFromRegions(...dirs) {
+  const files = dirs.flatMap((dir) => readdirSync(dir)
     .filter((f) => f.endsWith('.topojson'))
-    .sort();
+    .sort()
+    .map((f) => join(dir, f)));
 
   const acc = {};
   for (const file of files) {
-    const topology = JSON.parse(readFileSync(join(regionsDir, file), 'utf-8'));
+    const topology = JSON.parse(readFileSync(file, 'utf-8'));
     accumulateAdjacencyFromTopology(topology, acc);
     addWaterNeighbours(topology, acc);
   }
@@ -223,7 +224,7 @@ export function buildAdjacencyFromRegions(regionsDir) {
  * are among the areas they have loaded.
  */
 export function buildAdjacency(rootDir) {
-  const main = buildAdjacencyFromRegions(join(rootDir, 'src', 'data', 'regions'));
+  const main = buildAdjacencyFromRegions(join(rootDir, 'src', 'data', 'regions'), join(rootDir, 'public', 'data', 'regions'));
   const fine = buildAdjacencyFromRegions(join(rootDir, 'public', 'data', 'fine'));
   return Object.fromEntries([...new Set([...Object.keys(main), ...Object.keys(fine)])].sort()
     .map((k) => [k, [...new Set([...(main[k] ?? []), ...(fine[k] ?? [])])].sort()]));

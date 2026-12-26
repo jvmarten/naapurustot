@@ -52,3 +52,6 @@ scripts/area_nav.generated.json
 # Swedish pipeline: full-resolution downloads (scripts/se/fetch_se_boundaries.py)
 scripts/se/cache/
 scripts/no/cache/
+
+# The Netherlands: downloads of scripts/nl/ (many GB)
+scripts/nl/cache/

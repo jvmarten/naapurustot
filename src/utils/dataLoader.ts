@@ -19,10 +19,12 @@ import { getCountryRanges } from './nationalRanges';
 import { filterSmallIslands } from './geometryFilter';
 import type { RegionId } from './regions';
 import { countryOfId } from './areaId';
-import { hasFineAreas } from './countries.ts';
+import { hasFineAreas, HOME_COUNTRY, regionCountry } from './countries.ts';
 import { HOME_ONLY } from './site';
 
-// Vite resolves these glob imports at build time into asset URLs.
+// Vite resolves these glob imports at build time into asset URLs. Finland's 69 files only:
+// the other countries' are fetched by plain path from public/data/regions/, because every
+// hashed URL here costs the map's JS budget ~30 bytes, a country's worth over 2 kB.
 //
 // EAGER on purpose. The lazy form emitted 70 standalone chunks, each one line
 // (`var e="/assets/tampere-<hash>.topojson";export{e as default}`) — 4,619 raw bytes
@@ -58,7 +60,6 @@ import type { RegionAggregatesData } from './metroAggregation';
 // ~10.6 MB region_properties. The municipality field lets a town name surface its
 // neighbourhoods even when their own names are generic ("Keskus", "Kirkonkylä").
 import regionSearchIndexUrl from '../data/region_search_index.json?url';
-import { HOME_COUNTRY } from './countries.ts';
 
 /** Result of loading and processing a TopoJSON dataset. */
 export interface ProcessedData {
@@ -203,7 +204,8 @@ export function loadRegionData(regionId: RegionId, fine = false): Promise<Proces
 
   const key = getRegionGlobKey(regionId);
   // Eager glob: the value IS the asset URL, not a loader thunk.
-  const url = small ? `/data/fine/${regionId}.topojson` : regionModules[key];
+  const url = small ? `/data/fine/${regionId}.topojson`
+    : regionCountry(regionId) !== HOME_COUNTRY ? `/data/regions/${regionId}.topojson` : regionModules[key];
 
   let promise: Promise<ProcessedData>;
   if (url) {

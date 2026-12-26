@@ -898,5 +898,165 @@
   "no_ost_finnmark": {
     "present": 56,
     "total": 56
+  },
+  "nl_overig_groningen": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_flevoland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_oost_groningen": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_noord_friesland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidoost_friesland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_noord_drenthe": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidoost_drenthe": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidwest_drenthe": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_twente": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_noord_overijssel": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidwest_overijssel": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_achterhoek": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_veluwe": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_arnhem_nijmegen": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidwest_gelderland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_utrecht": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_groot_amsterdam": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_alkmaar_en_omgeving": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_ijmond": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_het_gooi_en_vechtstreek": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_agglomeratie_haarlem": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_kop_van_noord_holland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zaanstreek": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidoost_zuid_holland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_oost_zuid_holland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_groot_rijnmond": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_delft_en_westland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_agglomeratie_s_gravenhage": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_agglomeratie_leiden_en_bollenstreek": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_overig_zeeland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zeeuwsch_vlaanderen": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidoost_noord_brabant": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_midden_noord_brabant": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_west_noord_brabant": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_noordoost_noord_brabant": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuid_limburg": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_noord_limburg": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_midden_limburg": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_zuidwest_friesland": {
+    "present": 67,
+    "total": 67
+  },
+  "nl_delfzijl_en_omgeving": {
+    "present": 65,
+    "total": 67
   }
 }

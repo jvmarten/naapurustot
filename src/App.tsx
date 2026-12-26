@@ -624,8 +624,9 @@ const App: React.FC = () => {
       return { center: initialUrl.viewport.center, zoom: initialUrl.viewport.zoom };
     }
     const city = (initialUrl.city as CityFilter) ?? DEFAULT_CITY;
-    const vp = initialCountry
-      ? regionsViewport(REGION_IDS.filter((id) => regionCountry(id) === initialCountry))
+    // The national views frame every region they show (as handleScope does).
+    const vp = city === 'all'
+      ? regionsViewport(REGION_IDS.filter((id) => !initialCountry || regionCountry(id) === initialCountry))
       : initialUrl.extraCities.length ? regionsViewport([city, ...initialUrl.extraCities]) : CITY_VIEWPORTS[city];
     if (vp?.bounds) {
       return { center: vp.center, zoom: vp.zoom, bounds: vp.bounds };

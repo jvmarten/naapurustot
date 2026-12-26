@@ -129,8 +129,9 @@ def services_on(z: zipfile.ZipFile, date: str) -> set[str]:
     from datetime import date as Date
     d = Date(int(date[:4]), int(date[4:6]), int(date[6:]))
     day = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"][d.weekday()]
-    active = {r["service_id"] for r in rows(z, "calendar.txt")
-              if r[day] == "1" and r["start_date"] <= date <= r["end_date"]}
+    # A feed may list every date in calendar_dates.txt and have no calendar.txt.
+    weekly = rows(z, "calendar.txt") if "calendar.txt" in z.namelist() else ()
+    active = {r["service_id"] for r in weekly if r[day] == "1" and r["start_date"] <= date <= r["end_date"]}
     for r in rows(z, "calendar_dates.txt"):
         if r["date"] == date:
             (active.add if r["exception_type"] == "1" else active.discard)(r["service_id"])
@@ -170,6 +171,23 @@ def connections(z: zipfile.ZipFile):
             if WINDOW[0] <= a[2] <= SCAN_END and b[1] >= a[2]:
                 out.append((a[2], b[1], a[3], b[3], trip, a[4], b[5], a[0]))
     return out
+
+
+def hub_municipalities() -> list[tuple[str, list[tuple[str, str]]]]:
+    """[(region id, [(municipality code, its seat)])]: the ones each region is named after."""
+    fa25 = json.loads((HERE / "fa25.json").read_text())
+    kommuner = json.loads((HERE / "kommuner.json").read_text())
+    out = []
+    for r in fa25:
+        centres = [(k, SEAT.get(kommuner[k], kommuner[k])) for k in r["kommuner"] if kommuner[k] in r["name"]]
+        if not centres:
+            raise SystemExit(f"{r['id']}: no municipality named in {r['name']!r}")
+        out.append((r["id"], centres))
+    return out
+
+
+def municipality_of(area: str) -> str:
+    return area[:4]
 
 
 def deso_shapes():
@@ -247,8 +265,6 @@ def main() -> None:
     tidx = {t: i for i, t in enumerate(trip_ids)}
 
     codes, region, geoms = deso_shapes()
-    fa25 = json.loads((HERE / "fa25.json").read_text())
-    kommuner = json.loads((HERE / "kommuner.json").read_text())
 
     # Hubs: the busiest station in each municipality a region is named after.
     station_of = {s: (stop_rec[s]["parent_station"] or s) for s in used}
@@ -260,27 +276,23 @@ def main() -> None:
     st_xy = np.array([to_3006(float(stop_rec[s]["stop_lon"]), float(stop_rec[s]["stop_lat"])) for s in stations])
     tree = STRtree(geoms)
     nearest = tree.nearest(shapely.points(st_xy))
-    kommun_of = {s: codes[g][:4] for s, g in zip(stations, nearest.tolist())}
+    kommun_of = {s: municipality_of(codes[g]) for s, g in zip(stations, nearest.tolist())}
     st_pos = dict(zip(stations, map(tuple, st_xy)))
     hubs = []
-    for r in fa25:
-        centres = [k for k in r["kommuner"] if kommuner[k] in r["name"]]
-        if not centres:
-            raise SystemExit(f"{r['id']}: no municipality named in {r['name']!r}")
-        for k in centres:
+    for rid, centres in hub_municipalities():
+        for k, seat in centres:
             cand = [s for s in stations if kommun_of[s] == k]
             if not cand:
-                raise SystemExit(f"{r['id']}: no station with departures in {kommuner[k]}")
+                raise SystemExit(f"{rid}: no station with departures in {seat}")
             cxy = np.array([st_pos[s] for s in cand])
             cdep = np.array([deps[s] for s in cand])
             near = [int(cdep[np.hypot(*(cxy - p).T) <= HUB_CLUSTER_M].sum()) for p in cxy]
-            seat = SEAT.get(kommuner[k], kommuner[k])
             named = [i for i, s in enumerate(cand)
                      if re.fullmatch(re.escape(seat) + TRAVEL_CENTRE, stop_rec[s]["stop_name"], re.I)]
             best_i = max(named or range(len(cand)), key=lambda i: (near[i], cdep[i], cand[i]))
             best = cand[best_i]
-            hubs.append((r["id"], k, best))
-            print(f"  hub {r['id']:28} {kommuner[k]:16} {stop_rec[best]['stop_name']} "
+            hubs.append((rid, k, best))
+            print(f"  hub {rid:28} {seat:16} {stop_rec[best]['stop_name']} "
                   f"({near[best_i]} dep 08-14 within {HUB_CLUSTER_M:.0f} m{'' if named else ', by departures'})",
                   file=sys.stderr)
 

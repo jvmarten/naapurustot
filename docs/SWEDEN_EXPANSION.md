@@ -157,7 +157,8 @@ pipeline handles the whole country as cheaply as one region. Differences from th
   averages and the quality index stay Finland's (filtered by `countryOfId`), so no Finnish
   figure moved. Every Finnish artifact rebuilt byte-identical.
 - **One set of artifacts, not `src/data/<country>/`.** Swedish region files sit beside the
-  Finnish ones (`regions/se_*.topojson`), and `region_properties.json` carries both
+  Finnish ones (`regions/se_*.topojson`; since the Netherlands every other country's are in
+  `public/data/regions/`), and `region_properties.json` carries both
   countries (1.0 → 1.5 MB gzipped, fetched only by the national-set features). The search
   index, fetched at idle, grew from 43 to 102 kB gzipped.
 - **The region registry is code, not a fetched file.** `src/utils/regionsSe.ts` is generated

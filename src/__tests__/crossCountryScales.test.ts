@@ -14,6 +14,9 @@ const NOT_COMPARABLE = [
 // Norway's: the same, and where its ages, basis or offence classes differ from both.
 const NOT_COMPARABLE_NO = [...NOT_COMPARABLE, 'elderly_ratio', 'employment_rate'].sort();
 
+// The Netherlands': the same, and work at ages 15–74 and CBS's low-income line; the elderly are 65+ as in Finland.
+const NOT_COMPARABLE_NL = [...NOT_COMPARABLE, 'employment_rate', 'low_income'].sort();
+
 const seStops = (l: { byCountry?: { se?: { stops?: number[] } } }) => l.byCountry?.se?.stops;
 
 const fill = (layerId: string, props: Record<string, unknown>) => {
@@ -62,6 +65,17 @@ describe('cross-country scales', () => {
   it('flags exactly the not-comparable shared layers with Norway\'s own stops', () => {
     const shared = LAYERS.filter((l) => layerInCountry(l.id, 'no') && !ONLY_LAYERS.no!.has(l.id));
     expect(shared.filter((l) => l.byCountry?.no?.stops).map((l) => l.id).sort()).toEqual(NOT_COMPARABLE_NO);
+  });
+
+  it('flags exactly the not-comparable shared layers with the Netherlands\' own stops', () => {
+    const shared = LAYERS.filter((l) => layerInCountry(l.id, 'nl') && !ONLY_LAYERS.nl!.has(l.id));
+    expect(shared.filter((l) => l.byCountry?.nl?.stops).map((l) => l.id).sort()).toEqual(NOT_COMPARABLE_NL);
+  });
+
+  it('gives every country\'s own stops one per colour', () => {
+    for (const l of LAYERS) for (const [c, own] of Object.entries(l.byCountry ?? {})) {
+      if (own.stops) expect(own.stops, `${l.id} ${c}`).toHaveLength(l.colors.length);
+    }
   });
 
   it('colours three countries in one expression, each on its own scale', () => {

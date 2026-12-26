@@ -934,7 +934,7 @@ COUNTRY_PCT_PROPS = [
     "voter_turnout_pct", "party_vote_se_s_pct", "party_vote_se_m_pct", "party_vote_se_sd_pct",
     "party_vote_se_v_pct", "party_vote_se_c_pct", "party_vote_se_kd_pct", "party_vote_se_mp_pct",
     "party_vote_se_l_pct", "broadband_coverage_pct", "new_buildings_pct", "pensioners_6574_pct",
-    "tree_canopy_pct", "walkability_index",
+    "tree_canopy_pct", "walkability_index", "low_income_pct",
 ]
 COUNTRY_REQUIRED = ["pno", "nimi", "namn", "kunta", "municipality", "city", "lat", "lon", "he_vakiy"]
 COUNTRY_COUNTED_DENSITIES = [
@@ -965,6 +965,14 @@ COUNTRY_DATASETS = {
                       "he_kika", "house_price_sqm_nok", "avg_construction_year", "construction_activity",
                       "population_projection_pct", "violent_crime_rate", "property_crime_rate", "crime_index",
                       "traffic_accident_rate", "voter_turnout_pct", "party_diversity_index"],
+    },
+    "nl": {
+        # CBS wijken 2023 with land (scripts/nl/fetch_nl_boundaries.py)
+        "files": {"nl_wijken.geojson": (3352, r"WK\d{4}[0-9A-Z]{2}")},
+        # Published per gemeente (build_nl_geojson.py); everything else is the wijk's own.
+        "municipal": ["unemployment_rate", "job_self_sufficiency", "he_kika", "house_price_change_pct",
+                      "construction_activity", "population_projection_pct", "single_parent_hh_pct",
+                      "crime_index_change_pct", "voter_turnout_pct", "party_diversity_index"],
     },
 }
 

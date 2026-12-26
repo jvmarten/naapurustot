@@ -26,7 +26,7 @@ describe('REGIONS configuration integrity', () => {
       expect(r.labelKey).toBeTruthy();
       expect(r.center).toHaveLength(2);
       // The longitude / latitude range of the region's country.
-      const [w, e, s, n] = { fi: [19, 32, 59, 71], se: [10.5, 24.5, 55, 69.5], no: [4, 32, 57.5, 71.5] }[regionCountry(id)];
+      const [w, e, s, n] = { fi: [19, 32, 59, 71], se: [10.5, 24.5, 55, 69.5], no: [4, 32, 57.5, 71.5], nl: [3.2, 7.4, 50.6, 53.7] }[regionCountry(id)];
       expect(r.center[0]).toBeGreaterThan(w);
       expect(r.center[0]).toBeLessThan(e);
       expect(r.center[1]).toBeGreaterThan(s);
