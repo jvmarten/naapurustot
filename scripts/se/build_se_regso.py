@@ -17,6 +17,7 @@ Where each figure comes from, by how it can be known for a larger area:
   crime, rent, prices and the other      the kommun's or city district's figure, as on a
   municipal figures                      DeSO; the district is the one holding most of the area
   school grades                          the mean of the parts that have a school
+  weather                                read at the larger area's own home point
   walkability                            its standing among Finland's postal areas, the same yardstick
 A part with no value is left out of a weighted mean; with none at all the figure is null.
 
@@ -45,6 +46,7 @@ from build_se_geojson import (  # noqa: E402
     extra_props, history_props, later_props, light_props, load, origin_props, round_coords, scb_props, services, transit_props,
 )
 from regso import regso_members  # noqa: E402
+from weather_props import load_weather, weather_props  # noqa: E402
 
 OUT = ROOT / "public" / "data" / "se_regso.geojson"
 
@@ -115,6 +117,7 @@ def main() -> None:
     extra = {**load("extra_layers.json"), "new_buildings": {"deso": own["new_buildings"]}}
     crime, layers = load("crime_kommun.json"), load("kommun_layers.json")
     election, history = load("election_regso.json"), load("history_regso.json")
+    weather = load_weather()
 
     origin = json.loads((ROOT / "scripts" / "origin.json").read_text())["se"]
 
@@ -158,6 +161,7 @@ def main() -> None:
         props.update(transit_props(transit, r))
         props.update(history_props(history, r))
         props.update(origin_props(origin, r))
+        props.update(weather_props(weather, r))
         features.append({"type": "Feature", "properties": props, "geometry": geom})
 
     add_walkability(features, finnish_areas())

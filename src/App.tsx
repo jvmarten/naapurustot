@@ -2996,7 +2996,7 @@ const App: React.FC = () => {
               <div className="w-32 h-3 rounded-md bg-surface-200 dark:bg-surface-700 animate-pulse" />
               <div className="w-10 h-10 rounded-full bg-surface-200 dark:bg-surface-700 animate-pulse mt-2" />
             </div>
-            <h1 className="text-xl font-display font-bold text-surface-900 dark:text-white">{BRAND.logo[0]}</h1>
+            <h1 className="text-xl font-display font-bold text-surface-900 dark:text-white"><Wordmark /></h1>
             <p className="text-surface-500 dark:text-surface-400 text-sm">{t(cityFilter === 'all' ? 'loading.nationwide' : 'loading.title')}</p>
             {/* LO-2: a stalled fetch never rejects, so no banner ever fires. After the
                 grace period, say so and offer the retry the overlay already had access

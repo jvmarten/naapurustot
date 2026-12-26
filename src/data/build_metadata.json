@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-26T12:30:08.794Z",
-  "source_hash": "5a38709648f783ac",
+  "generated": "2026-12-26T12:49:22.576Z",
+  "source_hash": "b6dee06f3f418231",
   "rows_total": 3018,
   "metrics": {
     "active_plan_count": {
@@ -747,6 +747,14 @@
       "row_count": 3018,
       "coverage_pct": 100
     },
+    "weather_score": {
+      "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+      "vintage": "2021–2025",
+      "granularity": "postal",
+      "is_proxy": false,
+      "row_count": 3015,
+      "coverage_pct": 99.9
+    },
     "youth_ratio_pct": {
       "source": "Tilastokeskus (Paavo)",
       "vintage": 2024,
@@ -1263,6 +1271,14 @@
           "is_proxy": false,
           "row_count": 3363,
           "coverage_pct": 100
+        },
+        "weather_score": {
+          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+          "vintage": "2021–2025",
+          "granularity": "deso",
+          "is_proxy": false,
+          "row_count": 3363,
+          "coverage_pct": 100
         }
       }
     },
@@ -1636,6 +1652,14 @@
           "is_proxy": false,
           "row_count": 1547,
           "coverage_pct": 100
+        },
+        "weather_score": {
+          "source": "MET Norway (NGCD, 1 km) / Copernicus ERA5 (28 km, Open-Meteo)",
+          "vintage": "2021–2025",
+          "granularity": "delomrade",
+          "is_proxy": false,
+          "row_count": 1545,
+          "coverage_pct": 99.9
         }
       }
     },

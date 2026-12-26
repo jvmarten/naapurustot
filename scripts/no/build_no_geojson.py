@@ -42,6 +42,9 @@ from build_se_geojson import (  # noqa: E402
     round_coords, services, simplified_geometry, write_outlines,
 )
 
+sys.path.insert(0, str(HERE.parent))
+from weather_props import load_weather, weather_props  # noqa: E402
+
 OUT = ROOT / "public" / "data" / "no_tracts.geojson"
 REGIONS_TS = ROOT / "src" / "utils" / "regionsNo.ts"
 OUTLINES = HERE / "region_outlines.geojson"
@@ -122,6 +125,7 @@ def main() -> None:
         osm, water, reg = load("osm_no.json")["counts"], load("water_no.json")["values"], load("register_no.json")["counts"]
         air, canopy = load("air_no.json")["values"], load("canopy_no.json")
         light, noise = load("light_no.json")["values"], load("noise_no.json")["values"]
+        weather = load_weather()
 
     def cell(table: str, region: str, key: str):
         return T[table].get(region, {}).get(key)
@@ -266,6 +270,7 @@ def main() -> None:
             props["light_pollution"] = light.get(tract)
             props["noise_pollution"] = noise.get(tract)
             props["noise_floor_db"] = SE_NOISE_LOWEST_ZONE_DB if noise.get(tract) == SE_NOISE_BACKGROUND_DB else None
+            props.update(weather_props(weather, tract))
         features.append({"type": "Feature", "properties": props,
                          "geometry": {"type": geom["type"], "coordinates": round_coords(geom["coordinates"])}})
     if not base:

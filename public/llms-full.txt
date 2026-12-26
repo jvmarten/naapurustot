@@ -252,6 +252,7 @@ data is available. This catalogue is generated from the live layer registry.
 - **EV Charging Stations** — Electric vehicle charging points per square kilometer.
 
 ### Environment
+- **Weather score** — How often the weather is good for being outdoors from April to October (0–100). Warm, dry and sunny days score highest.
 - **Tree Canopy Cover**
 - **Water Proximity**
 - **Light Pollution** — Nighttime radiance (nW/cm²/sr) measured by NASA's VIIRS satellite (Black Marble). Higher means brighter night skies (more light pollution).
@@ -338,6 +339,7 @@ publishers.
 | Ylioppilastutkintolautakunta | School Quality | © YTL (julkinen tilasto) |
 | NASA Black Marble (VIIRS) | Light Pollution | Public domain (NASA) |
 | Helsinki Region Infoshare | Noise Pollution | CC BY 4.0 |
+| MET Norway / Copernicus ERA5 | Weather score | CC BY 4.0 |
 | naapurustot.fi (koostettu) | Planning & Development Activity | — |
 | Säteilyturvakeskus (STUK) | Radon | CC BY 4.0 |
 | Terveyden ja hyvinvoinnin laitos (THL) | Morbidity index | CC BY 4.0 |

@@ -227,7 +227,10 @@ console.log(
 console.log('Writing region_properties.json (all-cities aggregation input)...');
 // Columnar: the 198 key names were 71.4 % of this file when repeated once per
 // record. See scripts/lib/columnar.mjs — 2,088,611 B gz -> 1,005,079 B gz.
-writeFileSync(propertiesOutput, JSON.stringify(encodeColumnar(features.map((f) => f.properties))));
+writeFileSync(propertiesOutput, JSON.stringify(encodeColumnar(
+  // weather_detail is the profile card's alone, which reads the region file.
+  features.map(({ properties: { weather_detail: _, ...p } }) => p),
+)));
 
 // CF-8: a tiny eager search index. The all-Finland landing no longer loads the
 // ~10.6 MB region_properties.json (CF-8 paints from region_aggregates.json), so the
@@ -284,6 +287,8 @@ const EXCLUDED_PROPS = new Set([
   'price_sqm_rowhouse_history', 'property_sales_count_history',
   // Foreign-language estimate time series — trend data, not a coverage metric.
   'foreign_language_history',
+  // The weather card's figures behind weather_score.
+  'weather_detail',
   // The noise layer's display bound for areas no mapped zone reaches, not a metric.
   'noise_floor_db',
 ]);
