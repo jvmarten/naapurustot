@@ -92,6 +92,7 @@ TRAVEL_CENTRE = r"[ ,]+(centralstation|c|resecentrum.*|station|busstation|bussst
 HUB_CLUSTER_M = 500.0  # a hub is the station with the most departures within this
 TARGET_M = 500.0  # platforms within this of a hub station walk to it
 CELL = 250
+WEST, SOUTH = 0.0, 40.0  # a stop west or south of these has a wrong position
 
 to_3006 = Transformer.from_crs("EPSG:4326", "EPSG:3006", always_xy=True).transform
 
@@ -239,7 +240,7 @@ def main() -> None:
     path = gtfs_zip()
     z = zipfile.ZipFile(path)
     feed = next(rows(z, "feed_info.txt"))
-    print(f"GTFS {feed['feed_id']} {feed['feed_version']}, service date {SERVICE_DATE}", file=sys.stderr)
+    print(f"GTFS {feed.get('feed_id', '')} {feed['feed_version']}, service date {SERVICE_DATE}", file=sys.stderr)
 
     stop_rec = {r["stop_id"]: r for r in rows(z, "stops.txt")}
     parsed = CACHE / f"transit_conns_{feed['feed_version']}_{SERVICE_DATE}.pkl"
@@ -257,7 +258,7 @@ def main() -> None:
     sx, sy = to_3006(lonlat[:, 0], lonlat[:, 1])
     # A few stops sit at 0°N 0°E or in the sea off Scotland ("Stockholm, Tallink",
     # "Örebro, Fredsgatan"). They are ridden through but never walked to or from.
-    misplaced = (lonlat[:, 1] < 40) | (lonlat[:, 0] < 0) | ~np.isfinite(sx) | ~np.isfinite(sy)
+    misplaced = (lonlat[:, 1] < SOUTH) | (lonlat[:, 0] < WEST) | ~np.isfinite(sx) | ~np.isfinite(sy)
     sx[misplaced] = np.nan
     sy[misplaced] = np.nan
     print(f"  {len(used)} stops, {int(misplaced.sum())} without a usable position", file=sys.stderr)
@@ -272,7 +273,7 @@ def main() -> None:
     for c in conns:
         if c[5]:
             deps[station_of[c[2]]] += 1
-    stations = [s for s in sorted(deps) if float(stop_rec[s]["stop_lat"]) >= 40 and float(stop_rec[s]["stop_lon"]) >= 0]
+    stations = [s for s in sorted(deps) if float(stop_rec[s]["stop_lat"]) >= SOUTH and float(stop_rec[s]["stop_lon"]) >= WEST]
     st_xy = np.array([to_3006(float(stop_rec[s]["stop_lon"]), float(stop_rec[s]["stop_lat"])) for s in stations])
     tree = STRtree(geoms)
     nearest = tree.nearest(shapely.points(st_xy))

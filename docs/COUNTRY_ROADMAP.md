@@ -1,7 +1,7 @@
 # Country roadmap
 
-Which countries come after Finland, Sweden, Norway and the Netherlands, in what order, and what has been checked.
-Written 2026-12-26. Only the three countries under "Source checks" have been checked; the units
+Which countries come after Finland, Sweden, Norway, the Netherlands and Ireland, in what order, and what has been checked.
+Written 2026-12-26. Only the countries under "Source checks" have been checked; the units
 and counts of the others are from general knowledge and need the same check before any work.
 
 A country ranks high when it publishes good figures below the municipality. Norway is the
@@ -18,9 +18,9 @@ available.
 | 1 | Netherlands | wijk, ~3,400 | **Done 2026-12-26** (`docs/NETHERLANDS_EXPANSION.md`) |
 | 2 | Denmark | parish | **Checked in part: income per kommune only with free data; StatBank was down** |
 | 3 | Estonia | municipality, city district, town: ~127 | **Checked: very coarse; see below** |
-| 4 | United Kingdom | MSOA and equivalents | Three statistics offices |
-| 5 | Ireland | electoral division | Good census, weaker income |
-| 6 | Belgium | statistical sector, probably grouped | Income at a fine level |
+| 4 | United Kingdom | MSOA and equivalents, ~8,000–9,000 | **Next. Check begun; see below** |
+| 5 | Ireland | electoral division | **Done 2026-12-26** (`docs/IRELAND_EXPANSION.md`) |
+| 6 | Belgium | statistical sector, probably grouped | **Check begun: the good data sits behind a bot check** |
 | 7 | France | IRIS and communes | Good income and sale prices; very large |
 | 8 | Spain | census section, probably grouped | Income by section |
 | 9 | Switzerland | municipality | Less within cities |
@@ -40,17 +40,54 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
 
 - **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
   fetched by plain path, so a new region costs none. A new country still costs its registry entry,
-  colour stops and labels. 4,513 bytes of `BUDGET` are free.
+  colour stops and labels. 2,011 bytes of `BUDGET` are free after Ireland, which cost
+  2,502: colour stops, labels and its entry in `data_sources.json`, which ships in the bundle. The next
+  country has to make room first.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.
 - **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
-  Netherlands' 3,352 added about 12,000 (90,294 in all, budget 99,500).
+  Netherlands' 3,352 added about 12,000, Ireland's 3,420 about 10,500 (100,822 in all, budget 111,000).
 - **Area properties: done (2026-12-26).** One file per country (`public/data/region_properties/`).
   A one-country view reads that country's and Finland's; only World reads them all. For a large
   country (UK, France, US), consider area pages for larger areas only.
 
+## The run under way (from 2026-12-26)
+
+The owner asked for the United Kingdom, Ireland and Belgium, one at a time and nothing after
+them. Rules: free data only; skip a country whose income or education has no free data below
+the municipality; page budgets may rise to 10 % over the measured tree; the map JavaScript
+budget may not; Finnish scores must not change.
+
+1. **Groundwork:** done and live (region tables and area properties per country).
+2. **Ireland:** built; live once its commit is in `main` and deployed.
+3. **United Kingdom:** next.
+4. **Belgium:** only if its data can be had without the bot check.
+
 ## Source checks (2026-12-26)
+
+### Ireland: done
+
+`docs/IRELAND_EXPANSION.md`. The CSO's PxStat API answers without a key, and has income,
+education, work and housing per Electoral Division.
+
+### United Kingdom: passes the check so far
+
+- **Income:** ONS disposable income (GDHI) for small areas, 2010–2023, published May 2026: every LSOA in
+  England and Wales, Data Zone in Scotland and Super Output Area in Northern Ireland, one method.
+  Modelled, and a total per area, so it has to be divided by residents.
+- **Education and the rest of the census:** 2021 for England and Wales per MSOA (Nomis, no key), 2021 for
+  Northern Ireland (NISRA zips; the household tables have Super Data Zones, the others are unopened), 2022 for
+  Scotland per output area (one zip).
+- **Units:** MSOA (7,264), Intermediate Zone in Scotland, Super Data Zone in Northern Ireland.
+- **Eurostat may have no recent UK figures** (not looked up), so the index's country level may need
+  another harmonised source.
+
+### Belgium: begun
+
+- Statbel has income, education, residents, tenure and dwellings per statistical sector, but its
+  site answers scripted downloads with a JavaScript bot check, which is not worked around.
+  It needs an official copy elsewhere, or the files downloaded by a person.
 
 ### Netherlands: done
 
@@ -126,5 +163,5 @@ boundary file.
 
 ### What this means for the order
 
-The Netherlands is done. Without paid data Denmark and Estonia are both coarse, so check the
-United Kingdom, Ireland and Belgium before either and go on with the best.
+The Netherlands and Ireland are done. The United Kingdom is next, then Belgium if its files can
+be had. Without paid data Denmark and Estonia are both coarse.

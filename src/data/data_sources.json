@@ -244,6 +244,36 @@
       "name": "OVapi (GTFS Nederland)",
       "url": "https://gtfs.ovapi.nl/",
       "license": "CC0 1.0"
+    },
+    "cso": {
+      "name": "Central Statistics Office (CSO)",
+      "url": "https://data.cso.ie/",
+      "license": "CC BY 4.0"
+    },
+    "garda": {
+      "name": "An Garda Síochána / CSO",
+      "url": "https://data.cso.ie/table/CJA07",
+      "license": "CC BY 4.0"
+    },
+    "housing_ie": {
+      "name": "Department of Housing, Local Government and Heritage",
+      "url": "https://data.gov.ie/",
+      "license": "CC BY 4.0"
+    },
+    "education_ie": {
+      "name": "Department of Education and Youth",
+      "url": "https://data.gov.ie/",
+      "license": "CC BY 4.0"
+    },
+    "nta_ie": {
+      "name": "National Transport Authority",
+      "url": "https://www.transportforireland.ie/transitData/PT_Data.html",
+      "license": "CC BY 4.0"
+    },
+    "epa_ie": {
+      "name": "Environmental Protection Agency (EPA Ireland)",
+      "url": "https://gis.epa.ie/",
+      "license": "CC BY 4.0"
     }
   },
   "metrics": {
@@ -2289,6 +2319,349 @@
           "granularity": "wijk",
           "is_proxy": false,
           "note": "note.nl_noise"
+        }
+      }
+    },
+    "ie": {
+      "metrics": {
+        "he_vakiy": {
+          "source": "CSO (Census 2022, SAP2022T1T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false
+        },
+        "population_density": {
+          "source": "CSO (Census 2022, SAP2022T1T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_population_density"
+        },
+        "elderly_ratio_pct": {
+          "source": "CSO (Census 2022, SAP2022T1T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false
+        },
+        "gender_ratio": {
+          "source": "CSO (Census 2022, SAP2022T1T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false
+        },
+        "foreign_background_pct": {
+          "source": "CSO (Census 2022, SAP2022T2T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_foreign_background"
+        },
+        "foreign_share_pct": {
+          "source": "CSO (Census 2022, SAP2022T2T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "stored": false,
+          "note": "note.ie_foreign_background"
+        },
+        "household_income_eur": {
+          "source": "CSO (Geographical Profiles of Income 2022, GPIIA01)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_income"
+        },
+        "home_value_eur": {
+          "source": "CSO (median price per local electoral area, CRP15)",
+          "publisher": "cso",
+          "vintage": 2024,
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_home_value"
+        },
+        "avg_household_size": {
+          "source": "CSO (Census 2022, SAP2022T5T2ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false
+        },
+        "single_person_hh_pct": {
+          "source": "CSO (Census 2022, SAP2022T5T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_households"
+        },
+        "families_with_children_pct": {
+          "source": "CSO (Census 2022, SAP2022T5T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_households"
+        },
+        "single_parent_hh_pct": {
+          "source": "CSO (Census 2022, SAP2022T5T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_households"
+        },
+        "ownership_rate": {
+          "source": "CSO (Census 2022, SAP2022T6T3ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_tenure"
+        },
+        "rental_rate": {
+          "source": "CSO (Census 2022, SAP2022T6T3ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_tenure"
+        },
+        "detached_house_share": {
+          "source": "CSO (Census 2022, SAP2022T6T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_detached"
+        },
+        "higher_education_rate": {
+          "source": "CSO (Census 2022, SAP2022T10T4ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_education"
+        },
+        "employment_rate": {
+          "source": "CSO (Census 2022, SAP2022T8T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_employment"
+        },
+        "unemployment_rate": {
+          "source": "CSO (Census 2022, SAP2022T8T1ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_unemployment"
+        },
+        "he_kika": {
+          "source": "CSO (administrative data, IPEADS18)",
+          "publisher": "cso",
+          "vintage": 2023,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_avg_age"
+        },
+        "house_price_change_pct": {
+          "source": "CSO (residential property prices per county, HPA02)",
+          "publisher": "cso",
+          "vintage": "2020–2025",
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_price_change"
+        },
+        "avg_construction_year": {
+          "source": "CSO (Census 2022, SAP2022T6T2ED)",
+          "publisher": "cso",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_building_age"
+        },
+        "construction_activity": {
+          "source": "CSO (new dwelling completions per local electoral area, NDA05)",
+          "publisher": "cso",
+          "vintage": "2021–2025",
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_construction"
+        },
+        "population_change_pct": {
+          "source": "CSO (administrative data, IPEADS18)",
+          "publisher": "cso",
+          "vintage": "2020–2023",
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "stored": false,
+          "note": "note.ie_population_change"
+        },
+        "violent_crime_rate": {
+          "source": "An Garda Síochána / CSO (recorded crime per Garda station, CJA07)",
+          "publisher": "garda",
+          "vintage": "2024–2025",
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_violent_crime"
+        },
+        "property_crime_rate": {
+          "source": "An Garda Síochána / CSO (recorded crime per Garda station, CJA07)",
+          "publisher": "garda",
+          "vintage": "2024–2025",
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_property_crime"
+        },
+        "crime_index": {
+          "source": "An Garda Síochána / CSO (recorded crime per Garda station, CJA07)",
+          "publisher": "garda",
+          "vintage": "2024–2025",
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_crime_index"
+        },
+        "traffic_accident_rate": {
+          "source": "CSO / Road Safety Authority (collisions per county, ROA27)",
+          "publisher": "cso",
+          "vintage": "2022–2024",
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_accidents"
+        },
+        "voter_turnout_pct": {
+          "source": "Department of Housing (34th Dáil general election, 2024)",
+          "publisher": "housing_ie",
+          "vintage": 2024,
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_election"
+        },
+        "party_diversity_index": {
+          "source": "Department of Housing (34th Dáil general election, 2024)",
+          "publisher": "housing_ie",
+          "vintage": 2024,
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_election"
+        },
+        "healthcare_density": {
+          "source": "OpenStreetMap (Ireland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "grocery_density": {
+          "source": "OpenStreetMap (Ireland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "restaurant_density": {
+          "source": "OpenStreetMap (Ireland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "cycling_density": {
+          "source": "OpenStreetMap (Ireland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.osm_service_density"
+        },
+        "ev_charging_density": {
+          "source": "OpenStreetMap (Ireland, 2026)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false
+        },
+        "transit_stop_density": {
+          "source": "National Transport Authority (GTFS Ireland, 2026)",
+          "publisher": "nta_ie",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_transit_stops"
+        },
+        "transit_reachability_score": {
+          "source": "National Transport Authority (GTFS Ireland, 2026)",
+          "publisher": "nta_ie",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_transit_reachability"
+        },
+        "school_density": {
+          "source": "Department of Education and Youth (schools, 2026)",
+          "publisher": "education_ie",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_schools"
+        },
+        "air_quality_index": {
+          "source": "FMI SILAM (Eurooppa, PM2.5 + NO2)",
+          "publisher": "fmi",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_air_quality"
+        },
+        "walkability_index": {
+          "source": "OpenStreetMap + Department of Education (koostettu)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": true,
+          "note": "note.ie_walkability"
+        },
+        "water_proximity_m": {
+          "source": "OpenStreetMap (vesistöt) / CSO (small areas and 1 km grid, 2022)",
+          "publisher": "osm",
+          "vintage": 2026,
+          "granularity": "Electoral Division",
+          "is_proxy": false
+        },
+        "tree_canopy_pct": {
+          "source": "Copernicus HRL Tree Cover Density (10 m)",
+          "publisher": "copernicus",
+          "vintage": 2024,
+          "granularity": "Electoral Division",
+          "is_proxy": false
+        },
+        "light_pollution": {
+          "source": "NASA VIIRS Black Marble (VNP46A4 nighttime radiance, 2024 annual composite)",
+          "publisher": "nasa",
+          "vintage": 2024,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_light"
+        },
+        "noise_pollution": {
+          "source": "EPA Ireland (strategic noise maps 2022, roads, Lden)",
+          "publisher": "epa_ie",
+          "vintage": 2022,
+          "granularity": "Electoral Division",
+          "is_proxy": false,
+          "note": "note.ie_noise"
         }
       }
     }

@@ -1,9 +1,9 @@
 {
   "total": {
-    "regions": 265,
-    "topojson_bytes": 29373399,
-    "gzip_bytes": 9431824,
-    "feature_count": 11280
+    "regions": 291,
+    "topojson_bytes": 33998798,
+    "gzip_bytes": 10956758,
+    "feature_count": 14700
   },
   "regions": {
     "aanekoski": {
@@ -50,6 +50,136 @@
       "topojson_bytes": 902754,
       "gzip_bytes": 259664,
       "feature_count": 296
+    },
+    "ie_carlow": {
+      "topojson_bytes": 68793,
+      "gzip_bytes": 24401,
+      "feature_count": 54
+    },
+    "ie_cavan": {
+      "topojson_bytes": 129540,
+      "gzip_bytes": 43935,
+      "feature_count": 89
+    },
+    "ie_clare": {
+      "topojson_bytes": 213095,
+      "gzip_bytes": 70078,
+      "feature_count": 151
+    },
+    "ie_cork": {
+      "topojson_bytes": 530928,
+      "gzip_bytes": 165473,
+      "feature_count": 411
+    },
+    "ie_donegal": {
+      "topojson_bytes": 272141,
+      "gzip_bytes": 89774,
+      "feature_count": 149
+    },
+    "ie_dublin": {
+      "topojson_bytes": 266713,
+      "gzip_bytes": 81698,
+      "feature_count": 322
+    },
+    "ie_galway": {
+      "topojson_bytes": 365635,
+      "gzip_bytes": 118176,
+      "feature_count": 234
+    },
+    "ie_kerry": {
+      "topojson_bytes": 261197,
+      "gzip_bytes": 85518,
+      "feature_count": 164
+    },
+    "ie_kildare": {
+      "topojson_bytes": 113243,
+      "gzip_bytes": 39006,
+      "feature_count": 89
+    },
+    "ie_kilkenny": {
+      "topojson_bytes": 145186,
+      "gzip_bytes": 48541,
+      "feature_count": 113
+    },
+    "ie_laois": {
+      "topojson_bytes": 124465,
+      "gzip_bytes": 42189,
+      "feature_count": 97
+    },
+    "ie_leitrim": {
+      "topojson_bytes": 101553,
+      "gzip_bytes": 34673,
+      "feature_count": 72
+    },
+    "ie_limerick": {
+      "topojson_bytes": 209906,
+      "gzip_bytes": 68433,
+      "feature_count": 172
+    },
+    "ie_longford": {
+      "topojson_bytes": 71135,
+      "gzip_bytes": 25332,
+      "feature_count": 54
+    },
+    "ie_louth": {
+      "topojson_bytes": 65188,
+      "gzip_bytes": 23839,
+      "feature_count": 45
+    },
+    "ie_mayo": {
+      "topojson_bytes": 284282,
+      "gzip_bytes": 94083,
+      "feature_count": 151
+    },
+    "ie_meath": {
+      "topojson_bytes": 134221,
+      "gzip_bytes": 45993,
+      "feature_count": 92
+    },
+    "ie_monaghan": {
+      "topojson_bytes": 102766,
+      "gzip_bytes": 35315,
+      "feature_count": 70
+    },
+    "ie_offaly": {
+      "topojson_bytes": 108184,
+      "gzip_bytes": 36725,
+      "feature_count": 86
+    },
+    "ie_roscommon": {
+      "topojson_bytes": 143680,
+      "gzip_bytes": 47628,
+      "feature_count": 109
+    },
+    "ie_sligo": {
+      "topojson_bytes": 119354,
+      "gzip_bytes": 40698,
+      "feature_count": 80
+    },
+    "ie_tipperary": {
+      "topojson_bytes": 236290,
+      "gzip_bytes": 76938,
+      "feature_count": 175
+    },
+    "ie_waterford": {
+      "topojson_bytes": 153132,
+      "gzip_bytes": 50298,
+      "feature_count": 129
+    },
+    "ie_westmeath": {
+      "topojson_bytes": 129003,
+      "gzip_bytes": 42657,
+      "feature_count": 106
+    },
+    "ie_wexford": {
+      "topojson_bytes": 163864,
+      "gzip_bytes": 54796,
+      "feature_count": 124
+    },
+    "ie_wicklow": {
+      "topojson_bytes": 111905,
+      "gzip_bytes": 38737,
+      "feature_count": 82
     },
     "imatra": {
       "topojson_bytes": 101735,

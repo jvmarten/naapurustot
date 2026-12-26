@@ -329,8 +329,8 @@ const TEXT_NL = {
 };
 
 const STATS_NL = [
-  { prop: 'household_income_eur', label: 'layer.household_income_nl', fmt: 'eur' },
-  { prop: 'home_value_eur', label: 'layer.home_value_nl', fmt: 'eur' },
+  { prop: 'household_income_eur', label: { fi: 'Kotitalouden tulot (vakioitu keskiarvo)', en: 'Household income (standardised mean)', sv: 'Hushållsinkomst (standardiserat medelvärde)' }, fmt: 'eur' },
+  { prop: 'home_value_eur', label: { fi: 'Asunnon verotusarvo', en: 'Assessed home value', sv: 'Bostadens taxeringsvärde' }, fmt: 'eur' },
   { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct' },
   { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct' },
   { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct' },
@@ -381,6 +381,116 @@ const MUNI_TEXT_NL = {
   },
 };
 
+const TEXT_IE = {
+  fi: {
+    title: (r) => `${r} (Irlanti) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (r, n) => `${r}, Irlanti: ${n} tilastoalueen tilastot — väkiluku, tulot, asuntojen hinnat, asuminen ja palvelut. Lähde: CSO.`,
+    lead: (r, n, pop) => `${r} on irlantilainen kreivikunta. naapurustot.fi kattaa sen ${n} tilastoaluetta (Electoral Division), joissa asuu noin ${pop} ihmistä.`,
+    summary: (n, pop) => `${n} aluetta · noin ${pop} asukasta`,
+    country: 'Irlanti',
+    statsHeading: 'Kreivikunnan tunnusluvut',
+    munisHeading: 'Paikallishallintoalueet',
+    areasHeading: 'Alueet',
+    tableCaption: (r) => `${r} — alueet väkiluvun mukaan`,
+    colArea: 'Alue', colCode: 'Aluekoodi', colPop: 'Väkiluku', colIncome: 'Kotitalouden tulot (mediaani)',
+    mapCta: (r) => `Avaa ${r} kartalla`,
+    sources: 'Lähde: Central Statistics Office (CSO), CC BY 4.0. Alueet: väestölaskennan 2022 Electoral Divisionit ja kreivikunnat. Tulo on kotitalouden nettotulo, jota ei ole suhteutettu kotitalouden kokoon. Määritelmät noudattavat CSO:ta, eivätkä kaikki luvut ole suoraan verrattavissa Suomen lukuihin.',
+    footer: 'Tiedot: Central Statistics Office (CSO), An Garda Síochána, EPA Ireland, OpenStreetMap ja muut avoimet julkiset lähteet.',
+    back: '← Kaikki alueet',
+    dirHeading: 'Irlanti',
+    dirLead: (n, pop) => `${n} Irlannin kreivikuntaa, yhteensä noin ${pop} asukasta.`,
+    dirCaption: 'Irlannin kreivikunnat',
+    colRegion: 'Kreivikunta', colAreas: 'Alueita',
+  },
+  en: {
+    title: (r) => `County ${r} (Ireland) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (r, n) => `County ${r}, Ireland: statistics for ${n} areas — population, income, home prices, housing and services. Source: CSO.`,
+    lead: (r, n, pop) => `naapurustot.fi covers the ${n} Electoral Divisions of County ${r}, Ireland, home to about ${pop} people.`,
+    summary: (n, pop) => `${n} areas · about ${pop} residents`,
+    country: 'Ireland',
+    statsHeading: 'The county in figures',
+    munisHeading: 'Local authorities',
+    areasHeading: 'Areas',
+    tableCaption: (r) => `${r} — areas by population`,
+    colArea: 'Area', colCode: 'Area code', colPop: 'Population', colIncome: 'Household income (median)',
+    mapCta: (r) => `Open ${r} on the map`,
+    sources: 'Source: Central Statistics Office (CSO), CC BY 4.0. Areas: Electoral Divisions of Census 2022 and counties. Income is net household income, not adjusted for household size. Definitions follow the CSO, and not all figures compare directly with Finland\'s.',
+    footer: 'Data: Central Statistics Office (CSO), An Garda Síochána, EPA Ireland, OpenStreetMap and other open public sources.',
+    back: '← All areas',
+    dirHeading: 'Ireland',
+    dirLead: (n, pop) => `${n} Irish counties, about ${pop} residents in all.`,
+    dirCaption: 'Irish counties',
+    colRegion: 'County', colAreas: 'Areas',
+  },
+  sv: {
+    title: (r) => `${r} (Irland) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (r, n) => `${r}, Irland: statistik för ${n} områden — folkmängd, inkomst, bostadspriser, boende och service. Källa: CSO.`,
+    lead: (r, n, pop) => `${r} är ett irländskt grevskap. naapurustot.fi täcker dess ${n} statistikområden (Electoral Divisions), där omkring ${pop} personer bor.`,
+    summary: (n, pop) => `${n} områden · omkring ${pop} invånare`,
+    country: 'Irland',
+    statsHeading: 'Grevskapet i siffror',
+    munisHeading: 'Lokalförvaltningar',
+    areasHeading: 'Områden',
+    tableCaption: (r) => `${r} — områden efter folkmängd`,
+    colArea: 'Område', colCode: 'Områdeskod', colPop: 'Folkmängd', colIncome: 'Hushållsinkomst (median)',
+    mapCta: (r) => `Öppna ${r} på kartan`,
+    sources: 'Källa: Central Statistics Office (CSO), CC BY 4.0. Områden: Electoral Divisions i folkräkningen 2022 och grevskap. Inkomsten är hushållets nettoinkomst, inte justerad för hushållets storlek. Definitionerna följer CSO, och alla siffror är inte direkt jämförbara med Finlands.',
+    footer: 'Data: Central Statistics Office (CSO), An Garda Síochána, EPA Ireland, OpenStreetMap och andra öppna offentliga källor.',
+    back: '← Alla områden',
+    dirHeading: 'Irland',
+    dirLead: (n, pop) => `${n} irländska grevskap, sammanlagt omkring ${pop} invånare.`,
+    dirCaption: 'Irländska grevskap',
+    colRegion: 'Grevskap', colAreas: 'Områden',
+  },
+};
+
+const STATS_IE = [
+  { prop: 'household_income_eur', label: { fi: 'Kotitalouden tulot (mediaani)', en: 'Household income (median)', sv: 'Hushållsinkomst (median)' }, fmt: 'eur' },
+  { prop: 'home_value_eur', label: { fi: 'Myytyjen asuntojen mediaanihinta', en: 'Median price of homes sold', sv: 'Medianpris på sålda bostäder' }, fmt: 'eur' },
+  { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct' },
+  { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct' },
+  { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct' },
+  { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct' },
+  { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct' },
+  { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct' },
+];
+
+/** What the CSO publishes per county and the local authority's areas all share. */
+const MUNI_STATS_IE = [
+  { prop: 'house_price_change_pct', label: 'layer.property_price_change', fmt: 'signed' },
+  { prop: 'traffic_accident_rate', label: 'layer.traffic_accidents', fmt: 'dec1' },
+];
+
+const MUNI_TEXT_IE = {
+  fi: {
+    title: (m) => `${m} (Irlanti) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (m, n) => `${m}, Irlanti: ${n} tilastoalueen tilastot — väkiluku, tulot, asuminen ja palvelut. Lähde: CSO.`,
+    lead: (m, r, n, pop) => `${m} on irlantilainen paikallishallintoalue kreivikunnassa ${r}. naapurustot.fi kattaa sen ${n} tilastoaluetta, joissa asuu noin ${pop} ihmistä.`,
+    statsHeading: 'Tunnusluvut',
+    statsNote: 'Kreivikunnan luvut (CSO), samat jotka kartta näyttää sen jokaiselle alueelle.',
+    regionLabel: 'Kreivikunta',
+    tableCaption: (m) => `${m} — alueet väkiluvun mukaan`,
+  },
+  en: {
+    title: (m) => `${m} (Ireland) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (m, n) => `${m}, Ireland: statistics for ${n} areas — population, income, housing and services. Source: CSO.`,
+    lead: (m, r, n, pop) => `${m} is an Irish local authority area in County ${r}. naapurustot.fi covers its ${n} Electoral Divisions, home to about ${pop} people.`,
+    statsHeading: 'Key figures',
+    statsNote: 'The county\'s figures (CSO), the same the map shows for each of its areas.',
+    regionLabel: 'County',
+    tableCaption: (m) => `${m} — areas by population`,
+  },
+  sv: {
+    title: (m) => `${m} (Irland) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (m, n) => `${m}, Irland: statistik för ${n} områden — folkmängd, inkomst, boende och service. Källa: CSO.`,
+    lead: (m, r, n, pop) => `${m} är en irländsk lokalförvaltning i grevskapet ${r}. naapurustot.fi täcker dess ${n} statistikområden, där omkring ${pop} personer bor.`,
+    statsHeading: 'Nyckeltal',
+    statsNote: 'Grevskapets siffror (CSO), samma som kartan visar för vart och ett av dess områden.',
+    regionLabel: 'Grevskap',
+    tableCaption: (m) => `${m} — områden efter folkmängd`,
+  },
+};
+
 /** One entry per country other than Finland. `income` is the area table's last column, in `unit` (kronor unless said). */
 const HUBS = {
   se: {
@@ -397,6 +507,11 @@ const HUBS = {
     text: TEXT_NL, muniText: MUNI_TEXT_NL, stats: STATS_NL, muniStats: MUNI_STATS_NL,
     income: 'household_income_eur', unit: '€', iso: 'NL', sort: 'nl',
     rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0, and other public sources',
+  },
+  ie: {
+    text: TEXT_IE, muniText: MUNI_TEXT_IE, stats: STATS_IE, muniStats: MUNI_STATS_IE,
+    income: 'household_income_eur', unit: '€', iso: 'IE', sort: 'en',
+    rights: 'Data: Central Statistics Office (CSO), CC BY 4.0, and other public sources',
   },
 };
 const hubOf = (regionId) => HUBS[regionCountry(regionId)];
@@ -513,7 +628,7 @@ export function buildCountryMunicipalityHub(muni, lang, h) {
   const M = hub.muniText[lang];
   const regionName = getRegionName(muni.regionId, lang);
   const alternates = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [l, h.muniUrl(muni.slug, l)]));
-  const label = (k) => LOCALES[lang]?.[k] || LOCALES.fi[k] || k;
+  const label = (k) => (typeof k === 'object' ? k[lang] : LOCALES[lang]?.[k] || LOCALES.fi[k] || k);
   const num = (v, d) => Number(v).toLocaleString(LOCALE_TAG[lang], { minimumFractionDigits: d, maximumFractionDigits: d });
   const fmt = (v, f) => {
     switch (f) {
@@ -605,7 +720,7 @@ export function buildCountryRegionHub(region, lang, h) {
   const T = hub.text[lang];
   const name = getRegionName(region.id, lang);
   const alternates = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [l, h.cityUrl(region.id, l)]));
-  const label = (k) => LOCALES[lang]?.[k] || LOCALES.fi[k] || k;
+  const label = (k) => (typeof k === 'object' ? k[lang] : LOCALES[lang]?.[k] || LOCALES.fi[k] || k);
   const num = (v, d) => Number(v).toLocaleString(LOCALE_TAG[lang], { minimumFractionDigits: d, maximumFractionDigits: d });
   const fmt = (v, f) => (v == null || !Number.isFinite(Number(v)) ? null : f === 'sek' ? `${fmtNum(v, lang)} kr` : f === 'krm2' ? `${fmtNum(v, lang)} kr/m²` : f === 'eur' ? `${fmtNum(v, lang)} €` : `${num(v, 1)} %`);
 

@@ -1,0 +1,189 @@
+[
+ {
+  "authorities": [
+   "01"
+  ],
+  "id": "ie_carlow",
+  "name": "Carlow"
+ },
+ {
+  "authorities": [
+   "32"
+  ],
+  "id": "ie_cavan",
+  "name": "Cavan"
+ },
+ {
+  "authorities": [
+   "16"
+  ],
+  "id": "ie_clare",
+  "name": "Clare"
+ },
+ {
+  "authorities": [
+   "17",
+   "18"
+  ],
+  "id": "ie_cork",
+  "name": "Cork"
+ },
+ {
+  "authorities": [
+   "33"
+  ],
+  "id": "ie_donegal",
+  "name": "Donegal"
+ },
+ {
+  "authorities": [
+   "02",
+   "03",
+   "04",
+   "05"
+  ],
+  "id": "ie_dublin",
+  "name": "Dublin"
+ },
+ {
+  "authorities": [
+   "26",
+   "27"
+  ],
+  "id": "ie_galway",
+  "name": "Galway"
+ },
+ {
+  "authorities": [
+   "19"
+  ],
+  "id": "ie_kerry",
+  "name": "Kerry"
+ },
+ {
+  "authorities": [
+   "06"
+  ],
+  "id": "ie_kildare",
+  "name": "Kildare"
+ },
+ {
+  "authorities": [
+   "07"
+  ],
+  "id": "ie_kilkenny",
+  "name": "Kilkenny"
+ },
+ {
+  "authorities": [
+   "08"
+  ],
+  "id": "ie_laois",
+  "name": "Laois"
+ },
+ {
+  "authorities": [
+   "28"
+  ],
+  "id": "ie_leitrim",
+  "name": "Leitrim"
+ },
+ {
+  "authorities": [
+   "20"
+  ],
+  "id": "ie_limerick",
+  "name": "Limerick"
+ },
+ {
+  "authorities": [
+   "09"
+  ],
+  "id": "ie_longford",
+  "name": "Longford"
+ },
+ {
+  "authorities": [
+   "10"
+  ],
+  "id": "ie_louth",
+  "name": "Louth"
+ },
+ {
+  "authorities": [
+   "29"
+  ],
+  "id": "ie_mayo",
+  "name": "Mayo"
+ },
+ {
+  "authorities": [
+   "11"
+  ],
+  "id": "ie_meath",
+  "name": "Meath"
+ },
+ {
+  "authorities": [
+   "34"
+  ],
+  "id": "ie_monaghan",
+  "name": "Monaghan"
+ },
+ {
+  "authorities": [
+   "12"
+  ],
+  "id": "ie_offaly",
+  "name": "Offaly"
+ },
+ {
+  "authorities": [
+   "30"
+  ],
+  "id": "ie_roscommon",
+  "name": "Roscommon"
+ },
+ {
+  "authorities": [
+   "31"
+  ],
+  "id": "ie_sligo",
+  "name": "Sligo"
+ },
+ {
+  "authorities": [
+   "22"
+  ],
+  "id": "ie_tipperary",
+  "name": "Tipperary"
+ },
+ {
+  "authorities": [
+   "24"
+  ],
+  "id": "ie_waterford",
+  "name": "Waterford"
+ },
+ {
+  "authorities": [
+   "13"
+  ],
+  "id": "ie_westmeath",
+  "name": "Westmeath"
+ },
+ {
+  "authorities": [
+   "14"
+  ],
+  "id": "ie_wexford",
+  "name": "Wexford"
+ },
+ {
+  "authorities": [
+   "15"
+  ],
+  "id": "ie_wicklow",
+  "name": "Wicklow"
+ }
+]

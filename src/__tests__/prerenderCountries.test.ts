@@ -112,3 +112,22 @@ describe('Dutch profile pages', () => {
     expect(html).not.toMatch(/1,931|SCB|SSB|Norw|Swed| kr\b/);
   });
 });
+
+describe('Irish profile pages', () => {
+  const irish = {
+    properties: {
+      pno: 'ED268145', nimi: 'Rathmines East A', namn: 'Rathmines East A', municipality: 'Dublin City', city: 'ie_dublin',
+      lat: 53.32, lon: -6.26, he_vakiy: 5200, household_income_eur: 61300, elderly_ratio_pct: 11.8, avg_construction_year: 1948,
+    },
+  };
+
+  it('attribute the CSO, place the area in Ireland and call the income a median', () => {
+    const html: string = generateCountryPage(irish, 'en', ctx);
+    expect(() => assertHeadIntegrity(html, { context: 'ie', expectProfilePayload: true })).not.toThrow();
+    expect(html).toContain('Data: Central Statistics Office (CSO), CC BY 4.0');
+    expect(html).toContain('"addressCountry":"IE"');
+    expect(html).toContain('Household income (median)');
+    expect(html).toContain('61,300 €');
+    expect(html).not.toMatch(/CBS|SCB|SSB|Netherlands| kr\b/);
+  });
+});

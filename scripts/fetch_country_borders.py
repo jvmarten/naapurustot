@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "data" / "country_borders.geojson"
 URL = "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_boundary_lines_land.zip"
 LAYER = "ne_10m_admin_0_boundary_lines_land"
-COUNTRIES = {"FIN", "SWE", "NOR", "NLD"}
+COUNTRIES = {"FIN", "SWE", "NOR", "NLD", "IRL"}
 DECIMALS = 4  # ~10 m; the lines are drawn below zoom 5, where a pixel is ~5 km
 
 

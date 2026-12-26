@@ -23,7 +23,7 @@ import { BRAND, DEFAULT_VIEW } from '../utils/site';
 
 // Bounds a URL-carried position must fall inside: the covered countries,
 // generously.
-const MAP_LNG_MIN = 3, MAP_LNG_MAX = 33, MAP_LAT_MIN = 50, MAP_LAT_MAX = 72;
+const MAP_LNG_MIN = -11, MAP_LNG_MAX = 33, MAP_LAT_MIN = 50, MAP_LAT_MAX = 72;
 
 /**
  * IN-3: share-URL schema version.

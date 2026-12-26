@@ -8,12 +8,14 @@ import { regionRows, type RegionRow } from './regionTables.ts';
 import { SE_REGION_ROWS } from './regionsSe.ts';
 import { NO_REGION_ROWS } from './regionsNo.ts';
 import { NL_REGION_ROWS } from './regionsNl.ts';
+import { IE_REGION_ROWS } from './regionsIe.ts';
 
 /** In the registry's order (countries.ts). */
 export const REGION_TABLES: Record<Exclude<CountryId, 'fi'>, readonly RegionRow[]> = {
   se: SE_REGION_ROWS,
   no: NO_REGION_ROWS,
   nl: NL_REGION_ROWS,
+  ie: IE_REGION_ROWS,
 };
 
 if (!regionRows.length) regionRows.push(...Object.values(REGION_TABLES).flat());

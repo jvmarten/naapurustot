@@ -38,13 +38,13 @@ country's units (`scripts/lib/shared-ranges.mjs`, written to `national_ranges.js
 The converted ranges feed the index only. Never write a balanced figure to a measured key or show
 it as an area's income or crime rate.
 
-| Factor (weight) | Eurostat table | FI | SE | NO | NL |
-|---|---|---|---|---|---|
-| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 |
-| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 |
-| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 |
-| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 |
-| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 |
+| Factor (weight) | Eurostat table | FI | SE | NO | NL | IE |
+|---|---|---|---|---|---|---|
+| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 | 25,449 |
+| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 | 4.2 |
+| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 | 58.7 |
+| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 | 31.7 |
+| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 | 0.25 |
 
 `python scripts/fetch_eurostat.py` (network, no key; NOT in `build:data`) refreshes
 `scripts/eurostat_levels.json`. A new country needs its column there and its list in
@@ -52,8 +52,8 @@ it as an area's income or crime rate.
 
 ## Result
 
-Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, the Netherlands 67.3,
-Norway 69.9.
+Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, Ireland 66.6, the
+Netherlands 67.3, Norway 69.9.
 
 ## Known weaknesses
 
@@ -61,6 +61,8 @@ Norway 69.9.
   (hence three years) and are not everyday violence. Eurostat's survey of crime in one's area
   (`ilc_mddw06`) ranks Sweden and Finland differently from round to round, and police-recorded
   offences are not comparable. Without this level Norway would average about six points less.
+  Ireland's figure is about a third of the homicides its police record, so Ireland scores some
+  1.7 points too high.
 - **Norway tops out on income.** Its incomes lie so far above Finland's that 72 % of Norwegians
   live in areas with full income points. A wider range would change Finnish scores. The
   own-country comparison still tells those areas apart.

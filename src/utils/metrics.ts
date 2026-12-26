@@ -440,6 +440,7 @@ const FOREIGN_SHARE_SOURCE: Partial<Record<CountryId, keyof NeighborhoodProperti
   se: 'foreign_background_pct',
   no: 'foreign_background_pct',
   nl: 'foreign_background_pct',
+  ie: 'foreign_background_pct',
 };
 
 export function computeQuickWinMetrics(features: GeoJSON.Feature[]): void {
@@ -1130,7 +1131,7 @@ export function computeMetroAverages(features: GeoJSON.Feature[]): Record<string
       };
       seAdd('unemployment_rate', p.se_unemp, p.se_lf);
       // Finland's and Sweden's is one definition (20–64), so a mixed selection pools them.
-      // Norway's covers ages 20–66, the Netherlands' 15–74: each stays its own.
+      // Norway's covers ages 20–66, the Netherlands' 15–74, Ireland's 15 and over: each stays its own.
       if (p.se_emp != null && p.se_pop2064 != null && p.se_pop2064 > 0) {
         totalEmployed2064 += p.se_emp;
         totalPop2064 += p.se_pop2064;
