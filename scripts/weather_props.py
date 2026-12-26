@@ -1,5 +1,5 @@
 """The weather figures an area's record carries, from scripts/weather.json (fetch_weather.py).
-One place for them, because four build inputs in three pipelines hold the same two keys."""
+One place for them, because five build inputs in four pipelines hold the same two keys."""
 from __future__ import annotations
 
 import json

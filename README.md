@@ -176,7 +176,7 @@ All map data is produced by the Python pipeline in `scripts/` and baked into sta
 | Helsinki Region Travel Time Matrix (Zenodo) | Transit reachability (Helsinki; regression-based proxy elsewhere) | CC BY 4.0 |
 | [HSY](https://www.hsy.fi/) / FMI ENFUSER + SILAM | Air quality (station + grid, nationwide model fill), tree canopy LiDAR (Helsinki) | CC BY 4.0 |
 | Copernicus HRL | Tree canopy outside Helsinki | free |
-| [MET Norway](https://thredds.met.no/thredds/catalog/ngcd/catalog.html) (NGCD) / Copernicus ERA5 via [Open-Meteo](https://open-meteo.com/) | Weather score: daily high and rain (1 km), sunshine (28 km), Finland, Sweden and Norway | CC BY 4.0 |
+| [ECMWF](https://www.ecmwf.int/en/forecasts/datasets/open-data) (IFS, 9 km) via [Open-Meteo](https://open-meteo.com/) | Weather score: daily high, rain and sunshine, every country | CC BY 4.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/) (Overpass) | Restaurants, groceries, healthcare, cycling, EV charging, green space, water proximity | ODbL |
 | [Opintopolku](https://opintopolku.fi/) / Varda (Opetushallitus) | Schools (comprehensive + upper secondary) and daycare centres, from the national registers | Open API |
 | [Ryhti](https://www.syke.fi/ryhti) (SYKE) | Building addresses — locates register schools and daycares | CC BY 4.0 |
