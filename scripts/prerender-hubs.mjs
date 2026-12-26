@@ -39,6 +39,7 @@ import {
   computeQualityIndices, getDefaultWeights, getPersonaWeights, factorProperties, getFactorDimension,
   QUALITY_DIMENSIONS, QUALITY_FACTORS, QUALITY_PERSONAS,
 } from '../src/utils/qualityIndex.ts';
+import { buildRegionOverview, scoreFifths, OVERVIEW_STYLE, OVERVIEW_TEXT } from './region-overview.mjs';
 import { rankHeading, RANK_BASIS, SCORE_TEXT } from './best-areas-text.mjs';
 import { computeChangeMetrics, computeQuickWinMetrics } from '../src/utils/metrics.ts';
 import { loadCountryRanges } from './lib/countryRanges.mjs';
@@ -364,7 +365,7 @@ function emitRegionCard(region, regionName, lang) {
   return `${HOME_ORIGIN}/og/region-${region.id}-${lang}.${hash}.png`;
 }
 
-function htmlPage({ lang, title, description, canonical, alternates, jsonLd, body, ogImage, expectFaq, footer: footerOverride, rights }) {
+function htmlPage({ lang, title, description, canonical, alternates, jsonLd, body, ogImage, expectFaq, footer: footerOverride, rights, style = '' }) {
   // CF-11: per-page social card (PNG) when provided, else the shared static image.
   const ogImg = ogImage || `${HOME_ORIGIN}/og-image.png`;
   const langLinks = LANGS.map((l) => {
@@ -432,7 +433,7 @@ ${altLinks}
 ${localeAlts}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="${ogImg}" />
-    <style>${STYLE}</style>
+    <style>${STYLE}${style}</style>
 ${jsonLd}
   </head>
   <body>
@@ -1742,6 +1743,33 @@ ${buildCiteSection(lang, T.dirTitle, alternates[lang])}`;
 }
 
 // --- Region hub page ---
+// Finland's regions alone: the overview ranks a region among them.
+const REGION_AGGREGATES = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'region_aggregates.json'), 'utf-8'));
+const OVERVIEW_CONTEXT = {
+  aggregates: Object.fromEntries(Object.entries(REGION_AGGREGATES.regions).filter(([id]) => regionCountry(id) === 'fi')),
+  national: REGION_AGGREGATES.national,
+  registry: REGISTRY.metrics,
+  minPopulation: MIN_RANKED_POPULATION,
+  cuts: scoreFifths(geojson.features),
+};
+const OVERVIEW_HELPERS = {
+  escapeHtml, fmtNum, fmtDec, fmtFineDensity, muniName, regionName: getRegionName, text: TEXT,
+  areaName: (f, lang) => getDisplayName(f.properties, lang),
+  areaHref: (f, lang) => `${AREA_PREFIX[lang]}/${toSlug(f.properties.pno, f.properties.nimi)}/`,
+  muniHref: (m, lang) => muniPath(m.slug, lang),
+};
+function buildOverview(region, lang) {
+  const metric = region.rankings.find((m) => m.slug === 'value');
+  return buildRegionOverview(region, lang, OVERVIEW_HELPERS, {
+    ...OVERVIEW_CONTEXT,
+    municipalities: muniByRegion.get(region.id),
+    value: metric && {
+      features: rankFeatures(region.features, metric, 3),
+      href: (l) => rankPath(metric.slug, { kind: 'region', id: region.id }, l),
+    },
+  });
+}
+
 function buildCityHub(region, lang) {
   const T = TEXT[lang];
   const regionName = getRegionName(region.id, lang);
@@ -1767,7 +1795,9 @@ function buildCityHub(region, lang) {
     return `        <tr><td><a href="${href}">${name}</a></td>` +
       `<td>${escapeHtml(p.pno)}</td>` +
       `<td class="num">${pop}</td>` +
-      `<td class="num">${income}</td></tr>`;
+      `<td class="num">${income}</td>` +
+      `<td class="num">${typeof p.quality_index === 'number' ? fmtDec(p.quality_index, lang, 1) : T.missing}</td>` +
+      `<td class="num">${typeof p.property_price_sqm === 'number' ? `${fmtNum(p.property_price_sqm, lang)} €` : T.missing}</td></tr>`;
   }).join('\n');
 
   const regionEsc = escapeHtml(regionName);
@@ -1776,15 +1806,15 @@ function buildCityHub(region, lang) {
       <p class="lead">${escapeHtml(T.cityIntro(regionName, region.count, fmtNum(region.totalPop, lang)))}</p>
       <p class="summary"><span>${escapeHtml(T.citySummary(fmtNum(region.count, lang), fmtNum(region.totalPop, lang)))}</span></p>
       <p><a class="cta" href="/?city=${escapeHtml(region.id)}">${escapeHtml(T.cityMapCta(regionName))}</a></p>
+${buildOverview(region, lang)}
       <h2>${escapeHtml(T.cityAreasHeading)}</h2>
-      <table>
+      <div class="scroll"><table>
         <caption>${escapeHtml(T.cityTableCaption(regionName))}</caption>
-        <thead><tr><th scope="col">${escapeHtml(T.colArea)}</th><th scope="col">${escapeHtml(T.colPostal)}</th><th scope="col" class="num">${escapeHtml(T.colPopulation)}</th><th scope="col" class="num">${escapeHtml(T.colIncome)}</th></tr></thead>
+        <thead><tr><th scope="col">${escapeHtml(T.colArea)}</th><th scope="col">${escapeHtml(T.colPostal)}</th><th scope="col" class="num">${escapeHtml(T.colPopulation)}</th><th scope="col" class="num">${escapeHtml(T.colIncome)}</th><th scope="col" class="num">${escapeHtml(OVERVIEW_TEXT[lang].colQuality)}</th><th scope="col" class="num">${escapeHtml(OVERVIEW_TEXT[lang].colPrice)}</th></tr></thead>
         <tbody>
 ${rows}
         </tbody>
-      </table>
-${buildMunicipalitiesNav(region, lang)}
+      </table></div>
 ${buildRegionBestNav(region, lang)}
 ${buildBestAreasNav({ kind: 'region', id: region.id, rankings: region.rankings }, lang)}
 ${buildCompareNav(region, lang)}
@@ -1834,6 +1864,7 @@ ${buildCiteSection(lang, T.cityTitle(regionName), alternates[lang])}
     jsonLd,
     body,
     ogImage: emitRegionCard(region, regionName, lang),
+    style: OVERVIEW_STYLE,
   });
 }
 
@@ -1850,7 +1881,6 @@ const MUNI_TEXT = {
     tableCaption: (m) => `${m} — postinumeroalueet`,
     mapCta: (m) => `Avaa ${m} kartalla`,
     regionLabel: 'Seutukunta',
-    regionMunisHeading: 'Kunnat tällä seutukunnalla',
   },
   en: {
     title: (m) => `${m} — neighbourhoods, postal codes & statistics | naapurustot.fi`,
@@ -1862,7 +1892,6 @@ const MUNI_TEXT = {
     tableCaption: (m) => `${m} — postal code areas`,
     mapCta: (m) => `Open ${m} on the map`,
     regionLabel: 'Sub-region',
-    regionMunisHeading: 'Municipalities in this sub-region',
   },
   sv: {
     title: (m) => `${m} — bostadsområden, postnummer & statistik | naapurustot.fi`,
@@ -1874,7 +1903,6 @@ const MUNI_TEXT = {
     tableCaption: (m) => `${m} — postnummerområden`,
     mapCta: (m) => `Öppna ${m} på kartan`,
     regionLabel: 'Region',
-    regionMunisHeading: 'Kommuner i denna region',
   },
 };
 
@@ -1963,19 +1991,6 @@ ${buildCiteSection(lang, M.title(muniLabel), alternates[lang])}
     jsonLd,
     body,
   });
-}
-
-/** "Municipalities in this sub-region" link list for a multi-municipality region hub. */
-function buildMunicipalitiesNav(region, lang) {
-  const list = muniByRegion.get(region.id);
-  if (!list || list.length === 0) return '';
-  const M = MUNI_TEXT[lang];
-  const items = [...list]
-    .sort((a, b) => a.name.localeCompare(b.name, 'fi'))
-    .map((m) => `<li><a href="${MUNI_PREFIX[lang]}/${escapeHtml(m.slug)}/">${escapeHtml(muniName(m.name, lang))}</a></li>`)
-    .join('');
-  return `      <h2>${escapeHtml(M.regionMunisHeading)}</h2>
-      <ul class="muni-nav">${items}</ul>`;
 }
 
 // --- CF-10: localized EN/SV landing pages ---------------------------------

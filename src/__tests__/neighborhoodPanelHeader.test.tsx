@@ -53,6 +53,7 @@ describe('NeighborhoodPanel header', () => {
     expect(screen.queryByText(t('export.csv'))).toBeNull();
     // The explore button lives in the header, beside the name, not in a section.
     expect(desktop().getByText(t('panel.explore_postal_codes'))).toBeInTheDocument();
+    expect(desktop().getByText(t('panel.region_overview')).getAttribute('href')).toMatch(/^https:\/\/naapurustot\.fi\/en\/city\/[a-z_]+\/$/);
 
     fireEvent.click(desktop().getByTitle(t('panel.more_actions')));
     expect(desktop().getByText(t('export.csv'))).toBeInTheDocument();
