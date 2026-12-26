@@ -30,6 +30,7 @@ npm run quiz:review    # Which daily quiz questions were too easy or too hard (n
 - `docs/QUALITY_INDEX.md` — quality index methodology and weights
 - `docs/FEATURE_ROADMAP.md` — feature history and planning
 - `docs/COUNTRY_ROADMAP.md` — which countries come next, in what order, and which sources have been checked
+- `docs/CROSS_COUNTRY_SCORE.md` — plan for one score that compares areas between countries; why today's index cannot
 - `docs/TWO_DOMAINS.md` — naapurustot.fi is Finland, kindofplace.com every country; both in every language, English on kindofplace.com without `/en/` and Finnish there under `/fi/`. In the app a page's address comes from `PATHS` / `pageUrl`, the site's own from `SITE_ORIGIN`, its name from `BRAND`, and `HOME_ONLY` says the map stops at Finland (`src/utils/site.ts`); never literals. Generators write naapurustot.fi's addresses for every country; `scripts/split_sites.mjs` ends `build:pages` by making the two sites out of one `dist/`
 - `docs/SERVER_MIGRATION.md` — DigitalOcean → Hetzner backend migration runbook, written to be run by Claude on the new server
 
