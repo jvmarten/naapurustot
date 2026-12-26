@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { decodeColumnar } from '../utils/columnar';
 // @ts-expect-error — plain .mjs build helper with no type declarations
 import { encodeColumnar, decodeColumnar as decodeNode, COLUMNAR_FORMAT } from '../../scripts/lib/columnar.mjs';
-import regionProperties from '../data/region_properties.json';
+import { AREA_FILES, areasOf } from './allAreas';
+import { areaCountry, type CountryId } from '../utils/countries';
 
 /**
  * region_properties.json ships column-major: the 198 key names are stored once
@@ -59,15 +60,16 @@ describe('columnar codec', () => {
     expect(() => decodeNode(null)).toThrow(TypeError);
   });
 
-  it('the committed artifact is in the expected format and decodes to 3,018 Finnish, 3,363 Swedish, 1,547 Norwegian and 3,352 Dutch areas', () => {
-    const payload = regionProperties as unknown as { format: string; keys: string[]; cols: unknown[][] };
-    expect(payload.format).toBe(COLUMNAR_FORMAT);
-    expect(payload.keys).toContain('pno');
-    const decoded = decodeColumnar<Record<string, unknown>>(payload);
-    expect(decoded).toHaveLength(3018 + 3363 + 1547 + 3352);
-    expect(decoded.filter((r) => /^\d{5}$/.test(String(r.pno)))).toHaveLength(3018);
-    expect(String(decoded[0].pno)).toMatch(/^\d{5}$/);
-    // Every record must carry every key — that is what makes the column layout safe.
-    expect(Object.keys(decoded[0])).toHaveLength(payload.keys.length);
+  it('the committed files are in the expected format and hold each country\'s areas', () => {
+    const counts = { fi: 3018, se: 3363, no: 1547, nl: 3352 };
+    for (const [country, payload] of Object.entries(AREA_FILES) as [CountryId, (typeof AREA_FILES)['fi']][]) {
+      expect(payload.format).toBe(COLUMNAR_FORMAT);
+      expect(payload.keys).toContain('pno');
+      const decoded = areasOf(country);
+      expect(decoded, country).toHaveLength(counts[country]);
+      expect(decoded.every((r) => areaCountry(String(r.pno)) === country), country).toBe(true);
+      // Every record must carry every key — that is what makes the column layout safe.
+      expect(Object.keys(decoded[0])).toHaveLength(payload.keys.length);
+    }
   });
 });

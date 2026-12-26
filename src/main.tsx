@@ -10,6 +10,7 @@ import { installPointerKindTracking } from './utils/pointerKind';
 import { isInjectedPageScriptError, isInjectedScriptSyntaxError } from './utils/sentryFilters';
 import { detectBrowserLang, getLang, setLang, loadFiExtra, loadFiDetail } from './utils/i18n';
 import { HOME_ONLY, PATHS, ROOT_LANG, beyondHome } from './utils/site';
+import { loadRegionTables } from './utils/regionTables';
 import { Wordmark } from './components/Wordmark';
 import './index.css';
 
@@ -47,8 +48,9 @@ installPointerKindTracking();
 // off a waterfall by a build-time modulepreload for the App + maplibre chunks (see the
 // injectHomePreloads plugin in vite.config.ts), which prerender.mjs then strips from the
 // profile pages that don't need them.
+// The other countries' region tables come first: regions.ts reads them as it is evaluated.
 // eslint-disable-next-line react-refresh/only-export-components
-const App = lazy(() => import('./App').then(async (m) => {
+const App = lazy(() => loadRegionTables().then(() => import('./App')).then(async (m) => {
   // The names of Sweden's regions are in the detail file, and naapurustot.fi shows none.
   if (!HOME_ONLY && getLang() === 'fi') await loadFiDetail();
   return m;
@@ -61,7 +63,7 @@ const App = lazy(() => import('./App').then(async (m) => {
 // in flight since startup — rather than painting them in a moment later.
 // eslint-disable-next-line react-refresh/only-export-components
 const NeighborhoodProfilePage = lazy(() =>
-  Promise.all([import('./pages/NeighborhoodProfilePage'), loadFiDetail()]).then(([m]) => ({ default: m.NeighborhoodProfilePage })));
+  Promise.all([loadRegionTables().then(() => import('./pages/NeighborhoodProfilePage')), loadFiDetail()]).then(([m]) => ({ default: m.NeighborhoodProfilePage })));
 // eslint-disable-next-line react-refresh/only-export-components
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then(m => ({ default: m.NotFoundPage })));
 // CF-9: prerendered public data-sources & methodology page (FI/EN/SV).

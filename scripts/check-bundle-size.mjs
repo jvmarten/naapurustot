@@ -225,6 +225,9 @@ import { join } from 'node:path';
 // Sweden's same step cost 8,288. Norwegian area data stays out of JS.)
 // → 360700 B (2026-12-26: one quality scale for every country and the own-country
 // comparison: a second set of ranges per country, the three-way switch, its strings).
+// (2026-12-26, budget unchanged: the other countries' region tables left the bundle for
+// public/data/region_tables/, fetched before the map starts (src/utils/regionTables.ts).
+// Measured 360,334 → 356,078.)
 const BUDGET = 360_700;
 const ASSETS_DIR = 'dist/assets';
 

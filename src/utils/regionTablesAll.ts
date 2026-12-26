@@ -1,0 +1,19 @@
+/**
+ * Every country's region table, for code that runs without a server: import this before
+ * regions.ts in tests and build scripts. Never import it from the app, which fetches the
+ * tables (regionTables.ts).
+ */
+import type { CountryId } from './countries.ts';
+import { regionRows, type RegionRow } from './regionTables.ts';
+import { SE_REGION_ROWS } from './regionsSe.ts';
+import { NO_REGION_ROWS } from './regionsNo.ts';
+import { NL_REGION_ROWS } from './regionsNl.ts';
+
+/** In the registry's order (countries.ts). */
+export const REGION_TABLES: Record<Exclude<CountryId, 'fi'>, readonly RegionRow[]> = {
+  se: SE_REGION_ROWS,
+  no: NO_REGION_ROWS,
+  nl: NL_REGION_ROWS,
+};
+
+if (!regionRows.length) regionRows.push(...Object.values(REGION_TABLES).flat());

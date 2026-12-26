@@ -28,20 +28,20 @@ import { resolve } from 'node:path';
 // All three transitively import only Node-safe modules (no Vite `?url` specifiers).
 import { computeQualityIndices } from '../src/utils/qualityIndex.ts';
 import { computeChangeMetrics, computeQuickWinMetrics } from '../src/utils/metrics.ts';
+import '../src/utils/regionTablesAll.ts'; // before anything that reads regions.ts
 import { buildRegionAggregates } from '../src/utils/metroAggregation.ts';
 import { countryOfId } from '../src/utils/areaId.ts';
 import { HOME_COUNTRY } from '../src/utils/countries.ts';
-import { decodeColumnar } from './lib/columnar.mjs';
+import { loadRegionProperties } from './lib/region-properties.mjs';
 import { loadCountryRanges } from './lib/countryRanges.mjs';
 
 const rootDir = resolve(import.meta.dirname, '..');
-const propertiesPath = resolve(rootDir, 'src', 'data', 'region_properties.json');
 const outputPath = resolve(rootDir, 'src', 'data', 'region_aggregates.json');
 
 console.log('Building region_aggregates.json (all-cities first-paint artifact)...');
 
-// The geometry-stripped national properties array (written by build_region_data.mjs).
-const propsArray = decodeColumnar(JSON.parse(readFileSync(propertiesPath, 'utf-8')));
+// The geometry-stripped national properties array (written by build_region_data.mjs), every country.
+const propsArray = loadRegionProperties(rootDir);
 
 // Wrap into features and process EXACTLY as the runtime processProperties does
 // (geometry: null; quality against national ranges; change + quick-win metrics).

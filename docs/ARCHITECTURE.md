@@ -51,8 +51,9 @@ Server (Docker Compose on a DigitalOcean droplet; the API is optional)
      /data/regions/{id}.topojson, fetched by plain path so that its
      hashed URL costs no JavaScript
    - 'all' view:     region_properties.json — geometry-stripped
-     properties of all 3,018 Finnish, 3,363 Swedish, 1,547
-     Norwegian and 3,352 Dutch areas; region outline
+     properties of Finland's 3,018 areas — and each other
+     country's /data/region_properties/{id}.json (a one-country
+     view reads that country's and Finland's); region outline
      geometry comes separately from src/data/region_outlines.topojson
    - Each fetch is cached as a Promise (dedup); rejected promises are
      evicted so navigation retries after a transient failure
@@ -273,7 +274,7 @@ python scripts/validate_data.py   # feature count, ranges, no all-null
 │   (--write-baseline after intentional changes)
 
 npm run build:data
-├── build_region_data.mjs    # split by city → 69 topojson (geo2topo
+├── build_region_data.mjs    # split by city → 69 topojson (topojson-server
 │   -q 1e5, no simplify) + region_properties.json + adjacency.json +
 │   region_coverage.json + region_payload_manifest.json +
 │   build_metadata.json

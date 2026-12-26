@@ -38,10 +38,9 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
 
 ## Platform work first
 
-- **Map JavaScript.** Region file URLs no longer cost any: other countries' files are fetched by
-  plain path from `public/data/regions/` (done with the Netherlands, which paid for itself). The
-  region tables and names are still in the bundle, about 2 kB per 40 regions, and only a few
-  hundred bytes of `BUDGET` are left: load them per country before the next country lands.
+- **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
+  fetched by plain path, so a new region costs none. A new country still costs its registry entry,
+  colour stops and labels. 4,513 bytes of `BUDGET` are free.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.
@@ -50,9 +49,9 @@ If audience matters more than data, the UK goes first and the US, Canada and Aus
   (CLAUDE.md → Weather score). The southern hemisphere needs its own season first.
 - **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
   Netherlands' 3,352 added about 12,000 (90,294 in all, budget 99,500).
-- **`region_properties.json`** is 2.4 MB gzipped with three countries. Split it per country before
-  a large one (UK, France, US), and generate those countries' area pages on request or for
-  larger areas only.
+- **Area properties: done (2026-12-26).** One file per country (`public/data/region_properties/`).
+  A one-country view reads that country's and Finland's; only World reads them all. For a large
+  country (UK, France, US), consider area pages for larger areas only.
 
 ## Source checks (2026-12-26)
 

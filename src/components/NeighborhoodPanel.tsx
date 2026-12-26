@@ -1536,8 +1536,8 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
   useEffect(() => {
     if (!similarExpanded || similarityScope !== 'national' || nationalFeatures || nationalLoading) return;
     setNationalLoading(true);
-    loadAllData()
-      .then((res) => setNationalFeatures(res.data.features))
+    loadAllData(countryOfId(d.pno))
+      .then((res) => setNationalFeatures(res.data.features.filter((f) => countryOfId(f.properties?.pno) === countryOfId(d.pno))))
       .catch(() => {
         // PO-1: the promised fallback was never written, so on an offline failure
         // nationalFeatures stayed null and this effect refetched the 10.6 MB national
@@ -1546,7 +1546,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
         setScope('region');
       })
       .finally(() => setNationalLoading(false));
-  }, [similarExpanded, similarityScope, nationalFeatures, nationalLoading, setScope]);
+  }, [similarExpanded, similarityScope, nationalFeatures, nationalLoading, setScope, d.pno]);
 
   const scopeFeatures = similarityScope === 'national' ? nationalFeatures : allFeatures;
   // CF-5: only metrics with a positive weight participate; their weights scale the
