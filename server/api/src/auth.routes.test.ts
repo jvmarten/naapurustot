@@ -91,7 +91,7 @@ async function createSchema(): Promise<void> {
     )`);
   await pool.query(`
     CREATE TABLE area_reviews (
-      id UUID, user_id UUID, pno VARCHAR(9), rating SMALLINT, comment TEXT,
+      id UUID, user_id UUID, pno VARCHAR(9), rating REAL, comment TEXT,
       created_at TIMESTAMPTZ, updated_at TIMESTAMPTZ
     )`);
   await pool.query(

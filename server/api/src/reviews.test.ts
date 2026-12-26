@@ -70,6 +70,14 @@ test('everyone reads them, with a name and nothing else about the writer', async
   assert.equal((await list('00100')).average, null);
 });
 
+test('ratings go from 0 to 5 in half stars', async () => {
+  assert.equal((await put(PRO, { pno: '00530', rating: 0 })).status, 200);
+  assert.equal((await put(ADMIN, { pno: '00530', rating: 4.5 })).status, 200);
+  const all = await list();
+  assert.deepEqual(all.reviews.map((r: { rating: unknown }) => r.rating).sort(), [0, 4.5]);
+  assert.equal(all.average, 2.3);
+});
+
 test('writing again replaces the review', async () => {
   await put(PRO, { pno: '00530', rating: 5, comment: 'Eka' });
   await put(PRO, { pno: '00530', rating: 1 });
@@ -111,7 +119,7 @@ test('an admin removes any review; a supporter cannot use that route', async () 
 });
 
 test('bad input is refused', async () => {
-  for (const bad of [null, {}, { pno: 'x', rating: 3 }, { pno: '00530', rating: 0 }, { pno: '00530', rating: 6 }, { pno: '00530', rating: 2.5 },
+  for (const bad of [null, {}, { pno: 'x', rating: 3 }, { pno: '00530', rating: -0.5 }, { pno: '00530', rating: 5.5 }, { pno: '00530', rating: 2.3 }, { pno: '00530', rating: NaN }, { pno: '00530' },
     { pno: '00530', rating: '3' }, { pno: '00530', rating: 3, comment: 'a'.repeat(1001) }, { pno: '00530', rating: 3, comment: 5 }]) {
     assert.equal(parseReview(bad), null, JSON.stringify(bad)?.slice(0, 60));
   }

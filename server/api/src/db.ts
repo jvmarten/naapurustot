@@ -214,13 +214,21 @@ const MIGRATIONS: { id: string; sql: string }[] = [
       id UUID NOT NULL UNIQUE,
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       pno VARCHAR(9) NOT NULL,
-      rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      rating SMALLINT NOT NULL CONSTRAINT area_reviews_rating_check CHECK (rating BETWEEN 1 AND 5),
       comment TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY (user_id, pno)
     );
     CREATE INDEX IF NOT EXISTS idx_area_reviews_pno ON area_reviews (pno)`,
+  },
+  {
+    // Ratings from 0 to 5 in half stars. REAL holds halves exactly, and pg hands it over as a
+    // number (NUMERIC would arrive as a string).
+    id: '017_review_half_stars',
+    sql: `ALTER TABLE area_reviews DROP CONSTRAINT IF EXISTS area_reviews_rating_check;
+    ALTER TABLE area_reviews ALTER COLUMN rating TYPE REAL;
+    ALTER TABLE area_reviews ADD CONSTRAINT area_reviews_rating_half CHECK (rating IN (0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5))`,
   },
 ];
 

@@ -18,9 +18,14 @@ interface Me { name: string; admin: boolean; canReview: boolean; mine: { id: str
 const MAX_COMMENT = 1000;
 const LINK = 'font-semibold text-brand-700 hover:underline dark:text-brand-400';
 
+/** The half stars, 0.5 to 5. */
+const RATINGS = Array.from({ length: 10 }, (_, i) => (i + 1) / 2);
+const outOf5 = (n: number) => `${n.toLocaleString(getLang())}/5`;
+
+/** Five stars, amber up to `n`. */
 const Stars: React.FC<{ n: number }> = ({ n }) => (
-  <span role="img" aria-label={`${n}/5`} className="tracking-tight text-amber-500">
-    {'★'.repeat(Math.round(n))}<span className="text-surface-300 dark:text-surface-700">{'★'.repeat(5 - Math.round(n))}</span>
+  <span role="img" aria-label={outOf5(n)} className="relative inline-block whitespace-nowrap text-surface-300 dark:text-surface-700">
+    ★★★★★<span className="absolute inset-y-0 left-0 overflow-hidden text-amber-500" style={{ width: `${n * 20}%` }}>★★★★★</span>
   </span>
 );
 
@@ -28,7 +33,9 @@ export const ReviewsCard: React.FC<{ pno: string; box?: string }> = ({ pno, box 
   const [all, setAll] = useState<Summary | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [editing, setEditing] = useState(false);
-  const [rating, setRating] = useState(0);
+  // Null until chosen: 0 is a rating too.
+  const [rating, setRating] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   const [comment, setComment] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -60,7 +67,14 @@ export const ReviewsCard: React.FC<{ pno: string; box?: string }> = ({ pno, box 
     }
     setBusy(false);
   };
-  const open = () => { setRating(me?.mine?.rating ?? 0); setComment(me?.mine?.comment ?? ''); setError(false); setEditing(true); };
+  const open = () => { setRating(me?.mine?.rating ?? null); setComment(me?.mine?.comment ?? ''); setError(false); setEditing(true); };
+  const shown = hover ?? rating;
+  const radio = (n: number, cls: string) => (
+    <label key={n} onMouseEnter={() => setHover(n)} style={{ left: n && `${n * 20 - 10}%` }}
+      className={`cursor-pointer rounded has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500 ${cls}`}>
+      <input type="radio" name="review-rating" value={n} checked={rating === n} onChange={() => { setRating(n); setHover(null); }} aria-label={outOf5(n)} className="sr-only" />{n ? '' : 0}
+    </label>
+  );
   const date = (iso: string) => new Date(iso).toLocaleDateString(getLang());
 
   return (
@@ -87,15 +101,17 @@ export const ReviewsCard: React.FC<{ pno: string; box?: string }> = ({ pno, box 
 
       {editing && me ? (
         <form className="space-y-3 border-t border-surface-200 pt-3 dark:border-surface-800"
-          onSubmit={(e) => { e.preventDefault(); if (rating) void send('/auth/reviews', { method: 'PUT', body: JSON.stringify({ pno, rating, comment }) }); }}>
+          onSubmit={(e) => { e.preventDefault(); if (rating !== null) void send('/auth/reviews', { method: 'PUT', body: JSON.stringify({ pno, rating, comment }) }); }}>
           <fieldset>
             <legend className="text-xs text-surface-600 dark:text-surface-400">{t('reviews.rating')}</legend>
-            <div className="flex">
-              {[1, 2, 3, 4, 5].map((n) => (
-                <label key={n} className={`relative cursor-pointer rounded px-0.5 text-3xl leading-none focus-within:ring-2 focus-within:ring-brand-500 ${n <= rating ? 'text-amber-500' : 'text-surface-300 dark:text-surface-700'}`}>
-                  <input type="radio" name="review-rating" value={n} checked={rating === n} onChange={() => setRating(n)} aria-label={`${n}/5`} className="sr-only" />★
-                </label>
-              ))}
+            {/* The stars fill to the pointer; each half is a radio, and the 0 before them is one. */}
+            <div className="flex items-center gap-2" onMouseLeave={() => setHover(null)}>
+              {radio(0, `relative px-1 ${shown === 0 ? 'font-bold' : ''}`)}
+              <span className="relative text-4xl leading-none">
+                {RATINGS.map((n) => radio(n, 'absolute inset-y-0 z-10 w-[10%]'))}
+                <Stars n={shown ?? 0} />
+              </span>
+              <span aria-hidden="true" className="font-semibold tabular-nums">{shown === null ? '' : outOf5(shown)}</span>
             </div>
           </fieldset>
           <label className="block text-xs text-surface-600 dark:text-surface-400">
@@ -105,7 +121,7 @@ export const ReviewsCard: React.FC<{ pno: string; box?: string }> = ({ pno, box 
           </label>
           <Note>{fillTemplate(t('reviews.public'), { name: me.name })}</Note>
           <div className="flex items-center gap-4 text-xs">
-            <button type="submit" disabled={busy || !rating} className="rounded-full bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800 disabled:opacity-50">{t('reviews.publish')}</button>
+            <button type="submit" disabled={busy || rating === null} className="rounded-full bg-brand-700 px-4 py-2 font-semibold text-white hover:bg-brand-800 disabled:opacity-50">{t('reviews.publish')}</button>
             <button type="button" onClick={() => setEditing(false)} className={LINK}>{t('reviews.cancel')}</button>
           </div>
         </form>
