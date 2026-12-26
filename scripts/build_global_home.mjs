@@ -4,7 +4,7 @@
  * link previews and search engines read the head without running the app, and the Finnish
  * one belongs to naapurustot.fi. First step of `npm run build:pages`.
  */
-import { TAKE_OVER_SCRIPT } from './lib/two-sites.mjs';
+import { GLOBAL_ANALYTICS_ID, HOME_ANALYTICS_ID, TAKE_OVER_SCRIPT } from './lib/two-sites.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +31,7 @@ function put(pattern, replacement) {
 const meta = (attr, key, content) =>
   put(new RegExp(`<meta ${attr}="${key}" content="[^"]*" \\/>`), `<meta ${attr}="${key}" content="${content}" />`);
 
+put(new RegExp(HOME_ANALYTICS_ID), GLOBAL_ANALYTICS_ID);
 put(/<html lang="fi">/, '<html lang="en">');
 put(/<title>[^<]*<\/title>/, `<title>${title}</title>`);
 meta('name', 'description', description);
