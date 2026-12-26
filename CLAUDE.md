@@ -568,6 +568,10 @@ Four layers: Europe, outside Europe, Asia, Africa. `fetch_origin.py` (network, N
 - Türkiye is Europe in Finland's and Sweden's figures, Asia in Norway's and the Netherlands':
   each publisher's own.
 - Never an input to the index, similar areas, the wizard or the assistant.
+- The profile's Alue tab lists the most common single countries (`OriginCard.tsx`,
+  `src/data/origin_countries.json`, same script): Finland and Norway, the municipality's figures,
+  10 people or more. `Intl.DisplayNames` turns `SU` into Russia and `YU` into Serbia, so former
+  states take their names from `explorer.land_*`.
 
 ### Adding a new data layer
 
