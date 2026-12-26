@@ -68,6 +68,8 @@ const DYNAMIC_PREFIXES = [
   'panel.plan_type_',    // NeighborhoodPanel → `panel.plan_type_${ptype}` (CF-3)
   'panel.plan_status_',  // NeighborhoodPanel → `panel.plan_status_${status}` (CF-3)
   'layer.party_se_',     // colorScales seParty → `layer.party_se_${party}` (Riksdag parties)
+  'explorer.land_',      // OriginCard → `explorer.land_${iso}` (former states)
+  'explorer.origin_note_', // OriginCard → `explorer.origin_note_${country}`
   'layer.origin_',       // colorScales ORIGIN_LAYERS → `layer.${id}`
 ];
 
