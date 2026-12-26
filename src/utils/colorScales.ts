@@ -1384,7 +1384,7 @@ export const LAYERS: LayerConfig[] = [
     property: 'weather_score',
     unit: '/100',
     colors: ['#2c5a8c', '#4f8bb8', '#93bfd3', '#d6e3d8', '#fdeba8', '#fbc75a', '#f39a2b', '#d9680f'],
-    stops: [12, 17, 22, 26, 30, 34, 38, 42],
+    stops: [14, 19, 24, 28, 32, 36, 40, 44],
     format: score,
   },
   {
@@ -1594,7 +1594,7 @@ const NL_LAYERS: ReadonlySet<LayerId> = new Set<LayerId>([
   'population_density', 'elderly_ratio', 'gender_ratio', 'avg_household_size', 'single_person_hh', 'building_age',
   'avg_age', 'job_self_sufficiency', 'voter_turnout', 'transit_access', 'transit_reachability', 'school_density',
   'daycare_density', 'healthcare_access', 'restaurant_density', 'grocery_access', 'cycling_infra', 'air_quality',
-  'walkability', 'water_proximity', 'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
+  'walkability', 'water_proximity', 'weather_score', 'ev_charging_density', 'tree_canopy', 'noise_pollution', 'light_pollution',
   'construction_activity', 'population_projection', 'crime_index_change', 'population_change', 'foreign_lang',
   'origin_europe', 'origin_outside_europe',
   // Not comparable (own stops): ages 15–74 for work, CBS's low-income line, shares of
