@@ -223,7 +223,9 @@ import { join } from 'node:path';
 // a third column in the per-country tables (stops, labels, quality-factor properties, source
 // registry, ranges) and its two money layers in kroner. Measured 350,290 → 357,816, +7,526;
 // Sweden's same step cost 8,288. Norwegian area data stays out of JS.)
-const BUDGET = 359_300;
+// → 360200 B (2026-12-26: one quality scale for every country and the own-country
+// comparison: a second set of ranges per country, the three-way switch, its strings).
+const BUDGET = 360_200;
 const ASSETS_DIR = 'dist/assets';
 
 // Second budget: the /live/ realtime sub-app.

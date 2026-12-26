@@ -1,5 +1,5 @@
 /**
- * Sweden's quality index: every area is scored against its own country's ranges,
+ * Sweden's quality index: every area is scored against the ranges given for its country,
  * income reads SCB's ekonomisk standard, and a factor Sweden has no source for drops
  * out of the Swedish score rather than scoring every area a neutral 50.
  */
@@ -76,7 +76,7 @@ describe('Swedish quality index', () => {
   });
 
   it('the shipped artifact gives Sweden a range for the factors it has data for', () => {
-    const r = getCountryRanges().se;
+    const r = getCountryRanges(true).se!;
     for (const prop of ['unemployment_rate', 'economic_standard_median', 'higher_education_rate',
       'transit_stop_density', 'air_quality_index', 'walkability_index', 'violent_crime_rate',
       'traffic_accident_rate', 'noise_pollution', 'light_pollution']) {
@@ -113,7 +113,7 @@ describe('Swedish quality index', () => {
   });
 
   it('the shipped calibration curves ascend and give every country the same quantiles', () => {
-    const c = getCountryRanges().calibration!;
+    const c = getCountryRanges(true).calibration!;
     for (const curve of [c.fi!, c.se!, c.no!]) {
       expect(curve.length).toBe(21);
       for (let i = 1; i < curve.length; i++) expect(curve[i]).toBeGreaterThanOrEqual(curve[i - 1]);

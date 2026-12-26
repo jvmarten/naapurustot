@@ -1,0 +1,60 @@
+{
+ "source": "Eurostat",
+ "levels": {
+  "hr_mtu": {
+   "table": "ilc_di03",
+   "what": "Median equivalised income, purchasing power standard",
+   "years": "2025",
+   "updated": "2026-12-08",
+   "values": {
+    "fi": 24091.0,
+    "se": 24826.0,
+    "no": 33801.0
+   }
+  },
+  "unemployment_rate": {
+   "table": "une_rt_a",
+   "what": "Unemployed, % of the labour force aged 20-64",
+   "years": "2025",
+   "updated": "2026-12-10",
+   "values": {
+    "fi": 9.0,
+    "se": 7.6,
+    "no": 3.4
+   }
+  },
+  "higher_education_rate": {
+   "table": "edat_lfse_03",
+   "what": "Tertiary education, % of people aged 25-64",
+   "years": "2025",
+   "updated": "2026-12-10",
+   "values": {
+    "fi": 42.7,
+    "se": 50.8,
+    "no": 50.2
+   }
+  },
+  "traffic_accident_rate": {
+   "table": "tran_sf_roadus",
+   "what": "Killed in road accidents per million inhabitants",
+   "years": "2022–2024",
+   "updated": "2026-11-05",
+   "values": {
+    "fi": 33.333,
+    "se": 21.333,
+    "no": 19.0
+   }
+  },
+  "violent_crime_rate": {
+   "table": "hlth_cd_asdr2",
+   "what": "Deaths by assault per 100,000, age-standardised",
+   "years": "2021–2023",
+   "updated": "2026-06-08",
+   "values": {
+    "fi": 1.077,
+    "se": 1.08,
+    "no": 0.583
+   }
+  }
+ }
+}

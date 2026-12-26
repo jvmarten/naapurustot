@@ -192,6 +192,9 @@ pipeline handles the whole country as cheaply as one region. Differences from th
 
 ## 8. Quality index for Sweden (2026-10-27)
 
+Since 2026-12-26 the default comparison is one scale for every country
+(`docs/CROSS_COUNTRY_SCORE.md`); "scored within Sweden" below is the own-country comparison.
+
 The default factors, Swedish source per factor (all per DeSO unless noted):
 
 | Factor | Sweden | Same method as Finland? |

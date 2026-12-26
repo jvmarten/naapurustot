@@ -814,6 +814,8 @@ export function factorProperties(factor: QualityFactor, country: CountryId): (ke
 }
 
 /**
+ * Only for the "own country" comparison, where each country is scored against itself.
+ *
  * Each country's composite under the DEFAULT weights as a quantile curve (equal steps from
  * p0 to p100), built by scripts/build_national_ranges.mjs. A Swedish composite is mapped
  * from Sweden's curve onto Finland's, so the same number means the same standing in
@@ -842,43 +844,30 @@ export function mapQuantile(v: number, from: number[], to: number[]): number {
   return to[i] + t * (to[i + 1] - to[i]);
 }
 
-/** `sorted` (ascending) as a 101-point p0..p100 quantile curve, for mapQuantile. */
-function quantileCurve(sorted: number[]): number[] {
-  const n = sorted.length - 1;
-  return Array.from({ length: 101 }, (_, i) => sorted[Math.round((i / 100) * n)]);
-}
-
 /**
- * The region scope's counterpart of the national calibration. "Within these regions"
- * ranges each country against its own loaded areas, so with regions of two countries
- * on the map both composites are within-country standings — but on two levels, since
- * each country's composite is built from a different factor mix (Sweden's ran ~6 points
- * lower over Stockholm + Helsinki). One colour ramp and one ranking over both would
- * then rank the factor mix, not the places. So, as nationally, every other country's
- * loaded composites are mapped by quantile onto HOME's loaded ones. Default weights
- * only (a custom lens is shown uncalibrated, as nationally), and only when HOME is
- * among the loaded areas — a one-country set is left as computed.
+ * A property's range over the loaded areas of every country, in `country`'s units: the
+ * region scope with regions of two countries on the map. The shared ranges are one scale in
+ * each country's units, so the ratio of two countries' ends converts between them.
  */
-function calibrateWithinLoaded(features: GeoJSON.Feature[]): void {
-  const byCountry = new Map<CountryId, number[]>();
-  for (const f of features) {
-    const p = f.properties as NeighborhoodProperties;
-    if (typeof p.quality_index !== 'number') continue;
-    const c = countryOfId(p.pno);
-    let list = byCountry.get(c);
-    if (!list) byCountry.set(c, (list = []));
-    list.push(p.quality_index);
+function loadedRange(
+  own: Map<CountryId, GeoJSON.Feature[]>, factor: QualityFactor, i: number, country: CountryId, shared: CountryRanges | undefined,
+): MinMax {
+  const prop = factorProperties(factor, country)[i];
+  const range = collectRange(own.get(country)!, prop);
+  const end = (c: CountryId): number | undefined =>
+    (shared instanceof Map ? undefined : shared?.[c]?.get(factorProperties(factor, c)[i] as string)?.max);
+  const mine = end(country);
+  if (own.size < 2 || !mine) return range;
+  let { min, max } = range;
+  for (const [c, features] of own) {
+    const theirs = end(c);
+    if (c === country || !theirs) continue;
+    const r = collectRange(features, factorProperties(factor, c)[i]);
+    if (!isFinite(r.avg)) continue;
+    min = Math.min(min, (r.min * mine) / theirs);
+    max = Math.max(max, (r.max * mine) / theirs);
   }
-  const home = byCountry.get(HOME_COUNTRY);
-  if (!home || byCountry.size < 2) return;
-  const to = quantileCurve(home.sort((a, b) => a - b));
-  const curves = new Map<CountryId, number[]>();
-  for (const [c, list] of byCountry) if (c !== HOME_COUNTRY) curves.set(c, quantileCurve(list.sort((a, b) => a - b)));
-  for (const f of features) {
-    const p = f.properties as NeighborhoodProperties;
-    const from = typeof p.quality_index === 'number' ? curves.get(countryOfId(p.pno)) : undefined;
-    if (from) p.quality_index = Math.round(mapQuantile(p.quality_index as number, from, to) * 10) / 10;
-  }
+  return { min, max, avg: range.avg };
 }
 
 function getFactorScore(
@@ -931,12 +920,14 @@ function applyDirection(labelScore: number, weight: number): number {
  * Computes and writes `quality_index` (0–100 integer, or null when no factor has
  * data) and `quality_dimension_scores` onto each feature's properties, in place.
  * Pass `nationalRanges` for cross-region-comparable scores (missing metrics score
- * a neutral 50); pass null/undefined to normalize within the loaded features only.
+ * a neutral 50); pass null/undefined to normalize within the loaded features only,
+ * with the `shared` ranges when those may span two countries.
  */
 export function computeQualityIndices(
   features: GeoJSON.Feature[],
   weights?: QualityWeights,
   nationalRanges?: CountryRanges | null,
+  shared?: CountryRanges,
 ): void {
   const w = weights ?? getDefaultWeights();
   // National scope neutralizes missing metrics (see getFactorScore); region
@@ -955,19 +946,30 @@ export function computeQualityIndices(
   // `nationalRanges` is null/undefined the metric is normalized over `features`
   // only — the explicit "within region" scope.
   //
-  // Each country is ranged against ITSELF. A Swedish DeSO holds ~1,700 residents and
-  // in a city covers a tenth of a km², while a Finnish city postal area holds 5–20
-  // thousand over several km², so a density on one scale would rank the unit size,
-  // not the place; and SCB's income, unemployment and education are defined
-  // differently from Paavo's. The score therefore says where an area stands in its own
-  // country, which is the one statement both countries' data support. A factor with
-  // no range in a country (Sweden lacks several opt-in sources) drops
+  // Each country has ranges of its own, because its figures are in its own units and
+  // definitions. Which ones decides what a score means (countryRanges.ts): the shared set is
+  // Finland's scale converted into each country's units, the own set is the country's own
+  // spread. A factor with no range in a country (Sweden lacks several opt-in sources) drops
   // out of that country's score instead of scoring everyone a neutral 50.
   const perCountry: Partial<Record<CountryId, Map<string, MinMax> | undefined>> =
     nationalRanges instanceof Map ? { fi: nationalRanges } : nationalRanges ?? {};
   // The curves describe the default weighting; a custom lens is shown uncalibrated.
   const calibration = nationalRanges && !(nationalRanges instanceof Map) && !isCustomWeights(w)
     ? nationalRanges.calibration : undefined;
+  // The loaded areas by country (the array itself when it is all one country, which keeps
+  // collectRange's identity cache working).
+  let own: Map<CountryId, GeoJSON.Feature[]> | null = null;
+  const ownFeatures = () => {
+    if (own) return own;
+    own = new Map();
+    for (const f of features) {
+      const c = countryOfId((f.properties as NeighborhoodProperties).pno);
+      const list = own.get(c);
+      if (list) list.push(f); else own.set(c, [f]);
+    }
+    if (own.size === 1) own.set([...own.keys()][0], features);
+    return own;
+  };
   const rangeCache = new Map<CountryId, Map<string, MinMax> | null>();
   const rangesFor = (country: CountryId): Map<string, MinMax> | null => {
     const hit = rangeCache.get(country);
@@ -977,23 +979,20 @@ export function computeQualityIndices(
       rangeCache.set(country, null);
       return null;
     }
-    // The loaded features of this country (the array itself when it is all one
-    // country, which keeps collectRange's identity cache working).
-    const isOwn = (f: GeoJSON.Feature) => countryOfId((f.properties as NeighborhoodProperties).pno) === country;
-    const own = features.every(isOwn) ? features : features.filter(isOwn);
     const out = new Map<string, MinMax>();
     for (const factor of QUALITY_FACTORS) {
       if (Math.abs(w[factor.id] ?? 0) <= 0) continue;
-      for (const prop of factorProperties(factor, country)) {
+      factorProperties(factor, country).forEach((prop, i) => {
         const key = prop as string;
-        if (out.has(key)) continue;
+        if (out.has(key)) return;
         const r = national?.get(key);
         // HOME: a property absent from the artifact (a derived field) falls back to the
         // loaded features' range. Another country's artifact lists every property it
         // has data for, so absence there means no data, and the factor drops out.
         if (r) out.set(key, r);
-        else if (!national || country === HOME_COUNTRY) out.set(key, collectRange(own, prop));
-      }
+        else if (!national) out.set(key, loadedRange(ownFeatures(), factor, i, country, shared));
+        else if (country === HOME_COUNTRY) out.set(key, collectRange(ownFeatures().get(country)!, prop));
+      });
     }
     rangeCache.set(country, out);
     return out;
@@ -1064,8 +1063,6 @@ export function computeQualityIndices(
       (f.properties as NeighborhoodProperties).quality_dimension_scores = dimScores;
     }
   }
-
-  if (!nationalRanges && !isCustomWeights(w)) calibrateWithinLoaded(features);
 
   // The displayed number is a presentation of the composite, selectable in Settings.
   // applyQualityScale also hands this cohort to qualityBands, so the category labels

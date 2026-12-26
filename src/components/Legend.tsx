@@ -38,12 +38,14 @@ interface LegendProps {
   /** The one country on the map: a shared key's source, proxy flag and coverage are
    *  per country (Sweden's turnout is not Finland's municipal proxy). Null = both. */
   country?: CountryId | null;
+  /** What a quality score is a standing in, where that is a choice ("All countries"). */
+  comparison?: string;
   /** Set while the quality index is on the reader's own weights: says so, and goes back. */
   onResetQuality?: () => void;
 }
 
 // colorblind prop triggers re-render when mode changes (getLayerById reads global state)
-export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: _colorblind, layerConfig, lang: _lang, gridLoading, gridError, hidden, neighbourEstimate, gridFilterInactive, gridActive, areaHint, onDismissAreaHint, country, onResetQuality }) => {
+export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: _colorblind, layerConfig, lang: _lang, gridLoading, gridError, hidden, neighbourEstimate, gridFilterInactive, gridActive, areaHint, onDismissAreaHint, country, comparison, onResetQuality }) => {
   useI18nVersion();
   const layer = layerConfig ?? getLayerById(layerId);
 
@@ -171,6 +173,9 @@ export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: 
             ))}
           </div>
         ))}
+        {comparison && layerId === 'quality_index' && (
+          <div className="mt-1.5 text-[11px] text-surface-600 dark:text-surface-300">{t('panel.quality_scope_label')}: {comparison}</div>
+        )}
         {onResetQuality && layerId === 'quality_index' && (
           <div className="mt-2 text-[11px] text-surface-600 dark:text-surface-300">
             <span aria-hidden="true" className="mr-1 inline-block h-2 w-2 rounded-full bg-amber-500" />

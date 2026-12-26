@@ -77,7 +77,7 @@ if (existsSync(CARD_DIR)) {
 const geojson = JSON.parse(readFileSync(GEOJSON_PATH, 'utf-8'));
 // CF-12: derive computed metrics in place (same order as scripts/prerender.mjs)
 // so quality_index and the quick-win props are present on every feature.
-// Score against each country's national ranges, calibrated onto Finland's scale, exactly as
+// Score on the one scale every country shares, exactly as
 // the app's dataLoader does (getCountryRanges) — so a ranking page and the map one click
 // away name the same areas. Scoring the GeoJSON against itself (no ranges) put Punavuori
 // on top of Helsinki's page while the map put Paloheinä there.
@@ -1317,7 +1317,7 @@ const abroadBestText = (country) => ({
 const BEST_SE_TEXT = {
   fi: {
     scope: (n) => `Vertailussa on ${n} RegSO-tilastoaluetta. Luvut ovat Ruotsin tilastokeskuksen SCB:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
-    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Ruotsin alueet pisteytetään Ruotsin omaa vaihteluväliä vasten ja sovitetaan sitten Suomen asteikolle, joten pisteet ovat vertailukelpoisia rajan yli. Vertailussa on ${n} RegSO-tilastoaluetta; lähteet ovat SCB, Brå, Trafikanalys, EEA, Copernicus ja OpenStreetMap.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Pisteet lasketaan kaikille maille samalla, Suomen alueista tehdyllä asteikolla, joten ne ovat vertailukelpoisia rajan yli. Eri tavoin tilastoiduissa mittareissa maan taso on Eurostatin. Vertailussa on ${n} RegSO-tilastoaluetta; lähteet ovat SCB, Brå, Trafikanalys, Eurostat, EEA, Copernicus ja OpenStreetMap.`,
     tableCaption: (place) => `${abroadBestText(BEST_NAMES.se).fi.best(place)} laatuindeksillä`,
     colCode: 'Aluekoodi', colIncome: 'Taloudellinen standardi (mediaani)',
     aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. SCB laskee lapsiksi kotona asuvat alle 25-vuotiaat.`,
@@ -1325,7 +1325,7 @@ const BEST_SE_TEXT = {
   },
   en: {
     scope: (n) => `${n} RegSO statistical areas are compared. The figures are open public data from Statistics Sweden (SCB) and other sources – the method is explained below.`,
-    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Swedish areas are scored against Sweden's own spread and then calibrated onto the Finnish scale, so scores compare across the border. ${n} RegSO statistical areas are compared; sources are SCB, Brå, Trafikanalys, the EEA, Copernicus and OpenStreetMap.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Every country is scored on one scale, made from Finland's areas, so scores compare across the border. Where the countries count a thing differently, the country's level is Eurostat's. ${n} RegSO statistical areas are compared; sources are SCB, Brå, Trafikanalys, Eurostat, the EEA, Copernicus and OpenStreetMap.`,
     tableCaption: (place) => `Best RegSO areas in ${place || 'Sweden'} by quality index`,
     colCode: 'Area code', colIncome: 'Economic standard (median)',
     aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. SCB counts children under 25 living at home.`,
@@ -1333,7 +1333,7 @@ const BEST_SE_TEXT = {
   },
   sv: {
     scope: (n) => `${n} RegSO-områden jämförs. Siffrorna är öppna offentliga data från Statistiska centralbyrån (SCB) och andra källor – beräkningen förklaras nedan.`,
-    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Svenska områden poängsätts mot Sveriges egen spridning och kalibreras sedan till den finländska skalan, så att poängen går att jämföra över gränsen. ${n} RegSO-områden jämförs; källorna är SCB, Brå, Trafikanalys, EEA, Copernicus och OpenStreetMap.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Alla länder poängsätts på samma skala, gjord av Finlands områden, så att poängen går att jämföra över gränsen. Där länderna räknar olika kommer landets nivå från Eurostat. ${n} RegSO-områden jämförs; källorna är SCB, Brå, Trafikanalys, Eurostat, EEA, Copernicus och OpenStreetMap.`,
     tableCaption: (place) => `Bästa RegSO-områdena i ${place || 'Sverige'} enligt kvalitetsindex`,
     colCode: 'Områdeskod', colIncome: 'Ekonomisk standard (median)',
     aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. SCB räknar hemmaboende barn under 25 år.`,
@@ -1344,7 +1344,7 @@ const BEST_SE_TEXT = {
 const BEST_NO_TEXT = {
   fi: {
     scope: (n) => `Vertailussa on ${n} tilastoaluetta. Luvut ovat Norjan tilastokeskuksen SSB:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
-    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Norjan alueet pisteytetään Norjan omaa vaihteluväliä vasten ja sovitetaan sitten Suomen asteikolle. Rikokset, onnettomuudet, työllisyys ja koulutus ovat Norjassa kunnan tai kaupunginosan lukuja, joten ne eivät erottele saman kunnan alueita yhtä tarkasti kuin tulot, palvelut ja ympäristö. Vertailussa on ${n} tilastoaluetta; lähteet ovat SSB, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, melu, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Pisteet lasketaan kaikille maille samalla, Suomen alueista tehdyllä asteikolla, joten ne ovat vertailukelpoisia rajan yli. Eri tavoin tilastoiduissa mittareissa maan taso on Eurostatin. Norjan tulotaso on niin korkea, että useimmat alueet saavat tuloista täydet pisteet. Rikokset, onnettomuudet, työllisyys ja koulutus ovat Norjassa kunnan tai kaupunginosan lukuja, joten ne eivät erottele saman kunnan alueita yhtä tarkasti kuin tulot, palvelut ja ympäristö. Vertailussa on ${n} tilastoaluetta; lähteet ovat SSB, Eurostat, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
     tableCaption: (place) => `${abroadBestText(BEST_NAMES.no).fi.best(place)} laatuindeksillä`,
     colCode: 'Aluekoodi', colIncome: 'Kotitalouden tulot verojen jälkeen (mediaani)',
     aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. SSB laskee lapsiksi alle 18-vuotiaat.`,
@@ -1352,7 +1352,7 @@ const BEST_NO_TEXT = {
   },
   en: {
     scope: (n) => `${n} statistical tracts are compared. The figures are open public data from Statistics Norway (SSB) and other sources – the method is explained below.`,
-    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Norwegian areas are scored against Norway's own spread and then calibrated onto the Finnish scale. In Norway crime, accidents, employment and education are the municipality's or city district's figures, so they tell areas of one municipality apart less sharply than income, services and the environment do. ${n} statistical tracts are compared; sources are SSB, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, noise, water), work and livelihood, and everyday ease (walkability, public transport, services). Every country is scored on one scale, made from Finland's areas, so scores compare across the border. Where the countries count a thing differently, the country's level is Eurostat's. Norway's incomes are so high that most areas get full points for income. In Norway crime, accidents, employment and education are the municipality's or city district's figures, so they tell areas of one municipality apart less sharply than income, services and the environment do. ${n} statistical tracts are compared; sources are SSB, Eurostat, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
     tableCaption: (place) => `Best areas in ${place || 'Norway'} by quality index`,
     colCode: 'Tract code', colIncome: 'Household income after tax (median)',
     aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. SSB counts children under 18.`,
@@ -1360,7 +1360,7 @@ const BEST_NO_TEXT = {
   },
   sv: {
     scope: (n) => `${n} statistikområden jämförs. Siffrorna är öppna offentliga data från Statistisk sentralbyrå (SSB) och andra källor – beräkningen förklaras nedan.`,
-    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Norska områden poängsätts mot Norges egen spridning och kalibreras sedan till den finländska skalan. Brott, olyckor, sysselsättning och utbildning är i Norge kommunens eller stadsdelens siffror, så de skiljer områden i samma kommun åt mindre tydligt än inkomst, service och miljö gör. ${n} statistikområden jämförs; källorna är SSB, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, buller, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Alla länder poängsätts på samma skala, gjord av Finlands områden, så att poängen går att jämföra över gränsen. Där länderna räknar olika kommer landets nivå från Eurostat. Norges inkomster är så höga att de flesta områden får full poäng för inkomst. Brott, olyckor, sysselsättning och utbildning är i Norge kommunens eller stadsdelens siffror, så de skiljer områden i samma kommun åt mindre tydligt än inkomst, service och miljö gör. ${n} statistikområden jämförs; källorna är SSB, Eurostat, Utdanningsdirektoratet, Miljødirektoratet, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
     tableCaption: (place) => `Bästa områdena i ${place || 'Norge'} enligt kvalitetsindex`,
     colCode: 'Områdeskod', colIncome: 'Hushållsinkomst efter skatt (median)',
     aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. SSB räknar barn under 18 år.`,
@@ -1399,7 +1399,7 @@ function abroadBest(id, { slug, ownText, incomeProp, rights }) {
 /**
  * Per-country page config. `scopes` is read lazily (the scope lists are built further down).
  * The countries' pages share one builder; nothing here puts another country's figure on a
- * Finnish scale except the quality index, which the map itself calibrates.
+ * Finnish scale except the quality index, which is one scale for every country.
  */
 const BEST_COUNTRY = {
   fi: {

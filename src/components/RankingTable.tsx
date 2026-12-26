@@ -1,3 +1,4 @@
+import type { ComparisonScope } from '../utils/comparisonScope';
 import React, { useMemo, useState } from 'react';
 import type { FeatureCollection } from 'geojson';
 import { type LayerId, type LayerConfig, getLayerById, getColorForValue } from '../utils/colorScales';
@@ -20,7 +21,7 @@ interface RankingTableProps {
   onClose: () => void;
   /** CF-8: active region + comparison scope, so the copy-link reproduces the view. */
   city?: string;
-  scope?: 'all' | 'region';
+  scope?: ComparisonScope;
   /** QW-2: the currently selected area — its row is highlighted, badged and
    *  scrolled into view so "where does my area rank?" is answered at a glance. */
   selectedPno?: string | null;
