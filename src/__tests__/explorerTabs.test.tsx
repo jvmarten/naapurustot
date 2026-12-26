@@ -11,6 +11,7 @@ import type { TabProps } from '../components/profile/explorer/shared';
 
 vi.mock('../utils/i18n', () => ({ t: (key: string) => key, useI18nVersion: () => 0, getLang: () => 'fi' }));
 vi.mock('../data/services_manifest.json?url', () => ({ default: '/manifest.json' }));
+vi.mock('../data/tenders.json?url', () => ({ default: '/tenders.json' }));
 vi.mock('maplibre-gl', () => {
   function Popup() {
     const p = { setLngLat: () => p, setHTML: () => p, addTo: () => p };
@@ -183,6 +184,28 @@ describe('EnvTab', () => {
   });
 });
 
+describe('ComingTab tenders', () => {
+  it('lists and draws the tendered projects within the radius, and says so when the list fails', async () => {
+    // The list is kept once fetched: the failure comes first, and this block before ComingTab's.
+    stubFetch([[/open_permit_building/, { features: [] }], [/tenders/, () => new Response('', { status: 500 })]]);
+    const failed = render(<ComingTab {...props(fakeMap())} />);
+    expect(await screen.findByText('explorer.env_failed')).toBeInTheDocument();
+    failed.unmount();
+
+    const item = (id: string, title: string, lon: number, o = {}) => ({ id, title, buyer: 'Helsingin kaupunki', address: 'Tie 1', pno: '00200', lon, lat: 60.1615, published: '2026-03-01', deadline: '2026-04-01', awarded: true, ...o });
+    stubFetch([[/open_permit_building/, { features: [] }], [/tenders/, { snapshot: '2026-12-26', since: '2025-06-26', items: [item('1-2026', 'Koulu', 24.874), item('2-2026', 'Kaukana', 25.5), item('3-2026', 'Uimahalli', 24.875, { awarded: false, deadline: '2999-01-01' })] }]]);
+    const map = fakeMap();
+    const { unmount } = render(<ComingTab {...props(map)} />);
+    expect(await screen.findByRole('link', { name: 'Koulu' })).toHaveAttribute('href', 'https://ted.europa.eu/fi/notice/-/detail/1-2026');
+    expect(screen.getByText(/explorer.tender_awarded/)).toBeInTheDocument();
+    expect(screen.getByText(/explorer.tender_open/)).toBeInTheDocument();
+    expect(screen.queryByText('Kaukana')).toBeNull();
+    expect(map.layers.has('tnd')).toBe(true);
+    unmount();
+    expect(map.layers.has('tnd')).toBe(false);
+  });
+});
+
 describe('ComingTab', () => {
   it('sorts permits into under construction, planned and demolition, hides saunas unless asked', async () => {
     const act = (c: string) => `http://uri.suomi.fi/codelist/rytj/Rakentamistoimenpide/code/${c}`;
@@ -204,7 +227,7 @@ describe('ComingTab', () => {
     expect(map.layers.has('pmt')).toBe(true);
     expect(map.layers.has('plan-fill')).toBe(true);
     expect(screen.getByText('Lauttasaaren kaava')).toBeInTheDocument();
-    map.handlers.click.forEach((h) => h({ features: [{ properties: { k: 'building', pu: '06', a: '01', d: '2025-05-01', f: 40, status: 'vireilla', name: 'X' } }], lngLat: { lng: 0, lat: 0 } }));
+    map.handlers.click.forEach((h) => h({ features: [{ properties: { k: 'building', pu: '06', a: '01', d: '2025-05-01', f: 40, status: 'vireilla', name: 'X', n: 'Koulu', b: 'Kaupunki', s: '' } }], lngLat: { lng: 0, lat: 0 } }));
   });
 
   it('says so when the permit register cannot be reached', async () => {

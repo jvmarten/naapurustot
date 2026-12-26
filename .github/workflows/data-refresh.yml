@@ -67,6 +67,12 @@ jobs:
           python scripts/fetch_vayla_projects.py
           python scripts/fetch_city_zoning.py
 
+      # Public construction tenders (TED) for the profile page's Tulossa tab. The script
+      # writes nothing on a partial read, so a failure keeps the last list.
+      - name: Refresh construction tenders
+        continue-on-error: true
+        run: node scripts/fetch_tenders.mjs
+
       # Refresh the /live/ shadow layer's measured building heights from the City
       # of Helsinki 3D city model. Slow (tens of WFS pages per square kilometre),
       # which is fine on this quarterly cadence and is exactly why it is a
