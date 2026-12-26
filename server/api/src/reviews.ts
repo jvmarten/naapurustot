@@ -1,5 +1,5 @@
 /**
- * Area reviews: a rating (1–5) and an optional comment on one area, written by supporters
+ * Area reviews: a rating (0–5 in half stars) and an optional comment on one area, written by supporters
  * (PRO) and admins, shown to everyone on the area's page.
  *
  *  - GET /reviews?pno=: public. The count, the average and the newest reviews.
@@ -37,7 +37,7 @@ export interface ReviewInput { pno: string; rating: number; comment: string | nu
 export function parseReview(body: unknown): ReviewInput | null {
   const b = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
   if (!isAreaId(b.pno)) return null;
-  if (typeof b.rating !== 'number' || !Number.isInteger(b.rating) || b.rating < 1 || b.rating > 5) return null;
+  if (typeof b.rating !== 'number' || !Number.isInteger(b.rating * 2) || b.rating < 0 || b.rating > 5) return null;
   const raw = b.comment ?? '';
   if (typeof raw !== 'string') return null;
   const comment = raw

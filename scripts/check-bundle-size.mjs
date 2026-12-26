@@ -361,7 +361,8 @@ const LIVE_BUDGET = 51_500;
 // `HelsinkiCards-` (6,465 B), that only a profile in Helsinki downloads; sharing the explorer's
 // helpers with it split those into `mapUtil-` and `env-`, which nothing outside the explorer
 // imports, so all three are counted here. Measured 52,573; the map's BUDGET did not move.)
-const EXPLORER_BUDGET = 54_000;
+// → 55,000 B (2026-12-26: half-star area reviews. Measured 54,015.)
+const EXPLORER_BUDGET = 55_000;
 const EXPLORER_SHARED = ['sun-', 'shadeWorker-', 'ListingsTab-', 'listings-', 'HelsinkiCards-', 'mapUtil-', 'env-'];
 const isExplorer = (f) => f.startsWith('AreaExplorer-') || EXPLORER_SHARED.some((p) => f.startsWith(p));
 
