@@ -112,8 +112,9 @@ boundary file.
   districts could not be compared on income.
 - **Residents on a 1 km grid**, 2025, as SHP and CSV. Population only.
 - **Sale prices:** the Land Board opened a new statistics site with an API
-  (`statistika.kataster.ee/kinnisvara/`), refreshed every two weeks. Its smallest area was not
-  checked.
+  (`statistika.kataster.ee/kinnisvara/`), refreshed every two weeks. Its form goes down to
+  village, city sub-district (asum) and town, and hides total value and area under five
+  sales. The API's address and terms were not found.
 - **Crime:** no general table by area was found in the statistics API. Police data was not checked.
 - **So:** cheap to add but coarser than the postal-code minimum in `CLAUDE.md`. It needs either a
   decision to accept that, or settlement-level figures ordered from Statistics Estonia.
