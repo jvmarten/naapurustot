@@ -122,13 +122,15 @@ def _post(url: str, **kw) -> requests.Response:
 
 def _call(method: str, url: str, **kw) -> requests.Response:
     global _last_call
-    for attempt in range(5):
+    for attempt in range(7):
         wait = MIN_INTERVAL_S - (time.monotonic() - _last_call)
         if wait > 0:
             time.sleep(wait)
         _last_call = time.monotonic()
         res = requests.request(method, url, timeout=120, **kw)
-        if res.status_code == 429 or res.status_code >= 500:
+        # The API answers "Non-existent table" (404, or 400) now and then for one that exists.
+        gone = res.status_code in (400, 404) and "Non-existent table" in res.text
+        if gone or res.status_code == 429 or res.status_code >= 500:
             time.sleep(2 ** attempt * 2)
             continue
         res.raise_for_status()
@@ -153,10 +155,11 @@ def deso_codes(meta: dict) -> list[str]:
     return codes
 
 
-def fetch_table(table: str, dims: dict[str, list[str]]) -> tuple[str, dict[str, dict[str, float | None]]]:
+def fetch_table(table: str, dims: dict[str, list[str]], codes_of=deso_codes, suffix: str = SUFFIX,
+                year: str | None = None) -> tuple[str, dict[str, dict[str, float | None]]]:
     meta = table_meta(table)
-    year = latest_year(meta)
-    regions = deso_codes(meta)
+    year = year or latest_year(meta)
+    regions = codes_of(meta)
     for var, codes in dims.items():
         known = set(meta["dimension"][var]["category"]["index"])
         missing = [c for c in codes if c not in known]
@@ -185,7 +188,7 @@ def fetch_table(table: str, dims: dict[str, list[str]]) -> tuple[str, dict[str, 
             values = [values.get(str(i)) for i in range(int(_prod(sizes)))]
         for flat, coords in enumerate(product(*(range(s) for s in sizes))):
             cats = {d: index[d][i] for d, i in zip(ids, coords)}
-            deso = cats["Region"].removesuffix(SUFFIX)
+            deso = cats["Region"].removesuffix(suffix)
             key = "|".join(cats[v] for v in dims)
             out.setdefault(deso, {})[key] = values[flat]
         print(f"  {table} {year}: {min(start + batch, len(regions))}/{len(regions)}", file=sys.stderr)

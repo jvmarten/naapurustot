@@ -44,10 +44,10 @@ type Muni = { name: string; code: string; slug: string; regionId: string; count:
 const munis: Muni[] = loadCountryMunicipalities(regions, slugify, new Set(['espoo']));
 
 describe('Swedish region hubs', () => {
-  it('cover all 71 FA25 regions and every DeSO once', () => {
+  it('cover all 71 FA25 regions and every area once', () => {
     expect(regions).toHaveLength(71);
     expect(regions.every((r) => r.id.startsWith('se_'))).toBe(true);
-    expect(regions.reduce((s, r) => s + r.count, 0)).toBe(6160);
+    expect(regions.reduce((s, r) => s + r.count, 0)).toBe(3363);
   });
 
   it('link every area of the region to its profile page, in each language', () => {
@@ -72,7 +72,7 @@ describe('Swedish region hubs', () => {
 });
 
 describe('Swedish kommun pages', () => {
-  it('cover every kommun of a multi-kommun region, each DeSO once, with unique slugs', () => {
+  it('cover every kommun of a multi-kommun region, each area once, with unique slugs', () => {
     // 290 kommuner, of which 25 are alone in their FA25 region (the region hub is their page).
     expect(munis).toHaveLength(265);
     expect(new Set(munis.map((m) => m.slug)).size).toBe(265);
@@ -86,7 +86,7 @@ describe('Swedish kommun pages', () => {
     expect(habo).toHaveLength(2);
   });
 
-  it('show a kommun figure only where every DeSO carries the same value', () => {
+  it('show a kommun figure only where every area carries the same value', () => {
     const sthlm = munis.find((m) => m.name === 'Stockholm')!;
     // Rent is per city district in Stockholm, so it is no single kommun figure.
     expect(sthlm.kommun.rent_sqm_month_sek).toBeUndefined();

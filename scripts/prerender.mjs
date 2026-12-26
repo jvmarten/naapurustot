@@ -31,7 +31,7 @@ import { buildStubHtml, AREA_PREFIX as ALIAS_AREA_PREFIX } from './update_slug_a
 // each assembled page turns that into a loud build failure instead of ~9,000 broken
 // pages. Pure + side-effect-free, and unit-tested in prerenderOutput.test.ts.
 import { assertHeadIntegrity, stripHomeOnlyPreloads } from './prerender-lib.mjs';
-import { loadCountryFeatures, loadRegionAverages, generateCountryPage } from './prerender-countries.mjs';
+import { loadCountryPages, loadRegionAverages, generateCountryPage } from './prerender-countries.mjs';
 import { ABROAD } from './lib/country-files.mjs';
 // The app's data-processing functions, reused at build time so each page can
 // embed a render-ready payload. Both modules have type-only imports, so Node's
@@ -2013,7 +2013,8 @@ console.log(`Prerendered ${count} neighbourhoods (${count * 3} HTML files, ${car
   };
   const DIRS = { fi: ['alue'], en: ['en', 'area'], sv: ['sv', 'omrade'] };
   for (const country of ABROAD) {
-    const countryFeatures = loadCountryFeatures(ROOT, country);
+    const countryFeatures = loadCountryPages(ROOT, country);
+    countryCtx.partsOf = Map.groupBy(countryFeatures.filter((f) => f.properties.regso !== f.properties.pno), (f) => f.properties.regso);
     for (const feature of countryFeatures) {
       const slug = toSlug(feature.properties.pno, feature.properties.nimi);
       for (const lang of ['fi', 'en', 'sv']) {

@@ -209,12 +209,14 @@ WALK_COMPONENTS = [
 WALK_MIN_COMPONENTS = 3
 
 
-def add_walkability(features: list[dict]) -> None:
+def add_walkability(features: list[dict], cohort: list[dict] | None = None) -> None:
     """walkability_index: the mean mid-rank percentile of the six service densities, as
     Finland's — taken over Sweden's DeSO areas, so it is each area's standing in its own
-    country. A tie block scores at its midpoint (prepare_data's `_percentile_score`)."""
+    country. A tie block scores at its midpoint (prepare_data's `_percentile_score`).
+    `cohort` is what the areas stand in, when it is not themselves: a RegSO is placed among
+    the DeSOs, so an area scores the same whichever level it is read at."""
     import bisect
-    cols = {c: sorted(f["properties"][c] for f in features if f["properties"].get(c) is not None)
+    cols = {c: sorted(f["properties"][c] for f in cohort or features if f["properties"].get(c) is not None)
             for c in WALK_COMPONENTS}
     for f in features:
         scores = []
@@ -404,6 +406,88 @@ def display_names(index: dict, regso: dict) -> dict[str, str]:
     return names
 
 
+def scb_props(scb: dict, area: str) -> dict:
+    """Every figure that comes from SCB's tables, for one area of either level: a DeSO from
+    scb_deso.json or a RegSO from scb_regso.json (build_se_regso.py). SCB publishes the
+    same tables for both, so one set of formulas serves both."""
+    def t(key):
+        return scb[key]["data"].get(area, {})
+
+    vintage = {k: v["year"] for k, v in scb.items()}
+    age = t("age_sex")
+    pop = age.get("totalt|1+2|000007Y7")
+    sex = t("sex")
+    men, women = sex.get("totalt|1|000007Y7"), sex.get("totalt|2|000007Y7")
+    bg = t("background")
+    hh = t("households")
+    ten = t("tenure")
+    house = t("house_type")
+    es = t("economic_standard")
+    lh = t("low_high_standard")
+    lab = t("labour")
+    edu = t("education")
+    extent = t("area")
+
+    land_km2 = extent.get("01|000007DY")
+    total_km2 = extent.get("05|000007DY")
+    hh_total = hh.get("TOTALT|000007Y1")
+    median_tkr = es.get("000008AB")
+    edu_known = total(*(edu.get(f"{c}|000007Z6") for c in ["21", "3+4", "5", "6"]))
+    tenure_total = ten.get("TOTALT|000007DQ")
+    house_total = house.get("TOTALT|0000077F")
+
+    T = "|000007DQ"
+    owned = bounds(ten, ["ÄG/ANDEL" + T, "BOSTADSRÄTT" + T])
+    if tenure_total is not None:
+        # The same quantity from the other side: total − hyresrätt − uppgift saknas.
+        # Both intervals hold the true count, so their intersection does too.
+        rest = bounds(ten, ["HYRESRÄTT" + T, "ÖVRIGT" + T])
+        owned = (max(owned[0], tenure_total - rest[1]), min(owned[1], tenure_total - rest[0]))
+        if owned[0] > owned[1]:  # SCB's cell noise can make the sides disagree slightly
+            owned = bounds(ten, ["ÄG/ANDEL" + T, "BOSTADSRÄTT" + T])
+    rented = bounds(ten, ["HYRESRÄTT" + T])
+    smahus = bounds(house, ["SMÅHUS|0000077F"])
+
+    return {
+        "vuosi": vintage["age_sex"],
+        "pinta_ala": None if total_km2 is None else round(total_km2 * 1_000_000),
+        "he_vakiy": pop,
+        "he_naiset": women,
+        "he_miehet": men,
+        "population_density": None if pop is None or not land_km2 else round(pop / land_km2, 2),
+        "elderly_ratio_pct": pct(total(*(age.get(f"{a}|1+2|000007Y7") for a in AGE_65_PLUS)), pop),
+        "gender_ratio": ratio(women, men),
+        "foreign_background_pct": pct(bg.get("1|1+2|000007Y4"), bg.get("SA|1+2|000007Y4")),
+        "avg_household_size": ratio(pop, hh_total),
+        "families_with_children_pct": pct(total(hh.get("SBMB|000007Y1"), hh.get("ESMB|000007Y1")), hh_total),
+        "single_parent_hh_pct": pct(hh.get("ESMB|000007Y1"), hh_total),
+        "ownership_rate": bounded_pct(owned, tenure_total),
+        "rental_rate": bounded_pct(rented, tenure_total),
+        "detached_house_share": bounded_pct(smahus, house_total),
+        "economic_standard_median": None if median_tkr is None else round(median_tkr * 1000),
+        "low_economic_standard_pct": lh.get("tot|000008AC"),
+        "employment_rate": pct(lab.get("1+2|20-64|0000089X"), lab.get("1+2|20-64|0000089Y")),
+        "unemployment_rate": pct(lab.get("1+2|20-64|0000089W"), lab.get("1+2|20-64|0000089V")),
+        "higher_education_rate": pct(total(edu.get("5|000007Z6"), edu.get("6|000007Z6")), edu_known),
+        # Numerators and denominators behind the rates above, so a region's figure is
+        # Σ numerator / Σ denominator (computeMetroAverages) rather than an average of
+        # per-area percentages. te_taly is the household count, Paavo's name for it.
+        "te_taly": hh_total,
+        "se_lf": lab.get("1+2|20-64|0000089V"),
+        "se_unemp": lab.get("1+2|20-64|0000089W"),
+        "se_emp": lab.get("1+2|20-64|0000089X"),
+        "se_pop2064": lab.get("1+2|20-64|0000089Y"),
+        "se_edu": edu_known,
+        "se_edu3": total(edu.get("5|000007Z6"), edu.get("6|000007Z6")),
+        "se_ten": tenure_total,
+        "se_own": midpoint(owned) if tenure_total else None,
+        "se_rent": midpoint(rented) if tenure_total else None,
+        "se_hus": house_total,
+        "se_smahus": midpoint(smahus) if house_total else None,
+        "se_land": land_km2,
+    }
+
+
 def write_regions(fa25: list[dict], features: list[dict]) -> None:
     """Emit src/utils/regionsSe.ts: the FA25 regions as compact tuples, largest first."""
     bbox: dict[str, list[float]] = {}
@@ -501,40 +585,7 @@ def main() -> None:
     features = []
     for deso in sorted(index):
         kommun = index[deso]["kommun"]
-        age = t("age_sex", deso)
-        pop = age.get("totalt|1+2|000007Y7")
-        sex = t("sex", deso)
-        men, women = sex.get("totalt|1|000007Y7"), sex.get("totalt|2|000007Y7")
-        bg = t("background", deso)
         hh = t("households", deso)
-        ten = t("tenure", deso)
-        house = t("house_type", deso)
-        es = t("economic_standard", deso)
-        lh = t("low_high_standard", deso)
-        lab = t("labour", deso)
-        edu = t("education", deso)
-        area = t("area", deso)
-
-        land_km2 = area.get("01|000007DY")
-        total_km2 = area.get("05|000007DY")
-        hh_total = hh.get("TOTALT|000007Y1")
-        median_tkr = es.get("000008AB")
-        edu_known = total(*(edu.get(f"{c}|000007Z6") for c in ["21", "3+4", "5", "6"]))
-        tenure_total = ten.get("TOTALT|000007DQ")
-        house_total = house.get("TOTALT|0000077F")
-
-        T = "|000007DQ"
-        owned = bounds(ten, ["ÄG/ANDEL" + T, "BOSTADSRÄTT" + T])
-        if tenure_total is not None:
-            # The same quantity from the other side: total − hyresrätt − uppgift saknas.
-            # Both intervals hold the true count, so their intersection does too.
-            rest = bounds(ten, ["HYRESRÄTT" + T, "ÖVRIGT" + T])
-            owned = (max(owned[0], tenure_total - rest[1]), min(owned[1], tenure_total - rest[0]))
-            if owned[0] > owned[1]:  # SCB's cell noise can make the sides disagree slightly
-                owned = bounds(ten, ["ÄG/ANDEL" + T, "BOSTADSRÄTT" + T])
-        rented = bounds(ten, ["HYRESRÄTT" + T])
-        smahus = bounds(house, ["SMÅHUS|0000077F"])
-
         geom = geoms[deso]
         pt = shape(geom).representative_point()
         props = {
@@ -547,42 +598,7 @@ def main() -> None:
             "regso": index[deso]["regso"],
             "lat": round(pt.y, 5),
             "lon": round(pt.x, 5),
-            "vuosi": vintage["age_sex"],
-            "pinta_ala": None if total_km2 is None else round(total_km2 * 1_000_000),
-            "he_vakiy": pop,
-            "he_naiset": women,
-            "he_miehet": men,
-            "population_density": None if pop is None or not land_km2 else round(pop / land_km2, 2),
-            "elderly_ratio_pct": pct(total(*(age.get(f"{a}|1+2|000007Y7") for a in AGE_65_PLUS)), pop),
-            "gender_ratio": ratio(women, men),
-            "foreign_background_pct": pct(bg.get("1|1+2|000007Y4"), bg.get("SA|1+2|000007Y4")),
-            "avg_household_size": ratio(pop, hh_total),
-            "families_with_children_pct": pct(total(hh.get("SBMB|000007Y1"), hh.get("ESMB|000007Y1")), hh_total),
-            "single_parent_hh_pct": pct(hh.get("ESMB|000007Y1"), hh_total),
-            "ownership_rate": bounded_pct(owned, tenure_total),
-            "rental_rate": bounded_pct(rented, tenure_total),
-            "detached_house_share": bounded_pct(smahus, house_total),
-            "economic_standard_median": None if median_tkr is None else round(median_tkr * 1000),
-            "low_economic_standard_pct": lh.get("tot|000008AC"),
-            "employment_rate": pct(lab.get("1+2|20-64|0000089X"), lab.get("1+2|20-64|0000089Y")),
-            "unemployment_rate": pct(lab.get("1+2|20-64|0000089W"), lab.get("1+2|20-64|0000089V")),
-            "higher_education_rate": pct(total(edu.get("5|000007Z6"), edu.get("6|000007Z6")), edu_known),
-            # Numerators and denominators behind the rates above, so a region's figure is
-            # Σ numerator / Σ denominator (computeMetroAverages) rather than an average of
-            # per-area percentages. te_taly is the household count, Paavo's name for it.
-            "te_taly": hh_total,
-            "se_lf": lab.get("1+2|20-64|0000089V"),
-            "se_unemp": lab.get("1+2|20-64|0000089W"),
-            "se_emp": lab.get("1+2|20-64|0000089X"),
-            "se_pop2064": lab.get("1+2|20-64|0000089Y"),
-            "se_edu": edu_known,
-            "se_edu3": total(edu.get("5|000007Z6"), edu.get("6|000007Z6")),
-            "se_ten": tenure_total,
-            "se_own": midpoint(owned) if tenure_total else None,
-            "se_rent": midpoint(rented) if tenure_total else None,
-            "se_hus": house_total,
-            "se_smahus": midpoint(smahus) if house_total else None,
-            "se_land": land_km2,
+            **scb_props(scb, deso),
         }
         for key, density, count in OSM_SERVICES:
             props.update(services({key: osm[key].get(deso, 0)}, key, props["pinta_ala"], density, count))

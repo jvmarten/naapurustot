@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""The 2026 Riksdag election per Swedish DeSO area -> scripts/se/election_deso.json.
+"""The 2026 Riksdag election per Swedish DeSO area -> scripts/se/election_deso.json,
+and per RegSO made of several DeSOs -> scripts/se/election_regso.json.
 
 Sources (Valmyndigheten, free to use with Valmyndigheten named as the source):
   Final count per election district (valdistrikt), riksdagsvalet 2026:
@@ -63,10 +64,12 @@ from shapely.ops import transform  # noqa: F401 (pyproj callable)
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from fetch_se_water_proximity import population_grid  # noqa: E402
+from regso import regso_members  # noqa: E402
 
 CACHE = HERE / "cache"
 RAW_DESO = CACHE / "deso_2025_raw.geojson"
 OUT = HERE / "election_deso.json"
+OUT_REGSO = HERE / "election_regso.json"
 BASE = "https://www.val.se/download"
 RESULTS_URL = (f"{BASE}/18.7faaad3f1a0b0c300e458a/1790069872234/"
                "roster-per-distrikt-slutligt-antal-roster-inklusive-totalt-valdeltagande-riksdagsvalet-2026.xlsx")
@@ -184,6 +187,34 @@ def entropy_index(votes: dict[str, float]) -> float | None:
     return -sum(f * math.log(f) for f in fracs) / math.log(len(fracs))
 
 
+def area_figures(acc: dict, codes: list[str]) -> dict:
+    """The published figures of each area, from its apportioned counts."""
+    out = {}
+    for code in sorted(codes):
+        a = acc.get(code)
+        if not a or a["valid"] < 1 or a["electorate"] < 1:
+            continue
+        pv = {abbr: a["votes"].get(name, 0.0) for name, abbr in PARTIES.items()}
+        lr_den = sum(pv.values())
+        out[code] = {
+            "turnout_pct": round(100 * a["cast"] / a["electorate"], 1),
+            "lean": round(10 * sum(pv[p] * PARTY_LR[p] for p in pv) / lr_den, 1),
+            "diversity": round(a["div_num"] / a["div_den"], 3) if a["div_den"] > 0 else None,
+            "party": {p: round(100 * v / a["valid"], 1) for p, v in pv.items()},
+        }
+    return out
+
+
+def sum_counts(parts: list[dict]) -> dict:
+    """One area's counts from those of the DeSOs it is made of."""
+    out = {"votes": defaultdict(float), **{k: sum(a[k] for a in parts)
+                                           for k in ("valid", "cast", "electorate", "div_num", "div_den")}}
+    for a in parts:
+        for p, v in a["votes"].items():
+            out["votes"][p] += v
+    return out
+
+
 def main() -> None:
     votes, turnout, kommun_cast = read_results()
     districts = read_districts()
@@ -244,19 +275,7 @@ def main() -> None:
             raise SystemExit(f"apportioned {key} {got:.0f} != published {total}")
     print(f"national turnout {100 * want['cast'] / want['electorate']:.2f} %", file=sys.stderr)
 
-    out = {}
-    for code in sorted(deso):
-        a = acc.get(code)
-        if not a or a["valid"] < 1 or a["electorate"] < 1:
-            continue
-        pv = {abbr: a["votes"].get(name, 0.0) for name, abbr in PARTIES.items()}
-        lr_den = sum(pv.values())
-        out[code] = {
-            "turnout_pct": round(100 * a["cast"] / a["electorate"], 1),
-            "lean": round(10 * sum(pv[p] * PARTY_LR[p] for p in pv) / lr_den, 1),
-            "diversity": round(a["div_num"] / a["div_den"], 3) if a["div_den"] > 0 else None,
-            "party": {p: round(100 * v / a["valid"], 1) for p, v in pv.items()},
-        }
+    out = area_figures(acc, list(deso))
     missing = sorted(set(deso) - set(out))
     if missing:
         print(f"no election figures for {len(missing)} DeSOs: {missing[:10]}", file=sys.stderr)
@@ -266,6 +285,16 @@ def main() -> None:
         "values": out,
     }, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n")
     print(f"wrote {OUT}: {len(out)} of {len(deso)} DeSOs", file=sys.stderr)
+
+    # The larger areas (RegSO) hold whole DeSOs, so their votes are plain sums.
+    members = regso_members()
+    regso = area_figures({r: sum_counts([acc[d] for d in ds if d in acc]) for r, ds in members.items()}, list(members))
+    OUT_REGSO.write_text(json.dumps({
+        "source": "Valmyndigheten, riksdagsvalet 2026, slutlig rösträkning per valdistrikt",
+        "election": "2026-09-13",
+        "values": regso,
+    }, ensure_ascii=False, separators=(",", ":"), sort_keys=True) + "\n")
+    print(f"wrote {OUT_REGSO}: {len(regso)} of {len(members)} RegSOs", file=sys.stderr)
 
 
 if __name__ == "__main__":

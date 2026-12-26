@@ -1037,7 +1037,7 @@ router.put('/shortlist', async (req: Request, res: Response): Promise<void> => {
 // ── Notes sync (QW-6) ──
 
 // Area id: a Finnish postal code, a Swedish DeSO code or a Norwegian delområde code. Mirrors src/utils/areaId.ts.
-const AREA_ID_RE = /^(?:\d{5}|\d{4}[A-C]\d{4}|\d{6}00)$/;
+const AREA_ID_RE = /^(?:\d{5}|\d{4}(?:[A-C]\d|R)\d{3}|\d{6}00)$/;
 const MAX_NOTE_LEN = 5000;
 const MAX_NOTES = 500;
 

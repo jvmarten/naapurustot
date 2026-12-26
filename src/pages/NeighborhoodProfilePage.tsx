@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import type { Feature, Polygon, MultiPolygon } from 'geojson';
-import { loadNeighborhoodData, loadRegionData } from '../utils/dataLoader';
+import { loadNeighborhoodData, loadRegionData, loadSearchIndex } from '../utils/dataLoader';
 import { parseSlug, toSlug } from '../utils/slug';
 import { computeMetroAverages, type NeighborhoodProperties } from '../utils/metrics';
 import type { NeighbourhoodPercentiles } from '../utils/percentileRanks';
@@ -192,11 +192,14 @@ export const NeighborhoodProfilePage: React.FC = () => {
         return;
       }
       try {
-        const region = await loadRegionData(regionId);
-        if (cancelled) return;
-        const geoFeat = region.data.features.find(
+        const find = (d: { features: Feature[] }) => d.features.find(
           f => f.properties?.pno === pno && f.geometry != null,
-        ) as Feature<Polygon | MultiPolygon> | undefined;
+        );
+        let region = await loadRegionData(regionId);
+        // Not among the region's areas: one of its smaller ones (Sweden's DeSO).
+        if (!find(region.data)) region = await loadRegionData(regionId, true);
+        if (cancelled) return;
+        const geoFeat = find(region.data) as Feature<Polygon | MultiPolygon> | undefined;
         setState(prev => prev
           ? { ...prev, geoFeature: geoFeat ?? null, regionFeatures: region.data.features }
           : prev);
@@ -271,7 +274,14 @@ export const NeighborhoodProfilePage: React.FC = () => {
       try {
         const { data, metroAverages } = await loadNeighborhoodData();
         if (cancelled) return;
-        const feat = data.features.find(f => f.properties?.pno === pno);
+        const here = (f: Feature) => f.properties?.pno === pno;
+        let feat = data.features.find(here);
+        if (!feat) {
+          // The national set holds the larger areas only; the index knows a small one's region.
+          const region = (await loadSearchIndex()).features.find(here)?.properties?.city as RegionId | undefined;
+          feat = region && (await loadRegionData(region, true)).data.features.find(here);
+          if (cancelled) return;
+        }
         if (!feat) {
           setError('not_found');
           setLoading(false);

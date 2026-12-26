@@ -1,6 +1,6 @@
 # naapurustot
 
-Interactive map application for exploring neighborhood-level statistics across Finland — 3,018 postal-code areas in all 69 sub-regions (*seutukunnat*) — Sweden, 6,160 SCB DeSO areas in 71 FA25 regions, and Norway, 1,547 SSB tracts (*delområder*) in 85 economic regions. Live at [naapurustot.fi](https://naapurustot.fi).
+Interactive map application for exploring neighborhood-level statistics across Finland — 3,018 postal-code areas in all 69 sub-regions (*seutukunnat*) — Sweden, 3,363 SCB RegSO areas (or their 6,160 smaller DeSO areas) in 71 FA25 regions, and Norway, 1,547 SSB tracts (*delområder*) in 85 economic regions. Live at [naapurustot.fi](https://naapurustot.fi).
 
 The frontend is fully static — all data ships as pre-built TopoJSON/JSON assets and every computation happens in the browser. An optional backend (Express API + PostgreSQL) adds user accounts and cross-device sync of favorites, shortlist, notes, and preferences.
 
@@ -241,7 +241,7 @@ Deploys run automatically on pushes to `main` touching `server/**` (or manually 
 | `/tietosuoja` · `/en/privacy` · `/sv/integritet` | Privacy page |
 | `*` | 404 |
 
-Profile pages are pre-rendered to static HTML at build time (`npm run build:pages`); the slug's area-id prefix (a 5-digit postal code, a Swedish DeSO code such as `0180c1090`, or a Norwegian delområde code such as `03010100`) enables O(1) lookup. Region hub pages (`/kaupungit/`, `/kaupunki/{region}/` + en/sv variants) are standalone prerendered HTML, *not* React routes.
+Profile pages are pre-rendered to static HTML at build time (`npm run build:pages`); the slug's area-id prefix (a 5-digit postal code, a Swedish DeSO or RegSO code such as `0180c1090` or `0180r030`, or a Norwegian delområde code such as `03010100`) enables O(1) lookup. Region hub pages (`/kaupungit/`, `/kaupunki/{region}/` + en/sv variants) are standalone prerendered HTML, *not* React routes.
 
 ## URL state
 

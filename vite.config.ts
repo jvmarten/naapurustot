@@ -67,7 +67,7 @@ const COUNTRY_COVERAGE_PCT = readCountryCoverage()
 // in the repo: the files must stay committed (prerender + build:data read them,
 // and the deploy build never re-runs the data pipeline), and moving them would
 // mean touching the data-integrity-sensitive Python pipeline + data-refresh
-// workflow. Rule: always drop metro_neighborhoods.geojson, Sweden's se_deso.geojson and Norway's no_tracts.geojson (never fetched at
+// workflow. Rule: always drop metro_neighborhoods.geojson, Sweden's se_regso.geojson and se_deso.geojson and Norway's no_tracts.geojson (never fetched at
 // runtime); drop a *_grid.geojson only when its *_grid.topojson sibling exists
 // (the TopoJSON is the runtime form). Raw-GeoJSON grids that are served directly
 // — e.g. light_pollution_grid.geojson, which useGridData fetches as-is — have no
@@ -86,7 +86,7 @@ function stripBuildOnlyData(): Plugin {
       const files = readdirSync(dataDir)
       const removed: string[] = []
       for (const f of files) {
-        const isMonolith = f === 'metro_neighborhoods.geojson' || f === 'se_deso.geojson' || f === 'no_tracts.geojson'
+        const isMonolith = f === 'metro_neighborhoods.geojson' || f === 'se_deso.geojson' || f === 'se_regso.geojson' || f === 'no_tracts.geojson'
         const isConvertedGrid =
           f.endsWith('_grid.geojson') && files.includes(f.replace(/\.geojson$/, '.topojson'))
         // Same rule for the /live/ building shards: scripts/build_buildings_data.mjs

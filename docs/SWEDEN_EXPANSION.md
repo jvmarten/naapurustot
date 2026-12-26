@@ -1,7 +1,8 @@
 # Sweden expansion — scoping
 
 Status: all of Sweden is on the map and has profile pages (2026-10-27). What was built,
-and where it differs from the plan below, is in §7.
+and where it differs from the plan below, is in §7. The map opens on SCB's larger RegSO areas since
+2026-12-26 (§20); DeSO is the finer size.
 
 The goal is to add Sweden as a second country, at SCB's **DeSO** level (6,160
 demographic statistical areas, 700–2,700 residents each), which is finer than
@@ -527,3 +528,25 @@ The published tree went from 59,157 to 59,952 files (budget 66,000).
   because SCB's DeSO medians cannot be combined into one.
 - **Still not built:** Swedish ranking and comparison pages, and social cards.
 
+
+## 20. Larger areas first: RegSO (2026-12-26)
+
+DeSOs hold 700–2,700 residents, far fewer than a Finnish postal area: a city view of Stockholm
+drew hundreds of slivers. SCB's own next size up is **RegSO** (3,363 areas, each one or more
+DeSOs). In Stockholm the median RegSO has 7,021 residents, Helsinki's median postal area 7,721.
+
+- **The map opens on RegSO**; "Larger areas / Smaller areas" switches to DeSO (`areas=small` in the
+  URL). The size never changes by itself with zoom. Search, rankings and the panel follow it; the
+  national views always use the larger areas.
+- **Ids.** 1,698 RegSOs are a single DeSO: they keep that DeSO's code, record and page. The other
+  1,665 have SCB's RegSO code (`0180R030`). Every DeSO link, favourite and page still works, and
+  opening one brings its size with it.
+- **Figures** (`scripts/se/fetch_se_regso.py`, `build_se_regso.py`). SCB publishes every table we
+  use per RegSO too, so shares and medians are read from there, for the same years as DeSO. Counts
+  are summed; canopy, noise, light and air are weighted by land area; distance to water and transit
+  reachability by residents; votes are apportioned to RegSO from the election districts. Kommun
+  and district figures are the ones of the kommun or district holding most of the area.
+- **History** needs the RegSO's boundary to have moved by less than 1 % between RegSO 2020 and 2025,
+  as for DeSO.
+- **Ranges and the quality index** are computed from the RegSO set, and DeSOs are scored against it.
+- **Known limit.** A `?compare=` link naming DeSOs on a national view cannot pin them.

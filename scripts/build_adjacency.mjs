@@ -13,13 +13,12 @@
 import { writeFileSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { resolve } from 'node:path';
-import { buildAdjacencyFromRegions } from './lib/adjacency.mjs';
+import { buildAdjacency } from './lib/adjacency.mjs';
 
 const rootDir = resolve(import.meta.dirname, '..');
-const regionsDir = resolve(rootDir, 'src', 'data', 'regions');
 const outPath = resolve(rootDir, 'src', 'data', 'adjacency.json');
 
-const adjacency = buildAdjacencyFromRegions(regionsDir);
+const adjacency = buildAdjacency(rootDir);
 const json = JSON.stringify(adjacency);
 writeFileSync(outPath, json + '\n');
 

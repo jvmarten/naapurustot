@@ -2,7 +2,7 @@
 
 ## Overview
 
-naapurustot is a React + TypeScript SPA that visualizes postal-code-level statistics for all of Finland — 3,018 postal-code areas across 69 sub-regions (*seutukunnat*) — all of Sweden (6,160 SCB DeSO areas in 71 FA25 regions, see `docs/SWEDEN_EXPANSION.md`) and mainland Norway (1,547 SSB delområder in 85 economic regions, see `docs/NORWAY_EXPANSION.md`) — on an interactive MapLibre GL map. The frontend is fully static: all data ships as pre-built TopoJSON/JSON assets and every computation (quality index, filtering, similarity, correlation, aggregation) happens client-side. An optional Express backend provides user accounts and sync of favorites, shortlist, notes, and preferences.
+naapurustot is a React + TypeScript SPA that visualizes postal-code-level statistics for all of Finland — 3,018 postal-code areas across 69 sub-regions (*seutukunnat*) — all of Sweden (3,363 SCB RegSO areas, or their 6,160 smaller DeSO areas, in 71 FA25 regions, see `docs/SWEDEN_EXPANSION.md`) and mainland Norway (1,547 SSB delområder in 85 economic regions, see `docs/NORWAY_EXPANSION.md`) — on an interactive MapLibre GL map. The frontend is fully static: all data ships as pre-built TopoJSON/JSON assets and every computation (quality index, filtering, similarity, correlation, aggregation) happens client-side. An optional Express backend provides user accounts and sync of favorites, shortlist, notes, and preferences.
 
 The default landing view is the whole country (`DEFAULT_CITY = 'all'` in `src/utils/regions.ts`); individual regions load lazily as separate TopoJSON assets when selected. SEO-critical pages (~9,000 area profiles, region hubs) are pre-rendered to static HTML at build time.
 
@@ -49,7 +49,7 @@ Server (Docker Compose on a DigitalOcean droplet; the API is optional)
    - Single region:  src/data/regions/{id}.topojson (one of 69 lazy
      assets via import.meta.glob)
    - 'all' view:     region_properties.json — geometry-stripped
-     properties of all 3,018 Finnish, 6,160 Swedish and 1,547
+     properties of all 3,018 Finnish, 3,363 Swedish and 1,547
      Norwegian areas; region outline
      geometry comes separately from src/data/region_outlines.topojson
    - Each fetch is cached as a Promise (dedup); rejected promises are

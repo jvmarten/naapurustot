@@ -36,7 +36,7 @@
 
 import { GLOBAL_ORIGIN, HOME_ORIGIN } from '../src/utils/site.ts';
 import { globalPath, twoSites } from './lib/two-sites.mjs';
-import { ABROAD, loadCountryFeatures } from './lib/country-files.mjs';
+import { ABROAD, loadCountryPages } from './lib/country-files.mjs';
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { gzipSync } from 'zlib';
 import { join, dirname } from 'path';
@@ -212,7 +212,7 @@ for (const feature of features) {
 const alueAbroadUrls = {};
 for (const country of ABROAD) {
   const urls = alueAbroadUrls[country] = [];
-  const countryFeatures = loadCountryFeatures(ROOT, country);
+  const countryFeatures = loadCountryPages(ROOT, country);
   for (const feature of countryFeatures) {
     const slug = toSlug(feature.properties.pno, feature.properties.nimi);
     const alt = {

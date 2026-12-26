@@ -89,16 +89,19 @@ const MiB = 1024 * 1024;
 // 2026-12-25, Norway (docs/NORWAY_EXPANSION.md): 1,547 delområder, 85 regions and their
 // kommuner × 3 languages, no cards. Measured pages profile 1,160.6 MB / 73,248 files; the
 // deploy profile adds ~430 MB of Finnish card PNGs. All budgets set ~10 % over: ~15 s more sync.
+// 2026-12-26, Sweden's larger areas (SWEDEN_EXPANSION.md §20): 1,665 RegSOs × 3 languages and
+// 71 finer region files. Measured pages profile 1,273.9 MB / 78,302 files: ~10 s
+// more sync. Size budgets raised ~10 % over; the file budget still held.
 const PROFILES = {
   pages: {
     hard: true,
-    budget: 1280 * MiB,
+    budget: 1400 * MiB,
     fileBudget: 81_000,
     label: 'Prerendered page mesh (pre-rasterize)',
   },
   deploy: {
     hard: true,
-    budget: 1750 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
+    budget: 1870 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
     fileBudget: 81_000, // same file count as `pages` — sync time tracks this more than bytes
     label: 'Full published site (post-rasterize)',
   },

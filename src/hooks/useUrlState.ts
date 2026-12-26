@@ -123,11 +123,14 @@ interface UrlState {
   wizardProfile: WizardAnswers | null;
   // CF-2: kaavat & hankkeet overlay toggle (shareable).
   planning: boolean;
+  /** `areas=small`: the finer areas of a country that has two levels (Sweden's DeSO). */
+  fine: boolean;
 }
 
 /** CF-1: the extra analytical state the URL can carry beyond pno/layer/compare/city. */
 export interface ExtraUrlState {
   scope?: UrlScope;
+  fine?: boolean;
   year?: number | null;
   colorblind?: ColorblindType;
   lang?: Lang;
@@ -481,6 +484,7 @@ function parseUrl(): UrlState {
     draw: drawRaw ? deserializeDraw(drawRaw) : null,
     wizardProfile: wpRaw ? deserializeWizardProfile(wpRaw) : null,
     planning: planRaw === '1',
+    fine: searchParams.get('areas') === 'small',
   };
 }
 
@@ -566,6 +570,7 @@ function serializeUrlParams(pno: string | null, layer: LayerId, comparePnos: str
   // the wizard; the app simply never broadcasts the local profile back into the URL.
   // CF-2: kaavat & hankkeet overlay toggle (plain boolean flag).
   if (extras.planning) params.set('plan', '1');
+  if (extras.fine) params.set('areas', 'small');
   return params;
 }
 
@@ -631,7 +636,7 @@ export function buildViewportShareUrl(viewport: UrlViewport | null): string {
  *  URL before the restoration effect has consumed them (e.g., pinned neighborhoods). */
 export function useSyncUrlState(pno: string | null, layer: LayerId, comparePnos: string[] = [], city: string = DEFAULT_VIEW, ready = true, extras: ExtraUrlState = {}) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning } = extras;
+  const { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine } = extras;
   // Depend on serialized keys, not object/array references, so an unchanged value
   // never re-triggers the URL write.
   const filterKey = filters && filters.length > 0 ? serializeFilters(filters) : '';
@@ -644,8 +649,8 @@ export function useSyncUrlState(pno: string | null, layer: LayerId, comparePnos:
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (!ready) return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-    timerRef.current = setTimeout(() => writeUrl(pno, layer, comparePnos, city, { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning }), 100);
+    timerRef.current = setTimeout(() => writeUrl(pno, layer, comparePnos, city, { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine }), 100);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- object/array extras are tracked via their serialized *Key deps
-  }, [pno, layer, comparePnos, city, ready, scope, year, colorblind, lang, ref, filterKey, weightsKey, isoKey, shortlistKey, affKey, simwKey, drawKey, planning]);
+  }, [pno, layer, comparePnos, city, ready, scope, year, colorblind, lang, ref, filterKey, weightsKey, isoKey, shortlistKey, affKey, simwKey, drawKey, planning, fine]);
 }

@@ -28,7 +28,7 @@ export const MAX_COMMENT = 1000;
 const MAX_LISTED = 50;
 
 /** A Finnish postal code, a Swedish DeSO or a Norwegian delområde (the client's src/utils/areaId.ts). */
-const AREA_ID = /^(\d{5}|\d{4}[A-C]\d{4}|\d{6}00)$/;
+const AREA_ID = /^(\d{5}|\d{4}(?:[A-C]\d|R)\d{3}|\d{6}00)$/;
 export const isAreaId = (v: unknown): v is string => typeof v === 'string' && AREA_ID.test(v);
 
 export interface ReviewInput { pno: string; rating: number; comment: string | null }

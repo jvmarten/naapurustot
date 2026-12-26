@@ -47,6 +47,7 @@ export const ProfileSearch: React.FC<Props> = ({ pno, regionFeatures, onPoint })
     if (!index || !f) return [];
     const starts: Row[] = [], has: Row[] = [];
     for (const r of index) {
+      if (r.fine) continue; // the smaller areas are reached from the map
       if (r.pno.startsWith(f) || fold(name(r)).startsWith(f)) starts.push(r);
       else if (fold(`${r.nimi} ${r.namn ?? ''} ${r.muni ?? ''}`).includes(f)) has.push(r);
       if (starts.length >= 6) break;

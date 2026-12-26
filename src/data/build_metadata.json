@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-25T11:43:04.003Z",
-  "source_hash": "e6a51e9bca1069fd",
+  "generated": "2026-12-26T09:58:44.631Z",
+  "source_hash": "8ea2dbd7ff903c2a",
   "rows_total": 3018,
   "metrics": {
     "active_plan_count": {
@@ -726,30 +726,30 @@
   },
   "countries": {
     "se": {
-      "rows_total": 6160,
+      "rows_total": 3363,
       "metrics": {
         "air_quality_index": {
           "source": "FMI SILAM (Eurooppa, PM2.5 + NO2)",
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "avg_construction_year": {
-          "source": "SCB (Bostadsbebyggelsens ålder, DeSO 2025)",
+          "source": "SCB (Bostadsbebyggelsens ålder, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "avg_household_size": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "broadband_coverage_pct": {
@@ -757,15 +757,15 @@
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6130,
-          "coverage_pct": 99.5
+          "row_count": 3352,
+          "coverage_pct": 99.7
         },
         "construction_activity": {
           "source": "SCB (Färdigställda lägenheter i nybyggda hus, per kommun)",
           "vintage": "2020–2025",
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "crime_index": {
@@ -773,7 +773,7 @@
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "crime_index_change_pct": {
@@ -781,7 +781,7 @@
           "vintage": "2020–2025",
           "granularity": "kommun",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "cycling_density": {
@@ -789,39 +789,39 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "detached_house_share": {
-          "source": "SCB (Antal personer efter hustyp, DeSO 2025)",
+          "source": "SCB (Antal personer efter hustyp, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 5818,
-          "coverage_pct": 94.4
+          "row_count": 3284,
+          "coverage_pct": 97.7
         },
         "economic_standard_median": {
-          "source": "SCB (Ekonomisk standard, DeSO 2025)",
+          "source": "SCB (Ekonomisk standard, DeSO/RegSO 2025)",
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "elderly_ratio_pct": {
-          "source": "SCB (Folkmängden per region, DeSO 2025)",
+          "source": "SCB (Folkmängden per region, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "employment_rate": {
-          "source": "SCB (Arbetsmarknadsstatus, DeSO 2025)",
+          "source": "SCB (Arbetsmarknadsstatus, DeSO/RegSO 2025)",
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "ev_charging_density": {
@@ -829,31 +829,31 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "families_with_children_pct": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "foreign_background_pct": {
-          "source": "SCB (Folkmängden efter utländsk/svensk bakgrund, DeSO 2025)",
+          "source": "SCB (Folkmängden efter utländsk/svensk bakgrund, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "gender_ratio": {
-          "source": "SCB (Folkmängden per region, DeSO 2025)",
+          "source": "SCB (Folkmängden per region, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "grocery_density": {
@@ -861,7 +861,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "he_kika": {
@@ -869,15 +869,15 @@
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "he_vakiy": {
-          "source": "SCB (Folkmängden per region, DeSO 2025)",
+          "source": "SCB (Folkmängden per region, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "healthcare_density": {
@@ -885,15 +885,15 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "higher_education_rate": {
-          "source": "SCB (Befolkning 25–65 år efter utbildningsnivå, DeSO 2025)",
+          "source": "SCB (Befolkning 25–65 år efter utbildningsnivå, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "house_price_change_pct": {
@@ -901,7 +901,7 @@
           "vintage": "2020–2025",
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "house_price_sek": {
@@ -909,7 +909,7 @@
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "job_self_sufficiency": {
@@ -917,7 +917,7 @@
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "light_pollution": {
@@ -925,23 +925,23 @@
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "low_economic_standard_pct": {
-          "source": "SCB (Ekonomisk standard, DeSO 2025)",
+          "source": "SCB (Ekonomisk standard, DeSO/RegSO 2025)",
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "new_buildings_pct": {
-          "source": "SCB (Bostadsbebyggelsens ålder, DeSO 2025)",
+          "source": "SCB (Bostadsbebyggelsens ålder, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "noise_pollution": {
@@ -949,23 +949,23 @@
           "vintage": 2022,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "ownership_rate": {
-          "source": "SCB (Antal personer efter upplåtelseform, DeSO 2025)",
+          "source": "SCB (Antal personer efter upplåtelseform, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 4876,
-          "coverage_pct": 79.2
+          "row_count": 2952,
+          "coverage_pct": 87.8
         },
         "party_diversity_index": {
           "source": "Valmyndigheten (riksdagsvalet 2026, slutlig rösträkning per valdistrikt)",
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_c_pct": {
@@ -973,7 +973,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_kd_pct": {
@@ -981,7 +981,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_l_pct": {
@@ -989,7 +989,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_m_pct": {
@@ -997,7 +997,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_mp_pct": {
@@ -1005,7 +1005,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_s_pct": {
@@ -1013,7 +1013,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_sd_pct": {
@@ -1021,7 +1021,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "party_vote_se_v_pct": {
@@ -1029,7 +1029,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "pensioners_6574_pct": {
@@ -1037,7 +1037,7 @@
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "planned_homes_per_1000": {
@@ -1045,23 +1045,23 @@
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 4854,
-          "coverage_pct": 78.8
+          "row_count": 2517,
+          "coverage_pct": 74.8
         },
         "political_lean_index": {
           "source": "Valmyndigheten (riksdagsvalet 2026, slutlig rösträkning per valdistrikt)",
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "population_density": {
-          "source": "SCB (Folkmängd + land- och vattenareal, DeSO 2025)",
+          "source": "SCB (Folkmängd + land- och vattenareal, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "population_projection_pct": {
@@ -1069,7 +1069,7 @@
           "vintage": 2022,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "property_crime_rate": {
@@ -1077,7 +1077,7 @@
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "rent_sqm_month_sek": {
@@ -1085,23 +1085,23 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "rental_rate": {
-          "source": "SCB (Antal personer efter upplåtelseform, DeSO 2025)",
+          "source": "SCB (Antal personer efter upplåtelseform, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6098,
-          "coverage_pct": 99
+          "row_count": 3356,
+          "coverage_pct": 99.8
         },
         "restaurant_density": {
           "source": "OpenStreetMap (Sverige, 2026-10-27)",
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "school_density": {
@@ -1109,7 +1109,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "school_grade_points": {
@@ -1117,31 +1117,31 @@
           "vintage": "2022/23–2024/25",
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 560,
-          "coverage_pct": 9.1
+          "row_count": 490,
+          "coverage_pct": 14.6
         },
         "sickness_days": {
           "source": "Försäkringskassan, ohälsotal (Kolada N00957, kommun)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "single_parent_hh_pct": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "single_person_hh_pct": {
-          "source": "SCB (Antal hushåll efter hushållstyp, DeSO 2025)",
+          "source": "SCB (Antal hushåll efter hushållstyp, DeSO/RegSO 2025)",
           "vintage": 2025,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "traffic_accident_rate": {
@@ -1149,7 +1149,7 @@
           "vintage": "2022–2024",
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "transit_reachability_score": {
@@ -1157,7 +1157,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "transit_stop_density": {
@@ -1165,7 +1165,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "tree_canopy_pct": {
@@ -1173,15 +1173,15 @@
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "unemployment_rate": {
-          "source": "SCB (Arbetsmarknadsstatus, DeSO 2025)",
+          "source": "SCB (Arbetsmarknadsstatus, DeSO/RegSO 2025)",
           "vintage": 2024,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "violent_crime_rate": {
@@ -1189,7 +1189,7 @@
           "vintage": "2021–2025",
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "voter_turnout_pct": {
@@ -1197,7 +1197,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "walkability_index": {
@@ -1205,7 +1205,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": true,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         },
         "water_proximity_m": {
@@ -1213,7 +1213,7 @@
           "vintage": 2026,
           "granularity": "deso",
           "is_proxy": false,
-          "row_count": 6160,
+          "row_count": 3363,
           "coverage_pct": 100
         }
       }

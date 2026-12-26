@@ -14,18 +14,19 @@
  *
  * Usage: node scripts/build_region_data.mjs
  */
-import { execSync } from 'node:child_process';
+import { exec } from 'node:child_process';
+import { promisify } from 'node:util';
 import { readFileSync, writeFileSync, mkdirSync, existsSync, unlinkSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
-import { buildAdjacencyFromRegions } from './lib/adjacency.mjs';
+import { buildAdjacency } from './lib/adjacency.mjs';
 import { computeDataUpdateEvents, mergeDataUpdates } from './lib/data-updates.mjs';
 import { encodeColumnar } from './lib/columnar.mjs';
 // Node's TypeScript stripping loads it (same path build_region_aggregates.mjs uses).
 import { addNeighbourEstimates, isEstimateKey } from '../src/utils/spatialEstimate.ts';
 import { COUNTRY_IDS, regionCountry } from '../src/utils/countries.ts';
-import { ABROAD, readCountryFile } from './lib/country-files.mjs';
+import { ABROAD, loadCountryLevels, readCountryFiles } from './lib/country-files.mjs';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const geojsonPath = resolve(rootDir, 'public', 'data', 'metro_neighborhoods.geojson');
@@ -48,9 +49,14 @@ const fiFeatures = geojson.features;
 // The other countries' areas: build inputs like the Finnish file, never shipped. Their
 // regions carry the country's id prefix (countries.ts).
 const abroad = ABROAD.map((id) => {
-  const raw = readCountryFile(rootDir, id);
-  return { id, raw, features: JSON.parse(raw).features };
+  const { main, fine, fineOnly } = loadCountryLevels(rootDir, id);
+  return { id, raw: readCountryFiles(rootDir, id), features: main, fine, fineOnly };
 });
+// The finer level a reader can switch to (Sweden's DeSO). It gets region files, a search
+// entry and neighbours, and nothing else: averages, rankings, ranges and coverage are the
+// main level's. A copy, because the areas that are both levels must not be edited twice.
+const fineFeatures = structuredClone(abroad.flatMap((c) => c.fine));
+const fineOnly = abroad.flatMap((c) => c.fineOnly);
 const features = [...fiFeatures, ...abroad.flatMap((c) => c.features)];
 console.log(`  ${features.length} features total (${fiFeatures.length} fi, ${abroad.map((c) => `${c.features.length} ${c.id}`).join(', ')})`);
 
@@ -60,6 +66,7 @@ console.log(`  ${features.length} features total (${fiFeatures.length} fi, ${abr
 // measured data can see them. Deterministic: inputs are the committed GeoJSON only.
 {
   const counts = addNeighbourEstimates(features.map((f) => f.properties ?? (f.properties = {})));
+  if (fineFeatures.length) addNeighbourEstimates(fineFeatures.map((f) => f.properties));
   console.log(`  neighbour estimates: ${Object.entries(counts).map(([k, n]) => `${k} ${n}`).join(', ')}`);
 }
 
@@ -93,15 +100,16 @@ console.log(`  ${byRegion.size} region(s) found: ${[...byRegion.keys()].join(', 
 const payloadByRegion = {};
 
 // Write per-region GeoJSON and convert to TopoJSON
-for (const [regionId, regionFeatures] of byRegion) {
+const run = promisify(exec);
+async function writeRegionFile(dir, regionId, regionFeatures) {
   const regionGeojson = {
     type: 'FeatureCollection',
     features: regionFeatures,
   };
 
   // Write temporary GeoJSON
-  const tempPath = resolve(regionsDir, `${regionId}.geojson`);
-  const topoPath = resolve(regionsDir, `${regionId}.topojson`);
+  const tempPath = resolve(dir, `${regionId}.geojson`);
+  const topoPath = resolve(dir, `${regionId}.topojson`);
   writeFileSync(tempPath, JSON.stringify(regionGeojson));
 
   // Convert to TopoJSON.
@@ -116,9 +124,7 @@ for (const [regionId, regionFeatures] of byRegion) {
   // Double-quote interpolated paths so a checkout path containing spaces (common
   // on dev/CI machines, e.g. "C:\Users\First Last\...") doesn't make the shell
   // split the input/redirect target and silently corrupt or skip the output.
-  execSync(`npx -p topojson-server geo2topo -q 1e5 neighborhoods="${tempPath}" > "${topoPath}"`, {
-    stdio: 'inherit',
-  });
+  await run(`npx -p topojson-server geo2topo -q 1e5 neighborhoods="${tempPath}" > "${topoPath}"`);
 
   // Columnar properties: geo2topo copies the full ~198-key property object onto
   // every geometry in the region, so the key names alone dominate the file.
@@ -141,15 +147,30 @@ for (const [regionId, regionFeatures] of byRegion) {
   // (rather than re-serializing) so the recorded raw size is exactly the
   // committed artifact, then gzip at a fixed level for a reproducible figure.
   const topoBuffer = readFileSync(topoPath);
-  payloadByRegion[regionId] = {
+  // Clean up temporary GeoJSON
+  unlinkSync(tempPath);
+  return {
     topojson_bytes: topoBuffer.length,
     gzip_bytes: gzipSync(topoBuffer, { level: 9 }).length,
     feature_count: regionFeatures.length,
   };
-
-  // Clean up temporary GeoJSON
-  unlinkSync(tempPath);
 }
+const jobs = [...byRegion].map(([regionId, regionFeatures]) => async () => {
+  payloadByRegion[regionId] = await writeRegionFile(regionsDir, regionId, regionFeatures);
+});
+
+// The finer level's region files, fetched by plain path (dataLoader.ts): importing 71 more
+// hashed URLs would cost the map's JS budget ~2.5 kB that only this switch's users need.
+const fineDir = resolve(rootDir, 'public', 'data', 'fine');
+mkdirSync(fineDir, { recursive: true });
+for (const [regionId, regionFeatures] of Map.groupBy(fineFeatures, (f) => f.properties.city)) {
+  jobs.push(() => writeRegionFile(fineDir, regionId, regionFeatures));
+}
+// geo2topo is a process of its own per file, most of it start-up, so a few run at once. Each
+// writes only its own file, and a failure rejects here and stops the build.
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let job; (job = jobs.shift());) await job();
+}));
 
 // IN-6: write the payload manifest with deterministically sorted region keys
 // and a top-level total, matching the stable-diff convention used for
@@ -186,7 +207,7 @@ console.log(
 // a combined topology), keyed by the globally-unique postal code. Emitted both
 // as a bundleable source JSON and a static /data asset for the lazy fetch path.
 console.log('Building postal-code adjacency graph from TopoJSON arc-sharing...');
-const adjacency = buildAdjacencyFromRegions(regionsDir);
+const adjacency = buildAdjacency(rootDir);
 const adjacencyJson = JSON.stringify(adjacency);
 writeFileSync(resolve(rootDir, 'src', 'data', 'adjacency.json'), adjacencyJson + '\n');
 const adjKeys = Object.keys(adjacency).length;
@@ -221,16 +242,18 @@ writeFileSync(propertiesOutput, JSON.stringify(encodeColumnar(features.map((f) =
 const searchIndexOutput = resolve(rootDir, 'src', 'data', 'region_search_index.json');
 writeFileSync(
   searchIndexOutput,
-  JSON.stringify(features.map((f) => {
+  JSON.stringify([...features, ...fineOnly].map((f, i) => {
     const p = f.properties || {};
     const muni = p.municipality && p.municipality !== p.nimi ? p.municipality : undefined;
     // `namn` only when it differs: Swedish areas carry one name in both fields, and the
     // search falls back to `nimi` (SearchBar), so the copy would be pure payload.
     const namn = p.namn && p.namn !== p.nimi ? p.namn : undefined;
-    return { pno: p.pno, nimi: p.nimi, namn, city: p.city, muni };
+    // `fine`: an area of the finer level only, which search offers once that level is on
+    // and a link or favourite naming it switches to.
+    return { pno: p.pno, nimi: p.nimi, namn, city: p.city, muni, fine: i >= features.length ? 1 : undefined };
   })),
 );
-console.log(`  → region_search_index.json (${features.length} areas)`);
+console.log(`  → region_search_index.json (${features.length} areas + ${fineOnly.length} finer)`);
 
 // CF-5 Phase C: pre-compute per-region metric coverage so the CitySelector can
 // surface honest data-density expectations before users click in. A metric is
