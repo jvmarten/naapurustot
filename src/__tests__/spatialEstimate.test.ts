@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import regionProperties from '../data/region_properties.json';
+import { allAreas } from './allAreas';
 import {
   addNeighbourEstimates,
   estimateFor,
@@ -11,7 +11,6 @@ import {
 } from '../utils/spatialEstimate';
 import { buildFillColorExpression, getLayerById } from '../utils/colorScales';
 import { computeMetroAverages } from '../utils/metrics';
-import { decodeColumnar } from '../utils/columnar';
 
 // ~0.009° of latitude is 1 km.
 const KM = 1 / 111.195;
@@ -147,7 +146,7 @@ describe('estimate helpers', () => {
 });
 
 describe('committed artifacts', () => {
-  const props = decodeColumnar(regionProperties) as Record<string, unknown>[];
+  const props = allAreas();
 
   it('carry estimates only where nothing was measured', () => {
     let n = 0;

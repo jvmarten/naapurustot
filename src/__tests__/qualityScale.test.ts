@@ -1,7 +1,6 @@
 import { describe, it, expect, afterAll } from 'vitest';
-import regionProps from '../data/region_properties.json';
+import { areasOf } from './allAreas';
 import { computeQualityIndices } from '../utils/qualityIndex';
-import { countryOfId } from '../utils/areaId';
 import {
   applyQualityScale, scaleComposite, setQualityScaleMode, getQualityScaleMode,
   scaleUsesFixedBands, QUALITY_SCALE_MODES, type QualityScaleMode,
@@ -13,15 +12,8 @@ import {
  * trade between them is exactly how evenly the five verdicts get used.
  */
 
-const { keys, cols } = regionProps as unknown as { keys: string[]; cols: unknown[][] };
-const feats: { type: 'Feature'; geometry: null; properties: Record<string, unknown> }[] = [];
-for (let i = 0; i < cols[0].length; i++) {
-  const p: Record<string, unknown> = {};
-  keys.forEach((k, j) => { p[k] = cols[j][i]; });
-  // Finland's cohort: these shares describe Finland's composite. Sweden is scored against
-  // its own areas from fewer factors, so its composite has a different spread.
-  if (countryOfId(p.pno) === 'fi') feats.push({ type: 'Feature', geometry: null, properties: p });
-}
+// Finland's cohort: these shares describe Finland's composite.
+const feats = areasOf('fi').map((properties) => ({ type: 'Feature' as const, geometry: null, properties }));
 computeQualityIndices(feats as never);
 
 const original = getQualityScaleMode();

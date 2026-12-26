@@ -3,16 +3,15 @@
  * ladders (src/data/percentiles_se.json), never Finland's.
  */
 import { describe, it, expect } from 'vitest';
-import regionProps from '../data/region_properties.json';
+import { allAreas } from './allAreas';
 import fiLadders from '../data/national_percentiles.json';
 import seLadders from '../data/percentiles_se.json';
-import { decodeColumnar } from '../utils/columnar';
 import { countryOfId } from '../utils/areaId';
 import { computeAreaSummary, SUMMARY_METRICS } from '../utils/areaSummary';
 import type { NationalLadder } from '../utils/nationalRanges';
 
 type Row = Record<string, unknown> & { pno: string; he_vakiy?: number | null };
-const rows = decodeColumnar<Row>(regionProps as never);
+const rows = allAreas<Row>();
 const se = rows.filter((r) => countryOfId(r.pno) === 'se');
 const SE = (seLadders as { metrics: Record<string, NationalLadder>; areaCount: number });
 const FI = (fiLadders as { metrics: Record<string, NationalLadder> });

@@ -31,13 +31,12 @@ import { computeQualityIndices, QUALITY_FACTORS } from '../src/utils/qualityInde
 import { SUMMARY_METRICS } from '../src/utils/areaSummary.ts';
 import { PERCENTILE_METRICS } from '../src/utils/percentileRanks.ts';
 import { FIT_RANGE_KEYS, RADAR_METRICS } from '../src/utils/rangeKeys.ts';
-import { decodeColumnar } from './lib/columnar.mjs';
+import { loadRegionProperties } from './lib/region-properties.mjs';
 import { countrySets } from '../src/utils/countryRanges.ts';
 import { sharedRanges } from './lib/shared-ranges.mjs';
 import { HOME_COUNTRY, PREFIXED_COUNTRIES, areaCountry } from '../src/utils/countries.ts';
 
 const rootDir = resolve(import.meta.dirname, '..');
-const propertiesPath = resolve(rootDir, 'src', 'data', 'region_properties.json');
 const outputPath = resolve(rootDir, 'src', 'data', 'national_ranges.json');
 // CF-2: national percentile ladder asset (a ?url static asset, zero bundle bytes).
 const percentilesPath = resolve(rootDir, 'src', 'data', 'national_percentiles.json');
@@ -69,10 +68,10 @@ function percentile(sorted, p) {
 }
 
 console.log('Reading region_properties.json...');
-// Finland's ranges only. region_properties.json also carries Sweden's DeSO areas, whose
+// Finland's ranges only. The other countries' areas are read too, but their
 // metrics are defined differently (docs/SWEDEN_EXPANSION.md) and must not move the
 // scale every Finnish score is normalized against.
-const allProps = decodeColumnar(JSON.parse(readFileSync(propertiesPath, 'utf-8')));
+const allProps = loadRegionProperties(rootDir);
 const props = allProps.filter((p) => areaCountry(String(p.pno)) === HOME_COUNTRY);
 // Every other country's areas, ranged on their own: the quality index scores each area
 // against its own country (see computeQualityIndices), so these never mix with Finland's.

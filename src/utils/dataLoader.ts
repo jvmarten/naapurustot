@@ -19,7 +19,7 @@ import { getCountryRanges } from './nationalRanges';
 import { filterSmallIslands } from './geometryFilter';
 import type { RegionId } from './regions';
 import { countryOfId } from './areaId';
-import { hasFineAreas, HOME_COUNTRY, regionCountry } from './countries.ts';
+import { COUNTRY_IDS, hasFineAreas, HOME_COUNTRY, regionCountry, type CountryId } from './countries.ts';
 import { HOME_ONLY } from './site';
 
 // Vite resolves these glob imports at build time into asset URLs. Finland's 69 files only:
@@ -43,7 +43,8 @@ const regionModules = import.meta.glob<string>(
 // Properties-only dataset for the "all cities" view (CF-5). That view
 // aggregates per-region stats and never renders the postal-code polygons
 // (geometry comes from seutukunnat.topojson), so it loads just the properties
-// rather than the ~35 MB combined TopoJSON.
+// rather than the ~35 MB combined TopoJSON. One file per country: this one is Finland's, the
+// others' are fetched by plain path, like their region files.
 import regionPropertiesUrl from '../data/region_properties.json?url';
 import { decodeColumnar, type ColumnarPayload } from './columnar';
 
@@ -212,7 +213,7 @@ export function loadRegionData(regionId: RegionId, fine = false): Promise<Proces
     promise = fetchAndProcess(url);
   } else {
     // Fallback: load from combined file and filter
-    promise = loadAllData().then((all) => ({
+    promise = loadAllData(regionCountry(regionId)).then((all) => ({
       data: {
         ...all.data,
         features: all.data.features.filter(
@@ -238,7 +239,7 @@ export function loadRegionData(regionId: RegionId, fine = false): Promise<Proces
 
 // --- Combined "all" data loading ---
 
-let combinedCache: Promise<ProcessedData> | null = null;
+const combinedCache = new Map<CountryId | 'all', Promise<ProcessedData>>();
 
 /**
  * Load the all-regions dataset for the "all cities" view and cross-region search.
@@ -246,12 +247,16 @@ let combinedCache: Promise<ProcessedData> | null = null;
  * Loads the geometry-stripped region_properties.json, not postal-code geometry:
  * the all-cities view aggregates per-region stats and draws region outlines from
  * seutukunnat.topojson. Fetched on first call so single-region users never
- * download it.
+ * download it. `country` loads that country's areas and Finland's, whose averages are the
+ * national ones; without it every country's, which on naapurustot.fi is Finland's.
  */
-export function loadAllData(): Promise<ProcessedData> {
-  if (combinedCache) return combinedCache;
+export function loadAllData(country: CountryId | null = HOME_ONLY ? HOME_COUNTRY : null): Promise<ProcessedData> {
+  const key = country ?? 'all';
+  const cached = combinedCache.get(key);
+  if (cached) return cached;
 
-  combinedCache = fetch(regionPropertiesUrl)
+  const loaded = Promise.all(COUNTRY_IDS.filter((c) => !country || c === country || c === HOME_COUNTRY).map((c) =>
+    fetch(c === HOME_COUNTRY ? regionPropertiesUrl : `/data/region_properties/${c}.json`)
     .then(res => {
       if (!res.ok) throw new Error(`Failed to load data: ${res.status}`);
       return res.json();
@@ -260,21 +265,17 @@ export function loadAllData(): Promise<ProcessedData> {
     // times) — 2.09 MB gz -> 1.01 MB gz. decodeColumnar passes a plain array
     // through untouched, so a stale cached copy of the old shape still loads.
     .then((payload: ColumnarPayload | Record<string, unknown>[]) =>
-      processProperties(decodeColumnar<Record<string, unknown>>(payload)))
+      decodeColumnar<Record<string, unknown>>(payload))))
+    .then((sets) => processProperties(sets.flat()))
     .catch((err) => {
       // Evict from cache on failure so the next call retries
-      combinedCache = null;
+      combinedCache.delete(key);
       throw err;
     });
 
-  return combinedCache;
+  combinedCache.set(key, loaded);
+  return loaded;
 }
-
-/**
- * Legacy alias — loadNeighborhoodData() still works for any code that hasn't
- * been migrated to region-aware loading yet.
- */
-export const loadNeighborhoodData = loadAllData;
 
 // --- CF-8: all-cities aggregate loading ---
 
@@ -341,7 +342,7 @@ export function loadSearchIndex(): Promise<FeatureCollection> {
 
 /** Reset all caches (used for retry logic in useMapData). */
 export function resetDataCache(): void {
-  combinedCache = null;
+  combinedCache.clear();
   aggregatesCache = null;
   searchIndexCache = null;
   regionCache.clear();

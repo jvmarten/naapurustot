@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import regionProperties from '../data/region_properties.json';
-import { decodeColumnar } from '../utils/columnar';
+import { areasOf } from './allAreas';
 import dataSources from '../data/data_sources.json';
 import { QUALITY_FACTORS } from '../utils/qualityIndex';
 
@@ -20,10 +19,8 @@ import { QUALITY_FACTORS } from '../utils/qualityIndex';
  */
 
 type Area = Record<string, unknown>;
-// Finland's areas: crime is a Finnish (StatFin) layer, and Sweden's carry none.
-const areas = decodeColumnar<Area>(
-  regionProperties as unknown as { keys: string[]; cols: unknown[][] },
-).filter((a) => /^\d{5}$/.test(String(a.pno)));
+// Finland's areas: the figures checked here are StatFin's.
+const areas = areasOf<Area>('fi');
 
 const num = (v: unknown): number | null =>
   typeof v === 'number' && isFinite(v) ? v : null;

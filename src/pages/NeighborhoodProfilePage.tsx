@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import type { Feature, Polygon, MultiPolygon } from 'geojson';
-import { loadNeighborhoodData, loadRegionData, loadSearchIndex } from '../utils/dataLoader';
+import { loadAllData, loadRegionData, loadSearchIndex } from '../utils/dataLoader';
 import { parseSlug, toSlug } from '../utils/slug';
 import { computeMetroAverages, type NeighborhoodProperties } from '../utils/metrics';
 import type { NeighbourhoodPercentiles } from '../utils/percentileRanks';
@@ -272,7 +272,7 @@ export const NeighborhoodProfilePage: React.FC = () => {
     // client-side navigation this resolves instantly from the in-memory cache.
     void (async () => {
       try {
-        const { data, metroAverages } = await loadNeighborhoodData();
+        const { data, metroAverages } = await loadAllData(countryOfId(pno));
         if (cancelled) return;
         const here = (f: Feature) => f.properties?.pno === pno;
         let feat = data.features.find(here);
