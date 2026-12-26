@@ -30,10 +30,10 @@ import { computeQualityIndices } from '../src/utils/qualityIndex.ts';
 import { computeChangeMetrics, computeQuickWinMetrics } from '../src/utils/metrics.ts';
 import { buildRegionAggregates } from '../src/utils/metroAggregation.ts';
 import { decodeColumnar } from './lib/columnar.mjs';
+import { loadCountryRanges } from './lib/countryRanges.mjs';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const propertiesPath = resolve(rootDir, 'src', 'data', 'region_properties.json');
-const rangesPath = resolve(rootDir, 'src', 'data', 'national_ranges.json');
 const outputPath = resolve(rootDir, 'src', 'data', 'region_aggregates.json');
 
 console.log('Building region_aggregates.json (all-cities first-paint artifact)...');
@@ -41,15 +41,10 @@ console.log('Building region_aggregates.json (all-cities first-paint artifact)..
 // The geometry-stripped national properties array (written by build_region_data.mjs).
 const propsArray = decodeColumnar(JSON.parse(readFileSync(propertiesPath, 'utf-8')));
 
-// National normalization ranges (written by build_national_ranges.mjs). Mirror
-// getNationalRanges(): a Map<property, { min, max, avg }>.
-// getCountryRanges(): each country's areas are scored against their own country.
-const rangesFile = JSON.parse(readFileSync(rangesPath, 'utf-8'));
-const toMap = (raw) => new Map(Object.entries(raw ?? {}).map(([k, r]) => [k, { min: r.min, max: r.max, avg: r.avg }]));
-const countryRanges = {
-  fi: toMap(rangesFile.ranges),
-  ...Object.fromEntries(Object.entries(rangesFile.countries ?? {}).map(([c, r]) => [c, toMap(r.ranges)])),
-};
+// getCountryRanges(): each country's areas are scored against their own country, then
+// calibrated onto Finland's scale. Without the calibration the landing's Swedish and
+// Norwegian regions sat up to 3 points off the map's.
+const countryRanges = loadCountryRanges(rootDir);
 
 // Wrap into features and process EXACTLY as the runtime processProperties does
 // (geometry: null; quality against national ranges; change + quick-win metrics).
