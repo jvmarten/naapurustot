@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { useAuth } from '../hooks/useAuth';
+import { storageEvent } from './storageEvent';
 
 const sampleUser = { id: 'u1', username: 'a', email: null, displayName: null, trustLevel: 0, createdAt: 'x' };
 const meMock = vi.fn(() => Promise.resolve({ data: { user: sampleUser } }));
@@ -37,7 +38,7 @@ describe('useAuth — CF-6 cross-tab session sync', () => {
 
     act(() => {
       localStorage.removeItem('has_session');
-      window.dispatchEvent(new StorageEvent('storage', { key: 'has_session', newValue: null }));
+      window.dispatchEvent(storageEvent({ key: 'has_session', newValue: null }));
     });
     expect(result.current.user).toBeNull();
   });
@@ -49,7 +50,7 @@ describe('useAuth — CF-6 cross-tab session sync', () => {
 
     act(() => {
       localStorage.setItem('has_session', '1');
-      window.dispatchEvent(new StorageEvent('storage', { key: 'has_session', newValue: '1' }));
+      window.dispatchEvent(storageEvent({ key: 'has_session', newValue: '1' }));
     });
     await waitFor(() => expect(result.current.user?.username).toBe('a'));
     expect(meMock).toHaveBeenCalled();
@@ -61,7 +62,7 @@ describe('useAuth — CF-6 cross-tab session sync', () => {
     await waitFor(() => expect(result.current.user).not.toBeNull());
 
     act(() => {
-      window.dispatchEvent(new StorageEvent('storage', { key: 'naapurustot-favorites', newValue: null }));
+      window.dispatchEvent(storageEvent({ key: 'naapurustot-favorites', newValue: null }));
     });
     expect(result.current.user).not.toBeNull();
   });

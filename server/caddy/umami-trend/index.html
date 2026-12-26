@@ -119,6 +119,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Helsinki';
   const PREFS = 'naapurustot.trend';
 
@@ -204,7 +205,7 @@
       data = await api('/websites/' + encodeURIComponent(websiteId) + '/pageviews?' + q);
     } catch (e) {
       if (my !== seq) return;
-      return e instanceof AuthError ? showAuth() : showMessage('Could not load: ' + e.message);
+      return e instanceof AuthError ? showAuth() : showMessage('Could not load: ' + esc(e.message));
     }
     if (my !== seq) return;
 
@@ -237,7 +238,7 @@
     const end = todayIdx; // exclusive: last complete day is todayIdx - 1
     const cur = end - win >= 0 ? sum(end - win, end) / win : null;
     const prev = end - 2 * win >= 0 ? sum(end - 2 * win, end - win) / win : null;
-    const metric = $('metric').selectedOptions[0].textContent.toLowerCase();
+    const metric = esc($('metric').selectedOptions[0].textContent.toLowerCase());
     const delta = cur != null && prev ? (cur - prev) / prev : null;
     const dHtml = delta == null ? '' :
       `<div class="d ${delta >= 0 ? 'up' : 'down'}">${delta >= 0 ? '↑' : '↓'} ${Math.abs(delta * 100).toFixed(0)}% vs the ${win} days before</div>`;
@@ -299,7 +300,7 @@
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = s;
 
-    const metric = $('metric').selectedOptions[0].textContent;
+    const metric = esc($('metric').selectedOptions[0].textContent);
     $('legend').innerHTML =
       `<span><span class="sw" style="background:${c('--bar')}"></span>${metric} per day</span>` +
       `<span><span class="sw" style="background:${c('--ma')}"></span>${win}-day average</span>` +
@@ -330,7 +331,7 @@
   async function boot() {
     let list;
     try { list = await api('/websites?pageSize=100'); }
-    catch (e) { return e instanceof AuthError ? showAuth() : showMessage('Could not load websites: ' + e.message); }
+    catch (e) { return e instanceof AuthError ? showAuth() : showMessage('Could not load websites: ' + esc(e.message)); }
     const sites = Array.isArray(list) ? list : (list.data || []);
     if (!sites.length) return showMessage('No websites in this Umami account.');
     const sel = $('website');

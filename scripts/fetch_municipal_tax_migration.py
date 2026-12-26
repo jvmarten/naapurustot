@@ -76,7 +76,7 @@ def _req(method, url, **kw):
             last = exc
             logger.warning("  attempt %d failed: %s", attempt, exc)
             time.sleep(2 ** attempt)
-    raise last
+    raise RuntimeError(f"{method} {url} failed after 3 attempts: {last}") from last
 
 
 def fetch_tax_rates():

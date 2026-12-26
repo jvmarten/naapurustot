@@ -65,7 +65,7 @@ def granule_url(h: int, v: int) -> str:
     if len(entries) != 1:
         raise SystemExit(f"h{h:02d}v{v:02d}: {len(entries)} granules for {YEAR}")
     urls = [lk["href"] for lk in entries[0]["links"]
-            if lk["href"].endswith(".h5") and lk["href"].startswith("https://data.laadsdaac")]
+            if lk["href"].endswith(".h5") and lk["href"].startswith("https://data.laadsdaac.earthdatacloud.nasa.gov/")]
     if not urls:
         raise SystemExit(f"h{h:02d}v{v:02d}: no LAADS download link")
     return urls[0]

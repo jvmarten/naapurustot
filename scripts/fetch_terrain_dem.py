@@ -289,7 +289,7 @@ def main() -> int:
             existing = json.loads(MANIFEST.read_text(encoding="utf-8"))
             manifest["zooms"] = existing.get("zooms", {})
         except json.JSONDecodeError:
-            pass
+            pass  # an unreadable manifest is rebuilt from the zooms fetched now
 
     for z in zooms:
         manifest["zooms"][str(z)] = fetch_zoom(z)

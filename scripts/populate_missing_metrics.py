@@ -88,6 +88,7 @@ def fetch_rental_prices():
     logger.info("Fetching rental price data...")
     time.sleep(1)
 
+    data: dict = {}
     for attempt in range(1, MAX_RETRIES + 1):
         try:
             r = requests.post(RENTAL_PRICE_URL, json=query, timeout=60)

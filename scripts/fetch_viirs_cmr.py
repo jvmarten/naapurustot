@@ -81,7 +81,7 @@ def find_granule_url(token: str, year: int, h: int, v: int) -> str | None:
         return None
     for link in entries[0].get("links", []):
         href = link.get("href", "")
-        if href.endswith(".h5") and href.startswith("https://data.laadsdaac"):
+        if href.endswith(".h5") and href.startswith("https://data.laadsdaac.earthdatacloud.nasa.gov/"):
             return href
     return None
 

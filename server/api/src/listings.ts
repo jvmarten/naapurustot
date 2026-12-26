@@ -97,7 +97,7 @@ export async function importListings(req: Request, res: Response): Promise<void>
 
 export const listingsRouter = Router();
 
-listingsRouter.get('/', rateLimit(120, 60_000, 'listings'), async (req: Request, res: Response): Promise<void> => {
+listingsRouter.get('/', rateLimit(120, 60_000), async (req: Request, res: Response): Promise<void> => {
   const { pno } = req.query;
   if (typeof pno !== 'string' || !PILOT_AREAS.has(pno)) {
     res.status(400).json({ error: 'Invalid area' });

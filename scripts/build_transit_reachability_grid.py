@@ -186,7 +186,7 @@ class HttpRangeFile(io.RawIOBase):
                 logger.warning("  range read retry %d in %ds (%s)", attempt + 1, wait, exc)
                 time.sleep(wait)
         else:  # pragma: no cover
-            raise last_exc  # type: ignore[misc]
+            raise RuntimeError(f"range read of {self.url} failed after 5 attempts") from last_exc
         self.n_requests += 1
         self.n_bytes += len(data)
         self.pos += len(data)

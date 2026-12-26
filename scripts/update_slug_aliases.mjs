@@ -18,9 +18,10 @@
  * Usage: node scripts/update_slug_aliases.mjs
  */
 import { HOME_ORIGIN } from '../src/utils/site.ts';
-import { readFileSync, writeFileSync, existsSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { readOptional } from './lib/read-optional.mjs';
 
 // Slug logic — MUST stay byte-identical to scripts/prerender.mjs / generate-sitemap.mjs.
 export function slugify(text) {
@@ -97,7 +98,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
   const geojson = JSON.parse(readFileSync(join(ROOT, 'public', 'data', 'metro_neighborhoods.geojson'), 'utf-8'));
   const aliasPath = join(ROOT, 'src', 'data', 'slug_aliases.json');
-  const prev = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, 'utf-8')) : { aliases: {}, slugs: {} };
+  const prev = JSON.parse(readOptional(aliasPath) ?? '{"aliases":{},"slugs":{}}');
   const next = mergeAliases(prev, computeCurrentSlugs(geojson.features));
   writeFileSync(aliasPath, JSON.stringify(next, null, 2) + '\n');
   const added = Object.keys(next.aliases).length - Object.keys(prev.aliases ?? {}).length;

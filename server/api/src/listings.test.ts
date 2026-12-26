@@ -1,11 +1,12 @@
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { newDb } from 'pg-mem';
 
 /** The listings pilot through the real app: who may read and write it, and what it accepts. */
-const JWT_SECRET = 'test-jwt-secret-for-listings';
+const JWT_SECRET = randomBytes(32).toString('hex');
 process.env.JWT_SECRET = JWT_SECRET;
 process.env.NODE_ENV = 'test';
 const TOKEN = 'test-import-token-that-is-long-enough';
@@ -57,7 +58,7 @@ test('everyone reads the list, of a pilot area alone', async () => {
 
 test('only the import token writes, and an unset or short one admits nobody', async () => {
   assert.equal((await put([home(1)], '')).status, 401);
-  assert.equal((await put([home(1)], 'Bearer wrong')).status, 401);
+  assert.equal((await put([home(1)], `Bearer ${randomBytes(32).toString('hex')}`)).status, 401);
   assert.equal((await request(app).put('/listings').set('Cookie', cookie(ADMIN_ID)).send({ pno: '00530', listings: [home(1)] })).status, 401);
   const { importAllowed } = await import('./listings.js');
   assert.equal(importAllowed('Bearer ', ''), false);

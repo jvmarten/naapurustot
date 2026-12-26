@@ -214,6 +214,7 @@ const pump = () => {
 };
 
 self.onmessage = (e: MessageEvent<WantMsg>) => {
+  if (e.origin && e.origin !== self.origin) return; // a worker's own page sends ''
   template = e.data.template;
   const { tiles, finnish } = e.data;
   // Buildings and ground for every tile first, then what refines them.

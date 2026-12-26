@@ -21,7 +21,7 @@
  * cleanly (grid data is optional).
  */
 import { execSync } from 'node:child_process';
-import { readdirSync, existsSync, statSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readdirSync, existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { resolve, basename } from 'node:path';
 
 const rootDir = resolve(import.meta.dirname, '..');
@@ -107,7 +107,8 @@ for (const file of gridFiles) {
   const layerId = stem.replace(/_grid$/, '');
   const geojsonPath = resolve(publicData, file);
   const topoPath = resolve(publicData, `${stem}.topojson`);
-  const size = statSync(geojsonPath).size;
+  const raw = readFileSync(geojsonPath);
+  const size = raw.length;
 
   if (size <= SIZE_THRESHOLD) {
     console.log(`Converting ${file} → ${stem}.topojson`);
@@ -123,7 +124,7 @@ for (const file of gridFiles) {
     ? { path: `data/${stem}.topojson`, format: 'topojson' }
     : { path: `data/${stem}.geojson`, format: 'geojson' };
 
-  const geojson = JSON.parse(readFileSync(geojsonPath, 'utf-8'));
+  const geojson = JSON.parse(raw.toString('utf-8'));
   const { bbox, cells } = bboxAndCount(geojson);
   const scope = (bbox[2] - bbox[0]) > NATIONAL_LON_SPAN ? 'national' : 'regional';
 

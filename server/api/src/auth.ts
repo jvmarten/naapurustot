@@ -29,7 +29,9 @@ import { adminRouter, isAdminUsername } from './admin.js';
  * export/deletion. All routes except signup/login/logout require the JWT cookie.
  */
 const router = Router();
-const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'dev-secret-change-me');
+// Without a configured secret, development signs with a random one: sessions end when the
+// server restarts, and there is no well-known key to forge a token with.
+const JWT_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : randomBytes(32).toString('hex'));
 if (!JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable must be set in production');
 }
@@ -177,7 +179,7 @@ async function resolveUser(req: Request, _res: Response, next: NextFunction): Pr
   next();
 }
 
-const perUserLimiter = rateLimit(120, 60_000, 'authuser', (req) => (req as AuthedRequest).userId ?? null);
+const perUserLimiter = rateLimit(120, 60_000, (req) => (req as AuthedRequest).userId ?? null);
 
 /** Apply the per-user limiter to state-changing requests and the heavy GET /export
  *  (the routes the spec calls out); plain GET reads rely on the per-IP limiter. */
@@ -215,7 +217,7 @@ adminRouter.use('/reviews', moderationRouter);
 router.use('/reviews', myReviewsRouter);
 
 // Signup: 3 per IP per day
-router.post('/signup', rateLimit(3, 24 * 60 * 60 * 1000, 'signup'), async (req: Request, res: Response): Promise<void> => {
+router.post('/signup', rateLimit(3, 24 * 60 * 60 * 1000), async (req: Request, res: Response): Promise<void> => {
   const { username, password, email, displayName } = req.body;
 
   if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
@@ -313,7 +315,7 @@ router.post('/signup', rateLimit(3, 24 * 60 * 60 * 1000, 'signup'), async (req: 
 });
 
 // Login: 10 per IP per 15 minutes
-router.post('/login', rateLimit(10, 15 * 60 * 1000, 'login'), async (req: Request, res: Response): Promise<void> => {
+router.post('/login', rateLimit(10, 15 * 60 * 1000), async (req: Request, res: Response): Promise<void> => {
   const { username, password } = req.body;
 
   if (!username || !password || typeof username !== 'string' || typeof password !== 'string') {
@@ -367,7 +369,7 @@ router.post('/login', rateLimit(10, 15 * 60 * 1000, 'login'), async (req: Reques
 const HANDOFF_MS = 60_000;
 const handoffs = new Map<string, { userId: string; expires: number }>();
 
-router.post('/handoff', rateLimit(20, 60_000, 'handoff'), (req: Request, res: Response): void => {
+router.post('/handoff', rateLimit(20, 60_000), (req: Request, res: Response): void => {
   const userId = authenticateToken(req, res);
   if (!userId) {
     res.status(401).json({ error: 'Not authenticated' });
@@ -380,7 +382,7 @@ router.post('/handoff', rateLimit(20, 60_000, 'handoff'), (req: Request, res: Re
   res.json({ code });
 });
 
-router.post('/handoff/redeem', rateLimit(20, 60_000, 'handoff-redeem'), async (req: Request, res: Response): Promise<void> => {
+router.post('/handoff/redeem', rateLimit(20, 60_000), async (req: Request, res: Response): Promise<void> => {
   const code = req.body?.code;
   const handoff = typeof code === 'string' ? handoffs.get(code) : undefined;
   if (handoff) handoffs.delete(code);
@@ -427,7 +429,7 @@ const RESET_FAILED = 'Invalid or expired reset link';
  * Consequence: nothing after res.json() may touch `res`, and every error must be
  * swallowed into a log line rather than thrown.
  */
-router.post('/forgot-password', rateLimit(5, 60 * 60 * 1000, 'forgot'), async (req: Request, res: Response): Promise<void> => {
+router.post('/forgot-password', rateLimit(5, 60 * 60 * 1000), async (req: Request, res: Response): Promise<void> => {
   const { email, lang } = req.body ?? {};
   const mailLang = normalizeLang(lang);
   const emailCheck = validateEmail(email);
@@ -479,7 +481,7 @@ router.post('/forgot-password', rateLimit(5, 60 * 60 * 1000, 'forgot'), async (r
  * the same token cannot both observe `used_at IS NULL` and both succeed — and it
  * needs no explicit row lock.
  */
-router.post('/reset-password', rateLimit(10, 60 * 60 * 1000, 'reset'), async (req: Request, res: Response): Promise<void> => {
+router.post('/reset-password', rateLimit(10, 60 * 60 * 1000), async (req: Request, res: Response): Promise<void> => {
   const { token, password } = req.body ?? {};
 
   if (!isWellFormedResetToken(token)) {
@@ -560,7 +562,6 @@ router.post('/reset-password', rateLimit(10, 60 * 60 * 1000, 'reset'), async (re
 const credentialLimiter = rateLimit(
   10,
   60 * 60 * 1000,
-  'credential',
   (req) => (req as AuthedRequest).userId ?? getClientIp(req),
 );
 
