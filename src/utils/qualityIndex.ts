@@ -832,7 +832,30 @@ export type QualityCalibration = Partial<Record<CountryId, number[]>>;
  *  top level); Swedish areas then get no score, since there is nothing to rank them by. */
 export type CountryRanges =
   | Map<string, MinMax>
-  | (Partial<Record<CountryId, Map<string, MinMax>>> & { calibration?: QualityCalibration });
+  | (Partial<Record<CountryId, Map<string, MinMax>>> & {
+    calibration?: QualityCalibration;
+    /** Present when all countries share one scale: the composite that becomes 50, and the
+     *  countries whose residents it is the median of. Frozen (scripts/build_score_reference.mjs). */
+    centre?: { median: number; countries: string[] };
+    /** A sample of each country's areas, `_w` = residents each stands for. Custom weights move
+     *  the median, and the loaded areas alone cannot tell where to. */
+    reference?: Partial<Record<CountryId, GeoJSON.Feature[]>>;
+  });
+
+/** Put `median` at 50, keeping 0, 100 and the order of everything between. */
+export function centreScore(v: number, median: number): number {
+  if (v < median) return (50 * v) / median;
+  return median < 100 ? 50 + (50 * (v - median)) / (100 - median) : 50;
+}
+
+/** The value half of the total weight lies at or below; null values are left out. */
+function weightedMedian(rows: [number | null, number][]): number | null {
+  const s = rows.filter((r): r is [number, number] => r[0] != null).sort((a, b) => a[0] - b[0]);
+  const half = s.reduce((n, r) => n + r[1], 0) / 2;
+  let seen = 0;
+  for (const [v, weight] of s) if ((seen += weight) >= half) return v;
+  return null;
+}
 
 /** Map `v` from one quantile curve onto another at the same quantile (both ascending). */
 export function mapQuantile(v: number, from: number[], to: number[]): number {
@@ -923,7 +946,11 @@ function applyDirection(labelScore: number, weight: number): number {
  * data) and `quality_dimension_scores` onto each feature's properties, in place.
  * Pass `nationalRanges` for cross-region-comparable scores (missing metrics score
  * a neutral 50); pass null/undefined to normalize within the loaded features only,
- * with the `shared` ranges when those may span two countries.
+ * with the `shared` ranges, which also puts the loaded areas' median at 50.
+ *
+ * 50 is the middle of whatever is compared (docs/CROSS_COUNTRY_SCORE.md): the typical
+ * resident's area on the scale all countries share, the median area within one country or
+ * among the loaded regions.
  */
 export function computeQualityIndices(
   features: GeoJSON.Feature[],
@@ -932,6 +959,55 @@ export function computeQualityIndices(
   shared?: CountryRanges,
 ): void {
   const w = weights ?? getDefaultWeights();
+  const raw = rawComposites(features, w, nationalRanges, shared);
+  const set = nationalRanges instanceof Map ? null : nationalRanges;
+  const custom = isCustomWeights(w);
+  const sampled = (c: CountryId, byResidents: boolean): [number | null, number][] => {
+    const rows = set?.reference?.[c] ?? [];
+    return rawComposites(rows, w, nationalRanges).map((v, i) => [v, byResidents ? Number(rows[i].properties!._w) : 1]);
+  };
+  const medians = new Map<CountryId, number | null>();
+  const everyone = set?.centre
+    ? (custom ? weightedMedian(set.centre.countries.flatMap((c) => sampled(c as CountryId, true))) : null) ?? set.centre.median
+    : !nationalRanges && shared ? weightedMedian(raw.map((v) => [v, 1])) : null;
+  // Within one country the default weights need no centring: Finland's median is 50 and the
+  // calibration puts the others there.
+  const medianFor = (c: CountryId): number | null => {
+    if (everyone != null || !custom || !set) return everyone;
+    if (!medians.has(c)) medians.set(c, weightedMedian(sampled(c, false)));
+    return medians.get(c)!;
+  };
+
+  features.forEach((f, i) => {
+    const p = f.properties as NeighborhoodProperties;
+    const v = raw[i];
+    if (v == null) { p.quality_index = null; return; }
+    const m = medianFor(countryOfId(p.pno));
+    p.quality_index = Math.round((m == null ? v : centreScore(v, m)) * 10) / 10;
+    const dims = p.quality_dimension_scores as Record<string, number> | null | undefined;
+    // The sub-scores move with the headline they add up to.
+    if (dims) for (const d of Object.keys(dims)) dims[d] = Math.round(m == null ? dims[d] : centreScore(dims[d], m));
+  });
+
+  // The displayed number is a presentation of the composite, selectable in Settings.
+  // applyQualityScale also hands this cohort to qualityBands, so the category labels
+  // and the map ramp are cut at the distribution's own quantiles rather than at fixed
+  // 20/40/60/80 — and at quantiles of the DISPLAYED value, which is what the map paints.
+  // Without cohort-relative bands the band an area lands in depends on how the user
+  // weighted the factors: the shipped defaults put 86 % of Finland in "OK" with nothing
+  // at either extreme, while weighting water proximity alone makes 94 % "Erinomainen".
+  // National scope under the default weights is read against the pinned
+  // cohort, so a region's areas keep the verdict they have in the all-Finland view.
+  applyQualityScale(features as { properties?: Record<string, unknown> | null }[], {
+    national: nationalRanges != null && !custom, pooled: !!set?.centre,
+  });
+}
+
+/** Each area's weighted mean before it is centred (null: nothing to score it by). Writes the
+ *  dimension sub-scores, uncentred and unrounded, on the features. */
+function rawComposites(
+  features: GeoJSON.Feature[], w: QualityWeights, nationalRanges?: CountryRanges | null, shared?: CountryRanges,
+): (number | null)[] {
   // National scope neutralizes missing metrics (see getFactorScore); region
   // scope keeps the historical loaded-set mean-imputation.
   const neutralizeMissing = nationalRanges != null;
@@ -1000,14 +1076,13 @@ export function computeQualityIndices(
     return out;
   };
 
-  for (const f of features) {
+  return features.map((f) => {
     const p = f.properties as NeighborhoodProperties;
     const country = countryOfId(p.pno);
     const ranges = rangesFor(country);
     if (!ranges) {
-      p.quality_index = null;
       p.quality_dimension_scores = null;
-      continue;
+      return null;
     }
 
     const scores: { value: number; weight: number }[] = [];
@@ -1030,8 +1105,8 @@ export function computeQualityIndices(
     }
 
     if (scores.length === 0) {
-      (f.properties as NeighborhoodProperties).quality_index = null;
-      (f.properties as NeighborhoodProperties).quality_dimension_scores = null;
+      p.quality_dimension_scores = null;
+      return null;
     } else {
       const totalWeight = scores.reduce((sum, s) => sum + s.weight, 0);
       const weighted = scores.reduce((sum, s) => sum + s.value * s.weight, 0);
@@ -1056,27 +1131,13 @@ export function computeQualityIndices(
       const fromCurve = calibration?.[country];
       const home = calibration?.[HOME_COUNTRY];
       if (country !== HOME_COUNTRY && fromCurve && home) raw = mapQuantile(raw, fromCurve, home);
-      const composite = Math.round(raw * 10) / 10;
-      (f.properties as NeighborhoodProperties).quality_index = composite;
       const dimScores: Record<string, number> = {};
       for (const [dim, acc] of dimAcc) {
-        if (acc.weight > 0) dimScores[dim] = Math.round(acc.weighted / acc.weight);
+        if (acc.weight > 0) dimScores[dim] = acc.weighted / acc.weight;
       }
-      (f.properties as NeighborhoodProperties).quality_dimension_scores = dimScores;
+      p.quality_dimension_scores = dimScores;
+      return raw;
     }
-  }
-
-  // The displayed number is a presentation of the composite, selectable in Settings.
-  // applyQualityScale also hands this cohort to qualityBands, so the category labels
-  // and the map ramp are cut at the distribution's own quantiles rather than at fixed
-  // 20/40/60/80 — and at quantiles of the DISPLAYED value, which is what the map paints.
-  // Without cohort-relative bands the band an area lands in depends on how the user
-  // weighted the factors: the shipped defaults put 86 % of Finland in "OK" with nothing
-  // at either extreme, while weighting water proximity alone makes 94 % "Erinomainen".
-  // National scope under the default weights is read against the pinned national
-  // cohort, so a region's areas keep the verdict they have in the all-Finland view.
-  applyQualityScale(features as { properties?: Record<string, unknown> | null }[], {
-    national: nationalRanges != null && !isCustomWeights(w),
   });
 }
 

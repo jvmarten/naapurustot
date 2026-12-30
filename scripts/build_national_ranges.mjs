@@ -22,7 +22,7 @@
  *
  * Usage: node scripts/build_national_ranges.mjs
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 // CF-2: reuse the app's summary/percentile metric sets so the national ladder set stays
 // in lockstep, and computeQualityIndices to derive the (unpersisted) quality_index ladder.
@@ -173,6 +173,10 @@ const calibration = {
   ...Object.fromEntries(OTHERS.map((c) => [c, rawComposite(rowsOf[c])])),
 };
 
+// The composite that reads 50 on the shared scale. Frozen: build_score_reference.mjs.
+const referencePath = resolve(rootDir, 'scripts', 'score_reference.json');
+const reference = existsSync(referencePath) ? JSON.parse(readFileSync(referencePath, 'utf-8')) : null;
+
 const artifact = {
   // Document how the bounds were derived so the file is self-explaining.
   method: 'winsorized-minmax',
@@ -183,6 +187,7 @@ const artifact = {
   ranges: shippedRanges,
   countries: Object.fromEntries(OTHERS.map((c) => [c, { areaCount: rowsOf[c].length, ranges: countryRanges[c], shared: shared[c] }])),
   calibration,
+  ...(reference && { centre: { median: reference.median, countries: reference.countries } }),
 };
 
 writeFileSync(outputPath, JSON.stringify(artifact, null, 2) + '\n');

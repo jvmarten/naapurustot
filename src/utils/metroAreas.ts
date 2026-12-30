@@ -347,7 +347,7 @@ export function buildMetroAreaFeatures(
  * the view simply waits for the (small) outline fetch rather than flashing internal
  * postal borders.
  *
- * `qualityCohort` is the national postal composite distribution that ships in the same
+ * `cohorts.qualityCohort` is the national postal composite distribution that ships in the same
  * artifact. `byCountry`: the records are the artifact's `countries`.
  * The cohort is what lets this path honour the selected quality display scale at all:
  * nothing here ever loads the 3,018 postal areas, so applyQualityScale never runs, and
@@ -356,11 +356,12 @@ export function buildMetroAreaFeatures(
  */
 export function buildMetroAreaFeaturesFromAggregates(
   regions: Record<string, RegionAggregateRecord>,
-  qualityCohort?: QualityCohortHistogram,
+  cohorts: { qualityCohort?: QualityCohortHistogram; qualityCohortAll?: QualityCohortHistogram } = {},
   ownCountry = false,
   byCountry = false,
 ): FeatureCollection {
-  if (qualityCohort?.length) setQualityScaleCohort(qualityCohort);
+  const cohort = ownCountry ? cohorts.qualityCohort : cohorts.qualityCohortAll;
+  if (cohort?.length) setQualityScaleCohort(cohort, !ownCountry);
 
   const knownRegions = new Set(Object.keys(REGIONS));
   const features: Feature<Polygon | MultiPolygon>[] = [];
@@ -374,7 +375,7 @@ export function buildMetroAreaFeaturesFromAggregates(
     // The choropleth paints quality_display (see LAYERS['quality_index']). The
     // aggregate record carries only the raw composite — leaving the display value out
     // is what rendered all 69 regions "No data" on the default landing.
-    // `ownCountry`: the region's score within its own country (Finland's is the same).
+    // `ownCountry`: the region's score within its own country.
     const { quality_index_own: own, ...record } = regions[cityId] as { quality_index?: number; quality_index_own?: number };
     const regionQi = (ownCountry ? own : null) ?? record.quality_index;
     features.push({

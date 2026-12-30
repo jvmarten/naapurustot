@@ -24,17 +24,17 @@ describe('region_aggregates.json quality index', () => {
     expect(Object.fromEntries(Object.entries(shipped).map(([id, r]) => [id, r.quality_index]))).toEqual(regionScores(scored(false)));
   }, 20_000);
 
-  it('carries the within-the-country score of every region abroad, and of no Finnish one', () => {
+  it('carries every region’s score within its own country', () => {
     const own = regionScores(scored(true));
     for (const [id, r] of Object.entries(shipped)) {
-      expect(r.quality_index_own, id).toBe(/^[a-z]{2}_/.test(id) ? own[id] : undefined);
+      expect(r.quality_index_own, id).toBe(own[id]);
     }
   }, 20_000);
 
-  it('gives Finland the same scores under both comparisons', () => {
-    const [shared, own] = [scored(false), scored(true)].map((fs) =>
-      fs.filter((f) => /^\d{5}$/.test(f.properties!.pno)).map((f) => f.properties!.quality_index));
+  it('orders Finland the same under both comparisons, on the two sites’ own numbers', () => {
+    const [shared, own] = [scored(false), scored(true)].map((fs) => fs.filter((f) => /^\d{5}$/.test(f.properties!.pno)));
     expect(shared.length).toBe(3018);
-    expect(shared).toEqual(own);
+    const byOwn = shared.map((f, i) => [own[i].properties!.quality_index, f.properties!.quality_index]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    byOwn.forEach(([, v], i) => { if (i) expect(v).toBeGreaterThanOrEqual(byOwn[i - 1][1] - 0.1); });
   }, 20_000);
 });

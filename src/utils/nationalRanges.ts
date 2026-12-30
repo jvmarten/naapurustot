@@ -12,9 +12,11 @@
  * single extreme postal code can't compress the rest of the country.
  */
 import rangesData from '../data/national_ranges.json';
-import type { MinMax } from './qualityIndex';
+import { centreScore, type MinMax } from './qualityIndex';
 import type { CountryId } from './areaId';
-import { HOME_COUNTRY } from './countries.ts';
+import { COUNTRY_IDS, HOME_COUNTRY } from './countries.ts';
+import { decodeColumnar, type ColumnarPayload } from './columnar';
+import { HOME_SCALE } from './site';
 import { countrySets, type CountryRangeSet, type RangesFile } from './countryRanges.ts';
 // CF-2: the 101-point national percentile ladders are a SEPARATE ?url asset (URL string
 // only — the JSON stays out of every JS chunk, exactly like adjacency.json). Do NOT static-
@@ -34,8 +36,26 @@ const sets = countrySets(rangesData as unknown as RangesFile);
 export const getNationalRanges = (country: CountryId = HOME_COUNTRY): Map<string, MinMax> => sets.own[country] ?? new Map();
 
 /** Every country's ranges, for computeQualityIndices: one scale for all of them, or with
- *  `own` each country against itself (countryRanges.ts). */
-export const getCountryRanges = (own = false): CountryRangeSet => (own ? sets.own : sets.shared);
+ *  `own` each country against itself (countryRanges.ts), as naapurustot.fi always has it. */
+export const getCountryRanges = (own = false): CountryRangeSet => (own || HOME_SCALE ? sets.own : sets.shared);
+
+let referenceLoad: Promise<void> | null = null;
+
+/**
+ * The areas custom weights are centred on (CountryRanges.reference), fetched when the weights
+ * are first changed. Until then, or if it fails, those scores stand on the default's centre.
+ */
+export function loadScoreReference(): Promise<void> {
+  referenceLoad ??= Promise.all((HOME_SCALE ? [HOME_COUNTRY] : COUNTRY_IDS).map(async (c) => {
+    const res = await fetch(`/data/score_reference/${c}.json`);
+    if (!res.ok) throw new Error(`Failed to load score reference: ${res.status}`);
+    const rows = decodeColumnar<Record<string, unknown>>(await res.json() as ColumnarPayload);
+    return [c, rows.map((properties) => ({ type: 'Feature', properties, geometry: null }))] as const;
+  })).then((all) => {
+    sets.own.reference = sets.shared.reference = Object.fromEntries(all) as unknown as CountryRangeSet['reference'];
+  }).catch(() => { referenceLoad = null; });
+  return referenceLoad;
+}
 
 /** One metric's national quantile ladder: 101 ascending breakpoints + the finite count. */
 export interface NationalLadder {
@@ -66,7 +86,13 @@ export function loadNationalPercentiles(country: CountryId = HOME_COUNTRY): Prom
       if (!res.ok) throw new Error(`Failed to load national percentiles: ${res.status}`);
       return res.json() as Promise<{ metrics: Record<string, NationalLadder> }>;
     })
-    .then((data) => data.metrics)
+    .then(({ metrics }) => {
+      // Finland's ladder is on its own scale; the other countries' are on the shared one.
+      const qi = metrics.quality_index;
+      const centre = getCountryRanges().centre;
+      return country === HOME_COUNTRY && qi && centre
+        ? { ...metrics, quality_index: { ...qi, ladder: qi.ladder.map((v) => centreScore(v, centre.median)) } } : metrics;
+    })
     .catch((err) => {
       delete laddersCache[country]; // evict so a later call can retry
       throw err;

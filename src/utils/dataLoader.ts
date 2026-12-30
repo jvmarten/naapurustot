@@ -178,7 +178,10 @@ async function fetchAndProcess(url: string): Promise<ProcessedData> {
 function pinNationalCohort(): Promise<void> {
   return Promise.resolve()
     .then(() => loadAllAggregates())
-    .then((agg) => { if (agg.qualityCohort?.length) setNationalQualityCohort(agg.qualityCohort); })
+    .then((agg) => {
+      if (agg.qualityCohort?.length) setNationalQualityCohort(agg.qualityCohort);
+      if (agg.qualityCohortAll?.length) setNationalQualityCohort(agg.qualityCohortAll, true);
+    })
     .catch(() => { /* fall back to the loaded region's own cohort */ });
 }
 

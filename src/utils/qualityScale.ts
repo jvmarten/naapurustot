@@ -223,10 +223,11 @@ function refreshBands(): void {
  * aggregates and is the same postal cohort applyQualityScale would have derived, so a
  * region keeps its number whether you reach it from the landing or from the full set.
  */
-export function setQualityScaleCohort(histogram: QualityCohortHistogram): void {
-  setNationalQualityCohort(histogram);
-  if (!nationalCohort) return;
-  cohort = nationalCohort;
+export function setQualityScaleCohort(histogram: QualityCohortHistogram, pooled = false): void {
+  setNationalQualityCohort(histogram, pooled);
+  const pinned = pooled ? pooledCohort : nationalCohort;
+  if (!pinned) return;
+  cohort = pinned;
   deriveScaleFn();
   refreshBands();
 }
@@ -245,8 +246,10 @@ export function setQualityScaleCohort(histogram: QualityCohortHistogram): void {
  * whose national distribution nothing ships).
  */
 let nationalCohort: number[] | null = null;
+/** The same for the scale all countries share: their residents, a fifth of whom each verdict holds. */
+let pooledCohort: number[] | null = null;
 
-export function setNationalQualityCohort(histogram: QualityCohortHistogram): void {
+export function setNationalQualityCohort(histogram: QualityCohortHistogram, pooled = false): void {
   const expanded: number[] = [];
   for (const pair of histogram) {
     const [value, count] = pair;
@@ -254,12 +257,13 @@ export function setNationalQualityCohort(histogram: QualityCohortHistogram): voi
     for (let i = 0; i < count; i++) expanded.push(value);
   }
   if (expanded.length === 0) return;
-  nationalCohort = expanded.sort((a, b) => a - b);
+  expanded.sort((a, b) => a - b);
+  if (pooled) pooledCohort = expanded; else nationalCohort = expanded;
 }
 
 /** Test hook: forget the pinned national cohort. */
 export function clearNationalQualityCohort(): void {
-  nationalCohort = null;
+  nationalCohort = pooledCohort = null;
 }
 
 /**
@@ -271,11 +275,12 @@ export function clearNationalQualityCohort(): void {
  * and the bands describe. Pass POSTAL areas only — the 69 regional means are aggregates
  * of this cohort, not a cohort of their own (see `scaleFn`).
  */
-export function applyQualityScale(features: HasQuality[], opts?: { national?: boolean }): void {
-  if (opts?.national && nationalCohort) {
+export function applyQualityScale(features: HasQuality[], opts?: { national?: boolean; pooled?: boolean }): void {
+  const pinned = opts?.pooled ? pooledCohort : nationalCohort;
+  if (opts?.national && pinned) {
     // National default-weight scores: the cohort is the whole country's, whatever
     // subset happens to be loaded (see `nationalCohort`).
-    cohort = nationalCohort;
+    cohort = pinned;
     deriveScaleFn();
     for (const f of features) {
       if (!f.properties) continue;
