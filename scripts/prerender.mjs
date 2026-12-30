@@ -247,7 +247,7 @@ const SIMILAR_LABELS = {
 // is scored against the national ranges, as dataLoader does (getCountryRanges): scored
 // against the GeoJSON itself it differed from the map and from the app's own profile page
 // once the payload was replaced by a client-side load.
-computeQualityIndices(geojson.features, undefined, loadCountryRanges(ROOT));
+computeQualityIndices(geojson.features, undefined, loadCountryRanges(ROOT, true));
 computeChangeMetrics(geojson.features);
 computeQuickWinMetrics(geojson.features);
 const metroAverages = computeMetroAverages(geojson.features);

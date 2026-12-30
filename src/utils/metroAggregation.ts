@@ -158,6 +158,8 @@ export interface RegionAggregatesData {
    * then falls back to raw, as it did before).
    */
   qualityCohort?: [number, number][];
+  /** The same on the scale all countries share, counted in residents (five thousand each). */
+  qualityCohortAll?: [number, number][];
 }
 
 /**

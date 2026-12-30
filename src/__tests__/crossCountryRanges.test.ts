@@ -70,6 +70,7 @@ describe('the shared quality scale', () => {
     };
     const feats = [area('00100', { hr_mtu: 20 }), area('00200', { hr_mtu: 40 }), area('0180C1090', { economic_standard_median: 150 }), area('0180C1100', { economic_standard_median: 300 })];
     computeQualityIndices(feats, only('income'), null, shared);
-    expect(feats.map(qi)).toEqual([0, 50, 25, 100]);
+    // 0, 50, 25 and 100 before the middle of the four (25) is put at 50.
+    expect(feats.map(qi)).toEqual([0, 66.7, 50, 100]);
   });
 });

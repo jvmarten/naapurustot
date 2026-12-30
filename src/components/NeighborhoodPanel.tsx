@@ -838,7 +838,9 @@ const QualityBadge: React.FC<{
   qualityIndex: number;
   isCustomWeights: boolean;
   onCustomize?: () => void;
-}> = React.memo(({ qualityIndex, isCustomWeights, onCustomize }) => {
+  /** What the score is compared with. */
+  comparison: string;
+}> = React.memo(({ qualityIndex, isCustomWeights, onCustomize, comparison }) => {
   useI18nVersion();
   const animatedQi = useAnimatedValue(qualityIndex);
   const qi = animatedQi != null ? Math.round(animatedQi) : qualityIndex;
@@ -957,12 +959,17 @@ const QualityBadge: React.FC<{
         >
           {qi}
         </div>
-        <span className="text-surface-900 dark:text-white font-semibold text-lg">
-          {cat?.label[lang] ?? '—'}
-        </span>
-        <span className="text-surface-600 dark:text-surface-400 text-sm">
-          ({cat?.min}–{cat?.max})
-        </span>
+        <div className="leading-tight">
+          <span className="text-surface-900 dark:text-white font-semibold text-lg">
+            {cat?.label[lang] ?? '—'}
+          </span>
+          <span className="ml-2 text-surface-600 dark:text-surface-400 text-sm">
+            ({cat?.min}–{cat?.max})
+          </span>
+          <div className="text-[11px] text-surface-600 dark:text-surface-400">
+            {t('panel.quality_scope_label')}: {comparison}
+          </div>
+        </div>
       </div>
       <div className="relative">
         {/* The map's fixed red-to-green ramp, whatever the display scale; the pointer sits
@@ -1667,6 +1674,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
           qualityIndex={d.quality_display ?? d.quality_index}
           isCustomWeights={isCustomWeights}
           onCustomize={onCustomize}
+          comparison={scopeLabel(qualityScope, countryOfId(d.pno), qualityScopeMulti)}
         />
       )}
 

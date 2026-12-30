@@ -1,23 +1,23 @@
 # One quality index for every country
 
-Status: in the app since 2026-12-26. The area score and a country's score are the same index: a
+Status: in the app since 2026-12-26, centred on 50 since 2026-12-30. The area score and a country's score are the same index: a
 country's figure is the resident-weighted average of its areas.
 
 ## What a score is compared with
 
 | Comparison (`scope` in the URL) | Ranges | A score means |
 |---|---|---|
-| All countries (`all`, the default) | `getCountryRanges()` | The same in every country |
-| Own country (`country`) | `getCountryRanges(true)` + calibration curves | Standing within the country; the median area reads the same in each, so it says nothing across a border |
-| These regions (`region`) | the loaded areas' own spread | Standing among what is on the map |
+| All countries (`all`, the default) | `getCountryRanges()` | The same in every country; 50 is the area of their typical resident |
+| Own country (`country`; always on naapurustot.fi) | `getCountryRanges(true)` + calibration curves | Standing within the country, whose median area is 50, so it says nothing across a border |
+| These regions (`region`) | the loaded areas' own spread | Standing among what is on the map, whose median area is 50 |
 
-`country` is offered where it differs from `all`: another country than Finland on the map, or regions of two
-countries. The World view is always on the shared scale and opens with each country as one area, scored as the resident-weighted average of its areas (its regions are one click away), and naapurustot.fi has no such choice.
+The World view is always on the shared scale and opens with each country as one area, scored as the resident-weighted average of its areas (its regions are one click away), and naapurustot.fi has no such choice.
 
 ## Method
 
-**Finland is the scale.** No Finnish score depends on the other countries, so adding a country
-never moves one. The index scores a value by where it falls between the ends of Finland's range
+**Finland is the yardstick, not the middle.** Each factor is measured with Finland's range; the
+composite is then centred (next section). On naapurustot.fi no score depends on another country.
+The index scores a value by where it falls between the ends of Finland's range
 (p2–p98), so another country's figures are not converted: Finland's range is converted into that
 country's units (`scripts/lib/shared-ranges.mjs`, written to `national_ranges.json` →
 `countries.<id>.shared`) and the area's own published figure is scored against it.
@@ -57,10 +57,30 @@ until its inquest. Within the UK the same homicide figures even out its three po
 `scripts/eurostat_levels.json`. A new country needs its column there and its list in
 `COUNTED_DIFFERENTLY`; `crossCountryRanges.test.ts` checks both.
 
+## 50 is the middle
+
+Measured with Finland's ranges alone, the typical resident of the six countries scored 63, and a
+weighting such as "student" put Finland's median at 30. So every comparison's middle is moved to
+50 (`centreScore` in `qualityIndex.ts`): the part below the middle is stretched or squeezed to
+0–50 and the part above to 50–100. Scores stay within 0–100 and in the same order.
+
+- **All countries:** the middle is the median *resident*, because counting areas would favour
+  countries cut into small ones (the UK has 39 % of them). It is **frozen** in
+  `scripts/score_reference.json`: a composite of 63.1 becomes 50. Verdicts hold a fifth of those
+  residents each (`qualityCohortAll`).
+- **Changed weights** move the middle, and the map holds only some of the areas. The app then
+  fetches a sample of 400 areas per country (`public/data/score_reference/`) and centres on it;
+  against all areas it is within about half a point for the ready-made weightings.
+- **A new country** needs its sample: `npm run build:score-reference`, then `build:data`. Existing
+  scores stay. `-- --refresh` takes the middle over every country again and **moves every score on
+  kindofplace.com**: do it on purpose and say so. `scoreCentre.test.ts` fails when the data has
+  drifted two points from the reference.
+- Before adding a very large country, decide whether its residents should set the middle alone.
+
 ## Result
 
-Resident-weighted averages, default weights: Finland 52.8, Sweden 57.1, the United Kingdom 62.2, Ireland 66.6, the
-Netherlands 67.3, Norway 69.9.
+Resident-weighted averages, default weights: Finland 41.9, Sweden 45.9, the United Kingdom 50.8,
+Ireland 55.4, the Netherlands 56.3, Norway 59.2. Within its own country each averages 50–53.
 
 ## Known weaknesses
 

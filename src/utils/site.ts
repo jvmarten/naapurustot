@@ -107,6 +107,9 @@ export function pageUrl(page: 'area' | 'city', lang: SiteLang, id: string): stri
  *  embed: those sit on other people's pages and keep the view they were made with. */
 export const HOME_ONLY = typeof location !== 'undefined' && location.origin === HOME_ORIGIN && !/[?&]embed=1/.test(location.search);
 
+/** Finland's areas scored against Finland alone: naapurustot.fi and its embeds of Finnish views. */
+export const HOME_SCALE = HOME_ONLY || (typeof location !== 'undefined' && location.origin === HOME_ORIGIN && !beyondHome(location.search));
+
 /** Does this map address (`?city=`, `?pno=`, `?compare=`) ask for more than Finland? */
 export function beyondHome(search: string): boolean {
   const q = new URLSearchParams(search);

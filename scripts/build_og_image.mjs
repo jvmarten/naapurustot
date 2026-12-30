@@ -28,7 +28,10 @@ const W = 1200, H = 630;
 const read = (f) => JSON.parse(readFileSync(join(ROOT, 'public', 'data', f), 'utf-8'));
 const fi = read('metro_neighborhoods.geojson').features;
 const abroad = ABROAD.flatMap((c) => loadCountryFeatures(ROOT, c));
-computeQualityIndices([...fi, ...abroad], undefined, loadCountryRanges(ROOT));
+// Each site's own scale: Finland within itself, and every country on the one they share.
+const everywhere = [...fi, ...abroad].map((f) => ({ ...f, properties: { ...f.properties } }));
+computeQualityIndices(fi, undefined, loadCountryRanges(ROOT, true));
+computeQualityIndices(everywhere, undefined, loadCountryRanges(ROOT));
 
 const BOX = { x: 660, y: 28, w: 500, h: 574 };
 const RAMP = ['#991b1b', '#dc2626', '#ea580c', '#f59e0b', '#facc15', '#a3e635', '#22c55e', '#15803d'];
@@ -154,7 +157,7 @@ const CARDS = {
   },
   'og-image-global.png': {
     logo: ['kindof', '.place'], headline: ['Find the best', 'place to live'],
-    line: 'Prices, services and safety, area by area', layers: '100+', ...cover([...fi, ...abroad], 'en-GB'),
+    line: 'Prices, services and safety, area by area', layers: '100+', ...cover(everywhere, 'en-GB'),
     labels: ['areas', 'map layers', 'regions'], index: 'QUALITY INDEX', worse: 'lower', better: 'higher',
   },
 };

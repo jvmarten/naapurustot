@@ -84,12 +84,12 @@ import { readInitialUrlState, useSyncUrlState, buildViewportShareUrl, buildShort
 import type { NeighborhoodProperties } from './utils/metrics';
 import { computeMetroAverages, timeSeriesYearProp, getAvailableYears } from './utils/metrics';
 import { t, getLang, setLang, useI18nVersion, getLocaleLoadError, retryLocaleLoad, loadFiExtra, type Lang } from './utils/i18n';
-import { BRAND, DEFAULT_VIEW, HOME_ONLY, PATHS, SITE_ORIGIN, beyondHome, pageUrl } from './utils/site';
+import { BRAND, DEFAULT_VIEW, HOME_ONLY, HOME_SCALE, PATHS, SITE_ORIGIN, beyondHome, pageUrl } from './utils/site';
 import { openGlobal } from './utils/openGlobal';
 import { Wordmark } from './components/Wordmark';
 import { computeQualityIndices, getDefaultWeights, isCustomWeights, type QualityWeights } from './utils/qualityIndex';
 import { applyQualityScale, getQualityScaleMode, setQualityScaleMode, type QualityScaleMode } from './utils/qualityScale';
-import { getCountryRanges } from './utils/nationalRanges';
+import { getCountryRanges, loadScoreReference } from './utils/nationalRanges';
 import { buildMetroAreaFeatures, buildMetroAreaFeaturesFromAggregates, clearMetroAreaCache } from './utils/metroAreas';
 import { useAllCitiesUnionPreload } from './hooks/useAllCitiesUnionPreload';
 import { useAllCitiesAggregates } from './hooks/useAllCitiesAggregates';
@@ -511,7 +511,6 @@ const App: React.FC = () => {
     ? lastNationalScope
     : dataCountries.length === 1 ? dataCountries[0] : 'all';
   // Regions of both countries on the map (a mixed multi-region view).
-  const mixedCountries = cityFilter !== 'all' && dataCountries.length > 1;
   useEffect(() => {
     if (viewCountry && !layerInCountry(activeLayer, viewCountry)) setActiveLayerRaw(DEFAULT_LAYER_BY_COUNTRY[viewCountry]);
   }, [viewCountry, activeLayer]);
@@ -667,6 +666,11 @@ const App: React.FC = () => {
   useEffect(() => {
     if (cityFilter === 'all' && customWeights) setNeedFullNational(true);
   }, [cityFilter, customWeights]);
+  // The areas a changed weighting is centred on; the recompute below runs again once they land.
+  const [scoreReference, setScoreReference] = useState(false);
+  useEffect(() => {
+    if (customWeights) void loadScoreReference().then(() => setScoreReference(true));
+  }, [customWeights]);
 
   // National filtering: on the all-Finland view the map paints from the 69 region
   // aggregates, but an active filter should rank all 3,018 postal areas — so pull the
@@ -791,10 +795,9 @@ const App: React.FC = () => {
   // region-scoped consumer (colour rescale, quality index, ranking, legend) reads the
   // merged `filteredData`, i.e. the union of the displayed regions.
   // 'country' (each country on its own scale) is offered only where it differs from 'all':
-  // not in the World view, where scores of different countries stand side by side, and not
-  // over Finland alone, whose scale is the shared one.
+  // everywhere but on naapurustot.fi, where Finland is only ever compared with itself.
   const [scopeState, setComparisonScope] = useState<ComparisonScope>(initialUrl.scope ?? 'all');
-  const ownOffered = !HOME_ONLY && (mixedCountries || (!!viewCountry && viewCountry !== HOME_COUNTRY));
+  const ownOffered = !HOME_ONLY;
   const comparisonScope = scopeState === 'country' && !ownOffered ? 'all' : scopeState;
   const scopeOptions = useMemo<ComparisonScope[] | undefined>(
     () => (ownOffered ? (cityFilter === 'all' ? ['all', 'country'] : ['all', 'country', 'region']) : undefined), [ownOffered, cityFilter]);
@@ -831,7 +834,7 @@ const App: React.FC = () => {
     if (cityFilter !== 'all') return null;
     const fc = data
       ? buildMetroAreaFeatures(data.features, wholeCountries)
-      : aggregates ? buildMetroAreaFeaturesFromAggregates((wholeCountries && aggregates.countries) || aggregates.regions, aggregates.qualityCohort, comparisonScope === 'country', wholeCountries && !!aggregates.countries) : null;
+      : aggregates ? buildMetroAreaFeaturesFromAggregates((wholeCountries && aggregates.countries) || aggregates.regions, aggregates, HOME_SCALE || comparisonScope === 'country', wholeCountries && !!aggregates.countries) : null;
     // A country picked in the region selector: only its regions are on the map.
     if (!fc || !countryScope) return fc;
     return { ...fc, features: fc.features.filter((f) => regionCountry(String(f.properties?.city)) === countryScope) };
@@ -1266,7 +1269,7 @@ const App: React.FC = () => {
       refreshPinned(updated);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- qualityWeights changes are handled by the debounced handleQualityWeightsChange; selected/pinned/pnoFeatureMap are read from current render values
-  }, [comparisonScope, regionParam, data]);
+  }, [comparisonScope, regionParam, data, scoreReference]);
 
   // Restore neighborhood selection and pinned comparisons from URL once data is loaded
   useEffect(() => {
@@ -2166,7 +2169,7 @@ const App: React.FC = () => {
     // from the qualityVersion rebuild below, which re-runs scaleComposite against this
     // cohort. When no postal set is loaded at all (the aggregate landing),
     // setQualityScaleMode has already re-derived from the shipped cohort.
-    if (data) applyQualityScale(data.features, { national: comparisonScope !== 'region' && !isCustomWeights(qualityWeights) });
+    if (data) applyQualityScale(data.features, { national: comparisonScope !== 'region' && !isCustomWeights(qualityWeights), pooled: !HOME_SCALE && comparisonScope === 'all' });
     clearMetroAreaCache({ qualityIndexOnly: true });
     clearRescaleCache();
     setQualityVersion((v) => v + 1);
@@ -3389,7 +3392,7 @@ const App: React.FC = () => {
 
       {/* Legend — repositioned for mobile (MO2: suppressed on mobile when an area panel covers it;
           UX MO-2: also during the touch peek — the peek bar paints over the same bottom band) */}
-      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} comparison={!HOME_ONLY && viewCountry !== HOME_COUNTRY ? scopeLabel(comparisonScope, viewCountry, multiRegion) : undefined} onResetQuality={customWeights ? handleResetQuality : undefined} />
+      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} comparison={!HOME_ONLY ? scopeLabel(comparisonScope, viewCountry, multiRegion) : undefined} onResetQuality={customWeights ? handleResetQuality : undefined} />
 
       {/* PO-2: Time slider / historical playback (only when a time-series metric is active) */}
       {!IS_EMBED && timeYear != null && availableYears.length > 1 && (

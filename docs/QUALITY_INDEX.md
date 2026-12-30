@@ -7,7 +7,8 @@
 > **This methodology and its category wording are open to editorial revision.**
 > The choices below are defensible defaults, not the last word.
 
-> Sweden and Norway are scored on this same scale: see `docs/CROSS_COUNTRY_SCORE.md`.
+> The figures below are Finland's on its own scale (naapurustot.fi). How countries are compared,
+> and why 50 is always the middle: `docs/CROSS_COUNTRY_SCORE.md`.
 
 ## Why the index looks the way it does
 

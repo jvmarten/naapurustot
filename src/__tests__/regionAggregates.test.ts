@@ -260,7 +260,7 @@ describe('quality choropleth — every producer sets the painted property', () =
 
   it('region features built from the PREBUILT aggregates carry it — the grey-landing regression', async () => {
     await withOutlines();
-    const fc = buildMetroAreaFeaturesFromAggregates(aggregateRecords, COHORT);
+    const fc = buildMetroAreaFeaturesFromAggregates(aggregateRecords, { qualityCohortAll: COHORT });
     const withData = fc.features.filter((f) => !f.properties!._noData);
     expect(withData).toHaveLength(2);
     for (const f of withData) expect(f.properties![QUALITY_PROP]).toBeTypeOf('number');
@@ -269,14 +269,14 @@ describe('quality choropleth — every producer sets the painted property', () =
   it('follows the selected display scale on the aggregate landing, not just the panel', async () => {
     await withOutlines();
 
-    const raw = buildMetroAreaFeaturesFromAggregates(aggregateRecords, COHORT);
+    const raw = buildMetroAreaFeaturesFromAggregates(aggregateRecords, { qualityCohortAll: COHORT });
     const rawByCity = new Map(raw.features.map((f) => [f.properties!.city, f.properties![QUALITY_PROP]]));
     expect(rawByCity.get('helsinki_metro')).toBe(50);
     expect(rawByCity.get('turku')).toBe(44);
 
     setQualityScaleMode('stretch');
     clearMetroAreaCache({ qualityIndexOnly: true });
-    const stretched = buildMetroAreaFeaturesFromAggregates(aggregateRecords, COHORT);
+    const stretched = buildMetroAreaFeaturesFromAggregates(aggregateRecords, { qualityCohortAll: COHORT });
     const byCity = new Map(stretched.features.map((f) => [f.properties!.city, f.properties![QUALITY_PROP]]));
     // Stretched against the POSTAL cohort (40…60), not against the two regional means:
     // 50 → 50, 44 → 20. Against the regional means (44…50) it would have been 100 / 0.
@@ -291,7 +291,7 @@ describe('quality choropleth — every producer sets the painted property', () =
     await withOutlines();
     setQualityScaleMode('stretch');
 
-    const fromAggregates = buildMetroAreaFeaturesFromAggregates(aggregateRecords, COHORT);
+    const fromAggregates = buildMetroAreaFeaturesFromAggregates(aggregateRecords, { qualityCohortAll: COHORT });
 
     const feats = postalFeatures();
     applyQualityScale(feats);

@@ -52,12 +52,14 @@ computeQuickWinMetrics(features);
 
 const { national, regions, countries } = buildRegionAggregates(features);
 
-// The other countries' regions also carry their score within their own country, for the
-// national view of one country with that comparison picked. Finland's would be the same.
-const abroad = features.filter((f) => countryOfId(f.properties.pno) !== HOME_COUNTRY)
-  .map((f) => ({ ...f, properties: { ...f.properties } }));
-computeQualityIndices(abroad, undefined, loadCountryRanges(rootDir, true));
-for (const [id, r] of Object.entries(buildRegionAggregates(abroad).regions)) regions[id].quality_index_own = r.quality_index;
+// Each record also carries its score within its own country: naapurustot.fi's scores, and
+// the other site's when that comparison is picked.
+const ownRanges = loadCountryRanges(rootDir, true);
+const own = features.map((f) => ({ ...f, properties: { ...f.properties } }));
+computeQualityIndices(own, undefined, ownRanges);
+const ownAggregates = buildRegionAggregates(own);
+for (const [id, r] of Object.entries(ownAggregates.regions)) regions[id].quality_index_own = r.quality_index;
+for (const [id, r] of Object.entries(ownAggregates.countries)) countries[id].quality_index_own = r.quality_index;
 
 // The national postal composite distribution, as ascending [value, count] pairs.
 //
@@ -68,22 +70,28 @@ for (const [id, r] of Object.entries(buildRegionAggregates(abroad).regions)) reg
 // compress to a few hundred pairs; that is still cheap enough to ship and reproduces the
 // exact same transform applyQualityScale derives from the full set.
 //
-// Finland's areas alone: Finland is the scale, so a verdict ("Good") is the same score in
-// every country, and another country joining the map never moves a Finnish area's verdict.
-const cohortCounts = new Map();
-for (const f of features) {
-  if (countryOfId(f.properties.pno) !== HOME_COUNTRY) continue;
-  const v = f.properties.quality_index;
-  if (typeof v === 'number' && Number.isFinite(v)) cohortCounts.set(v, (cohortCounts.get(v) ?? 0) + 1);
-}
-const qualityCohort = [...cohortCounts.entries()].sort((a, b) => a[0] - b[0]);
+// Two cohorts, one per scale. `qualityCohort` is Finland's areas on their own scale, which the
+// calibration also puts every other country's on. `qualityCohortAll` is the shared scale's:
+// the residents of the countries it is centred on, five thousand to a count, so that a verdict
+// holds a fifth of the people and 50 sits in the middle one.
+const cohortOf = (rows, countries, weight) => {
+  const counts = new Map();
+  for (const f of rows) {
+    const v = f.properties.quality_index;
+    if (!countries.includes(countryOfId(f.properties.pno)) || !Number.isFinite(v)) continue;
+    counts.set(v, (counts.get(v) ?? 0) + weight(f.properties));
+  }
+  return [...counts.entries()].map(([v, n]) => [v, Math.round(n)]).filter(([, n]) => n > 0).sort((a, b) => a[0] - b[0]);
+};
+const qualityCohort = cohortOf(own, [HOME_COUNTRY], () => 1);
+const qualityCohortAll = cohortOf(features, loadCountryRanges(rootDir).centre?.countries ?? [], (p) => (p.he_vakiy ?? 0) / 5000);
 
 // Deterministic serialization: sort region keys so the committed artifact is a
 // stable diff and the idempotency gate passes on an unchanged rebuild.
 const sortedRegions = {};
 for (const cityId of Object.keys(regions).sort()) sortedRegions[cityId] = regions[cityId];
 
-const artifact = { national, regions: sortedRegions, countries, qualityCohort };
+const artifact = { national, regions: sortedRegions, countries, qualityCohort, qualityCohortAll };
 writeFileSync(outputPath, JSON.stringify(artifact));
 
 // Finland's averages alone, for the area panel's "vs. Finland" figures (the price

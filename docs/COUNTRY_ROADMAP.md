@@ -47,6 +47,8 @@ If audience matters more than data, the US, Canada and Australia come next.
 - **Weather score.** Its source covers the world, so a new country needs only a line in
   `scripts/fetch_weather.py`, its population grid and a check against its own weather stations
   (CLAUDE.md → Weather score). The southern hemisphere needs its own season first.
+- **Score sample.** `npm run build:score-reference` after `build:data`, then `build:data` again
+  (`docs/CROSS_COUNTRY_SCORE.md` → 50 is the middle). It leaves existing scores alone.
 - **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
   Netherlands' 3,352 added about 12,000, Ireland's 3,420 about 10,500, the
   United Kingdom's 9,448 about 30,900 (131,683 in all, budget 145,000).

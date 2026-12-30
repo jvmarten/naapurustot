@@ -38,7 +38,7 @@ describe('whole countries in the World view', () => {
   });
 
   it('draws one named shape per country, the same from the artifact and from every area', () => {
-    const fromArtifact = buildMetroAreaFeaturesFromAggregates(countries, undefined, false, true).features;
+    const fromArtifact = buildMetroAreaFeaturesFromAggregates(countries, {}, false, true).features;
     const areas = allAreas().map((properties) => ({ type: 'Feature', properties, geometry: null })) as unknown as Feature[];
     computeQualityIndices(areas, undefined, getCountryRanges());
     const fromAreas = buildMetroAreaFeatures(areas, true).features;
@@ -51,7 +51,7 @@ describe('whole countries in the World view', () => {
 
   it('has no hole wound like its outer ring, which the map would leave unfilled (slivers aside)', () => {
     const area = (q: number[][]) => q.reduce((s, p, i) => { const n = q[(i + 1) % q.length]; return s + p[0] * n[1] - n[0] * p[1]; }, 0);
-    for (const f of buildMetroAreaFeaturesFromAggregates(countries, undefined, false, true).features) {
+    for (const f of buildMetroAreaFeaturesFromAggregates(countries, {}, false, true).features) {
       const g = f.geometry as MultiPolygon;
       const wrong = g.coordinates.flatMap(([outer, ...holes]) => holes.filter((h) => area(h) * area(outer) > 0 && Math.abs(area(h)) > 1e-3));
       expect(wrong, String(f.properties!.pno)).toHaveLength(0);
@@ -60,7 +60,7 @@ describe('whole countries in the World view', () => {
 
   it('carries what the fill needs to pick a country’s own scale', () => {
     const e = JSON.stringify(buildFillColorExpression(getLayerById('unemployment')));
-    for (const f of buildMetroAreaFeaturesFromAggregates(countries, undefined, false, true).features) {
+    for (const f of buildMetroAreaFeaturesFromAggregates(countries, {}, false, true).features) {
       const { pno, city } = f.properties as { pno: string; city: string };
       expect(regionCountry(city)).toBe(pno);
       if (pno !== 'fi') expect(e).toContain(`"${city.slice(0, 3)}"`);

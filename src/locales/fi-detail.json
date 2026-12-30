@@ -439,7 +439,7 @@
   "city.nl_zuid_limburg": "Zuid-Limburg",
   "city.nl_flevoland": "Flevoland",
   "note.quality_coverage": "Näin monta laatuindeksin tekijää on saatavilla tällä alueella, sekä kunkin ulottuvuuden osapistemäärä. Koko Suomen vertailussa puuttuville tekijöille annetaan neutraali keskiarvo; alueen sisäisessä vertailussa ne jätetään pois ja indeksi normalisoidaan käytettävissä olevien mukaan.",
-  "note.quality_methodology": "Varallisuuden ja palvelujen määrän painoa on tietoisesti hillitty, eikä hyvinvoinnin tärkeintä tekijää — läheisiä ihmissuhteita — voi mitata avoimesta datasta. Oletuksena pisteitä verrataan koko Suomeen; vaihda vertailualuetta vertaillaksesi ladatun alueen sisällä.",
+  "note.quality_methodology": "Varallisuuden ja palvelujen määrän painoa on tietoisesti hillitty, eikä hyvinvoinnin tärkeintä tekijää — läheisiä ihmissuhteita — voi mitata avoimesta datasta. 50 on aina vertailtavien alueiden keskikohta, myös kun muutat painotuksia. Vaihda vertailua, jos haluat verrata vain kartalla olevia alueita.",
   "note.ie_population_density": "Irlanti: asukkaita neliökilometriä kohden (CSO, väestölaskenta 2022).",
   "note.ie_foreign_background": "Irlanti: Irlannin ulkopuolella syntyneet asukkaat (CSO, väestölaskenta 2022). Muut maat laskevat mukaan myös ulkomailla syntyneiden lapsia.",
   "note.ie_income": "Irlanti: kotitalouksien mediaanitulo verojen jälkeen ja sosiaalietuudet mukaan lukien, euroa vuodessa (CSO 2022, vero- ja etuusrekistereistä). Ei suhteutettu kotitalouden kokoon, joten suurten perheiden alueet sijoittuvat korkeammalle.",
