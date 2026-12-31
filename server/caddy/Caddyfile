@@ -170,6 +170,14 @@ kindofplace.com, www.kindofplace.com {
 	}
 	header @unsplit X-Robots-Tag "noindex"
 
+	# Files have no head to name a canonical in, and search engines index them too ("Duplicate
+	# without user-selected canonical"). The data files are naapurustot.fi's, served here as
+	# they are; llms.txt is this site's own.
+	@homeFiles path /data-updates.atom /oembed/* /api/*
+	header @homeFiles Link `<https://naapurustot.fi{http.request.orig_uri.path}>; rel="canonical"`
+	@ownFiles path /llms.txt /llms-full.txt
+	header @ownFiles Link `<https://kindofplace.com{http.request.orig_uri.path}>; rel="canonical"`
+
 	# English is this site's own language and carries no prefix.
 	@english path_regexp en ^/en(?:/(.*))?$
 	redir @english https://kindofplace.com/{re.en.1}{?query} permanent

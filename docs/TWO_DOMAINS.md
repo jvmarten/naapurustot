@@ -57,6 +57,9 @@ Caddy goes by which folder holds a page: naapurustot.fi redirects to kindofplace
 `_global/` has; kindofplace.com looks in `_global/` first and redirects Finland's plain pages
 back. A release from before the split keeps kindofplace.com `noindex`.
 
+Files that both sites serve (`data-updates.atom`, `/oembed/`, `/api/`, `llms*.txt`) have no head,
+so Caddy names their canonical in a `Link` header on kindofplace.com.
+
 ## Link-preview images
 
 `public/og-image.png` is naapurustot.fi's and draws Finland alone; `public/og-image-global.png`
