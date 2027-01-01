@@ -457,7 +457,7 @@ export const SettingsDropdown: React.FC<SettingsDropdownProps> = React.memo(({
           {/* Donate — always visible support CTA, not tucked under "More settings" */}
           <div className="border-t border-surface-100 dark:border-surface-700/40 my-1" />
           <Suspense fallback={null}>
-            <DonateButton variant="menu-item" />
+            <DonateButton />
           </Suspense>
 
           {/* PO-14: privacy & data-handling notice (lang-aware prerendered page) */}
