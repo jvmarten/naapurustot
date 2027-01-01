@@ -73,6 +73,8 @@ const LAYER_GROUPS: LayerGroup[] = [
 
 /** Starred layers, in the order they were starred; on this device only. */
 const FAVORITES_KEY = 'naapurustot-layer-favorites';
+/** Whether the desktop panel was left open ('1') or folded; on this device only. */
+const OPEN_KEY = 'naapurustot-layers-open';
 const FAVORITES_GROUP = 'favorites.title';
 function readFavorites(): LayerId[] {
   try {
@@ -169,14 +171,19 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
   // matching the neighborhood/filter/ranking sheets — its only other dismissal was a
   // keyboard Escape, useless on touch.
   useBackGesture(mobileOpen, () => setMobileOpen(false));
-  // C4: desktop panel starts expanded so the 59 layers are discoverable without
-  // a first click into the minimized pill.
-  const [minimized, setMinimized] = useState(false);
-  // Folded while an area panel is open unless the user re-opens it; their own
-  // `minimized` choice is left untouched and applies again once the area closes.
+  // The desktop panel starts folded, then as it was last left on this device.
+  const [minimized, setMinimized] = useState(() => {
+    try { return localStorage.getItem(OPEN_KEY) !== '1'; } catch { return true; }
+  });
+  // Also folded while an area panel is open, unless the user re-opens it.
   const [expandedOverArea, setExpandedOverArea] = useState(false);
   useEffect(() => { if (!areaOpen) setExpandedOverArea(false); }, [areaOpen]);
   const folded = areaOpen ? !expandedOverArea : minimized;
+  const toggleFolded = () => {
+    setMinimized(!folded);
+    setExpandedOverArea(folded);
+    try { localStorage.setItem(OPEN_KEY, folded ? '1' : '0'); } catch { /* unavailable */ }
+  };
   const sheetRef = useRef<HTMLDivElement>(null);
 
   // QW-3: Unified bottom sheet drag behavior
@@ -521,7 +528,7 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
             the panel's edge in fi and sv. */}
         <div className={`pointer-events-auto rounded-xl bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border border-surface-200 dark:border-surface-700/40 shadow-2xl overflow-hidden ${folded ? 'w-auto' : 'w-60 max-h-[80vh] overflow-y-auto'}`}>
           <button
-            onClick={() => (areaOpen ? setExpandedOverArea((prev) => !prev) : setMinimized((prev) => !prev))}
+            onClick={toggleFolded}
             aria-expanded={!folded}
             className="w-full h-11 px-4 flex items-center justify-between gap-2 cursor-pointer hover:bg-surface-100/50 dark:hover:bg-surface-800/30 transition-colors"
           >

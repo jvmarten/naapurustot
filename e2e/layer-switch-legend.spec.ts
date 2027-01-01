@@ -11,9 +11,8 @@ test.describe('layer switching and legend updates', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
     await waitForDataLoaded(page);
-    // C4: the layer panel now defaults to expanded — just confirm it's mounted
-    // (clicking the "Aineistot" header would collapse it).
-    await expect(page.locator('text=Aineistot').first()).toBeVisible({ timeout: 5000 });
+    // The layer panel starts folded: open it.
+    await page.locator('text=Aineistot').first().click({ timeout: 5000 });
   });
 
   test('switching layer updates the legend title', async ({ page }) => {

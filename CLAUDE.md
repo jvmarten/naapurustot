@@ -535,11 +535,12 @@ one in the page, so tooltips are `xlink:title`. Sweden's and Norway's regions ke
 6. **DeSO polygons are cut at the shore** (`scripts/se/clip_deso_land.py`, OSM land polygons; run after `fetch_se_boundaries.py`, before `build_se_geojson.py`). SCB's own polygons follow municipal borders out to sea, so Sweden drew smooth blobs over the Baltic and its region outlines (also the always-on outline line layer in `Map.tsx`) ran out to the maritime border. Lakes stay, as in Paavo. Only display geometry: every area figure comes from SCB's tables.
 7. **Country borders are strong only where they touch a country on the map** (`styleBaseBorders` in `src/utils/countryBorders.ts`, `dataCountries` in App). From zoom 5 the basemap tiles name each side (`adm0_l`/`adm0_r`, ISO alpha-3); **below zoom 5 OpenFreeMap's tiles carry no country codes**, so those zooms draw `src/data/country_borders.geojson` (Natural Earth, `scripts/fetch_country_borders.py`, `maxzoom: 5`) instead. A new country needs its ISO code in `src/utils/countries.ts` (`iso3`) and in that script's `COUNTRIES`.
 8. **`city=fi` / `city=se` is the national view of one country** (`RegionSelection.country`, `parseCityParam`): `cityFilter` stays `'all'`, the region features and the outline lines are filtered to that country, and `viewCountry` follows it. Picking Finland or Sweden in the region selector sets it; a region pick or World clears it.
-   The World view (`city=all`) draws each country whole; `areas=regions` draws the regions.
+   The World view (`city=all`) draws the regions; `areas=countries` draws each country whole.
+   Without `areas` it opens as last picked on the device (`naapurustot-world-areas`).
    Country records are `region_aggregates.json` → `countries`, their shapes the `countries`
    object of `region_outlines.topojson`; their id is the country id (`isCountryId`), named with
    `placeKey`, and their `city` is the region prefix, which picks the colour scale. A link to a
-   region and an embed without `areas` open on the regions.
+   region and an embed without `areas` open on the regions, a link to a country on the countries.
 9. **50 is the middle of whatever is compared** (`docs/CROSS_COUNTRY_SCORE.md`). Factors are
    measured with Finland's ranges: `getCountryRanges()` gives them in each country's units
    (`countries.<id>.shared`, `scripts/lib/shared-ranges.mjs`), the country's own figures rank its
