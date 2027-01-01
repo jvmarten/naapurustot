@@ -39,7 +39,8 @@ import {
   computeQualityIndices, getDefaultWeights, getPersonaWeights, factorProperties, getFactorDimension,
   QUALITY_DIMENSIONS, QUALITY_FACTORS, QUALITY_PERSONAS,
 } from '../src/utils/qualityIndex.ts';
-import { buildRegionOverview, scoreFifths, OVERVIEW_STYLE, OVERVIEW_TEXT } from './region-overview.mjs';
+import { buildRegionOverview, scoreClass, scoreFifths, OVERVIEW_TEXT } from './region-overview.mjs';
+import { mapAssets, regionPageBody, PAGE_HEAD, PAGE_STYLE } from './region-page.mjs';
 import { rankHeading, RANK_BASIS, SCORE_TEXT } from './best-areas-text.mjs';
 import { computeChangeMetrics, computeQuickWinMetrics } from '../src/utils/metrics.ts';
 import { loadCountryRanges } from './lib/countryRanges.mjs';
@@ -366,7 +367,8 @@ function emitRegionCard(region, regionName, lang) {
   return `${HOME_ORIGIN}/og/region-${region.id}-${lang}.${hash}.png`;
 }
 
-function htmlPage({ lang, title, description, canonical, alternates, jsonLd, body, ogImage, expectFaq, footer: footerOverride, rights, style = '' }) {
+function htmlPage({ lang, title, description, canonical, alternates, jsonLd, body, ogImage, expectFaq, footer: footerOverride, rights, page }) {
+  // `page`: { head, style, body(footerHtml) } replaces this frame's own look and frame.
   // CF-11: per-page social card (PNG) when provided, else the shared static image.
   const ogImg = ogImage || `${HOME_ORIGIN}/og-image.png`;
   const langLinks = LANGS.map((l) => {
@@ -401,6 +403,19 @@ function htmlPage({ lang, title, description, canonical, alternates, jsonLd, bod
     .map((l) => `    <meta property="og:locale:alternate" content="${OG_LOCALE[l]}" />`)
     .join('\n');
 
+  const footerLinks = `      <span>${footer}</span>
+      <span><a href="${scorePath(lang)}">${discovery.score}</a> · <a href="${discovery.sourcesUrl}">${discovery.sources}</a> · <a href="/avoin-data/">${discovery.open}</a> · <a href="/">naapurustot.fi</a></span>`;
+  const frame = page ? page.body(footerLinks) : `    <header class="site-header">
+      <a class="brand" href="/">naapurustot<span>.fi</span></a>
+      <nav class="langs" aria-label="Language">${langLinks}</nav>
+    </header>
+    <main>
+${body}
+    </main>
+    <footer class="site-footer">
+${footerLinks}
+    </footer>`;
+
   const html = `<!doctype html>
 <html lang="${lang}">
   <head>
@@ -434,21 +449,11 @@ ${altLinks}
 ${localeAlts}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="${ogImg}" />
-    <style>${STYLE}${style}</style>
+${page?.head ?? ''}    <style>${page?.style ?? STYLE}</style>
 ${jsonLd}
   </head>
   <body>
-    <header class="site-header">
-      <a class="brand" href="/">naapurustot<span>.fi</span></a>
-      <nav class="langs" aria-label="Language">${langLinks}</nav>
-    </header>
-    <main>
-${body}
-    </main>
-    <footer class="site-footer">
-      <span>${footer}</span>
-      <span><a href="${scorePath(lang)}">${discovery.score}</a> · <a href="${discovery.sourcesUrl}">${discovery.sources}</a> · <a href="/avoin-data/">${discovery.open}</a> · <a href="/">naapurustot.fi</a></span>
-    </footer>
+${frame}
   </body>
 </html>
 `;
@@ -554,7 +559,6 @@ const TEXT = {
     cityAreasHeading: 'Postinumeroalueet',
     cityMapCta: (r) => `Avaa ${r} kartalla`,
     compareHeading: 'Suositut vertailut',
-    cityTableCaption: (r) => `${r} — postinumeroalueet`,
     backToDir: '← Kaikki Suomen alueet',
     missing: '—',
   },
@@ -585,7 +589,6 @@ const TEXT = {
     cityAreasHeading: 'Postal code areas',
     cityMapCta: (r) => `Open ${r} on the map`,
     compareHeading: 'Popular comparisons',
-    cityTableCaption: (r) => `${r} — postal code areas`,
     backToDir: '← All areas in Finland',
     missing: '—',
   },
@@ -616,7 +619,6 @@ const TEXT = {
     cityAreasHeading: 'Postnummerområden',
     cityMapCta: (r) => `Öppna ${r} på kartan`,
     compareHeading: 'Populära jämförelser',
-    cityTableCaption: (r) => `${r} — postnummerområden`,
     backToDir: '← Alla områden i Finland',
     missing: '—',
   },
@@ -1837,9 +1839,12 @@ ${buildCiteSection(lang, T.dirTitle, alternates[lang])}`;
 // --- Region hub page ---
 // Finland's regions alone: the overview ranks a region among them.
 const REGION_AGGREGATES = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'region_aggregates.json'), 'utf-8'));
+// `quality_index` in the file is the score between countries; the areas on these pages, and the
+// map on this site, carry the one within Finland (`quality_index_own`).
+const ownScore = ({ quality_index_own: own, ...record }) => ({ ...record, quality_index: own });
 const OVERVIEW_CONTEXT = {
-  aggregates: Object.fromEntries(Object.entries(REGION_AGGREGATES.regions).filter(([id]) => regionCountry(id) === 'fi')),
-  national: REGION_AGGREGATES.national,
+  aggregates: Object.fromEntries(Object.entries(REGION_AGGREGATES.regions).filter(([id]) => regionCountry(id) === 'fi').map(([id, r]) => [id, ownScore(r)])),
+  national: { ...REGION_AGGREGATES.national, quality_index: REGION_AGGREGATES.countries.fi.quality_index_own },
   registry: REGISTRY.metrics,
   minPopulation: MIN_RANKED_POPULATION,
   cuts: scoreFifths(geojson.features),
@@ -1862,6 +1867,15 @@ function buildOverview(region, lang) {
   });
 }
 
+// src/utils/basemap.ts's BASEMAP_ATTRIBUTION; that module reads Vite's env, so Node cannot import it.
+const BASEMAP_CREDIT = /BASEMAP_ATTRIBUTION =\s*((?:'[^']*'[\s+]*)+);/
+  .exec(readFileSync(join(ROOT, 'src', 'utils', 'basemap.ts'), 'utf-8'))[1]
+  .match(/'[^']*'/g).map((s) => s.slice(1, -1)).join('');
+/** The map's two-finger / Ctrl hints, in the area profile's words. */
+const COOP_TEXT = Object.fromEntries(Object.entries({ fi: 'fi-extra', en: 'en', sv: 'sv' }).map(([lang, file]) => {
+  const words = JSON.parse(readFileSync(join(ROOT, 'src', 'locales', `${file}.json`), 'utf-8'));
+  return [lang, { 'coop-windows': words['explorer.coop_desktop'], 'coop-mac': words['explorer.coop_mac'], 'coop-mobile': words['explorer.coop_mobile'] }];
+}));
 function buildCityHub(region, lang) {
   const T = TEXT[lang];
   const regionName = getRegionName(region.id, lang);
@@ -1878,41 +1892,24 @@ function buildCityHub(region, lang) {
 
   const rows = sorted.map((f) => {
     const p = f.properties;
-    const name = escapeHtml(getDisplayName(p, lang));
-    const href = `${AREA_PREFIX[lang]}/${escapeHtml(toSlug(p.pno, p.nimi))}/`;
     const pop = Number.isFinite(Number(p.he_vakiy)) ? fmtNum(p.he_vakiy, lang) : T.missing;
     const income = Number.isFinite(Number(p.hr_mtu)) && Number(p.hr_mtu) > 0
       ? `${fmtNum(p.hr_mtu, lang)} €`
       : T.missing;
-    return `        <tr><td><a href="${href}">${name}</a></td>` +
-      `<td>${escapeHtml(p.pno)}</td>` +
+    const dot = `<svg viewBox="0 0 9 9" width="9" height="9" aria-hidden="true"><circle class="${scoreClass(p.quality_index, OVERVIEW_CONTEXT.cuts)}" cx="4.5" cy="4.5" r="4.5"/></svg>`;
+    return `<tr data-area="${escapeHtml(p.pno)}"><td><a href="${escapeHtml(OVERVIEW_HELPERS.areaHref(f, lang))}">${escapeHtml(getDisplayName(p, lang))}</a><small>${escapeHtml(p.pno)}</small></td>` +
       `<td class="num">${pop}</td>` +
       `<td class="num">${income}</td>` +
-      `<td class="num">${typeof p.quality_index === 'number' ? fmtDec(p.quality_index, lang, 1) : T.missing}</td>` +
+      `<td class="num">${typeof p.quality_index === 'number' ? `${dot} ${fmtDec(p.quality_index, lang, 1)}` : T.missing}</td>` +
       `<td class="num">${typeof p.property_price_sqm === 'number' ? `${fmtNum(p.property_price_sqm, lang)} €` : T.missing}</td></tr>`;
   }).join('\n');
-
-  const regionEsc = escapeHtml(regionName);
-  const body = `      <p class="crumbs"><a href="/">naapurustot.fi</a> / <a href="${DIRECTORY_PATH[lang]}">${escapeHtml(T.dirCrumb)}</a> / ${regionEsc}</p>
-      <h1>${regionEsc}</h1>
-      <p class="lead">${escapeHtml(T.cityIntro(regionName, region.count, fmtNum(region.totalPop, lang)))}</p>
-      <p class="summary"><span>${escapeHtml(T.citySummary(fmtNum(region.count, lang), fmtNum(region.totalPop, lang)))}</span></p>
-      <p><a class="cta" href="/?city=${escapeHtml(region.id)}">${escapeHtml(T.cityMapCta(regionName))}</a></p>
-${buildOverview(region, lang)}
-      <h2>${escapeHtml(T.cityAreasHeading)}</h2>
-      <div class="scroll"><table>
-        <caption>${escapeHtml(T.cityTableCaption(regionName))}</caption>
-        <thead><tr><th scope="col">${escapeHtml(T.colArea)}</th><th scope="col">${escapeHtml(T.colPostal)}</th><th scope="col" class="num">${escapeHtml(T.colPopulation)}</th><th scope="col" class="num">${escapeHtml(T.colIncome)}</th><th scope="col" class="num">${escapeHtml(OVERVIEW_TEXT[lang].colQuality)}</th><th scope="col" class="num">${escapeHtml(OVERVIEW_TEXT[lang].colPrice)}</th></tr></thead>
-        <tbody>
+  const num = (label) => `<th scope="col" class="num">${escapeHtml(label)}</th>`;
+  const areaTable = `<table>
+<thead><tr><th scope="col">${escapeHtml(T.colArea)}</th>${num(T.colPopulation)}${num(T.colIncome)}${num(OVERVIEW_TEXT[lang].colQuality)}${num(OVERVIEW_TEXT[lang].colPrice)}</tr></thead>
+<tbody>
 ${rows}
-        </tbody>
-      </table></div>
-${buildRegionBestNav(region, lang)}
-${buildBestAreasNav({ kind: 'region', id: region.id, rankings: region.rankings }, lang)}
-${buildCompareNav(region, lang)}
-${buildPlanningNav(region, lang)}
-${buildCiteSection(lang, T.cityTitle(regionName), alternates[lang])}
-      <p><a href="${DIRECTORY_PATH[lang]}">${escapeHtml(T.backToDir)}</a></p>`;
+</tbody>
+</table>`;
 
   const collection = {
     '@context': 'https://schema.org',
@@ -1954,9 +1951,33 @@ ${buildCiteSection(lang, T.cityTitle(regionName), alternates[lang])}
     canonical: alternates[lang],
     alternates,
     jsonLd,
-    body,
     ogImage: emitRegionCard(region, regionName, lang),
-    style: OVERVIEW_STYLE,
+    page: {
+      head: PAGE_HEAD,
+      style: PAGE_STYLE,
+      body: (footer) => regionPageBody({
+        lang, regionName, alternates, footer, areaTable, h: OVERVIEW_HELPERS,
+        lead: T.cityIntro(regionName, region.count, fmtNum(region.totalPop, lang)),
+        mapCta: T.cityMapCta(regionName),
+        mapHref: `/?city=${region.id}`,
+        parts: buildOverview(region, lang),
+        lists: [
+          buildRegionBestNav(region, lang),
+          buildBestAreasNav({ kind: 'region', id: region.id, rankings: region.rankings }, lang),
+          buildCompareNav(region, lang),
+          buildPlanningNav(region, lang),
+        ],
+        cite: buildCiteSection(lang, T.cityTitle(regionName), alternates[lang]),
+        crumbs: { href: DIRECTORY_PATH[lang], label: T.dirCrumb },
+        map: {
+          ...mapAssets(DIST, region.id),
+          light: process.env.VITE_BASEMAP_STYLE_LIGHT_URL || 'https://tiles.openfreemap.org/styles/positron',
+          dark: process.env.VITE_BASEMAP_STYLE_DARK_URL || 'https://tiles.openfreemap.org/styles/dark',
+          credit: BASEMAP_CREDIT,
+          ...COOP_TEXT[lang],
+        },
+      }),
+    },
   });
 }
 
