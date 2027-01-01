@@ -1,6 +1,6 @@
 import { getCoveragePct, type NeighborhoodProperties } from './metrics.ts';
 import { getQualityBands } from './qualityBands.ts';
-import { applyQualityScale, isPooledScale, scaleUsesFixedBands, setCustomPooledCohort } from './qualityScale.ts';
+import { applyQualityScale, scaleUsesFixedBands, setCustomCohort } from './qualityScale.ts';
 import { countryOfId, type CountryId } from './areaId.ts';
 import { HOME_COUNTRY, forCountry } from './countries.ts';
 
@@ -967,6 +967,10 @@ export function computeQualityIndices(
     return rawComposites(rows, w, nationalRanges).map((v, i) => [v, byResidents ? Number(rows[i].properties!._w) : 1]);
   };
   const medians = new Map<CountryId, number | null>();
+  const cohort: [number, number][] = [];
+  const addToCohort = (rows: [number | null, number][], m: number | null, per: number) => {
+    if (m != null) for (const [v, n] of rows) if (v != null) cohort.push([Math.round(centreScore(v, m) * 10) / 10, Math.round(n / per)]);
+  };
   const residents = custom && set?.centre ? set.centre.countries.flatMap((c) => sampled(c as CountryId, true)) : [];
   const everyone = set?.centre
     ? weightedMedian(residents) ?? set.centre.median
@@ -975,7 +979,11 @@ export function computeQualityIndices(
   // calibration puts the others there.
   const medianFor = (c: CountryId): number | null => {
     if (everyone != null || !custom || !set) return everyone;
-    if (!medians.has(c)) medians.set(c, weightedMedian(sampled(c, false)));
+    if (!medians.has(c)) {
+      const rows = sampled(c, false);
+      medians.set(c, weightedMedian(rows));
+      addToCohort(rows, medians.get(c)!, 1);
+    }
     return medians.get(c)!;
   };
 
@@ -990,18 +998,18 @@ export function computeQualityIndices(
     if (dims) for (const d of Object.keys(dims)) dims[d] = Math.round(m == null ? dims[d] : centreScore(dims[d], m));
   });
 
-  // Changed weights across countries: the verdicts are cut among the sample's residents, not
-  // the loaded areas, or a region's best would read "above average" on a score under 50.
-  setCustomPooledCohort(residents.flatMap(([v, n]): [number, number][] =>
-    v == null ? [] : [[Math.round(centreScore(v, everyone!) * 10) / 10, Math.round(n / 5000)]]));
+  // Changed weights: the verdicts are cut among the same sample as the middle, not the loaded
+  // areas, or a region's best would read "above average" on a score under 50.
+  addToCohort(residents, everyone, 5000);
+  setCustomCohort(cohort);
 
   // The displayed number is a presentation of the composite, selectable in Settings.
   // applyQualityScale also hands this cohort to qualityBands, so the category labels
   // and the map ramp are cut at the distribution's own quantiles rather than at fixed
   // 20/40/60/80 — and at quantiles of the DISPLAYED value, which is what the map paints.
   // Without cohort-relative bands the band an area lands in depends on how the user
-  // weighted the factors: the shipped defaults put 86 % of Finland in "OK" with nothing
-  // at either extreme, while weighting water proximity alone makes 94 % "Erinomainen".
+  // weighted the factors: the shipped defaults put 86 % of Finland in the middle band with nothing
+  // at either extreme, while weighting water proximity alone puts 94 % in the top band.
   // National scope under the default weights is read against the pinned
   // cohort, so a region's areas keep the verdict they have in the all-Finland view.
   applyQualityScale(features as { properties?: Record<string, unknown> | null }[], {
@@ -1154,27 +1162,19 @@ export interface QualityCategory {
   color: string;
 }
 
+/** 50 is the middle of every comparison, so the words say where an area stands in it, never
+ *  whether it is good: the lowest fifth of a fine country is not a place to avoid. */
 export const QUALITY_CATEGORIES: QualityCategory[] = [
-  { label: { fi: 'Vältä', en: 'Avoid', sv: 'Undvik' }, min: 0, max: 20, color: '#a855f7' },
-  { label: { fi: 'Huono', en: 'Bad', sv: 'Dåligt' }, min: 20, max: 40, color: '#ef4444' },
-  { label: { fi: 'OK', en: 'Okay', sv: 'Okej' }, min: 40, max: 60, color: '#f97316' },
-  { label: { fi: 'Hyvä', en: 'Good', sv: 'Bra' }, min: 60, max: 80, color: '#eab308' },
-  { label: { fi: 'Erinomainen', en: 'Excellent', sv: 'Utmärkt' }, min: 80, max: 100, color: '#22c55e' },
-];
-
-/** The labels across countries. Countries differ more than areas within one do, so a fine area
- *  in one country can sit in the lowest fifth of all: these say where it stands, not "avoid". */
-const POOLED_LABELS: QualityCategory['label'][] = [
-  { fi: 'Selvästi alle keskitason', en: 'Well below average', sv: 'Klart under medel' },
-  { fi: 'Alle keskitason', en: 'Below average', sv: 'Under medel' },
-  { fi: 'Keskitasoa', en: 'Average', sv: 'Medel' },
-  { fi: 'Yli keskitason', en: 'Above average', sv: 'Över medel' },
-  { fi: 'Selvästi yli keskitason', en: 'Well above average', sv: 'Klart över medel' },
+  { label: { fi: 'Selvästi alle keskitason', en: 'Well below average', sv: 'Klart under medel' }, min: 0, max: 20, color: '#a855f7' },
+  { label: { fi: 'Alle keskitason', en: 'Below average', sv: 'Under medel' }, min: 20, max: 40, color: '#ef4444' },
+  { label: { fi: 'Keskitasoa', en: 'Average', sv: 'Medel' }, min: 40, max: 60, color: '#f97316' },
+  { label: { fi: 'Yli keskitason', en: 'Above average', sv: 'Över medel' }, min: 60, max: 80, color: '#eab308' },
+  { label: { fi: 'Selvästi yli keskitason', en: 'Well above average', sv: 'Klart över medel' }, min: 80, max: 100, color: '#22c55e' },
 ];
 
 /**
  * The five categories cut at the ACTIVE COHORT's quantiles, so each band holds
- * roughly a fifth of the areas being looked at and "Erinomainen" cannot describe
+ * roughly a fifth of the areas being looked at and "Well above average" cannot describe
  * everything at once. Falls back to the fixed 0/20/40/60/80 breakpoints before any
  * index has been computed (or when the cohort is too small to quantile sensibly).
  *
@@ -1183,17 +1183,16 @@ const POOLED_LABELS: QualityCategory['label'][] = [
  * actually starts at 56 would be worse than showing nothing.
  */
 export function getQualityCategories(): QualityCategory[] {
-  const base = isPooledScale() ? QUALITY_CATEGORIES.map((c, i) => ({ ...c, label: POOLED_LABELS[i] })) : QUALITY_CATEGORIES;
   // A scale that already spans 0–100 can use the plain fixed cuts; only the raw
   // composite (38–67 nationally) needs them moved to the cohort's own quantiles.
-  if (scaleUsesFixedBands()) return base;
+  if (scaleUsesFixedBands()) return QUALITY_CATEGORIES;
   const bands = getQualityBands();
-  if (!bands || bands.n < 25) return base;
+  if (!bands || bands.n < 25) return QUALITY_CATEGORIES;
   const cuts = bands.thresholds;
-  return base.map((c, i) => ({
+  return QUALITY_CATEGORIES.map((c, i) => ({
     ...c,
     min: i === 0 ? 0 : cuts[i - 1],
-    max: i === base.length - 1 ? 100 : cuts[i],
+    max: i === QUALITY_CATEGORIES.length - 1 ? 100 : cuts[i],
   }));
 }
 
@@ -1223,8 +1222,8 @@ export function getQualityCategory(index: number | null): QualityCategory | null
  * three cover ~4 points each.
  *
  * So position cannot be the raw score. Placing the pointer at `left: ${score}%` mixed
- * the two axes and put it in the wrong band: a 62 is in "Excellent" (58–100) but 62 %
- * along an equal-fifths strip is the fourth band, "Good" — the pointer contradicted the
+ * the two axes and put it in the wrong band: a 62 is in the top band (58–100) but 62 %
+ * along an equal-fifths strip is the fourth band — the pointer contradicted the
  * label right next to it.
  *
  * This maps the score piecewise-linearly instead: find its band, then place it inside

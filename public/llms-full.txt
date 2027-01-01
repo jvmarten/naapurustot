@@ -296,9 +296,9 @@ services, cycling; 23 %). Visitors can adjust the weights, so the "best"
 neighbourhood depends on the chosen priorities. Each country is scored against
 itself and Swedish scores are then calibrated onto the Finnish scale, so area
 scores are comparable across the border under the default weights. The map's
-five categories (Avoid, Bad, Okay, Good, Excellent) are cut at the quantiles of
-the areas being viewed. The Quality Index is a convenience summary, not an
-official rating.
+five categories (Well below average, Below average, Average, Above average, Well
+above average) are cut at the quantiles of the areas being compared. The Quality
+Index is a convenience summary, not an official rating.
 
 ## 6. Site structure and URL patterns
 

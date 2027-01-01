@@ -51,7 +51,7 @@ describe('getQualityBandPosition', () => {
     setQualityCohort(cohort);
 
     const cat = getQualityCategory(62);
-    expect(cat?.label.en).toBe('Excellent');
+    expect(cat?.label.en).toBe('Well above average');
     expect(cat!.min).toBe(58); // cohort-relative, not the fixed 80–100
     expect(cat!.max).toBe(100);
 
@@ -118,7 +118,7 @@ describe('getQualityBandPosition', () => {
 
   it('falls back to the fixed bands before any cohort is registered', () => {
     // 62 is "Good" (60–80) on the fixed scale, i.e. the fourth fifth.
-    expect(getQualityCategory(62)?.label.en).toBe('Good');
+    expect(getQualityCategory(62)?.label.en).toBe('Above average');
     expect(fifthAt(getQualityBandPosition(62)!)).toBe(3);
   });
 });
@@ -195,15 +195,15 @@ describe('verdict colour follows the ramp continuously', () => {
       ...Array.from({ length: 320 }, (_, i) => 25 + Math.round((i * 33) / 319)), // …58
       ...Array.from({ length: 80 }, (_, i) => 59 + (i % 16)),
     ]);
-    expect(getQualityCategory(58)?.label.en).toBe('Good');
-    expect(getQualityCategory(59)?.label.en).toBe('Excellent');
+    expect(getQualityCategory(58)?.label.en).toBe('Above average');
+    expect(getQualityCategory(59)?.label.en).toBe('Well above average');
     // Different verdicts, adjacent scores — so adjacent colours. Flat per-band colours
     // put a full palette step (~180) here.
     expect(dist(colorOf(58)!, colorOf(59)!)).toBeLessThan(40);
   });
 
   it('keeps every verdict in its own fifth of the ramp whatever the weighting', () => {
-    // "Excellent" is drawn from the green end and "Bad" from the red end in every
+    // "Well above average" is drawn from the green end and "Below average" from the red end in every
     // cohort — the property the raw-value ramp lost.
     for (const [name, cohort] of Object.entries(COHORTS)) {
       clearQualityCohort();
@@ -213,8 +213,8 @@ describe('verdict colour follows the ramp continuously', () => {
         const c = colorOf(score);
         if (!c || !label) continue;
         const [r, g] = rgb(c);
-        if (label === 'Excellent') expect(g, `${name} @ ${score} Excellent must be green-side`).toBeGreaterThan(r);
-        if (label === 'Bad') expect(r, `${name} @ ${score} Bad must be red-side`).toBeGreaterThan(g);
+        if (label === 'Well above average') expect(g, `${name} @ ${score} top must be green-side`).toBeGreaterThan(r);
+        if (label === 'Below average') expect(r, `${name} @ ${score} below must be red-side`).toBeGreaterThan(g);
       }
     }
   });

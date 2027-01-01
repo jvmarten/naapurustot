@@ -7,11 +7,11 @@
  * fact:
  *
  *   - fixed 0–20/…/80–100 bands put the overwhelming majority of the country in
- *     "Okay" and leave "Avoid" and "Excellent" empty;
+ *     the middle band and leave the outer two empty;
  *   - a 0–100 colour ramp paints the whole map in its middle third;
  *   - moving the bands to cohort quantiles fixes both, but then the number is on an
  *     absolute scale while its verdict is on a relative one, and they disagree in
- *     public ("Excellent (54–100)" on a mediocre-looking colour);
+ *     public (top band, "54–100", on a mediocre-looking colour);
  *   - replacing the number with its rank makes all of it consistent, but detaches the
  *     number from the score it came from — 61 displayed as 97.
  *
@@ -20,7 +20,7 @@
  * number that is displayed and coloured by; `raw` is the historical behaviour, so the
  * default changes nothing.
  *
- * National band occupancy (Avoid → Excellent) as the app actually assigns it — i.e.
+ * National band occupancy (lowest → highest) as the app actually assigns it — i.e.
  * through getQualityCategories(), which is cohort quantiles under `raw` and the fixed
  * fifths otherwise. Measured over the shipped cohort in region_aggregates.json:
  *
@@ -227,7 +227,6 @@ export function setQualityScaleCohort(histogram: QualityCohortHistogram, pooled 
   setNationalQualityCohort(histogram, pooled);
   const pinned = pooled ? pooledCohort : nationalCohort;
   if (!pinned) return;
-  pooledActive = pooled;
   cohort = pinned;
   deriveScaleFn();
   refreshBands();
@@ -243,22 +242,14 @@ export function setQualityScaleCohort(histogram: QualityCohortHistogram, pooled 
  * while reaching the same area from the all-Finland landing kept the national cohort
  * and read "Hyvä (51.7–56)". Same number, two verdicts, decided by navigation history.
  * National scope must mean national bands however the page was reached; the loaded
- * region is the cohort only under the explicit within-region scope (or a custom lens,
- * whose national distribution nothing ships).
+ * region is the cohort only under the explicit within-region scope.
  */
 let nationalCohort: number[] | null = null;
 /** The same for the scale all countries share: their residents, a fifth of whom each verdict holds. */
 let pooledCohort: number[] | null = null;
-/** And under the reader's own weights, from the reference sample (computeQualityIndices). */
-let customPooledCohort: number[] | null = null;
-/** Whether the active cohort is the residents of all countries. */
-let pooledActive = false;
-
-/** True when scores are compared across countries: the verdicts then say where an area
- *  stands rather than whether it is good (getQualityCategories). */
-export function isPooledScale(): boolean {
-  return pooledActive;
-}
+/** And under the reader's own weights, from the reference sample (computeQualityIndices).
+ *  Null within a region, where the loaded areas are the cohort. */
+let customCohort: number[] | null = null;
 
 export function setNationalQualityCohort(histogram: QualityCohortHistogram, pooled = false): void {
   const expanded = expand(histogram);
@@ -266,8 +257,8 @@ export function setNationalQualityCohort(histogram: QualityCohortHistogram, pool
   if (pooled) pooledCohort = expanded; else nationalCohort = expanded;
 }
 
-export function setCustomPooledCohort(histogram: QualityCohortHistogram): void {
-  customPooledCohort = expand(histogram);
+export function setCustomCohort(histogram: QualityCohortHistogram): void {
+  customCohort = expand(histogram);
 }
 
 function expand(histogram: QualityCohortHistogram): number[] | null {
@@ -282,8 +273,7 @@ function expand(histogram: QualityCohortHistogram): number[] | null {
 
 /** Test hook: forget the pinned national cohort. */
 export function clearNationalQualityCohort(): void {
-  nationalCohort = pooledCohort = customPooledCohort = null;
-  pooledActive = false;
+  nationalCohort = pooledCohort = customCohort = null;
 }
 
 /**
@@ -291,13 +281,11 @@ export function clearNationalQualityCohort(): void {
  * mode. Separate from computeQualityIndices so switching modes does not re-run the
  * ~50-factor weighting — the composite has not changed, only how it is presented.
  *
- * The features passed here become the cohort: whatever is on screen is what the scale
- * and the bands describe. Pass POSTAL areas only — the 69 regional means are aggregates
+ * Without a cohort of its own (within a region) the features passed here become it. Pass POSTAL areas only — the 69 regional means are aggregates
  * of this cohort, not a cohort of their own (see `scaleFn`).
  */
 export function applyQualityScale(features: HasQuality[], opts?: { national?: boolean; pooled?: boolean }): void {
-  pooledActive = !!opts?.pooled;
-  const pinned = opts?.national ? (pooledActive ? pooledCohort : nationalCohort) : pooledActive ? customPooledCohort : null;
+  const pinned = !opts?.national ? customCohort : opts.pooled ? pooledCohort : nationalCohort;
   if (pinned) {
     // The cohort is the whole country's (or all countries' residents), whatever
     // subset happens to be loaded (see `nationalCohort`).
