@@ -1,0 +1,23 @@
+{
+  "property": "property_price_sqm",
+  "order": "desc",
+  "intro": ["Missä on", "Suomen", "*kalleimmat", "*neliöt?"],
+  "unit": "€/m²",
+  "listUnit": "€",
+  "decimals": 0,
+  "countFrom": 7000,
+  "overview": { "lng": 24.945, "lat": 60.166, "zoom": 13.3, "bearing": -20, "pitch": 60 },
+  "buildingsBox": [24.83, 60.125, 25.07, 60.245],
+  "gull": true,
+  "areas": [
+    { "pno": "00140", "name": "Kaivopuisto – Ullanlinna" },
+    { "pno": "00120", "name": "Punavuori – Bulevardi" },
+    { "pno": "00150", "name": "Punavuori – Eira – Hernesaari" },
+    { "pno": "00130", "name": "Kaartinkaupunki" },
+    { "pno": "00540", "name": "Kalasatama – Sompasaari" },
+    { "pno": "00160", "name": "Katajanokka" },
+    { "pno": "00580", "name": "Kalasatama – Kyläsaari" },
+    { "pno": "00100", "name": "Helsingin keskusta – Etu‑Töölö" },
+    { "pno": "00170", "name": "Kruununhaka" }
+  ]
+}
