@@ -7,6 +7,7 @@ RUN npm install --production=false
 
 COPY tsconfig.json ./
 COPY src ./src
+COPY data ./data
 
 RUN npm run build
 

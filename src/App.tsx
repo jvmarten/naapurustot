@@ -48,7 +48,7 @@ const RankingTable = lazy(() => import('./components/RankingTable').then(m => ({
 const FilterPanel = lazy(() => import('./components/FilterPanel').then(m => ({ default: m.FilterPanel })));
 const CustomQualityPanel = lazy(() => import('./components/CustomQualityPanel').then(m => ({ default: m.CustomQualityPanel })));
 const NeighborhoodWizard = lazy(() => import('./components/NeighborhoodWizard').then(m => ({ default: m.NeighborhoodWizard })));
-const AssistantPanel = lazy(() => import('./components/AssistantPanel').then(m => ({ default: m.AssistantPanel })));
+const AssistantPanel = lazy(() => Promise.all([import('./components/AssistantPanel'), loadFiExtra()]).then(([m]) => ({ default: m.AssistantPanel })));
 const SplitMapView = lazy(() => import('./components/SplitMapView').then(m => ({ default: m.SplitMapView })));
 const AreaSummaryPanel = lazy(() => import('./components/AreaSummaryPanel').then(m => ({ default: m.AreaSummaryPanel })));
 const CorrelationExplorer = lazy(() => import('./components/CorrelationExplorer').then(m => ({ default: m.CorrelationExplorer })));
@@ -2247,16 +2247,9 @@ const App: React.FC = () => {
   const handleCloseFilter = useCallback(() => setShowFilter(false), []);
   const handleCloseCustomQuality = useCallback(() => setShowCustomQuality(false), []);
   const handleCloseWizard = useCallback(() => setShowWizard(false), []);
-  // AS-1: the assistant is a plain-language front door to the filters. Opening it
-  // is a lazy import; applying its result reuses the exact filter path the
-  // FilterPanel uses, so the map highlight + ranked results light up for free.
   const handleOpenAssistant = useCallback(() => { trackEvent('open-assistant'); setShowAssistant(true); }, []);
   const { available: assistAvailable, probe: probeAssist } = useAssistAvailable();
   const handleCloseAssistant = useCallback(() => setShowAssistant(false), []);
-  const handleAssistantApply = useCallback((next: FilterCriterion[]) => {
-    setFilters(next);
-    setShowFilter(true);
-  }, []);
   const handleWizardShowOnMap = useCallback((pnos: string[]) => {
     setWizardResultPnos(pnos);
     setShowWizard(false);
@@ -3529,7 +3522,11 @@ const App: React.FC = () => {
           <Suspense fallback={null}>
             <AssistantPanel
               lang={lang}
-              onApply={handleAssistantApply}
+              userId={user?.id ?? null}
+              openArea={selected?.pno ?? null}
+              onSelect={handleSearch}
+              onNeedLogin={() => setShowAuth(true)}
+              onUpgrade={() => setShowSupporter(true)}
               onClose={handleCloseAssistant}
             />
           </Suspense>

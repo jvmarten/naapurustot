@@ -152,7 +152,7 @@ const UUID_RE = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0
  * as generation 0, which matches the column default, so the deploy does not sign
  * existing users out.
  */
-async function resolveUser(req: Request, _res: Response, next: NextFunction): Promise<void> {
+export async function resolveUser(req: Request, _res: Response, next: NextFunction): Promise<void> {
   const r = req as AuthedRequest;
   const token = req.cookies?.token;
   r.hadToken = Boolean(token);
@@ -764,6 +764,8 @@ export function buildExportPayload(parts: {
   lightning?: Record<string, unknown>[];
   // The account's published area reviews.
   reviews?: Record<string, unknown>[];
+  // Questions asked of the AI assistant, as a count per day. The questions are not stored.
+  assistUsage?: Record<string, unknown>[];
 }) {
   const u = parts.user;
   return {
@@ -792,6 +794,7 @@ export function buildExportPayload(parts: {
     billing: parts.billing ?? null,
     lightning: parts.lightning ?? [],
     reviews: parts.reviews ?? [],
+    assistUsage: parts.assistUsage ?? [],
   };
 }
 
@@ -822,6 +825,7 @@ router.get('/export', async (req: Request, res: Response): Promise<void> => {
       client.query('SELECT provider, plan, status, current_period_end, stripe_customer_id, updated_at FROM user_billing WHERE user_id = $1', [userId]),
       client.query('SELECT id, provider, plan, window_days, amount_eur_cents, amount_sats, buyer_country, granted_until, status, created_at FROM lightning_grants WHERE user_id = $1 ORDER BY created_at', [userId]),
       client.query('SELECT pno, rating, comment, created_at, updated_at FROM area_reviews WHERE user_id = $1 ORDER BY created_at', [userId]),
+      client.query('SELECT day, questions FROM assist_usage WHERE user_id = $1 ORDER BY day', [userId]),
     ]);
     await client.query('COMMIT');
   } catch (err) {
@@ -830,7 +834,7 @@ router.get('/export', async (req: Request, res: Response): Promise<void> => {
   } finally {
     client.release();
   }
-  const [user, favorites, shortlist, notes, preferences, billing, lightning, reviews] = rows;
+  const [user, favorites, shortlist, notes, preferences, billing, lightning, reviews, assistUsage] = rows;
 
   if (user.rows.length === 0) {
     res.clearCookie('token', CLEAR_COOKIE_OPTS);
@@ -862,6 +866,7 @@ router.get('/export', async (req: Request, res: Response): Promise<void> => {
       : null,
     lightning: lightning.rows,
     reviews: reviews.rows,
+    assistUsage: assistUsage.rows,
   });
 
   res.setHeader('Content-Disposition', 'attachment; filename="naapurustot-data.json"');

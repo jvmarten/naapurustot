@@ -25,6 +25,7 @@ const DYNAMIC_PREFIXES = [
   'panel.se_no_trends', 'panel.no_no_trends', 'panel.nl_no_trends', 'panel.ie_no_trends', 'panel.uk_no_trends', // NeighborhoodPanel → `panel.${country}_no_trends`
   'scope.all_', 'scope.country_', // comparisonScope → `scope.all_${country}`; ComparisonScopeToggle → `scope.${scope}_hint`
   'sources.se_intro', 'sources.no_intro', 'sources.nl_intro', 'sources.ie_intro', 'sources.uk_intro', // DataSourcesPage → `sources.${country}_intro`
+  'assist.out.',         // AssistantPanel → `assist.out.${tier}`
   'quality_axis.',       // QualityRadar → `quality_axis.${axis.id}` (QUALITY_AXES)
   'yield.',              // explorer/YieldCard → `yield.${field}` (FIELDS)
   'explorer.svc_',       // explorer/ServicesTab → `explorer.svc_${category}` (SERVICE_CATEGORIES)
