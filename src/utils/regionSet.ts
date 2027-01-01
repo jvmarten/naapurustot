@@ -17,18 +17,17 @@ import type { ProcessedData } from './dataLoader';
 import { computeMetroAverages } from './metrics';
 import { REGION_IDS, type RegionId } from './regions';
 import type { CountryId } from './areaId';
-import { COUNTRY_IDS } from './countries.ts';
+import { COUNTRY_IDS, isCountryId, placeKey } from './countries.ts';
+import { t } from './i18n';
 import { CITY_VIEWPORTS } from './mapConstants';
 
 export interface RegionSelection {
   city: CityFilter;
   extra: RegionId[];
-  /** The national view narrowed to one country's regions (`city=fi` / `city=se`).
-   *  Only ever set alongside city 'all'; absent for the view of both countries. */
-  country?: CountryId;
+  /** The national view narrowed to the regions of some countries (`city=se`, `city=fi,es`),
+   *  in the order they were picked. Only ever set alongside city 'all'; absent for World. */
+  countries?: readonly CountryId[];
 }
-
-const COUNTRY_PARAMS: readonly string[] = COUNTRY_IDS;
 
 /** Shared empty list, so a state that is already single-region keeps its identity.
  *  Frozen: every single-region parse and switch hands out this same array. */
@@ -38,18 +37,20 @@ export const NO_REGIONS = Object.freeze([]) as unknown as RegionId[];
  * Reducer action: a bare CityFilter switches to exactly that view (dropping any added
  * regions — every pre-existing "switch region" path keeps its single-region meaning),
  * `{ add }` puts a region alongside the current ones, `{ remove }` takes one off, and
- * `{ country }` switches to the national view of one country (null: both countries).
+ * `{ countries }` switches to the national view of those countries (none or all: World).
  */
-export type RegionAction = CityFilter | { add: RegionId } | { remove: RegionId } | { country: CountryId | null };
+export type RegionAction = CityFilter | { add: RegionId } | { remove: RegionId } | { countries: readonly CountryId[] };
+
+const nationalView = (countries: readonly CountryId[]): RegionSelection =>
+  ({ city: 'all', extra: NO_REGIONS, ...(countries.length && countries.length < COUNTRY_IDS.length ? { countries } : {}) });
 
 export function regionReducer(s: RegionSelection, a: RegionAction): RegionSelection {
   if (typeof a === 'string') {
-    return s.city === a && s.extra.length === 0 && !s.country ? s : { city: a, extra: NO_REGIONS };
+    return s.city === a && s.extra.length === 0 && !s.countries ? s : { city: a, extra: NO_REGIONS };
   }
-  if ('country' in a) {
-    const country = a.country ?? undefined;
-    if (s.city === 'all' && s.country === country) return s;
-    return country ? { city: 'all', extra: NO_REGIONS, country } : { city: 'all', extra: NO_REGIONS };
+  if ('countries' in a) {
+    const next = nationalView(a.countries);
+    return regionKey(next) === regionKey(s) ? s : next;
   }
   if ('add' in a) {
     const r = a.add;
@@ -71,27 +72,33 @@ export function displayedRegions(s: RegionSelection): RegionId[] {
 
 /**
  * Stable string identity of the displayed set — the `city` URL value and the key every
- * region-keyed effect depends on: 'all', 'se' (one country), 'lahti', or
- * 'helsinki_metro,lahti'.
+ * region-keyed effect depends on: 'all', 'se' or 'fi,es' (countries),
+ * 'lahti', or 'helsinki_metro,lahti'.
  */
 export function regionKey(s: RegionSelection): string {
-  return s.city === 'all' ? s.country ?? 'all' : [s.city, ...s.extra].join(',');
+  return s.city === 'all' ? s.countries?.join(',') ?? 'all' : [s.city, ...s.extra].join(',');
 }
 
 const REGION_ID_SET = new Set<string>(REGION_IDS);
 
+/** Display name of a national view's key: "Maailma", "Suomi" or "Suomi + Espanja". */
+export const scopeName = (key: string): string => key.split(',').map((id) => t(placeKey(id))).join(' + ');
+
 /**
  * Parse a `city` URL value. A single id (or 'all') behaves exactly as it always has; a
- * country code ('fi', 'se') is the national view of that country; a comma list is
- * primary-first, with unknown and repeated ids dropped. An invalid primary falls through
+ * list of country codes ('se', 'fi,es') is the national view of those countries; a list of
+ * regions is primary-first, with unknown and repeated ids dropped. An invalid primary falls through
  * to the next valid id rather than discarding the whole list.
  */
-export function parseCityParam(raw: string | null): { city: CityFilter | null; extra: RegionId[]; country?: CountryId } {
+export function parseCityParam(raw: string | null): { city: CityFilter | null; extra: RegionId[]; countries?: readonly CountryId[] } {
   if (!raw) return { city: null, extra: NO_REGIONS };
   if (raw === 'all') return { city: 'all', extra: NO_REGIONS };
-  if (COUNTRY_PARAMS.includes(raw)) return { city: 'all', extra: NO_REGIONS, country: raw as CountryId };
-  const ids = [...new Set(raw.split(',').filter((c) => REGION_ID_SET.has(c)))] as RegionId[];
-  if (ids.length === 0) return { city: null, extra: NO_REGIONS };
+  const parts = [...new Set(raw.split(','))];
+  const ids = parts.filter((c) => REGION_ID_SET.has(c)) as RegionId[];
+  if (ids.length === 0) {
+    const countries = parts.filter(isCountryId);
+    return countries.length ? nationalView(countries) : { city: null, extra: NO_REGIONS };
+  }
   return { city: ids[0], extra: ids.length > 1 ? ids.slice(1) : NO_REGIONS };
 }
 

@@ -1710,9 +1710,10 @@ export const ONLY_LAYERS: Partial<Record<CountryId, ReadonlySet<LayerId>>> = { s
 /** Every layer a country other than HOME has data for. */
 export const COUNTRY_LAYERS: Partial<Record<CountryId, ReadonlySet<LayerId>>> = { se: SE_LAYERS, no: NO_LAYERS, nl: NL_LAYERS, ie: IE_LAYERS, uk: UK_LAYERS, es: ES_LAYERS, fr: FR_LAYERS };
 
-/** Whether a layer has data in `country`; with no country (several on the map), every layer. */
-export function layerInCountry(id: LayerId, country: CountryId | null): boolean {
+/** Whether a layer has data in `country`, or in any of several; with none, every layer. */
+export function layerInCountry(id: LayerId, country: CountryId | readonly CountryId[] | null): boolean {
   if (!country) return true;
+  if (typeof country === 'object') return country.some((c) => layerInCountry(id, c));
   if (country === HOME_COUNTRY) return !Object.values(ONLY_LAYERS).some((set) => set.has(id));
   return COUNTRY_LAYERS[country]?.has(id) ?? false;
 }

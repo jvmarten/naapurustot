@@ -94,17 +94,24 @@ describe('Legend other captions', () => {
 describe('Legend across the border', () => {
   it('prints both scales and the reason for a not-comparable layer with both countries shown', () => {
     const { rerender } = render(<Legend layerId="unemployment" country={null} />);
-    expect(screen.getByText(t('legend.per_country'))).toBeInTheDocument();
+    expect(screen.getByText(t('note.per_country'))).toBeInTheDocument();
     expect(screen.getByText(/^SE /)).toBeInTheDocument();
 
     rerender(<Legend layerId="unemployment" country="fi" />);
-    expect(screen.queryByText(t('legend.per_country'))).toBeNull();
+    expect(screen.queryByText(t('note.per_country'))).toBeNull();
+    expect(screen.queryByText(/^SE /)).toBeNull();
+  });
+
+  it('prints only the scales of the countries on the map', () => {
+    render(<Legend layerId="unemployment" country={null} countries={['fi', 'no']} />);
+    expect(screen.getByText(/^FI /)).toBeInTheDocument();
+    expect(screen.getByText(/^NO /)).toBeInTheDocument();
     expect(screen.queryByText(/^SE /)).toBeNull();
   });
 
   it('keeps one scale, with its note, for a comparable layer whose sources differ', () => {
     render(<Legend layerId="transit_access" country={null} />);
-    expect(screen.queryByText(t('legend.per_country'))).toBeNull();
+    expect(screen.queryByText(t('note.per_country'))).toBeNull();
     expect(screen.getByText(t('note.xc_transit_stops'))).toBeInTheDocument();
   });
 });

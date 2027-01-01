@@ -1867,7 +1867,7 @@ export const NeighborhoodPanel: React.FC<PanelProps> = React.memo(({ data: d, me
             })}
           </ul>
           <p className="text-[11px] text-surface-600 dark:text-surface-400 mt-2 leading-snug">
-            {t('panel.planning_coverage').replace('{date}', planningSnapshot)}
+            {t('note.planning_coverage').replace('{date}', planningSnapshot)}
           </p>
         </div>
       )}

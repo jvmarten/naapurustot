@@ -13,12 +13,12 @@ import { loadRegionData, loadAllData } from './utils/dataLoader';
 import { LayerSelector } from './components/LayerSelector';
 import { SearchBar } from './components/SearchBar';
 import { ContactMenu } from './components/ContactMenu';
-import { CitySelector, type CityFilter, type ScopeId } from './components/CitySelector';
+import { CitySelector, type CityFilter } from './components/CitySelector';
 import { ComparisonScopeToggle } from './components/ComparisonScopeToggle';
 import { scopeLabel, type ComparisonScope } from './utils/comparisonScope';
 import { TooltipOverlay } from './components/TooltipOverlay';
 import { RegionSwitchPrompt, RegionChips, BackToScope } from './components/RegionSwitch';
-import { regionReducer, displayedRegions, regionKey, regionsViewport, averagesByRegion } from './utils/regionSet';
+import { regionReducer, displayedRegions, regionKey, regionsViewport, averagesByRegion, scopeName } from './utils/regionSet';
 import { getRegionOutlines, regionAt } from './utils/regionHit';
 import { setTooltipData } from './utils/tooltipStore';
 import { setMapHighlight } from './utils/mapHighlight';
@@ -266,7 +266,7 @@ const App: React.FC = () => {
 
   // A URL naming no `city` lands on the site's own view (DEFAULT_VIEW): Finland, or World
   // (`city=all`) on kindofplace.com. A deep-linked ?pno= is routed to its own region below.
-  const initialCountry: CountryId | undefined = initialUrl.country ?? (initialUrl.city == null && DEFAULT_VIEW !== 'all' ? DEFAULT_VIEW : undefined);
+  const initialCountries: readonly CountryId[] | undefined = initialUrl.countries ?? (initialUrl.city == null && DEFAULT_VIEW !== 'all' ? [DEFAULT_VIEW] : undefined);
 
   // City filter — declared before useMapData so the hook can load the right region.
   // `city` is the primary region (or 'all'); `extra` are regions shown alongside it
@@ -276,12 +276,12 @@ const App: React.FC = () => {
   const [regionSel, setCityFilter] = useReducer(regionReducer, {
     city: (initialUrl.city as CityFilter) ?? DEFAULT_CITY,
     extra: initialUrl.extraCities,
-    ...(initialCountry ? { country: initialCountry } : {}),
+    ...(initialCountries ? { countries: initialCountries } : {}),
   });
   const cityFilter = regionSel.city;
   const extraRegions = regionSel.extra;
-  // `city=fi` / `city=se`: the national view showing only that country's regions.
-  const countryScope = regionSel.country ?? null;
+  // `city=se` / `city=fi,es`: the national view showing only those countries' regions.
+  const countryScope = regionSel.countries ?? null;
   const multiRegion = extraRegions.length > 0;
   const displayed = useMemo(() => displayedRegions(regionSel), [regionSel]);
   // The displayed set as one string ('lahti', 'helsinki_metro,lahti'): the `city` URL
@@ -329,7 +329,7 @@ const App: React.FC = () => {
   const wholeCountries = isWorld && !worldRegions;
 
   // Load only the selected region's data (or combined data for "all" view)
-  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine, country: hadInitialNationalNeed ? null : countryScope });
+  const { data, loading, error, metroAverages: rawMetroAverages, retry } = useMapData(cityFilter, { skipAllFetch, extra: extraRegions, fine, countries: hadInitialNationalNeed || !countryScope ? null : regionParam });
 
   // CF-8: prebuilt per-region aggregates for the all-cities first paint.
   const { aggregates, loading: aggLoading, error: aggError, retry: aggRetry } = useAllCitiesAggregates(cityFilter);
@@ -495,33 +495,29 @@ const App: React.FC = () => {
   const { selected, select, deselect, pinned, pin, unpin, clearPinned, refreshPinned } = useSelectedNeighborhood();
   const [activeLayer, setActiveLayerRaw] = useState<LayerId>(initialUrl.layer ?? 'quality_index');
   const setActiveLayer = useCallback((layer: LayerId) => { trackEvent('change-layer', { layer }); setActiveLayerRaw(layer); }, []);
+  // Countries whose data is on the map — their borders are the ones drawn strong.
+  const dataCountries = useMemo<readonly CountryId[]>(() => {
+    if (cityFilter === 'all') return countryScope ?? COUNTRY_IDS;
+    return [...new Set(displayed.map(regionCountry))];
+  }, [cityFilter, countryScope, displayed]);
   // The country on the map, or null when both are (the national view, or a mixed
   // selection). Sweden publishes a different set of metrics, so a one-country view whose
   // layer that country has no data for opens on its default layer instead of a blank map.
-  const viewCountry = useMemo(() => {
-    if (cityFilter === 'all') return countryScope;
-    const countries = new Set(displayed.map(regionCountry));
-    return countries.size === 1 ? [...countries][0] : null;
-  }, [cityFilter, displayed, countryScope]);
-  // Countries whose data is on the map — their borders are the ones drawn strong.
-  const dataCountries = useMemo<CountryId[]>(() => {
-    if (cityFilter === 'all') return countryScope ? [countryScope] : [...COUNTRY_IDS];
-    return [...new Set(displayed.map(regionCountry))];
-  }, [cityFilter, countryScope, displayed]);
+  const viewCountry = dataCountries.length === 1 ? dataCountries[0] : null;
   // The national view a region view returns to (BackToScope): the one last shown, while
-  // it still holds what is on the map — World always does, a country only its own regions.
+  // it still holds what is on the map — World always does, countries only their own regions.
   // A region view reached directly (deep link) returns to its own country.
-  const [lastNationalScope, setLastNationalScope] = useState<ScopeId | null>(null);
+  const [lastNationalScope, setLastNationalScope] = useState<string | null>(null);
   useEffect(() => {
-    if (cityFilter === 'all') setLastNationalScope(countryScope ?? 'all');
-  }, [cityFilter, countryScope]);
-  const backScope: ScopeId = lastNationalScope && (lastNationalScope === 'all' || dataCountries.every((c) => c === lastNationalScope))
+    if (cityFilter === 'all') setLastNationalScope(regionParam);
+  }, [cityFilter, regionParam]);
+  const backScope = lastNationalScope && (lastNationalScope === 'all' || dataCountries.every((c) => lastNationalScope.split(',').includes(c)))
     ? lastNationalScope
     : dataCountries.length === 1 ? dataCountries[0] : 'all';
   // Regions of both countries on the map (a mixed multi-region view).
   useEffect(() => {
-    if (viewCountry && !layerInCountry(activeLayer, viewCountry)) setActiveLayerRaw(DEFAULT_LAYER_BY_COUNTRY[viewCountry]);
-  }, [viewCountry, activeLayer]);
+    if (!layerInCountry(activeLayer, dataCountries)) setActiveLayerRaw(DEFAULT_LAYER_BY_COUNTRY[dataCountries[0]]);
+  }, [dataCountries, activeLayer]);
   // Every grid is HOME's (light pollution's 500 m cells, Helsinki's air and transit).
   // Another country's view has no shard to fetch, so it would fall back to the whole
   // Finnish file (11 MB for light) only to clip every cell away; it draws its areas instead.
@@ -641,7 +637,7 @@ const App: React.FC = () => {
     const city = (initialUrl.city as CityFilter) ?? DEFAULT_CITY;
     // The national views frame every region they show (as handleScope does).
     const vp = city === 'all'
-      ? regionsViewport(REGION_IDS.filter((id) => !initialCountry || regionCountry(id) === initialCountry))
+      ? regionsViewport(REGION_IDS.filter((id) => !initialCountries || initialCountries.includes(regionCountry(id))))
       : initialUrl.extraCities.length ? regionsViewport([city, ...initialUrl.extraCities]) : CITY_VIEWPORTS[city];
     if (vp?.bounds) {
       return { center: vp.center, zoom: vp.zoom, bounds: vp.bounds };
@@ -843,9 +839,9 @@ const App: React.FC = () => {
     const fc = data
       ? buildMetroAreaFeatures(data.features, wholeCountries)
       : aggregates ? buildMetroAreaFeaturesFromAggregates((wholeCountries && aggregates.countries) || aggregates.regions, aggregates, HOME_SCALE || comparisonScope === 'country', wholeCountries && !!aggregates.countries) : null;
-    // A country picked in the region selector: only its regions are on the map.
+    // Countries picked in the region selector: only their regions are on the map.
     if (!fc || !countryScope) return fc;
-    return { ...fc, features: fc.features.filter((f) => regionCountry(String(f.properties?.city)) === countryScope) };
+    return { ...fc, features: fc.features.filter((f) => countryScope.includes(regionCountry(String(f.properties?.city)))) };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- i18nVersion triggers rebuild so region names follow the language: it bumps on a switch AND when the lazy en/sv dictionary lands (keying on `lang` alone left a non-Finnish first load with the Finnish fallback names for good); unionReady signals the pre-baked region outlines fetch resolved; qualityVersion signals in-place data mutation
   }, [data, aggregates, cityFilter, countryScope, i18nVersion, unionReady, qualityVersion, comparisonScope, wholeCountries]);
   // An open region panel follows its region's score (new weights, another comparison).
@@ -1073,14 +1069,15 @@ const App: React.FC = () => {
     }
   }, [deselect, resetAreaTools]);
 
-  // The selector's top level: World and each country are all the national view — World
-  // shows both countries, a country only its own regions, framed on their union.
+  // The selector's top level: World ('all') and any set of countries ('es', 'fi,es') are all
+  // the national view — a set shows only its own regions, framed on their union.
   // naapurustot.fi shows Finland: World and other countries open kindofplace.com.
-  const handleScope = useCallback((scope: ScopeId) => {
+  const handleScope = useCallback((scope: string) => {
     if (HOME_ONLY && scope !== HOME_COUNTRY) { void openGlobal(scope === 'all' ? '' : `city=${scope}`); return; }
     handleCityChange('all');
-    setCityFilter({ country: scope === 'all' ? null : scope });
-    const vp = regionsViewport(scope === 'all' ? REGION_IDS : REGION_IDS.filter((id) => regionCountry(id) === scope));
+    const countries = scope.split(',').filter(isCountryId);
+    setCityFilter({ countries });
+    const vp = regionsViewport(REGION_IDS.filter((id) => !countries.length || countries.includes(regionCountry(id))));
     if (vp) setFlyTarget(vp);
   }, [handleCityChange]);
 
@@ -1549,7 +1546,7 @@ const App: React.FC = () => {
   // the whole displayed set: an earlier "show both" landing in the background must not
   // yank away a prompt the user has just opened for a third region (promptRegion hides
   // it once that region itself is on the map; removing a chip clears it explicitly).
-  const promptScope = `${cityFilter}|${countryScope ?? ''}|${selected?.pno ?? ''}|${splitMode || drawMode || selectMode}`;
+  const promptScope = `${cityFilter === 'all' ? regionParam : cityFilter}|${selected?.pno ?? ''}|${splitMode || drawMode || selectMode}`;
   const [promptScopeSeen, setPromptScopeSeen] = useState(promptScope);
   if (promptScopeSeen !== promptScope) {
     setPromptScopeSeen(promptScope);
@@ -1592,26 +1589,32 @@ const App: React.FC = () => {
 
   // Map reports the seutukunta under any click that hit no postal area (null over sea
   // or on a double-click zoom). One already on the map needs no prompt.
-  // In a country's national view only the OTHER country's ground prompts (a country-level
-  // switch / show both); the view's own regions are already drawn and selectable.
+  // In a national view of some countries only the OTHER countries' ground prompts (a
+  // country-level switch / show both); the view's own regions are already drawn and selectable.
   const countryScopeRef = useRef(countryScope);
   countryScopeRef.current = countryScope;
   const handleRegionClick = useCallback((r: string | null) => {
     if (!r || displayedRef.current.includes(r)) { setRegionPrompt(null); return; }
     const scope = cityFilterRef.current === 'all' ? countryScopeRef.current : null;
     const abroad = HOME_ONLY && regionCountry(r) !== HOME_COUNTRY;
-    if (cityFilterRef.current === 'all' && (!scope || regionCountry(r) === scope)) { setRegionPrompt(null); return; }
+    if (cityFilterRef.current === 'all' && (!scope || scope.includes(regionCountry(r)))) { setRegionPrompt(null); return; }
     setPeek(null);
     setRegionPrompt(r as RegionId);
     const name = scope || abroad ? t('city.scope.' + regionCountry(r)) : t('city.' + r);
     announce(abroad ? `${name}. ${t('region_switch.global_note')}` : t('region_switch.prompt').replace('{city}', name), () => regionPromptRef.current === r);
   }, [announce]);
-  // The country prompt's two answers: that country alone, or both ('all', World).
-  const handleCountrySwitch = useCallback((scope: ScopeId) => {
+  // The country prompt's two answers: that country alone, or beside the ones shown.
+  const handleCountrySwitch = useCallback((scope: string) => {
     setRegionPrompt(null);
     handleScope(scope);
-    setAriaAnnouncement(t('city.switched_to').replace('{city}', t(scope === 'all' ? 'city.all' : 'city.scope.' + scope)));
+    setAriaAnnouncement(t('city.switched_to').replace('{city}', scopeName(scope)));
   }, [handleScope]);
+  // What the chips under the search bar list: the regions on the map, or the countries.
+  const onMap = cityFilter === 'all' ? dataCountries : displayed;
+  const handleRemoveCountry = (c: string) => {
+    handleScope(dataCountries.filter((x) => x !== c).join(','));
+    announce(t('region_switch.removed').replace('{city}', scopeName(c)));
+  };
   const handleRegionSwitch = useCallback((r: RegionId) => {
     setRegionPrompt(null);
     handleCityChange(r);
@@ -2280,7 +2283,7 @@ const App: React.FC = () => {
       <div className="flex flex-col-reverse xl:flex-row items-end gap-1.5">
         {areaSizeSwitch}
         <div className="flex gap-1.5">
-        {cityFilter !== 'all' && <CitySelector addOnly value={cityFilter} onChange={handleCityChange} displayed={displayed} onAdd={handleAddRegion} lang={lang} />}
+        <CitySelector addOnly value={cityFilter} countries={countryScope} onChange={handleCityChange} onScope={handleScope} displayed={displayed} onAdd={handleAddRegion} lang={lang} />
         {/* pointer-events-auto: re-enables events on this child of LayerSelector's
             pointer-events-none wrapper (which lets map drags pass through the gap). */}
         <div className="pointer-events-auto rounded-xl bg-white/90 dark:bg-surface-900/90 backdrop-blur-md border border-surface-200 dark:border-surface-700/40 shadow-2xl overflow-hidden">
@@ -2297,7 +2300,7 @@ const App: React.FC = () => {
       </div>
     )
   // eslint-disable-next-line react-hooks/exhaustive-deps -- areaSizeSwitch is the rest of the list's end
-  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, displayed, handleAddRegion, lang, viewCountry, scopeOptions, fine, showAreaSize, handleAreaSize, isWorld, worldRegions, handleWorldAreas]);
+  ), [comparisonScope, cityFilter, multiRegion, handleScopeChange, handleCityChange, handleScope, countryScope, displayed, handleAddRegion, lang, viewCountry, scopeOptions, fine, showAreaSize, handleAreaSize, isWorld, worldRegions, handleWorldAreas]);
   // Mobile-only planning overlay controls, folded into the Layers sheet. On desktop
   // the same PlanningControls render as a standalone floating panel below (see the
   // `hidden md:block` block near the LayerSelector); LayerSelector renders this slot
@@ -2373,7 +2376,7 @@ const App: React.FC = () => {
       pendingFavoritePno.current = pno;
       setWorldRegions(!isCountryId(pno));
       resetAreaTools(); // PO-1: this path jumps to the all view without handleCityChange, so mirror its reset
-      setCityFilter({ country: HOME_ONLY ? HOME_COUNTRY : null });
+      setCityFilter({ countries: HOME_ONLY ? [HOME_COUNTRY] : [] });
       return;
     }
     // A postal-code favorite whose subregion isn't loaded: either a different region
@@ -2740,10 +2743,10 @@ const App: React.FC = () => {
   const promptAbroad = HOME_ONLY && !!regionPrompt && regionCountry(regionPrompt) !== HOME_COUNTRY;
   const promptRegion = regionPrompt && !promptAbroad && cityFilter !== 'all' && !displayed.includes(regionPrompt) && !splitMode && !drawMode && !selectMode
     ? regionPrompt : null;
-  // In one country's national view a tap on the other country offers the same choice at
-  // country level: switch to that country, or show both (World). On naapurustot.fi the
+  // In a national view of some countries a tap on another offers the same choice at
+  // country level: switch to that country, or show it beside them. On naapurustot.fi the
   // other country is on the other site, from any view.
-  const promptCountry = regionPrompt && (promptAbroad || (cityFilter === 'all' && countryScope && regionCountry(regionPrompt) !== countryScope))
+  const promptCountry = regionPrompt && (promptAbroad || (cityFilter === 'all' && countryScope && !countryScope.includes(regionCountry(regionPrompt))))
     && !splitMode && !drawMode && !selectMode
     ? regionCountry(regionPrompt) : null;
   const promptOpen = promptRegion ?? promptCountry;
@@ -2762,9 +2765,9 @@ const App: React.FC = () => {
     <RegionSwitchPrompt
       region={promptCountry}
       name={t('city.scope.' + promptCountry)}
-      shownCount={1}
+      shownCount={dataCountries.length}
       onSwitch={() => handleCountrySwitch(promptCountry)}
-      onAdd={promptAbroad ? undefined : () => handleCountrySwitch('all')}
+      onAdd={promptAbroad ? undefined : () => handleCountrySwitch([...dataCountries, promptCountry].join(','))}
       onClose={() => setRegionPrompt(null)}
     />
   ) : null;
@@ -2982,7 +2985,7 @@ const App: React.FC = () => {
             onMoveEnd={handleMapMoveEnd}
             onReady={handleMapReady}
             onRegionClick={(cityFilter === 'all' && !countryScope) || IS_EMBED ? undefined : handleRegionClick}
-            country={wholeCountries ? 'none' : cityFilter === 'all' ? countryScope : null}
+            countries={wholeCountries ? 'none' : cityFilter === 'all' ? countryScope : null}
             dataCountries={dataCountries}
           />
           </Suspense>
@@ -3175,7 +3178,7 @@ const App: React.FC = () => {
               <span className="hidden md:inline">{t('auth.login')}</span>
             </button>
           )}
-          <CitySelector value={cityFilter} country={countryScope} onChange={handleCityChange} onScope={handleScope} lang={lang} displayed={displayed} onAdd={cityFilter === 'all' ? undefined : handleAddRegion} />
+          <CitySelector value={cityFilter} countries={countryScope} onChange={handleCityChange} onScope={handleScope} lang={lang} displayed={displayed} onAdd={cityFilter === 'all' ? undefined : handleAddRegion} />
         </div>
       </header>
       )}
@@ -3209,13 +3212,13 @@ const App: React.FC = () => {
           />
           {/* The filter / ranking panels open over this column (top-28): hide the chips
               rather than leave a sliver of them poking out above the panel. */}
-          {cityFilter !== 'all' && !showFilter && !showRanking && !showRegionRanking && (
+          {!isWorld && !showFilter && !showRanking && !showRegionRanking && (
             <>
-              {multiRegion && <RegionChips regions={displayed} onRemove={handleRemoveRegion} />}
-              <BackToScope
-                name={t(backScope === 'all' ? 'city.all' : 'city.scope.' + backScope)}
+              {onMap.length > 1 && <RegionChips regions={onMap} onRemove={cityFilter === 'all' ? handleRemoveCountry : handleRemoveRegion} />}
+              {cityFilter !== 'all' && <BackToScope
+                name={scopeName(backScope)}
                 onBack={() => handleScope(backScope)}
-              />
+              />}
             </>
           )}
         </div>
@@ -3316,6 +3319,7 @@ const App: React.FC = () => {
           hidden={!!selected || !!peek || promptAtBottom || splitMode}
           areaOpen={!!selected}
           country={viewCountry}
+          countries={dataCountries}
         />
       )}
 
@@ -3396,7 +3400,7 @@ const App: React.FC = () => {
 
       {/* Legend — repositioned for mobile (MO2: suppressed on mobile when an area panel covers it;
           UX MO-2: also during the touch peek — the peek bar paints over the same bottom band) */}
-      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} comparison={!HOME_ONLY ? scopeLabel(comparisonScope, viewCountry, multiRegion) : undefined} onResetQuality={customWeights ? handleResetQuality : undefined} />
+      <Legend layerId={activeLayer} colorblind={colorblind} layerConfig={effectiveLayer} lang={lang} gridLoading={gridLoading && hasGridData(activeLayer)} gridError={gridError && hasGridData(activeLayer)} hidden={!!selected || !!peek || promptAtBottom} neighbourEstimate={showsEstimates} gridFilterInactive={gridCellsVisible && ((showFilter && filters.length > 0) || wizardResultPnos.length > 0)} gridActive={gridCellsVisible} areaHint={showAreaHint} onDismissAreaHint={dismissAreaHint} country={viewCountry} countries={dataCountries} comparison={!HOME_ONLY ? scopeLabel(comparisonScope, viewCountry, multiRegion) : undefined} onResetQuality={customWeights ? handleResetQuality : undefined} />
 
       {/* PO-2: Time slider / historical playback (only when a time-series metric is active) */}
       {!IS_EMBED && timeYear != null && availableYears.length > 1 && (

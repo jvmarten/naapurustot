@@ -80,10 +80,10 @@ interface MapProps {
    *  (null over sea / abroad, or on a double-click zoom), so the host can offer
    *  "switch to / show both" for a neighbouring region. Omitted → no region taps. */
   onRegionClick?: (region: string | null) => void;
-  /** The national view narrowed to one country: the background region outlines show
-   *  only that country's regions too. Null/omitted → every country; 'none' → no regions,
+  /** The national view narrowed to some countries: the background region outlines show
+   *  only their regions too. Null/omitted → every country; 'none' → no regions,
    *  under countries drawn whole. */
-  country?: CountryId | 'none' | null;
+  countries?: readonly CountryId[] | 'none' | null;
   /** Countries whose data is on the map: their borders are drawn strong, others faint. */
   dataCountries?: readonly CountryId[];
 }
@@ -287,13 +287,13 @@ function planningPopupHtml(p: Record<string, string>): string {
 const SEUTUKUNNAT_SOURCE_ID = 'seutukunnat-boundaries';
 const SEUTUKUNNAT_LINE_LAYER = 'seutukunnat-boundary-line';
 /** Outline features carry `region`, whose id is prefixed outside HOME (countries.ts). */
-function outlineCountryFilter(country: CountryId | 'none' | null): maplibregl.FilterSpecification | null {
-  if (!country) return null;
-  if (country === 'none') return ['==', ['get', 'region'], ''] as maplibregl.FilterSpecification;
+function outlineCountryFilter(countries: readonly CountryId[] | 'none' | null): maplibregl.FilterSpecification | null {
+  if (!countries) return null;
+  if (countries === 'none') return ['==', ['get', 'region'], ''] as maplibregl.FilterSpecification;
   const prefix = ['slice', ['get', 'region'], 0, 3];
-  return (country === HOME_COUNTRY
+  return ['any', ...countries.map((country) => (country === HOME_COUNTRY
     ? ['all', ...PREFIXED_COUNTRIES.map((c) => ['!=', prefix, c.regionPrefix])]
-    : ['==', prefix, countryDef(country).regionPrefix]) as maplibregl.FilterSpecification;
+    : ['==', prefix, countryDef(country).regionPrefix]))] as unknown as maplibregl.FilterSpecification;
 }
 // The boundary GeoJSON is fetched + parsed once (utils/regionHit.ts module cache) and
 // shared across map instances — the same parse also answers "which region was tapped".
@@ -314,7 +314,7 @@ const DRAW_SNAP_LINE_LAYER = 'draw-snap-line';
 // utils/fillOpacity.ts. Its IMPORTANT note applies: never replace it with a
 // constant via setPaintProperty.
 
-export const Map: React.FC<MapProps> = React.memo(({ data, activeLayer, onHover, onClick, flyTo, selectedPno = null, pinnedPnos = EMPTY_ARRAY, filterActive = false, filterMatchPnos = EMPTY_SET, qualityVersion = 0, colorblind = 'off', wizardHighlightPnos = EMPTY_ARRAY, fillOpacity = 1, gridData = null, drawMode = false, onDrawClick, onDrawDoubleClick, drawVertices, drawnPolygon = null, drawnAreaPnos = EMPTY_ARRAY, selectMode = false, selectedAreaPnos = EMPTY_ARRAY, onSelectAreaClick, layerConfig, isochrone = null, planningData = null, onMoveEnd, onReady, onRegionClick, country = null, dataCountries = COUNTRY_IDS }) => {
+export const Map: React.FC<MapProps> = React.memo(({ data, activeLayer, onHover, onClick, flyTo, selectedPno = null, pinnedPnos = EMPTY_ARRAY, filterActive = false, filterMatchPnos = EMPTY_SET, qualityVersion = 0, colorblind = 'off', wizardHighlightPnos = EMPTY_ARRAY, fillOpacity = 1, gridData = null, drawMode = false, onDrawClick, onDrawDoubleClick, drawVertices, drawnPolygon = null, drawnAreaPnos = EMPTY_ARRAY, selectMode = false, selectedAreaPnos = EMPTY_ARRAY, onSelectAreaClick, layerConfig, isochrone = null, planningData = null, onMoveEnd, onReady, onRegionClick, countries = null, dataCountries = COUNTRY_IDS }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const hoveredIdRef = useRef<string | null>(null);
@@ -368,8 +368,8 @@ export const Map: React.FC<MapProps> = React.memo(({ data, activeLayer, onHover,
   // identity, and so a remount can't fire it twice into the same host state.
   const onReadyRef = useRef(onReady);
   onReadyRef.current = onReady;
-  const countryRef = useRef(country);
-  countryRef.current = country;
+  const countriesRef = useRef(countries);
+  countriesRef.current = countries;
   const dataCountriesRef = useRef(dataCountries);
   dataCountriesRef.current = dataCountries;
   const reportedReadyRef = useRef(false);
@@ -1075,7 +1075,7 @@ export const Map: React.FC<MapProps> = React.memo(({ data, activeLayer, onHover,
         // added later, ends up on top anyway. Falls back to the labels overlay
         // so the boundary never paints above place names.
         const beforeId = map.getLayer(FILL_LAYER) ? FILL_LAYER : undefined;
-        const filter = outlineCountryFilter(countryRef.current);
+        const filter = outlineCountryFilter(countriesRef.current);
         map.addLayer({
           id: SEUTUKUNNAT_LINE_LAYER,
           type: 'line',
@@ -1125,13 +1125,13 @@ export const Map: React.FC<MapProps> = React.memo(({ data, activeLayer, onHover,
     applyBaseBorders(map, themeRef.current, dataCountriesRef.current);
   }, [dataCountriesKey]);
 
-  // A country picked in the region selector hides the other country's outlines too.
-  // A layer added later reads countryRef (above) when it is created.
+  // Countries picked in the region selector hide the other countries' outlines too.
+  // A layer added later reads countriesRef (above) when it is created.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !isStyleAlive(map) || !map.getLayer(SEUTUKUNNAT_LINE_LAYER)) return;
-    map.setFilter(SEUTUKUNNAT_LINE_LAYER, outlineCountryFilter(country));
-  }, [country]);
+    map.setFilter(SEUTUKUNNAT_LINE_LAYER, outlineCountryFilter(countries));
+  }, [countries]);
 
   // Update fill opacity when user adjusts the slider.
   // Handles ALL rendering modes (default, filter, wizard, grid) so that the
