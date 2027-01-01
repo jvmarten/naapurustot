@@ -1,207 +1,253 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { t, useI18nVersion, type Lang } from '../utils/i18n';
-import { api, type AssistResult } from '../utils/api';
-import { buildAssistCatalog, assistCriteriaToFilters } from '../utils/assistCatalog';
-import type { FilterCriterion } from '../utils/filterUtils';
+import { api, type AssistAnswer, type AssistStatus } from '../utils/api';
+import { formatDecimal } from '../utils/formatting';
 import { trackEvent } from '../utils/analytics';
 
 interface AssistantPanelProps {
   lang: Lang;
-  /** Apply the proposed filters to the map + open the filter panel. */
-  onApply: (filters: FilterCriterion[], title: string) => void;
+  /** The signed-in account, or null: whose questions are being counted. */
+  userId: string | null;
+  /** The area open on the map, so that a question can say "here". */
+  openArea: string | null;
+  /** Open an area on the map. */
+  onSelect: (pno: string, center: [number, number]) => void;
+  onNeedLogin: () => void;
+  onUpgrade: () => void;
   onClose: () => void;
 }
 
+interface Exchange { question: string; answer: AssistAnswer }
+
 const MAX_QUERY_LEN = 500;
+const MAX_HISTORY = 3;
 const EXAMPLE_KEYS = ['assist.example_1', 'assist.example_2', 'assist.example_3'] as const;
+const AREA_LINK = /\[([^[\]\n]+)\]\((\d{5})\)/;
+const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500';
+
+/** The conversation outlives the panel, which a phone closes to show an area, but not the account or the page. */
+let kept: { userId: string | null; exchanges: Exchange[] } = { userId: null, exchanges: [] };
+
+/** A year takes no thousands separator and no unit; "/km²" follows its number without a space. */
+const figure = ({ value, decimals, unit }: AssistAnswer['areas'][number]['figures'][number]): string => {
+  if (unit === 'year') return String(value);
+  return `${formatDecimal(value, decimals)}${unit && !unit.startsWith('/') ? ' ' : ''}${unit}`;
+};
+
+/** "- " lines as bullets and [name](postal code) as a button; everything else is plain text. */
+const AnswerText: React.FC<{ answer: AssistAnswer; onOpen: (pno: string) => void }> = ({ answer, onOpen }) => (
+  <>
+    {answer.answer.split('\n').filter((line) => line.trim()).map((line, i) => {
+      const bullet = /^\s*[-•]\s+/.test(line);
+      // With two groups in the pattern, split() gives text, name, code, text, name, code, text.
+      const parts = line.replace(/^\s*[-•]\s+/, '').split(AREA_LINK);
+      return (
+        <p key={i} className={bullet ? 'relative pl-3.5 before:absolute before:left-0 before:content-["•"] before:text-brand-500' : undefined}>
+          {parts.map((part, j) => j % 3 === 0 ? part : j % 3 === 2 ? null : (
+            <button key={j} type="button" onClick={() => onOpen(parts[j + 1])}
+              className={`font-semibold text-brand-700 dark:text-brand-300 underline decoration-brand-500/40 underline-offset-2 hover:decoration-brand-500 rounded ${FOCUS}`}>
+              {part}
+            </button>
+          ))}
+        </p>
+      );
+    })}
+  </>
+);
 
 /**
- * AS-1: the AI housing assistant. A free-text box that turns "where do I want to
- * live" wishes into map filters. It is a natural-language front door to the
- * existing FilterPanel: on success it hands the proposed FilterCriterion[] up to
- * App, which applies them (setFilters + open the filter panel), so the real
- * matches are highlighted on the map and ranked in the filter list.
- *
- * The assistant never invents a statistic — it only picks which layers to filter
- * on; every figure the user sees is computed from the loaded data. Rendered as a
- * floating card with no dimming backdrop so the map and results stay interactive.
+ * AS-1: the AI housing assistant. Questions in plain words, answered by the server from the
+ * site's own data (server/api/src/assist.ts). The figures under an answer come from that data,
+ * not from the model's text. A floating card without a backdrop, so the map stays usable.
  */
-export const AssistantPanel: React.FC<AssistantPanelProps> = ({ lang, onApply, onClose }) => {
+export const AssistantPanel: React.FC<AssistantPanelProps> = ({ lang, userId, openArea, onSelect, onNeedLogin, onUpgrade, onClose }) => {
   useI18nVersion();
   const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<AssistResult | null>(null);
-  const [appliedCount, setAppliedCount] = useState(0);
+  const [exchanges, setExchanges] = useState<Exchange[]>(() => (kept.userId === userId ? kept.exchanges : []));
+  const [status, setStatus] = useState<AssistStatus | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const latestRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    textareaRef.current?.focus();
+  const refreshStatus = useCallback(async () => {
+    const { data } = await api.getAssistStatus();
+    if (data) setStatus(data);
   }, []);
 
-  // Close on Escape from anywhere in the panel.
-  const handleKeyDownCapture = useCallback((e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation();
-      onClose();
-    }
-  }, [onClose]);
+  useEffect(() => { textareaRef.current?.focus(); }, []);
+  useEffect(() => { void refreshStatus(); }, [refreshStatus, userId]);
+  useEffect(() => {
+    if (kept.userId === userId) return;
+    kept = { userId, exchanges: [] };
+    setExchanges([]);
+  }, [userId]);
+  useEffect(() => { latestRef.current?.scrollIntoView?.({ block: 'start' }); }, [exchanges.length, pending]);
 
-  const submit = useCallback(async () => {
-    const q = query.trim();
-    if (!q || loading) return;
-    setLoading(true);
+  const keep = (next: Exchange[]) => { kept = { userId, exchanges: next }; setExchanges(next); };
+
+  const submit = async () => {
+    const question = query.trim();
+    if (!question || pending || outOfQuestions) return;
+    setPending(question);
     setError(null);
-    setResult(null);
+    setQuery('');
     trackEvent('assistant-query');
-    const res = await api.assist(q, lang, buildAssistCatalog());
-    setLoading(false);
-    if (res.error || !res.data) {
-      setError(res.error ?? t('auth.error.server_error'));
+    const { data, error: failed } = await api.assist({
+      query: question,
+      lang,
+      pno: openArea,
+      history: exchanges.slice(-MAX_HISTORY).map((e) => ({ question: e.question, answer: e.answer.answer })),
+    });
+    setPending(null);
+    if (!data) {
+      setError(failed ?? t('assist.error.unavailable'));
+      setQuery(question);
+      void refreshStatus();
       return;
     }
-    const filters = assistCriteriaToFilters(res.data.criteria);
-    setResult(res.data);
-    setAppliedCount(filters.length);
-    if (filters.length > 0) {
-      onApply(filters, res.data.title);
-    }
-  }, [query, loading, lang, onApply]);
+    keep([...exchanges, { question, answer: data }]);
+    setStatus((s) => s && { ...s, remaining: data.remaining });
+  };
 
-  const handleTextareaKeyDown = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enter submits; Shift+Enter inserts a newline.
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      void submit();
-    }
-  }, [submit]);
+  const openFrom = (answer: AssistAnswer) => (pno: string) => {
+    onSelect(pno, answer.areas.find((a) => a.pno === pno)?.center ?? [0, 0]);
+    // On a phone the card covers the map it was asked to show.
+    if (window.innerWidth < 768) onClose();
+  };
+
+  const outOfQuestions = status?.remaining === 0;
+  const tier = status?.tier ?? 'visitor';
 
   return (
     <div
       role="dialog"
       aria-modal="false"
       aria-label={t('assist.title')}
-      onKeyDownCapture={handleKeyDownCapture}
-      className="fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[calc(100vw-1.5rem)] max-w-lg
-                 rounded-2xl bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-700/50
-                 shadow-2xl backdrop-blur-md overflow-hidden"
+      onKeyDownCapture={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
+      // Beside an open area's panel the card moves aside, so that the area can be seen.
+      className={`fixed top-20 left-1/2 -translate-x-1/2 z-40 w-[calc(100vw-1.5rem)] max-h-[calc(100dvh-7rem)] flex flex-col
+                 ${openArea ? 'max-w-sm md:left-auto md:right-20 md:top-28 md:translate-x-0 md:max-h-[calc(100dvh-9rem)]' : 'max-w-lg'} rounded-2xl bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-700/50 shadow-2xl overflow-hidden`}
     >
-      {/* Header */}
       <div className="flex items-center gap-2 px-4 py-3 border-b border-surface-100 dark:border-surface-800">
-        <svg className="w-5 h-5 text-brand-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <svg className="w-5 h-5 text-brand-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
         </svg>
-        <div className="flex flex-col min-w-0">
+        <div className="min-w-0">
           <h2 className="text-sm font-semibold text-surface-900 dark:text-white leading-tight">{t('assist.title')}</h2>
-          <p className="text-[11px] text-surface-500 dark:text-surface-400 leading-tight">{t('assist.subtitle')}</p>
+          {!exchanges.length && !pending && <p className="text-[11px] text-surface-500 dark:text-surface-400 leading-tight">{t('assist.subtitle')}</p>}
         </div>
-        <button
-          onClick={onClose}
-          aria-label={t('assist.close')}
-          className="ml-auto p-1.5 rounded-lg text-surface-400 hover:text-surface-700 dark:hover:text-white
-                     hover:bg-surface-100 dark:hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-        >
+        {exchanges.length > 0 && !pending && (
+          <button type="button" onClick={() => { keep([]); setError(null); textareaRef.current?.focus(); }}
+            className={`ml-auto flex-shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-brand-700 dark:text-brand-300 hover:bg-surface-100 dark:hover:bg-white/10 ${FOCUS}`}>
+            {t('assist.new')}
+          </button>
+        )}
+        <button type="button" onClick={onClose} aria-label={t('assist.close')}
+          className={`${exchanges.length > 0 && !pending ? '' : 'ml-auto'} p-1.5 rounded-lg text-surface-400 hover:text-surface-700 dark:hover:text-white hover:bg-surface-100 dark:hover:bg-white/10 ${FOCUS}`}>
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </button>
       </div>
 
-      <div className="p-4 space-y-3">
-        <textarea
-          ref={textareaRef}
-          value={query}
-          onChange={(e) => setQuery(e.target.value.slice(0, MAX_QUERY_LEN))}
-          onKeyDown={handleTextareaKeyDown}
-          rows={3}
-          maxLength={MAX_QUERY_LEN}
-          placeholder={t('assist.placeholder')}
-          className="w-full resize-none rounded-xl border border-surface-200 dark:border-surface-700
-                     bg-surface-50 dark:bg-surface-800 px-3 py-2 text-sm text-surface-900 dark:text-white
-                     placeholder:text-surface-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-        />
-
-        {/* Example prompts */}
-        <div className="flex flex-wrap gap-1.5">
-          {EXAMPLE_KEYS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => { setQuery(t(k)); textareaRef.current?.focus(); }}
-              className="text-[11px] px-2 py-1 rounded-full border border-surface-200 dark:border-surface-700
-                         text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-white/10
-                         focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-            >
-              {t(k)}
-            </button>
+      {(exchanges.length > 0 || pending) && (
+        <div className="min-h-0 overflow-y-auto px-4 py-3 space-y-5" aria-live="polite">
+          {exchanges.map((e, i) => (
+            <div key={i} ref={i === exchanges.length - 1 && !pending ? latestRef : undefined} className="space-y-2.5">
+              <Question text={e.question} />
+              <div className="space-y-2 text-sm leading-relaxed text-surface-800 dark:text-surface-100">
+                <AnswerText answer={e.answer} onOpen={openFrom(e.answer)} />
+              </div>
+              {e.answer.areas.length > 0 && (
+                <ul className="rounded-xl border border-surface-200 dark:border-surface-700/60 divide-y divide-surface-100 dark:divide-surface-800">
+                  {e.answer.areas.map((a) => (
+                    <li key={a.pno}>
+                      <button type="button" onClick={() => openFrom(e.answer)(a.pno)}
+                        className={`w-full px-3 py-2 text-left rounded-xl hover:bg-surface-50 dark:hover:bg-white/5 ${FOCUS}`}>
+                        <span className="text-sm font-semibold text-surface-900 dark:text-white">{a.name}</span>{' '}
+                        <span className="text-xs text-surface-500 dark:text-surface-400">{a.pno}, {a.municipality}</span>
+                        <span className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-surface-600 dark:text-surface-300">
+                          {a.figures.map((f) => (
+                            <span key={f.label}>
+                              {f.label}{' '}
+                              <span className="font-semibold tabular-nums">{f.estimated && '~'}{figure(f)}</span>
+                              {f.estimated && ` (${t('assist.estimate')})`}
+                            </span>
+                          ))}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           ))}
+          {pending && (
+            <div ref={latestRef} className="space-y-2.5">
+              <Question text={pending} />
+              <p className="text-sm text-surface-500 dark:text-surface-400 animate-pulse">{t('assist.loading')}</p>
+            </div>
+          )}
         </div>
+      )}
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => void submit()}
-            disabled={loading || query.trim().length === 0}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2
-                       text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-600
-                       disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-          >
-            {loading ? (
-              <>
-                <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                </svg>
-                {t('assist.loading')}
-              </>
-            ) : (
-              t('assist.submit')
-            )}
-          </button>
-        </div>
+      <div className="p-4 space-y-3 border-t border-surface-100 dark:border-surface-800 first:border-t-0">
+        {error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
-        {error && (
-          <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
-        )}
-
-        {result && (
-          <div className="space-y-2 rounded-xl bg-surface-50 dark:bg-surface-800/60 p-3">
-            {result.explanation && (
-              <p className="text-sm text-surface-800 dark:text-surface-100">{result.explanation}</p>
-            )}
-
-            {appliedCount > 0 ? (
-              <p className="text-[12px] text-surface-500 dark:text-surface-400">{t('assist.result_applied')}</p>
-            ) : (
-              <p className="text-[12px] text-surface-500 dark:text-surface-400">{t('assist.result_none')}</p>
-            )}
-
-            {result.similarTo && (
-              <p className="text-[12px] text-surface-500 dark:text-surface-400">
-                {t('assist.similar_note')} <span className="font-medium text-surface-700 dark:text-surface-200">{result.similarTo}</span>
-              </p>
-            )}
-
-            {result.unmatched.length > 0 && (
-              <p className="text-[12px] text-amber-700 dark:text-amber-400">
-                {t('assist.unmatched_label')} {result.unmatched.join(', ')}
-              </p>
-            )}
-
-            {appliedCount > 0 && (
-              <button
-                onClick={onClose}
-                className="mt-1 w-full rounded-lg border border-brand-500/40 bg-brand-500/10 px-3 py-1.5 text-sm
-                           font-medium text-brand-700 dark:text-brand-300 hover:bg-brand-500/20
-                           focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-              >
-                {t('assist.view_results')}
+        {outOfQuestions && !pending ? (
+          <div className="rounded-xl bg-surface-50 dark:bg-surface-800/60 p-3 space-y-2 text-sm text-surface-700 dark:text-surface-200">
+            <p>{t(`assist.out.${tier}`)}</p>
+            {tier !== 'pro' && (
+              <button type="button" onClick={tier === 'visitor' ? onNeedLogin : onUpgrade}
+                className={`rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700 ${FOCUS}`}>
+                {t(tier === 'visitor' ? 'assist.sign_in' : 'assist.upgrade')}
               </button>
             )}
           </div>
+        ) : (
+          <>
+            <textarea
+              ref={textareaRef}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void submit(); }
+              }}
+              rows={exchanges.length || pending ? 1 : 3}
+              maxLength={MAX_QUERY_LEN}
+              aria-label={t('assist.subtitle')}
+              placeholder={t(exchanges.length ? 'assist.follow_up' : 'assist.placeholder')}
+              className={`w-full resize-none rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800
+                         px-3 py-2 text-base md:text-sm text-surface-900 dark:text-white placeholder:text-surface-500 dark:placeholder:text-surface-400 ${FOCUS}`}
+            />
+            {!exchanges.length && !pending && (
+              <div className="flex flex-wrap gap-1.5">
+                {EXAMPLE_KEYS.map((k) => (
+                  <button key={k} type="button" onClick={() => { setQuery(t(k)); textareaRef.current?.focus(); }}
+                    className={`text-left text-xs px-2.5 py-1 rounded-full border border-surface-200 dark:border-surface-700 text-surface-600 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-white/10 ${FOCUS}`}>
+                    {t(k)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-surface-500 dark:text-surface-400">
+                {status?.remaining !== undefined && t('assist.remaining').replace('{n}', String(status.remaining))}
+              </span>
+              <button type="button" onClick={() => void submit()} disabled={Boolean(pending) || !query.trim()}
+                className={`rounded-xl bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS}`}>
+                {t('assist.submit')}
+              </button>
+            </div>
+          </>
         )}
-
-        <p className="text-[10px] leading-snug text-surface-400 dark:text-surface-500">{t('assist.disclaimer')}</p>
+        <p className="text-[11px] leading-snug text-surface-500 dark:text-surface-400">{t('assist.disclaimer')}</p>
       </div>
     </div>
   );
 };
+
+const Question: React.FC<{ text: string }> = ({ text }) => (
+  <p className="ml-8 w-fit max-w-full justify-self-end whitespace-pre-wrap break-words rounded-2xl rounded-tr-md bg-brand-50 dark:bg-brand-500/15 px-3 py-2 text-sm text-surface-900 dark:text-white">{text}</p>
+);

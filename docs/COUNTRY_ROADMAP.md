@@ -41,8 +41,8 @@ If audience matters more than data, the US, Canada and Australia come next.
 
 - **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
   fetched by plain path, so a new region costs none. A new country still costs its registry entry,
-  colour stops and labels: Spain and France together took 2,854
-  bytes, and 613 of 360,700 are left. The next country has to make room first.
+  colour stops and labels: Spain and France together took 3,059
+  bytes, and 304 of 360,700 are left. The next country has to make room first.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.

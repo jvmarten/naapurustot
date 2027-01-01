@@ -45,32 +45,26 @@ interface ApiResponse<T> {
   status?: number;
 }
 
-/** AS-1: one selectable data layer sent to the assistant (built from LAYERS + i18n labels). */
-export interface AssistCatalogEntry {
-  id: string;
-  label: string;
-  higherIsBetter: boolean;
+/** AS-1: whether the assistant is on, and how many questions the visitor has left today. */
+export interface AssistStatus {
+  configured: boolean;
+  tier?: 'visitor' | 'free' | 'pro';
+  limit?: number;
+  remaining?: number;
 }
 
-/** AS-1: a percentile-mode filter criterion the assistant proposes. */
-export interface AssistCriterion {
-  layerId: string;
-  min: number;
-  max: number;
-  mode: 'percentile';
-}
-
-/**
- * AS-1: the assistant's structured answer. It never contains a statistic about a
- * specific area — `criteria` are percentile ranges the app resolves against the real
- * loaded data, and `explanation`/`unmatched` are prose only.
- */
-export interface AssistResult {
-  title: string;
-  explanation: string;
-  criteria: AssistCriterion[];
-  similarTo: string | null;
-  unmatched: string[];
+/** AS-1: an answer. Areas are written [name](postal code) in the text; `areas` holds their
+ *  figures, taken from the site's data and not from the model. */
+export interface AssistAnswer {
+  answer: string;
+  areas: {
+    pno: string;
+    name: string;
+    municipality: string;
+    center: [number, number] | null;
+    figures: { label: string; value: number; unit: string; decimals: number; estimated: boolean }[];
+  }[];
+  remaining: number;
 }
 
 /** Map known server error messages to i18n keys for localised display. */
@@ -89,6 +83,10 @@ const SERVER_ERROR_KEYS: Record<string, string> = {
   'Payload too large': 'auth.error.too_large',
   'Assistant not configured': 'assist.error.unavailable',
   'Assistant unavailable': 'assist.error.unavailable',
+  'Assistant busy': 'assist.error.unavailable',
+  'Assistant resting': 'assist.error.resting',
+  'Assistant declined': 'assist.error.declined',
+  'No questions left': 'assist.error.limit',
   'Invalid query': 'assist.error.invalid_query',
   'Invalid or expired reset link': 'auth.error.reset_link_invalid',
   'Current password is required': 'auth.error.password_required',
@@ -154,18 +152,11 @@ type PreferencesPayload = {
 let preferencesInFlight: Promise<ApiResponse<PreferencesPayload>> | null = null;
 
 export const api = {
-  /** AS-1: is the assistant configured on the backend (ANTHROPIC_API_KEY set)?
-   *  Used to gate the UI so the feature stays dormant until the operator turns it on. */
-  getAssistStatus: () => request<{ configured: boolean }>('/assist'),
+  getAssistStatus: () => request<AssistStatus>('/assist'),
 
-  /** AS-1: translate a plain-language housing wish into map filter criteria.
-   *  The server calls the model; every value the user then sees is computed from
-   *  real data on the client. Resolves to `{ error }` (never throws) like all methods. */
-  assist: (query: string, lang: string, catalog: AssistCatalogEntry[]) =>
-    request<AssistResult>('/assist/query', {
-      method: 'POST',
-      body: JSON.stringify({ query, lang, catalog }),
-    }),
+  /** AS-1: ask the assistant, with up to three earlier exchanges for a follow-up. */
+  assist: (question: { query: string; lang: string; pno: string | null; history: { question: string; answer: string }[] }) =>
+    request<AssistAnswer>('/assist/query', { method: 'POST', body: JSON.stringify(question) }),
 
   /** A bot-check challenge for the signup and feedback forms (useBotCheck). */
   altchaChallenge: () => request<Challenge>('/altcha'),

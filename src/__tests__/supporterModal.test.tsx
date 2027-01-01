@@ -14,11 +14,13 @@ const startCheckout = vi.fn();
 const openBillingPortal = vi.fn();
 const getLightningPlans = vi.fn();
 const startLightningCheckout = vi.fn();
+const getAssistStatus = vi.fn();
 
 vi.mock('../utils/api', () => ({
   api: {
     startCheckout: () => startCheckout(),
     openBillingPortal: () => openBillingPortal(),
+    getAssistStatus: () => getAssistStatus(),
     getLightningPlans: () => getLightningPlans(),
     startLightningCheckout: (plan: 'month' | 'year') => startLightningCheckout(plan),
   },
@@ -45,6 +47,8 @@ beforeEach(() => {
   startLightningCheckout.mockReset();
   // Default: Lightning unconfigured, so no plan buttons render and the existing states
   // are unchanged. Individual tests override to exercise the Lightning path.
+  getAssistStatus.mockReset();
+  getAssistStatus.mockResolvedValue({ data: { configured: false } });
   getLightningPlans.mockReset();
   getLightningPlans.mockResolvedValue({ data: { configured: false, plans: [] } });
   // @ts-expect-error override for the test
@@ -58,6 +62,16 @@ afterEach(() => {
 });
 
 describe('SupporterModal — pitch (not a supporter)', () => {
+  it('advertises the AI assistant only where the server has it', async () => {
+    const { unmount } = render(<SupporterModal user={freeUser} onClose={vi.fn()} onRefresh={vi.fn()} onNeedLogin={vi.fn()} />);
+    await waitFor(() => expect(getAssistStatus).toHaveBeenCalled());
+    expect(screen.queryByText(t('supporter.benefit.assistant'))).toBeNull();
+    unmount();
+    getAssistStatus.mockResolvedValue({ data: { configured: true } });
+    render(<SupporterModal user={freeUser} onClose={vi.fn()} onRefresh={vi.fn()} onNeedLogin={vi.fn()} />);
+    await screen.findByText(t('supporter.benefit.assistant'));
+  });
+
   it('shows the price, benefits and a subscribe button', () => {
     render(<SupporterModal user={freeUser} onClose={vi.fn()} onRefresh={vi.fn()} onNeedLogin={vi.fn()} />);
     expect(screen.getByText(t('supporter.price'))).toBeInTheDocument();
