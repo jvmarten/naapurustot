@@ -1,4 +1,9 @@
 {
+  "donate.help_what": "Bitcoin on digitaalista rahaa, jota voi lähettää ilman pankkia. Lightning on nopea ja edullinen tapa maksaa sillä. Yllä oleva koodi on maksuosoitteemme.",
+  "donate.help_1": "Asenna puhelimeen Lightning-lompakko, joka tukee BOLT 12 -koodeja, esimerkiksi Phoenix.",
+  "donate.help_2": "Osta vähän bitcoinia kryptopörssistä ja siirrä se lompakkoon.",
+  "donate.help_3": "Skannaa lompakolla QR-koodi tai liitä kopioitu koodi, valitse summa ja lähetä.",
+  "donate.help_guide": "Aloittelijan opas (bitcoin.org, englanniksi)",
   "sources.title": "Tietolähteet ja menetelmät",
   "sources.subtitle": "Jokainen kartalla näytetty arvo perustuu avoimeen, todennettavaan lähteeseen. Alla on lueteltu kaikki tietotasot lähteineen, lisensseineen ja vuosineen.",
   "sources.back_to_map": "← Takaisin kartalle",
