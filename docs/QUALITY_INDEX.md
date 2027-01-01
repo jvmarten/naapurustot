@@ -209,6 +209,9 @@ The 0–100 score maps to five directional bands (colors unchanged):
 | 60–80 | Good |
 | 80–100 | Excellent |
 
+Compared across all countries (kindofplace.com) the same five bands read "Well below average",
+"Below average", "Average", "Above average" and "Well above average".
+
 ## Normalization
 
 Each metric is **min–max normalized against fixed national reference ranges** —

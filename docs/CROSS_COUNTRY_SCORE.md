@@ -67,10 +67,12 @@ weighting such as "student" put Finland's median at 30. So every comparison's mi
 - **All countries:** the middle is the median *resident*, because counting areas would favour
   countries cut into small ones (the UK has 39 % of them). It is **frozen** in
   `scripts/score_reference.json`: a composite of 63.1 becomes 50. Verdicts hold a fifth of those
-  residents each (`qualityCohortAll`).
+  residents each (`qualityCohortAll`), and are worded by position ("Below average") rather than
+  by judgement ("Bad"): with countries this different, a good Finnish area can be in the lowest fifth.
 - **Changed weights** move the middle, and the map holds only some of the areas. The app then
   fetches a sample of 400 areas per country (`public/data/score_reference/`) and centres on it;
-  against all areas it is within about half a point for the ready-made weightings.
+  against all areas it is within about half a point for the ready-made weightings. Across
+  countries the verdicts are cut among the same sample's residents.
 - **A new country** needs its sample: `npm run build:score-reference`, then `build:data`. Existing
   scores stay. `-- --refresh` takes the middle over every country again and **moves every score on
   kindofplace.com**: do it on purpose and say so. `scoreCentre.test.ts` fails when the data has
