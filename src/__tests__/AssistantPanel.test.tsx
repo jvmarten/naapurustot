@@ -1,101 +1,111 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AssistantPanel } from '../components/AssistantPanel';
-import { t } from '../utils/i18n';
-import { api } from '../utils/api';
+import { loadFiExtra, t } from '../utils/i18n';
+import { api, type AssistAnswer, type AssistStatus } from '../utils/api';
 
 vi.mock('../utils/analytics', () => ({ trackEvent: vi.fn() }));
 
 const assistMock = vi.spyOn(api, 'assist');
+const statusMock = vi.spyOn(api, 'getAssistStatus');
 
+let account = 0;
+/** A fresh account each time, because the conversation is kept for the one that had it. */
 function renderPanel(props: Partial<React.ComponentProps<typeof AssistantPanel>> = {}) {
-  const onApply = vi.fn();
-  const onClose = vi.fn();
-  render(<AssistantPanel lang="en" onApply={onApply} onClose={onClose} {...props} />);
-  return { onApply, onClose };
+  const handlers = { onSelect: vi.fn(), onNeedLogin: vi.fn(), onUpgrade: vi.fn(), onClose: vi.fn() };
+  const userId = `user-${++account}`;
+  const view = render(<AssistantPanel lang="en" userId={userId} openArea={null} {...handlers} {...props} />);
+  return { ...handlers, ...view, userId };
 }
 
-beforeEach(() => {
+const answer = (text: string): AssistAnswer => ({
+  answer: text,
+  remaining: 2,
+  areas: [{
+    pno: '00530', name: 'Kallio', municipality: 'Helsinki', center: [24.95, 60.18],
+    figures: [
+      { label: 'Price', value: 5638, unit: '€/m²', decimals: 0, estimated: false },
+      { label: 'Built', value: 1970, unit: 'year', decimals: 0, estimated: false },
+      { label: 'Rent', value: 21.5, unit: '€/m²', decimals: 1, estimated: true },
+    ],
+  }],
+});
+const status = (s: Partial<AssistStatus>) => statusMock.mockResolvedValue({ data: { configured: true, tier: 'free', limit: 3, remaining: 3, ...s } });
+const ask = (question: string) => {
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: question } });
+  fireEvent.click(screen.getByRole('button', { name: t('assist.submit') }));
+};
+
+beforeEach(async () => {
+  await loadFiExtra();
   assistMock.mockReset();
+  statusMock.mockReset();
+  status({});
 });
 
 describe('AssistantPanel', () => {
-  it('renders the input, examples and submit button', () => {
-    renderPanel();
-    expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByRole('button', { name: t('assist.submit') })).toBeTruthy();
-    expect(screen.getByRole('button', { name: t('assist.example_1') })).toBeTruthy();
-  });
-
-  it('fills the textarea when an example chip is clicked', () => {
+  it('fills the question from an example, and shows what is left today', async () => {
     renderPanel();
     fireEvent.click(screen.getByRole('button', { name: t('assist.example_2') }));
-    const textarea = screen.getByRole('textbox') as HTMLTextAreaElement;
-    expect(textarea.value).toBe(t('assist.example_2'));
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe(t('assist.example_2'));
+    await screen.findByText(t('assist.remaining').replace('{n}', '3'));
   });
 
-  it('applies the proposed filters on a successful response', async () => {
-    assistMock.mockResolvedValue({
-      data: {
-        title: 'Green & quiet',
-        explanation: 'Filtered on high tree cover and low crime.',
-        criteria: [
-          { layerId: 'tree_canopy', min: 60, max: 100, mode: 'percentile' },
-          { layerId: 'crime_rate', min: 0, max: 30, mode: 'percentile' },
-        ],
-        similarTo: null,
-        unmatched: [],
-      },
-    });
-    const { onApply, onClose } = renderPanel();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'green and quiet' } });
-    fireEvent.click(screen.getByRole('button', { name: t('assist.submit') }));
-
-    await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
-    expect(assistMock).toHaveBeenCalledWith('green and quiet', 'en', expect.any(Array));
-    const [filters] = onApply.mock.calls[0];
-    expect(filters.map((f: { layerId: string }) => f.layerId)).toEqual(['tree_canopy', 'crime_rate']);
-    expect(screen.getByText('Filtered on high tree cover and low crime.')).toBeTruthy();
-
-    // "View matches" closes the panel to reveal the results.
-    fireEvent.click(screen.getByRole('button', { name: t('assist.view_results') }));
-    expect(onClose).toHaveBeenCalled();
+  it('shows the answer with its areas as buttons and their figures', async () => {
+    assistMock.mockResolvedValue({ data: answer('Try [Kallio](00530).\n- Close to everything') });
+    const { onSelect, container } = renderPanel({ openArea: '00100' });
+    ask('where?');
+    const link = await screen.findByRole('button', { name: 'Kallio' });
+    expect(assistMock).toHaveBeenCalledWith({ query: 'where?', lang: 'en', pno: '00100', history: [] });
+    expect(container.textContent).not.toContain('](');
+    expect(screen.getByText('Close to everything')).toBeTruthy();
+    expect(screen.getByText('1970')).toBeTruthy();
+    expect(container.textContent).toMatch(/Rent ~21[.,]5 €\/m² \(/);
+    expect(screen.getByText(t('assist.remaining').replace('{n}', '2'))).toBeTruthy();
+    fireEvent.click(link);
+    expect(onSelect).toHaveBeenCalledWith('00530', [24.95, 60.18]);
   });
 
-  it('shows the no-match message and does not apply when nothing mapped', async () => {
-    assistMock.mockResolvedValue({
-      data: { title: 'x', explanation: '', criteria: [], similarTo: null, unmatched: ['close to my mother'] },
-    });
-    const { onApply } = renderPanel();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'near my mother' } });
-    fireEvent.click(screen.getByRole('button', { name: t('assist.submit') }));
-
-    await waitFor(() => expect(screen.getByText(t('assist.result_none'))).toBeTruthy());
-    expect(onApply).not.toHaveBeenCalled();
-    expect(screen.getByText(/close to my mother/)).toBeTruthy();
-  });
-
-  it('surfaces an error from the backend', async () => {
-    assistMock.mockResolvedValue({ error: 'The assistant is down' });
-    const { onApply } = renderPanel();
-    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'anything' } });
-    fireEvent.click(screen.getByRole('button', { name: t('assist.submit') }));
-
-    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('The assistant is down'));
-    expect(onApply).not.toHaveBeenCalled();
-  });
-
-  it('closes on the close button', () => {
-    const { onClose } = renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: t('assist.close') }));
-    expect(onClose).toHaveBeenCalled();
-  });
-
-  it('does not submit an empty query', () => {
+  it('sends earlier exchanges with a follow-up, and keeps them when closed and reopened', async () => {
+    assistMock.mockResolvedValue({ data: answer('First.') });
+    const { userId } = renderPanel();
+    ask('one');
+    await screen.findByText('First.');
+    ask('two');
+    await waitFor(() => expect(assistMock).toHaveBeenCalledTimes(2));
+    expect(assistMock.mock.calls[1][0].history).toEqual([{ question: 'one', answer: 'First.' }]);
+    await waitFor(() => expect(screen.getAllByText('First.')).toHaveLength(2));
+    cleanup();
+    renderPanel({ userId });
+    expect(screen.getByText('one')).toBeTruthy();
+    cleanup();
     renderPanel();
-    const submit = screen.getByRole('button', { name: t('assist.submit') }) as HTMLButtonElement;
-    expect(submit.disabled).toBe(true);
-    fireEvent.click(submit);
-    expect(assistMock).not.toHaveBeenCalled();
+    expect(screen.queryByText('one')).toBeNull();
+  });
+
+  it('gives the question back to edit when it fails', async () => {
+    assistMock.mockResolvedValue({ error: 'nope' });
+    renderPanel();
+    ask('where?');
+    expect((await screen.findByRole('alert')).textContent).toBe('nope');
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('where?');
+  });
+
+  it.each([
+    ['visitor', 'assist.sign_in', 'onNeedLogin'],
+    ['free', 'assist.upgrade', 'onUpgrade'],
+  ] as const)('a %s with no questions left is told how to get more', async (tier, button, handler) => {
+    status({ tier, remaining: 0 });
+    const handlers = renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: t(button) }));
+    expect(handlers[handler]).toHaveBeenCalled();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('a PRO with none left is offered nothing to buy', async () => {
+    status({ tier: 'pro', remaining: 0 });
+    renderPanel();
+    await screen.findByText(t('assist.out.pro'));
+    expect(screen.queryByRole('button', { name: t('assist.upgrade') })).toBeNull();
   });
 });

@@ -20,7 +20,7 @@
     "test:visual": "playwright test --project=visual",
     "test:visual:ci": "node scripts/visual-gate.mjs",
     "test:visual:update": "playwright test --project=visual --update-snapshots",
-    "build:data": "node scripts/build_region_data.mjs && node scripts/build_region_outlines.mjs && node scripts/build_national_ranges.mjs && node scripts/build_region_aggregates.mjs && node scripts/build_grid_data.mjs && node scripts/build_planning_data.mjs && node scripts/build_school_catchments.mjs && node scripts/build_buildings_data.mjs && node scripts/build_quiz_data.mjs && node scripts/update_slug_aliases.mjs",
+    "build:data": "node scripts/build_region_data.mjs && node scripts/build_region_outlines.mjs && node scripts/build_national_ranges.mjs && node scripts/build_region_aggregates.mjs && node scripts/build_grid_data.mjs && node scripts/build_planning_data.mjs && node scripts/build_school_catchments.mjs && node scripts/build_buildings_data.mjs && node scripts/build_quiz_data.mjs && node scripts/build_assist_data.mjs && node scripts/update_slug_aliases.mjs",
     "build:score-reference": "node --no-warnings scripts/build_score_reference.mjs",
     "build:quiz-daily": "node --no-warnings scripts/build_quiz_daily.mjs",
     "quiz:review": "node --no-warnings scripts/quiz_review.mjs",

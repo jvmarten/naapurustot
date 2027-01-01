@@ -30,6 +30,8 @@ export const SupporterModal: React.FC<SupporterModalProps> = ({ user, onClose, o
   useI18nVersion();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Advertised only where the server can answer.
+  const [assistant, setAssistant] = useState(false);
   const [lnPlans, setLnPlans] = useState<LightningPlan[]>([]);
   const overlayRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -47,6 +49,12 @@ export const SupporterModal: React.FC<SupporterModalProps> = ({ user, onClose, o
     });
     return () => { cancelled = true; };
   }, [user]);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.getAssistStatus().then(({ data }) => { if (!cancelled) setAssistant(Boolean(data?.configured)); });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const trigger = document.activeElement as HTMLElement | null;
@@ -192,7 +200,7 @@ export const SupporterModal: React.FC<SupporterModalProps> = ({ user, onClose, o
           ) : (
             <>
               <ul className="space-y-2">
-                {['supporter.benefit.both', 'supporter.benefit.fund', 'supporter.benefit.badge', 'supporter.benefit.reviews', 'supporter.benefit.early'].map((k) => (
+                {[...(assistant ? ['supporter.benefit.assistant'] : []), 'supporter.benefit.both', 'supporter.benefit.fund', 'supporter.benefit.badge', 'supporter.benefit.reviews', 'supporter.benefit.early'].map((k) => (
                   <li key={k} className="flex items-start gap-2.5 text-sm text-surface-700 dark:text-surface-300">
                     <span className="flex items-center justify-center w-5 h-5 shrink-0 mt-px rounded-full bg-brand-50 dark:bg-brand-500/15">
                       <svg className="w-3.5 h-3.5 text-brand-600 dark:text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

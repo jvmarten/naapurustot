@@ -66,6 +66,7 @@ services:
       # reports not configured and the frontend hides the box.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       ASSIST_MODEL: ${ASSIST_MODEL:-}
+      ASSIST_MONTHLY_BUDGET_USD: ${ASSIST_MONTHLY_BUDGET_USD:-}
       # composeEnv.test.ts fails if the API reads a variable this list does not pass.
       NODE_ENV: production
       PORT: "3001"

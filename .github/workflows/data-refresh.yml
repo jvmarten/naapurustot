@@ -196,7 +196,7 @@ jobs:
       - name: Check for changes
         id: diff
         run: |
-          if git diff --quiet public/data/metro_neighborhoods.geojson src/data public/data; then
+          if git diff --quiet public/data/metro_neighborhoods.geojson src/data public/data server/api/data; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -220,7 +220,7 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
 
           git checkout -b "$BRANCH"
-          git add public/data/metro_neighborhoods.geojson src/data public/data
+          git add public/data/metro_neighborhoods.geojson src/data public/data server/api/data
           git commit -m "chore(data): quarterly refresh ($DATE)"
           git push origin "$BRANCH"
 

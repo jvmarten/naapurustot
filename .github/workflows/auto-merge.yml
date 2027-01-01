@@ -89,7 +89,7 @@ jobs:
         # artifacts the app actually loads.
         run: |
           npm run build:data
-          if ! git diff --quiet -- src/data public/data; then
+          if ! git diff --quiet -- src/data public/data server/api/data; then
             echo "::error::build:data output differs from committed artifacts — run 'npm run build:data' and commit the result."
             git diff --stat -- src/data public/data
             exit 1

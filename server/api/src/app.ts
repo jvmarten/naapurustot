@@ -10,7 +10,7 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import * as Sentry from '@sentry/node';
-import authRouter, { LARGE_BODY_ROUTES, httpErrorStatus } from './auth.js';
+import authRouter, { LARGE_BODY_ROUTES, httpErrorStatus, resolveUser } from './auth.js';
 import { stripeWebhookHandler } from './billing.js';
 import { lightningWebhookHandler } from './lightning.js';
 import assistRouter from './assist.js';
@@ -133,10 +133,10 @@ export function createApp() {
   app.use('/auth', rateLimit(300, 60_000), sameOriginOnly, authRouter);
 
   // AI housing assistant (AS-1). Same-origin guarded like /auth so a drive-by
-  // cross-site POST can't spend model calls; its own per-IP + daily rate limits
-  // live inside the router. Optional: answers { configured: false } with no
+  // cross-site POST can't spend model calls; resolveUser tells it whose allowance a
+  // question comes from, and the limits live inside. Optional: answers { configured: false } with no
   // ANTHROPIC_API_KEY set, and the frontend hides the feature accordingly.
-  app.use('/assist', sameOriginOnly, assistRouter);
+  app.use('/assist', sameOriginOnly, resolveUser, assistRouter);
 
   // The challenge signup and feedback answer to show they are not a bot (altcha.ts).
   app.use('/altcha', altchaRouter);

@@ -230,6 +230,24 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     ALTER TABLE area_reviews ALTER COLUMN rating TYPE REAL;
     ALTER TABLE area_reviews ADD CONSTRAINT area_reviews_rating_half CHECK (rating IN (0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5))`,
   },
+  {
+    // Questions asked of the AI assistant per account and day (assistUsage.ts): a number, never the question.
+    id: '018_assist_usage',
+    sql: `CREATE TABLE IF NOT EXISTS assist_usage (
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      day VARCHAR(10) NOT NULL,
+      questions INTEGER NOT NULL,
+      PRIMARY KEY (user_id, day)
+    )`,
+  },
+  {
+    // What the assistant's model calls have cost per month, in millionths of a US dollar.
+    id: '019_assist_spend',
+    sql: `CREATE TABLE IF NOT EXISTS assist_spend (
+      month VARCHAR(7) PRIMARY KEY,
+      micro_usd BIGINT NOT NULL
+    )`,
+  },
 ];
 
 async function runMigrations(): Promise<void> {
