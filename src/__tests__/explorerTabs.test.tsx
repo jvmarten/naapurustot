@@ -252,8 +252,9 @@ describe('RouteTab', () => {
     act(() => p.clickRef.current!([24.94, 60.17]));
     expect(await screen.findByText('M1')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('digitransit'), expect.objectContaining({ method: 'POST' }));
+    // The map is drawn in an effect, which can run after the text is on the page.
+    await waitFor(() => expect(map.fitBounds).toHaveBeenCalled());
     expect(map.layers.has('rt-line')).toBe(true);
-    expect(map.fitBounds).toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'explorer.route_bike' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.route_transit' }));
     fireEvent.click(screen.getByRole('button', { name: 'explorer.route_arrive' }));
