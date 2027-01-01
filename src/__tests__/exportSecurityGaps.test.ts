@@ -201,6 +201,6 @@ describe('exportPdf — HTML safety', () => {
     const html = mockWindow.document.write.mock.calls[0][0] as string;
     expect(html).toContain('85');
     // Should contain the quality category label
-    expect(html).toMatch(/Excellent|Erinomainen/);
+    expect(html).toMatch(/Well above average|Selvästi yli keskitason/);
   });
 });
