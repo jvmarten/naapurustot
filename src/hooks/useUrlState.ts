@@ -93,7 +93,7 @@ interface UrlState {
   /** Regions displayed alongside `city` (`city=helsinki_metro,lahti`); [] when single. */
   extraCities: RegionId[];
   /** `city=fi` / `city=se`: the national view narrowed to one country (city is 'all'). */
-  country: CountryId | null;
+  countries: readonly CountryId[] | null;
   // CF-1: extended analytical state (null when absent from the URL).
   scope: UrlScope | null;
   year: number | null;
@@ -474,7 +474,7 @@ function parseUrl(): UrlState {
     // A comma list is the multi-region view (primary first); a single id is unchanged.
     city: cityParam.city,
     extraCities: cityParam.extra,
-    country: cityParam.country ?? null,
+    countries: cityParam.countries ?? null,
     scope: scopeRaw === 'all' || scopeRaw === 'country' || scopeRaw === 'region' ? scopeRaw : null,
     year: yearRaw && /^\d{4}$/.test(yearRaw) ? Number(yearRaw) : null,
     colorblind: cbRaw && VALID_CB.has(cbRaw) ? (cbRaw as ColorblindType) : null,

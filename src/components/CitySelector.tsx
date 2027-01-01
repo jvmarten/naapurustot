@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { REGION_IDS, type RegionId } from '../utils/regions';
 import type { CountryId } from '../utils/areaId';
 import { HOME_COUNTRY, PREFIXED_COUNTRIES, regionCountry } from '../utils/countries';
+import { scopeName } from '../utils/regionSet';
 import { HOME_ONLY } from '../utils/site';
 import { t, useI18nVersion, type Lang } from '../utils/i18n';
 import { fold } from '../utils/slug';
@@ -9,7 +10,7 @@ import coverageManifest from '../data/region_coverage.json';
 
 export type CityFilter = RegionId | 'all';
 /** The list's top level: the national view of both countries ('all'), or one country framed. */
-export type ScopeId = 'all' | CountryId;
+type ScopeId = 'all' | CountryId;
 
 interface CitySelectorProps {
   value: CityFilter;
@@ -25,9 +26,10 @@ interface CitySelectorProps {
   addOnly?: boolean;
   /** Pick of a top-level row (World / Finland / Sweden). Without it, World falls back
    *  to onChange('all') and the country rows are not offered. */
-  onScope?: (scope: ScopeId) => void;
-  /** The country the national view is narrowed to (value 'all'), or null for both. */
-  country?: CountryId | null;
+  onScope?: (scope: string) => void;
+  /** The countries the national view is narrowed to (value 'all'), or null for World. With
+   *  them, a country row's "+" (and the addOnly list) asks onScope for 'fi,es'. */
+  countries?: readonly CountryId[] | null;
 }
 
 /**
@@ -68,7 +70,7 @@ function getCoverageBadge(regionId: CityFilter): string {
   return ` (${t('city.coverage.partial').replace('{pct}', String(pct))})`;
 }
 
-export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, onChange, lang: _lang, displayed, onAdd, addOnly, onScope, country }) => {
+export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, onChange, lang: _lang, displayed, onAdd, addOnly, onScope, countries }) => {
   useI18nVersion();
   const [open, setOpen] = useState(false);
   // SN-2: filter text for the mobile popover — 70 rows in a small unsearchable
@@ -80,13 +82,18 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
   const foldedFilter = fold(filter.trim());
   const isShown = (id: CityFilter) => id === value || !!displayed?.includes(id);
   const scopes = onScope ? SCOPES : SCOPES.slice(0, 1);
-  const pickScope = (scope: ScopeId) => (onScope ? onScope(scope) : onChange('all'));
-  // The top-level row the map is on: World, or the country it is narrowed to.
-  const currentScope: ScopeId | null = value === 'all' ? (onScope && country) || 'all' : null;
+  const pickScope = (scope: string) => (onScope ? onScope(scope) : onChange('all'));
+  // The top-level view the map is on: World ('all'), or the countries it is narrowed to.
+  const currentScope = value === 'all' ? (onScope && countries?.join(',')) || 'all' : null;
+  const scopeShown = (id: ScopeId) => !!currentScope?.split(',').includes(id);
+  const canAddScope = (id: ScopeId) => !!countries && value === 'all' && id !== 'all' && !scopeShown(id);
   // addOnly lists every addable region (it is a short add path, not the switcher).
   // Otherwise an empty filter shows the regions on the map; typing searches all of them.
-  const visibleScopes = addOnly || foldedFilter ? [] : scopes;
-  const visibleRegions = addOnly
+  // In a national view addOnly lists the countries not on the map instead.
+  const visibleScopes = addOnly
+    ? scopes.filter((s) => canAddScope(s.id) && fold(t(s.labelKey)).includes(foldedFilter))
+    : foldedFilter ? [] : scopes;
+  const visibleRegions = addOnly && value === 'all' ? [] : addOnly
     ? REGION_OPTIONS.filter((opt) => !isShown(opt.id)
         && (!foldedFilter || fold(t(opt.labelKey)).includes(foldedFilter)))
     : foldedFilter
@@ -118,6 +125,19 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
     };
   }, [open]);
 
+  const addButton = (labelKey: string, add: () => void) => (
+    <button
+      onClick={() => {
+        add();
+        setOpen(false);
+      }}
+      aria-label={`${t('region_switch.add')}: ${t(labelKey)}`}
+      className="shrink-0 w-11 flex items-center justify-center text-lg font-semibold text-brand-700 dark:text-brand-300 hover:bg-surface-100 dark:hover:bg-surface-800/60"
+    >
+      +
+    </button>
+  );
+
   return (
     <>
       {/* Desktop: native select, switch only. Adding lives in a separate button list
@@ -128,7 +148,7 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
         value={currentScope && currentScope !== 'all' ? SCOPE_VALUE_PREFIX + currentScope : value}
         onChange={(e) => {
           const v = e.target.value;
-          if (v.startsWith(SCOPE_VALUE_PREFIX)) pickScope(v.slice(SCOPE_VALUE_PREFIX.length) as ScopeId);
+          if (v.startsWith(SCOPE_VALUE_PREFIX)) pickScope(v.slice(SCOPE_VALUE_PREFIX.length));
           else if (v === 'all') pickScope(v);
           else onChange(v as CityFilter);
         }}
@@ -149,6 +169,7 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
             {t(s.labelKey)}{s.suffix}
           </option>
         ))}
+        {currentScope?.includes(',') && <option value={SCOPE_VALUE_PREFIX + currentScope}>{scopeName(currentScope)}</option>}
         {REGION_OPTIONS.map((opt) => (
           <option key={opt.id} value={opt.id}>
             {t(opt.labelKey)}{getCoverageBadge(opt.id)}
@@ -197,7 +218,7 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
           // it has to carry the current region — otherwise a screen-reader user has
           // no way to know which region is active without opening the list. The
           // popup/expanded pair announces that this opens something, and its state.
-          aria-label={`${t('city.select')}: ${t(currentScope && currentScope !== 'all' ? `city.scope.${currentScope}` : `city.${value}`)}`}
+          aria-label={`${t('city.select')}: ${scopeName(currentScope ?? value)}`}
           title={t('city.select')}
           aria-haspopup="listbox"
           aria-expanded={open}
@@ -229,16 +250,17 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
             </div>
             <div className="overflow-y-auto flex-1 min-h-0">
               {visibleScopes.map((s) => {
-                const shown = s.id === currentScope;
+                const shown = scopeShown(s.id);
+                const added = [...countries ?? [], s.id].join(',');
                 return (
+                  <div key={s.id} className="flex">
                   <button
-                    key={s.id}
                     onClick={() => {
-                      pickScope(s.id);
+                      pickScope(addOnly ? added : s.id);
                       setOpen(false);
                     }}
                     aria-current={shown || undefined}
-                    className={`w-full text-left px-4 py-3 text-sm transition-colors ${
+                    className={`flex-1 min-w-0 text-left px-4 py-3 text-sm transition-colors ${
                       shown
                         ? 'bg-brand-500/15 text-brand-700 dark:text-brand-300 font-medium'
                         : 'text-surface-700 dark:text-surface-300 hover:bg-surface-100 dark:hover:bg-surface-800/60'
@@ -246,6 +268,8 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
                   >
                     {t(s.labelKey)}{s.suffix}
                   </button>
+                  {!addOnly && canAddScope(s.id) && addButton(s.labelKey, () => pickScope(added))}
+                  </div>
                 );
               })}
               {visibleRegions.map((opt) => {
@@ -271,22 +295,11 @@ export const CitySelector: React.FC<CitySelectorProps> = React.memo(({ value, on
                     >
                       {t(opt.labelKey)}{getCoverageBadge(opt.id)}
                     </button>
-                    {onAdd && !addOnly && !shown && (
-                      <button
-                        onClick={() => {
-                          onAdd(opt.id);
-                          setOpen(false);
-                        }}
-                        aria-label={`${t('region_switch.add')}: ${t(opt.labelKey)}`}
-                        className="shrink-0 w-11 flex items-center justify-center text-lg font-semibold text-brand-700 dark:text-brand-300 hover:bg-surface-100 dark:hover:bg-surface-800/60"
-                      >
-                        +
-                      </button>
-                    )}
+                    {onAdd && !addOnly && !shown && addButton(opt.labelKey, () => onAdd(opt.id))}
                   </div>
                 );
               })}
-              {foldedFilter && visibleRegions.length === 0 && (
+              {foldedFilter && visibleRegions.length + visibleScopes.length === 0 && (
                 <div className="px-4 py-3 text-xs text-surface-500 dark:text-surface-400">{t('city.filter_no_match')}</div>
               )}
             </div>

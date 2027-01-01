@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import type { FeatureCollection } from 'geojson';
 import { loadAllData, loadRegionData, resetDataCache } from '../utils/dataLoader';
 import type { RegionId } from '../utils/regions';
-import type { CountryId } from '../utils/countries';
 import { mergeRegionData } from '../utils/regionSet';
 import { applyQualityScale } from '../utils/qualityScale';
 
@@ -30,20 +29,20 @@ interface MapDataState {
  * each is loaded through the same per-region cache and the results are merged into
  * one dataset, with averages recomputed over the union.
  *
- * `{ country }` narrows the "all" view's dataset to one country's areas (and Finland's).
+ * `{ countries }` ('se', 'es,fr') narrows the "all" view's dataset to those countries' areas (and Finland's).
  *
  * `{ fine }` loads the finer areas of the regions that have them (Sweden's DeSO).
  *
  * Processing pipeline: TopoJSON → GeoJSON → filter islands → compute quality indices →
  * compute change metrics → compute quick-win metrics → compute metro averages.
  */
-export function useMapData(regionId?: RegionId | 'all', opts?: { skipAllFetch?: boolean; extra?: readonly RegionId[]; fine?: boolean; country?: CountryId | null }): MapDataState {
+export function useMapData(regionId?: RegionId | 'all', opts?: { skipAllFetch?: boolean; extra?: readonly RegionId[]; fine?: boolean; countries?: string | null }): MapDataState {
   // Only meaningful for the all-cities view (regionId 'all' or undefined).
   const skipAllFetch = !!opts?.skipAllFetch && (regionId === 'all' || regionId == null);
   // One string identity for the displayed set ('lahti', 'helsinki_metro,lahti'): the
   // render-phase reset and the load effect key on it, never on the array's identity.
   const key = regionId && regionId !== 'all' && opts?.extra?.length ? [regionId, ...opts.extra].join(',') : regionId;
-  const country = opts?.country ?? undefined;
+  const countries = opts?.countries ?? undefined;
   const [state, setState] = useState<Omit<MapDataState, 'retry'>>({
     data: null,
     loading: true,
@@ -89,7 +88,7 @@ export function useMapData(regionId?: RegionId | 'all', opts?: { skipAllFetch?: 
     const ids = key && key !== 'all' ? (key.split(',') as RegionId[]) : null;
     const load = (id: RegionId) => (fine ? loadRegionData(id, true) : loadRegionData(id));
     const loadFn = !ids
-      ? () => loadAllData(country)
+      ? () => loadAllData(countries)
       : ids.length === 1
         ? () => load(ids[0])
         : () => Promise.all(ids.map(load)).then(mergeRegionData);
@@ -113,7 +112,7 @@ export function useMapData(regionId?: RegionId | 'all', opts?: { skipAllFetch?: 
         setState({ data: null, loading: false, error: 'load_failed', metroAverages: {} });
       });
     return () => { cancelled = true; };
-  }, [key, fine, country, attempt, skipAllFetch]);
+  }, [key, fine, countries, attempt, skipAllFetch]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
 

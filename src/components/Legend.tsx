@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { getLayerById, countryStops, ownScaleCountries, type LayerId, type LayerConfig } from '../utils/colorScales';
-import { HOME_COUNTRY } from '../utils/countries';
+import { COUNTRY_IDS, HOME_COUNTRY } from '../utils/countries';
 import { t, useI18nVersion, type Lang } from '../utils/i18n';
 import { AreaHintPill } from './AreaHintPill';
 import { getGridInfo } from '../hooks/useGridData';
@@ -38,6 +38,8 @@ interface LegendProps {
   /** The one country on the map: a shared key's source, proxy flag and coverage are
    *  per country (Sweden's turnout is not Finland's municipal proxy). Null = both. */
   country?: CountryId | null;
+  /** Every country on the map: only their scales are printed. */
+  countries?: readonly CountryId[];
   /** What a quality score is a standing in, where that is a choice ("All countries"). */
   comparison?: string;
   /** Set while the quality index is on the reader's own weights: says so, and goes back. */
@@ -45,7 +47,7 @@ interface LegendProps {
 }
 
 // colorblind prop triggers re-render when mode changes (getLayerById reads global state)
-export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: _colorblind, layerConfig, lang: _lang, gridLoading, gridError, hidden, neighbourEstimate, gridFilterInactive, gridActive, areaHint, onDismissAreaHint, country, comparison, onResetQuality }) => {
+export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: _colorblind, layerConfig, lang: _lang, gridLoading, gridError, hidden, neighbourEstimate, gridFilterInactive, gridActive, areaHint, onDismissAreaHint, country, countries = COUNTRY_IDS, comparison, onResetQuality }) => {
   useI18nVersion();
   const layer = layerConfig ?? getLayerById(layerId);
 
@@ -74,8 +76,10 @@ export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: 
 
   // Not comparable across a border, with several countries on the map: each is coloured
   // on its own scale, so print every range and say why.
-  const ownScales = country ? [] : ownScaleCountries(layer);
+  const ownScales = country ? [] : ownScaleCountries(layer).filter((c) => countries.includes(c));
   const perCountry = ownScales.length > 0;
+  // The layer's own stops are HOME's, and any other country's without a scale of its own.
+  const shared = countries.find((c) => !ownScales.includes(c));
 
   // Show only first and last tick values
   const n = layer.stops.length;
@@ -160,7 +164,7 @@ export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: 
           ))}
         </div>
         {(perCountry
-          ? [HOME_COUNTRY, ...ownScales].map((c) => [c.toUpperCase(), countryStops(layer, c)] as const)
+          ? [...(shared ? [shared] : []), ...ownScales].map((c) => [c.toUpperCase(), countryStops(layer, c)] as const)
           : [[null, layer.stops] as const]).map(([cc, stops]) => (
           <div key={cc ?? 'all'} className="flex justify-between mt-1.5" style={{ width: `${layer.colors.length * 24}px` }}>
             {tickIndices.map((idx) => (
@@ -187,7 +191,7 @@ export const Legend: React.FC<LegendProps> = React.memo(({ layerId, colorblind: 
         )}
         {perCountry && (
           <div className="mt-1.5 text-[10px] text-surface-500 dark:text-surface-400 max-w-[220px] leading-snug">
-            {t('legend.per_country')}
+            {t('note.per_country')}
           </div>
         )}
         {grid && !gridError && (

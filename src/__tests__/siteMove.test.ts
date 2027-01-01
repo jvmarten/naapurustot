@@ -47,7 +47,7 @@ describe('the two sites', () => {
     const { render, screen } = await import('@testing-library/react');
     const { createElement } = await import('react');
     const { CitySelector } = await import('../components/CitySelector');
-    render(createElement(CitySelector, { value: 'all', country: 'fi', onChange: vi.fn(), onScope: vi.fn() }));
+    render(createElement(CitySelector, { value: 'all', countries: ['fi'], onChange: vi.fn(), onScope: vi.fn() }));
     const options = screen.getAllByRole('option', { hidden: true }).map((o) => (o as HTMLOptionElement).value);
     expect(options.slice(0, 2)).toEqual(['all', 'scope:fi']);
     expect(options.filter((v) => /scope:se|^se_/.test(v))).toEqual([]);

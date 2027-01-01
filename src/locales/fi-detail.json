@@ -1,4 +1,6 @@
 {
+  "note.planning_coverage": "Käynnissä olevat valtion väylähankkeet koko Suomessa; vireillä oleva asemakaavoitus osallistuvissa kaupungeissa. Tilanne {date}. Ei valtakunnallista kaava-aineistoa.",
+  "note.per_country": "Jokainen maa omalla asteikollaan: maat laskevat tämän eri tavoin, joten vertaa värejä maan sisällä, ei rajan yli.",
   "metric_explanation.air_quality_index": "Ilmanlaadun mallinnettu indeksi: FMI SILAM koko maassa, HSY/FMI ENFUSER pääkaupunkiseudulla. Matalampi on parempi.",
   "metric_explanation.avg_construction_year": "Asuntojen painotettu keskimääräinen rakennusvuosi.",
   "metric_explanation.avg_household_size": "Keskimääräinen kotitalouden koko (henkilöä).",

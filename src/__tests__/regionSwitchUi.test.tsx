@@ -517,11 +517,36 @@ describe('CitySelector desktop add path', () => {
   });
 
   it('a narrowed national view reads as its country, in the select and the popover', () => {
-    render(<CitySelector value="all" country="se" onChange={vi.fn()} onScope={vi.fn()} />);
+    render(<CitySelector value="all" countries={['se']} onChange={vi.fn()} onScope={vi.fn()} />);
     expect((select() as HTMLSelectElement).value).toBe('scope:se');
     fireEvent.click(screen.getByRole('button', { name: `${t('city.select')}: ${t('city.scope.se')}` }));
     expect(screen.getByRole('button', { name: t('city.scope.se') })).toHaveAttribute('aria-current', 'true');
     expect(screen.getByRole('button', { name: t('city.all') })).not.toHaveAttribute('aria-current');
+  });
+
+  it('two countries: the select names them, "+" adds a third, the shown ones have none', () => {
+    const onScope = vi.fn();
+    render(<CitySelector value="all" countries={['fi', 'es']} onChange={vi.fn()} onScope={onScope} />);
+    const both = `${t('city.scope.fi')} + ${t('city.scope.es')}`;
+    expect((select() as HTMLSelectElement).value).toBe('scope:fi,es');
+    expect(within(select()).getByRole('option', { name: both })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: `${t('city.select')}: ${both}` }));
+    for (const c of ['fi', 'es']) {
+      expect(screen.getByRole('button', { name: t(`city.scope.${c}`) })).toHaveAttribute('aria-current', 'true');
+      expect(screen.queryByRole('button', { name: `${t('region_switch.add')}: ${t(`city.scope.${c}`)}` })).toBeNull();
+    }
+    fireEvent.click(screen.getByRole('button', { name: `${t('region_switch.add')}: ${t('city.scope.se')}` }));
+    expect(onScope).toHaveBeenCalledWith('fi,es,se');
+  });
+
+  it('addOnly in a national view lists the other countries, and a pick adds one', () => {
+    const onScope = vi.fn();
+    render(<CitySelector addOnly value="all" countries={['fi']} onChange={vi.fn()} onScope={onScope} />);
+    fireEvent.click(screen.getByRole('button', { name: t('region_switch.add') }));
+    expect(screen.queryByRole('button', { name: t('city.scope.fi') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('city.all') })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: t('city.scope.es') }));
+    expect(onScope).toHaveBeenCalledWith('fi,es');
   });
 
   it('addOnly renders just an "add to map" button — no select', () => {

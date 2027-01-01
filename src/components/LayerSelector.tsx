@@ -49,6 +49,8 @@ interface LayerSelectorProps {
   areaOpen?: boolean;
   /** Country on the map; null when both are. Rows without data there are hidden. */
   country?: CountryId | null;
+  /** Every country on the map: a row stays while any of them has data. */
+  countries?: CountryId | readonly CountryId[] | null;
 }
 
 type LayerGroup = {
@@ -147,7 +149,7 @@ const LayerSignals: React.FC<{ property: string; country: CountryId }> = ({ prop
   );
 };
 
-export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeLayer, onLayerChange, onCustomizeQuality, isCustomWeights = false, onResetQuality, headerSlot, planningSlot, lang: _lang, hidden, areaOpen = false, country = null }) => {
+export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeLayer, onLayerChange, onCustomizeQuality, isCustomWeights = false, onResetQuality, headerSlot, planningSlot, lang: _lang, hidden, areaOpen = false, country = null, countries = country }) => {
   useI18nVersion();
   // M5: instant sheet snap when the user prefers reduced motion.
   const reducedMotion = useReducedMotion();
@@ -211,7 +213,7 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
   // the "nothing matched" check has to account for it separately.
   const qualityIndexLabelKey = LAYER_MAP.get('quality_index')?.labelKey;
   const qualityIndexMatches = !!qualityIndexLabelKey && labelMatches(qualityIndexLabelKey, searchQuery)
-    && layerInCountry('quality_index', country);
+    && layerInCountry('quality_index', countries);
 
   // Starred layers head the list, and stay in their own group below too. A search lists
   // every match once, so it goes without them.
@@ -231,10 +233,10 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
         if (isCollapsed) return [];
         return group.ids.filter((id) => {
           const layer = LAYER_MAP.get(id);
-          return layer ? labelMatches(countryLabelKey(layer, country), searchQuery) && layerInCountry(id, country) : false;
+          return layer ? labelMatches(countryLabelKey(layer, country), searchQuery) && layerInCountry(id, countries) : false;
         }).map((id): [string, LayerId] => [group.labelKey, id]);
       }),
-    [groups, collapsed, searchQuery, country],
+    [groups, collapsed, searchQuery, country, countries],
   );
   const visibleLayers = useMemo(() => visibleRows.map(([, id]) => id), [visibleRows]);
 
@@ -333,7 +335,7 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
       {(() => {
         const qLayer = LAYER_MAP.get('quality_index');
         if (!qLayer) return null;
-        if (!labelMatches(qLayer.labelKey, searchQuery) || !layerInCountry(qLayer.id, country)) return null;
+        if (!labelMatches(qLayer.labelKey, searchQuery) || !layerInCountry(qLayer.id, countries)) return null;
         const isActive = qLayer.id === activeLayer;
         const showEditBtn = qLayer.id === 'quality_index' && onCustomizeQuality;
         return (
@@ -403,7 +405,7 @@ export const LayerSelector: React.FC<LayerSelectorProps> = React.memo(({ activeL
         const groupLayers = group.ids
           .map((id) => LAYER_MAP.get(id))
           .filter(Boolean)
-          .filter((layer) => labelMatches(countryLabelKey(layer!, country), searchQuery) && layerInCountry(layer!.id, country));
+          .filter((layer) => labelMatches(countryLabelKey(layer!, country), searchQuery) && layerInCountry(layer!.id, countries));
         if (groupLayers.length === 0) return null;
         // PO-3: Auto-expand groups when searching
         const isCollapsed = searchQuery ? false : !!collapsed[group.labelKey];

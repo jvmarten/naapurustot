@@ -1,4 +1,5 @@
 import { t } from '../utils/i18n';
+import { placeKey } from '../utils/countries';
 
 const CLOSE_ICON = (
   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
@@ -26,8 +27,8 @@ interface RegionSwitchPromptProps {
 /**
  * Card offered after a tap on a neighbouring seutukunta in a region view: switch the
  * map to it, or show its postal-code areas alongside the current ones. The same card
- * serves a tap on the other country in one country's national view (switch to that
- * country, or show both). The name gets a
+ * serves a tap on another country in a national view of some countries (switch to that
+ * country, or show it too). The name gets a
  * row of its own so a long one ("Saarijärven–Viitasaaren seutu") is never truncated on
  * a phone. A labelled group, not a dialog — it never takes focus from the map
  * (arrow-key panning), and App announces it through the shared live region.
@@ -69,7 +70,7 @@ export function RegionSwitchPrompt({ region, name, shownCount, onSwitch, onAdd, 
 }
 
 interface RegionChipsProps {
-  /** Every region on the map, primary first. Any of them can go — removing the primary
+  /** Every region (or, in the national view, country) on the map, primary first. Any of them can go — removing the primary
    *  promotes the next one (regionReducer) — so the region you started from is not stuck. */
   regions: readonly string[];
   onRemove: (region: string) => void;
@@ -80,7 +81,7 @@ export function RegionChips({ regions, onRemove }: RegionChipsProps) {
   return (
     <div className="mt-1.5 flex flex-wrap gap-1">
       {regions.map((r) => {
-        const name = t('city.' + r);
+        const name = t(placeKey(r));
         return (
           <span
             key={r}
@@ -111,7 +112,7 @@ export function RegionChips({ regions, onRemove }: RegionChipsProps) {
 }
 
 interface BackToScopeProps {
-  /** Label of the national view to return to: "Suomi", "Ruotsi" or "Maailma". */
+  /** Label of the national view to return to: "Suomi", "Suomi + Espanja" or "Maailma". */
   name: string;
   onBack: () => void;
 }

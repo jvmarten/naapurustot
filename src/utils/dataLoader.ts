@@ -19,7 +19,7 @@ import { getCountryRanges } from './nationalRanges';
 import { filterSmallIslands } from './geometryFilter';
 import type { RegionId } from './regions';
 import { countryOfId } from './areaId';
-import { COUNTRY_IDS, hasFineAreas, HOME_COUNTRY, regionCountry, type CountryId } from './countries.ts';
+import { COUNTRY_IDS, hasFineAreas, HOME_COUNTRY, regionCountry } from './countries.ts';
 import { HOME_ONLY } from './site';
 
 // Vite resolves these glob imports at build time into asset URLs. Finland's 69 files only:
@@ -242,7 +242,7 @@ export function loadRegionData(regionId: RegionId, fine = false): Promise<Proces
 
 // --- Combined "all" data loading ---
 
-const combinedCache = new Map<CountryId | 'all', Promise<ProcessedData>>();
+const combinedCache = new Map<string, Promise<ProcessedData>>();
 
 /**
  * Load the all-regions dataset for the "all cities" view and cross-region search.
@@ -250,15 +250,15 @@ const combinedCache = new Map<CountryId | 'all', Promise<ProcessedData>>();
  * Loads the geometry-stripped region_properties.json, not postal-code geometry:
  * the all-cities view aggregates per-region stats and draws region outlines from
  * seutukunnat.topojson. Fetched on first call so single-region users never
- * download it. `country` loads that country's areas and Finland's, whose averages are the
- * national ones; without it every country's, which on naapurustot.fi is Finland's.
+ * download it. `countries` ('se', 'es,fr') loads those countries' areas and Finland's, whose
+ * averages are the national ones; without it every country's, which on naapurustot.fi is Finland's.
  */
-export function loadAllData(country: CountryId | null = HOME_ONLY ? HOME_COUNTRY : null): Promise<ProcessedData> {
-  const key = country ?? 'all';
+export function loadAllData(countries: string | null = HOME_ONLY ? HOME_COUNTRY : null): Promise<ProcessedData> {
+  const key = countries ?? 'all';
   const cached = combinedCache.get(key);
   if (cached) return cached;
 
-  const loaded = Promise.all(COUNTRY_IDS.filter((c) => !country || c === country || c === HOME_COUNTRY).map((c) =>
+  const loaded = Promise.all(COUNTRY_IDS.filter((c) => !countries || countries.split(',').includes(c) || c === HOME_COUNTRY).map((c) =>
     fetch(c === HOME_COUNTRY ? regionPropertiesUrl : `/data/region_properties/${c}.json`)
     .then(res => {
       if (!res.ok) throw new Error(`Failed to load data: ${res.status}`);

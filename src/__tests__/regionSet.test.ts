@@ -24,10 +24,13 @@ import {
   regionsViewport,
   mergeRegionData,
   averagesByRegion,
+  scopeName,
   type RegionSelection,
   type RegionAction,
 } from '../utils/regionSet';
 import { computeMetroAverages, type NeighborhoodProperties } from '../utils/metrics';
+import { COUNTRY_IDS } from '../utils/countries';
+import { t } from '../utils/i18n';
 import { getQualityBands } from '../utils/qualityBands';
 import { applyQualityScale } from '../utils/qualityScale';
 import { CITY_VIEWPORTS } from '../utils/mapConstants';
@@ -54,31 +57,53 @@ function processed(features: Feature[]): ProcessedData {
 
 describe('country scope — the national view narrowed to one country', () => {
   it('parses city=fi / city=se as the national view of that country', () => {
-    expect(parseCityParam('se')).toEqual({ city: 'all', extra: NO_REGIONS, country: 'se' });
-    expect(parseCityParam('fi')).toEqual({ city: 'all', extra: NO_REGIONS, country: 'fi' });
+    expect(parseCityParam('se')).toEqual({ city: 'all', extra: NO_REGIONS, countries: ['se'] });
+    expect(parseCityParam('fi')).toEqual({ city: 'all', extra: NO_REGIONS, countries: ['fi'] });
   });
 
   it('round-trips through regionKey, and both countries stay "all"', () => {
-    const se = regionReducer(sel('lahti', ['turku']), { country: 'se' });
-    expect(se).toEqual({ city: 'all', extra: NO_REGIONS, country: 'se' });
+    const se = regionReducer(sel('lahti', ['turku']), { countries: ['se'] });
+    expect(se).toEqual({ city: 'all', extra: NO_REGIONS, countries: ['se'] });
     expect(regionKey(se)).toBe('se');
     expect(displayedRegions(se)).toEqual([]);
-    const both = regionReducer(se, { country: null });
+    const both = regionReducer(se, { countries: [] });
     expect(both).toEqual({ city: 'all', extra: NO_REGIONS });
     expect(regionKey(both)).toBe('all');
   });
 
   it('a bare switch drops the country, even to "all"', () => {
-    const se = regionReducer(sel('all'), { country: 'se' });
+    const se = regionReducer(sel('all'), { countries: ['se'] });
     expect(regionReducer(se, 'all')).toEqual({ city: 'all', extra: NO_REGIONS });
     expect(regionReducer(se, 'lahti')).toEqual({ city: 'lahti', extra: NO_REGIONS });
   });
 
   it('returns the same state when the country is already picked', () => {
-    const se = regionReducer(sel('all'), { country: 'se' });
-    expect(regionReducer(se, { country: 'se' })).toBe(se);
+    const se = regionReducer(sel('all'), { countries: ['se'] });
+    expect(regionReducer(se, { countries: ['se'] })).toBe(se);
     const all = sel('all');
-    expect(regionReducer(all, { country: null })).toBe(all);
+    expect(regionReducer(all, { countries: [] })).toBe(all);
+  });
+});
+
+describe('country scope — several countries', () => {
+  it('parses and writes a country list in the order picked, dropping repeats and unknown codes', () => {
+    const s = parseCityParam('fi,es,fi,xx');
+    expect(s).toEqual({ city: 'all', extra: NO_REGIONS, countries: ['fi', 'es'] });
+    expect(regionKey({ ...s, city: 'all' })).toBe('fi,es');
+  });
+
+  it('every country, or none, is World', () => {
+    expect(parseCityParam(COUNTRY_IDS.join(','))).toEqual({ city: 'all', extra: NO_REGIONS });
+    expect(regionReducer(regionReducer(sel('all'), { countries: ['fi', 'es'] }), { countries: [] })).toEqual({ city: 'all', extra: NO_REGIONS });
+  });
+
+  it('a region in the list wins over country codes', () => {
+    expect(parseCityParam('fi,lahti')).toEqual({ city: 'lahti', extra: NO_REGIONS });
+  });
+
+  it('is named by its countries', () => {
+    expect(scopeName('fi,es')).toBe(`${t('city.scope.fi')} + ${t('city.scope.es')}`);
+    expect(scopeName('all')).toBe(t('city.all'));
   });
 });
 
