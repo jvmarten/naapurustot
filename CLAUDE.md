@@ -515,13 +515,17 @@ areas scoring at least the scope's median. How the score is made has one page of
 are read from `qualityIndex.ts` and `data_sources.json`, never typed in. A link that opens the
 map on a ready-made weighting is `?qp=<persona>` (`qw` takes a factor list).
 
-### Region overviews (`scripts/region-overview.mjs`)
+### Region overviews (`scripts/region-overview.mjs`, `region-page.mjs`, `region-page.client.js`)
 
 Finland's 69 `/kaupunki/<id>/` pages are overviews of the seutukunta, not a second area profile:
 nothing measured from a point (noise, flood, sun, routes) belongs there. Region figures are read
 from `region_aggregates.json`, so page and map agree. A metric is compared area by area (`spread`)
 only when it is not `is_proxy`. No `<title>` inside the SVG: `assertHeadIntegrity` counts every
-one in the page, so tooltips are `xlink:title`. Sweden's and Norway's regions keep their own pages.
+one in the page, so tooltips are `xlink:title`. They look like the area profile (sidebar of cards, tabs,
+full-height map) but are static pages, not app routes, so they cost no JS budget: `region-page.mjs`
+copies the profile's colours and shapes by hand, and the inlined script borrows the app's built
+`maplibre-` chunk and the region's topojson from `dist/assets`. Without JavaScript every section and
+a drawn SVG map are there; keep it so. Sweden's and Norway's regions keep their own pages.
 
 ### Sweden (`scripts/se/`, `docs/SWEDEN_EXPANSION.md`)
 

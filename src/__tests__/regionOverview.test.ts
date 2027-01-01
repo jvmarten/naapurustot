@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error — plain .mjs build script with no type declarations
 import { OVERVIEW_METRICS, OVERVIEW_TEXT, buildRegionOverview, mapPaths, rankOf, scoreFifths, spreadOf } from '../../scripts/region-overview.mjs';
 // @ts-expect-error — plain .mjs build script with no type declarations
+import { PAGE_TEXT, regionPageBody } from '../../scripts/region-page.mjs';
+// @ts-expect-error — plain .mjs build script with no type declarations
 import { escapeHtml } from '../../scripts/prerender-lib.mjs';
 import registry from '../data/data_sources.json';
 
@@ -49,20 +51,42 @@ describe('region overview', () => {
     expect(paths).toEqual(['M0 100l49 0 0 -100 -49 0z', 'M49 100l49 0 0 -100 -49 0z']);
   });
 
-  it('builds a page body without a second <title>, and no map or spread for a single area', () => {
+  it('builds its parts without a <title>, and no spread for a single area', () => {
     const features = [40, 50, 60].map((q, i) => area(`0010${i}`, 24 + i, { quality_index: q }));
     const h = {
       escapeHtml, fmtNum: String, fmtFineDensity: String, fmtDec: (v: number, _l: string, d: number) => v.toFixed(d),
       regionName: () => 'R', areaName: (f: { properties: { nimi: string } }) => f.properties.nimi,
       areaHref: (f: { properties: { pno: string } }) => `/alue/${f.properties.pno}/`,
     };
-    const ctx = { aggregates: { r: { quality_index: 50 } }, national: { quality_index: 52 }, registry: registry.metrics, cuts: scoreFifths(features), minPopulation: 200 };
-    const html = buildRegionOverview({ id: 'r', features }, 'fi', h, ctx);
-    expect(html).not.toContain('<title');
-    expect(html).toContain('1 / 1');
-    expect(html).toContain(OVERVIEW_TEXT.fi.spreadHeading);
-    const one = buildRegionOverview({ id: 'r', features: features.slice(0, 1) }, 'fi', h, ctx);
-    expect(one).not.toContain('<svg');
-    expect(one).not.toContain(OVERVIEW_TEXT.fi.spreadHeading);
+    const ctx = { aggregates: { r: { quality_index: 50, population_projection_pct: -3 } }, national: { quality_index: 52 }, registry: registry.metrics, cuts: scoreFifths(features), minPopulation: 200 };
+    const parts = buildRegionOverview({ id: 'r', features }, 'fi', h, ctx);
+    expect(JSON.stringify(parts)).not.toContain('<title');
+    expect(parts.map.match(/data-pno=/g)).toHaveLength(3);
+    const [figures, spread] = parts.overview;
+    expect(figures).toContain('1 / 1');
+    // A change that can be negative is a number without a bar.
+    expect(figures.match(/class="bar"/g)).toHaveLength(2);
+    expect(spread).toContain(OVERVIEW_TEXT.fi.spreadHeading);
+    expect(spread).toContain('left:50.0%');
+    expect(buildRegionOverview({ id: 'r', features: features.slice(0, 1) }, 'fi', h, ctx).overview).toHaveLength(1);
+  });
+
+  it('frames the page so that it is whole without its script', () => {
+    const h = { escapeHtml, text: { en: { cityAreasHeading: 'Postal code areas' } } };
+    const page = (municipalities: string) => regionPageBody({
+      lang: 'en', regionName: 'R', lead: '', mapCta: '', mapHref: '/?city=r', h, areaTable: '<table></table>', footer: '',
+      parts: { map: '<svg></svg>', legend: '', overview: ['<h2>Figures</h2>'], municipalities },
+      lists: ['<h2>Best</h2><p><a href="/a/">A</a> · <a href="/b/">B</a></p>', ''], cite: '', map: { lib: '/assets/x.js' },
+      alternates: { fi: '/fi', en: '/en', sv: '/sv' }, crumbs: { href: '/en/cities/', label: 'All' },
+    });
+    const html = page('<h2>Municipalities</h2>');
+    // Every tab has its section, and only the filter and the fold button, which need the script, start hidden.
+    const tabs = [...html.matchAll(/id="tab-(\w+)" href="#(\w+)"/g)].map((m) => m[2]);
+    expect(tabs).toEqual(['yleiskuva', 'alueet', 'kunnat', 'listat']);
+    for (const id of tabs) expect(html).toContain(`<div class="panel" id="${id}">`);
+    expect(html.match(/<(input|button|div|section)[^>]* hidden/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<title|<\/head>/);
+    expect(page('')).not.toContain('id="tab-kunnat"');
+    for (const lang of ['en', 'sv']) expect(Object.keys(PAGE_TEXT[lang])).toEqual(Object.keys(PAGE_TEXT.fi));
   });
 });

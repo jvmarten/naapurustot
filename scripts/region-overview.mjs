@@ -1,7 +1,8 @@
 /**
  * What a Finnish region page (/kaupunki/<id>/) says about the region itself: a map of its areas,
  * its figures beside Finland's and its rank, how much its areas differ, and its municipalities.
- * Pure: features and figures in, HTML out. prerender-hubs.mjs passes its own formatters in `h`.
+ * Pure: features and figures in, HTML out. prerender-hubs.mjs passes its own formatters in `h`;
+ * region-page.mjs is the page around them.
  *
  * Measured values only, and nothing here is computed differently from the map: region figures
  * come from region_aggregates.json, municipality figures from computeMetroAverages, area scores
@@ -40,7 +41,7 @@ export const OVERVIEW_METRICS = [
   { property: 'tree_canopy_pct', spread: true, fmt: pct,
     label: { fi: 'Puupeittävyys', en: 'Tree canopy', sv: 'Trädtäckning' } },
   // The years are fetch_population_projection.py's base and target year.
-  { property: 'population_projection_pct', fmt: signed,
+  { property: 'population_projection_pct', fmt: signed, signed: true,
     label: { fi: 'Väestöennuste 2024–2040', en: 'Population projection 2024–2040', sv: 'Befolkningsprognos 2024–2040' } },
 ];
 
@@ -50,14 +51,14 @@ export const OVERVIEW_TEXT = {
     mapNote: 'Kussakin väriluokassa on viidesosa Suomen alueista. Valitse alue, niin sen profiili avautuu.',
     noScore: 'Ei pisteitä',
     keyHeading: 'Seutukunta lukuina',
-    colFigure: 'Mittari', colFinland: 'Koko Suomi', colRank: 'Sija',
+    finland: 'Koko Suomi', rank: 'Sija',
     rankNote: (n) => `Sija 1 on suurin arvo, ei välttämättä paras. Vertailussa ovat ne Suomen ${n} seutukunnasta, joista luku on saatavilla.`,
     spreadHeading: 'Näin alueet eroavat toisistaan',
-    colLowest: 'Pienin', colMedian: 'Keskimmäinen', colHighest: 'Suurin', colMeasured: 'Alueita',
-    spreadNote: (n) => `Mukana ovat alueet, joilla on vähintään ${n} asukasta ja mitattu arvo. Alueita-sarake kertoo niiden määrän.`,
+    colLowest: 'Pienin', colMedian: 'Keskimmäinen', colHighest: 'Suurin', measured: (n) => `${n} aluetta`,
+    spreadNote: (n) => `Mukana ovat alueet, joilla on vähintään ${n} asukasta ja mitattu arvo.`,
     value: 'Vähintään seudun keskitasoa laatuindeksillä, edullisin neliöhinta',
     valueLink: 'Koko lista',
-    muniHeading: 'Kunnat rinnakkain', colMuni: 'Kunta',
+    muniHeading: 'Kunnat rinnakkain',
     colQuality: 'Laatuindeksi', colPrice: 'Neliöhinta',
     sources: 'Lähteet',
   },
@@ -66,14 +67,14 @@ export const OVERVIEW_TEXT = {
     mapNote: "Each colour holds a fifth of Finland's areas. Select an area to open its profile.",
     noScore: 'No score',
     keyHeading: 'The sub-region in figures',
-    colFigure: 'Figure', colFinland: 'Finland', colRank: 'Rank',
+    finland: 'Finland', rank: 'Rank',
     rankNote: (n) => `Rank 1 is the highest value, not necessarily the best. The comparison covers those of Finland's ${n} sub-regions that have the figure.`,
     spreadHeading: 'How its areas differ',
-    colLowest: 'Lowest', colMedian: 'Median', colHighest: 'Highest', colMeasured: 'Areas',
-    spreadNote: (n) => `Covers areas with at least ${n} residents and a measured value. The Areas column gives their number.`,
+    colLowest: 'Lowest', colMedian: 'Median', colHighest: 'Highest', measured: (n) => `${n} areas`,
+    spreadNote: (n) => `Covers areas with at least ${n} residents and a measured value.`,
     value: 'Lowest price per m² among areas scoring at least the median here',
     valueLink: 'Full list',
-    muniHeading: 'Municipalities side by side', colMuni: 'Municipality',
+    muniHeading: 'Municipalities side by side',
     colQuality: 'Quality index', colPrice: 'Price per m²',
     sources: 'Sources',
   },
@@ -82,36 +83,18 @@ export const OVERVIEW_TEXT = {
     mapNote: 'Varje färg omfattar en femtedel av Finlands områden. Välj ett område för att öppna dess profil.',
     noScore: 'Inga poäng',
     keyHeading: 'Regionen i siffror',
-    colFigure: 'Mätare', colFinland: 'Hela Finland', colRank: 'Plats',
+    finland: 'Hela Finland', rank: 'Plats',
     rankNote: (n) => `Plats 1 är det högsta värdet, inte nödvändigtvis det bästa. Jämförelsen omfattar de av Finlands ${n} regioner som har siffran.`,
     spreadHeading: 'Så skiljer sig områdena åt',
-    colLowest: 'Lägst', colMedian: 'Median', colHighest: 'Högst', colMeasured: 'Områden',
-    spreadNote: (n) => `Omfattar områden med minst ${n} invånare och ett uppmätt värde. Kolumnen Områden anger antalet.`,
+    colLowest: 'Lägst', colMedian: 'Median', colHighest: 'Högst', measured: (n) => `${n} områden`,
+    spreadNote: (n) => `Omfattar områden med minst ${n} invånare och ett uppmätt värde.`,
     value: 'Lägst pris per m² bland områden med minst regionens medianpoäng',
     valueLink: 'Hela listan',
-    muniHeading: 'Kommunerna sida vid sida', colMuni: 'Kommun',
+    muniHeading: 'Kommunerna sida vid sida',
     colQuality: 'Kvalitetsindex', colPrice: 'Pris per m²',
     sources: 'Källor',
   },
 };
-
-export const OVERVIEW_STYLE = `
-.scroll{overflow-x:auto}
-.scroll td.num{white-space:nowrap}
-.scroll td small{white-space:normal}
-@media (max-width:600px){.scroll table{font-size:.8rem}.scroll th,.scroll td{padding:.45rem .3rem}.scroll thead th{font-size:.72rem;letter-spacing:0;text-transform:none}
-.scroll tr>:first-child{position:sticky;left:0;background:#f5f6f8;max-width:7.5rem;hyphens:auto;overflow-wrap:break-word}}
-.area-map{margin:0 0 1rem}
-.area-map svg{display:block;width:100%;height:auto;max-height:640px}
-.area-map path{stroke:#fff;stroke-width:1;stroke-linejoin:round}
-.area-map a:hover path{stroke:#1a2230;stroke-width:3}
-.area-map .q{fill:#8a94a3}
-.area-map .q0{fill:#dc2626}.area-map .q1{fill:#f59e0b}.area-map .q2{fill:#fde047}.area-map .q3{fill:#84cc16}.area-map .q4{fill:#15803d}
-.legend{display:flex;flex-wrap:wrap;gap:.25rem 1rem;margin:.6rem 0;font-size:.85rem}
-.legend svg{display:inline-block;width:.9rem;height:.9rem;margin-right:.35rem;vertical-align:-.1rem}
-td small{display:block;color:#5a6577}
-@media (prefers-color-scheme:dark) and (max-width:600px){.scroll tr>:first-child{background:#0f1318}}
-@media (prefers-color-scheme:dark){.area-map path{stroke:#0f1318}.area-map a:hover path{stroke:#fff}td small{color:#9aa4b2}}`;
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -121,6 +104,8 @@ export function scoreFifths(features) {
   return [1, 2, 3, 4].map((i) => v[Math.floor((v.length * i) / 5)]);
 }
 const fifthOf = (v, cuts) => cuts.filter((c) => v >= c).length;
+/** An area's colour class on the map and in the list. */
+export const scoreClass = (v, cuts) => `q${isNum(v) ? ` q${fifthOf(v, cuts)}` : ''}`;
 
 /** { rank, of } of `id` by a property, 1 = highest; equal values share a rank. */
 export function rankOf(aggregates, id, property) {
@@ -171,97 +156,104 @@ export function mapPaths(features, width = 900) {
   };
 }
 
+/** The region drawn as plain SVG, and the key to its colours. */
 function areaMap(region, lang, h, cuts) {
   const T = OVERVIEW_TEXT[lang];
+  const e = h.escapeHtml;
   const { width, height, paths } = mapPaths(region.features);
   const shapes = region.features.map((f, i) => {
     if (!paths[i]) return '';
     const q = f.properties.quality_index;
     // The tooltip as an attribute: an SVG <title> would trip assertHeadIntegrity's one-title rule.
     const title = `${h.areaName(f, lang)} (${f.properties.pno}): ${isNum(q) ? h.fmtDec(q, lang, 1) : T.noScore}`;
-    return `<a href="${h.escapeHtml(h.areaHref(f, lang))}" xlink:title="${h.escapeHtml(title)}" tabindex="-1"><path class="q${isNum(q) ? ` q${fifthOf(q, cuts)}` : ''}" d="${paths[i]}"/></a>`;
+    return `<a href="${e(h.areaHref(f, lang))}" data-pno="${e(f.properties.pno)}" xlink:title="${e(title)}" tabindex="-1"><path class="${scoreClass(q, cuts)}" d="${paths[i]}"/></a>`;
   }).join('\n');
   const c = cuts.map((v) => h.fmtDec(v, lang, 1));
   const items = [`< ${c[0]}`, `${c[0]}–${c[1]}`, `${c[1]}–${c[2]}`, `${c[2]}–${c[3]}`, `≥ ${c[3]}`].map((l, i) => [`q q${i}`, l]);
   if (region.features.some((f) => !isNum(f.properties.quality_index))) items.push(['q', T.noScore]);
-  const legend = items.map(([cls, l]) => `<span><svg viewBox="0 0 9 9" aria-hidden="true"><path class="${cls}" d="M0 0h9v9H0z"/></svg>${h.escapeHtml(l)}</span>`).join('');
-  // Hidden from assistive technology and the tab order: the table of areas below has every link.
-  return `      <h2>${h.escapeHtml(T.mapHeading)}</h2>
-      <figure class="area-map">
-<svg viewBox="-2 -2 ${width + 4} ${height + 4}" aria-hidden="true">
+  // Hidden from assistive technology and the tab order: the list of areas has every link.
+  return {
+    map: `<svg class="area-map" viewBox="-2 -2 ${width + 4} ${height + 4}" aria-hidden="true">
 ${shapes}
-</svg>
-      <div class="legend">${legend}</div>
-      <figcaption class="muted">${h.escapeHtml(T.mapNote)}</figcaption>
-      </figure>`;
+</svg>`,
+    legend: `<h2>${e(T.mapHeading)}</h2>
+<div class="legend">${items.map(([cls, l]) => `<span><svg viewBox="0 0 9 9" aria-hidden="true"><path class="${cls}" d="M0 0h9v9H0z"/></svg>${e(l)}</span>`).join('')}</div>
+<p class="note">${e(T.mapNote)}</p>`,
+  };
 }
 
-const table = (head, rows) => `      <div class="scroll"><table>
-        <thead><tr>${head}</tr></thead>
-        <tbody>
-${rows.join('\n')}
-        </tbody>
-      </table></div>`;
-const num = (html) => `<td class="num">${html}</td>`;
-
+/** The region's bar and Finland's under each figure, and the region's rank beside its name. */
 function keyFigures(region, lang, h, { aggregates, national, registry }) {
   const T = OVERVIEW_TEXT[lang];
   const e = h.escapeHtml;
-  const shown = OVERVIEW_METRICS.filter((m) => isNum(aggregates[region.id]?.[m.property]));
-  const rows = shown.map((m) => {
+  const own = aggregates[region.id] ?? {};
+  const shown = OVERVIEW_METRICS.filter((m) => isNum(own[m.property]));
+  const figure = (m) => {
     const { rank, of } = rankOf(aggregates, region.id, m.property);
-    const fi = national[m.property];
-    return `        <tr><td>${e(m.label[lang])}</td>${num(e(m.fmt(aggregates[region.id][m.property], lang, h)))}${num(isNum(fi) ? e(m.fmt(fi, lang, h)) : '—')}${num(`${rank} / ${of}`)}</tr>`;
-  });
+    const v = own[m.property], fi = national[m.property];
+    const max = Math.max(v, isNum(fi) ? fi : 0);
+    const row = (name, x, cls) => (isNum(x)
+      ? `<div class="row${cls}"><span>${e(name)}</span>${m.signed || !(max > 0) ? '' : `<span class="bar"><i style="width:${((100 * x) / max).toFixed(1)}%"></i></span>`}<span>${e(m.fmt(x, lang, h))}</span></div>`
+      : '');
+    return `<div class="fig"><p>${e(m.label[lang])} <span>${e(T.rank)} ${rank} / ${of}</span></p>${row(h.regionName(region.id, lang), v, ' own')}${row(T.finland, fi, '')}</div>`;
+  };
   const sources = [...new Set(shown.map((m) => registry[m.property]).filter(Boolean).map((r) => `${r.source} ${r.vintage}`))];
-  return `      <h2>${e(T.keyHeading)}</h2>
-${table(`<th scope="col">${e(T.colFigure)}</th><th scope="col" class="num">${e(h.regionName(region.id, lang))}</th><th scope="col" class="num">${e(T.colFinland)}</th><th scope="col" class="num">${e(T.colRank)}</th>`, rows)}
-      <p class="note">${e(T.rankNote(Object.keys(aggregates).length))} ${e(T.sources)}: ${e(sources.join('; '))}.</p>`;
+  return `<h2>${e(T.keyHeading)}</h2>
+<div class="figs">
+${shown.map(figure).join('\n')}
+</div>
+<p class="note">${e(T.rankNote(Object.keys(aggregates).length))} ${e(T.sources)}: ${e(sources.join('; '))}.</p>`;
 }
 
 function areaSpread(region, lang, h, { minPopulation, value }) {
   const T = OVERVIEW_TEXT[lang];
   const e = h.escapeHtml;
   const pool = region.features.filter((f) => isNum(f.properties.he_vakiy) && f.properties.he_vakiy >= minPopulation);
-  const link = (f) => `<a href="${e(h.areaHref(f, lang))}">${e(h.areaName(f, lang))}</a>`;
+  const link = (f) => `<a href="${e(h.areaHref(f, lang))}" data-area="${e(f.properties.pno)}">${e(h.areaName(f, lang))}</a>`;
   const rows = OVERVIEW_METRICS.filter((m) => m.spread).flatMap((m) => {
     const s = spreadOf(pool, m.property);
     if (!s) return [];
-    const end = (f) => num(`${e(m.fmt(f.properties[m.property], lang, h))}<small>${link(f)}</small>`);
-    return [`        <tr><td>${e(m.label[lang])}</td>${end(s.low)}${num(e(m.fmt(s.median, lang, h)))}${end(s.high)}${num(s.n)}</tr>`];
+    const lo = s.low.properties[m.property], hi = s.high.properties[m.property];
+    const end = (name, v, f) => `<div><small>${e(name)}</small><b>${e(m.fmt(v, lang, h))}</b>${f ? link(f) : ''}</div>`;
+    return [`<div class="fig"><p>${e(m.label[lang])} <span>${e(T.measured(s.n))}</span></p>
+<div class="range"><i style="left:${((100 * (s.median - lo)) / (hi - lo)).toFixed(1)}%"></i></div>
+<div class="ends">${end(T.colLowest, lo, s.low)}${end(T.colMedian, s.median)}${end(T.colHighest, hi, s.high)}</div></div>`];
   });
   if (!rows.length) return '';
   const cheap = value ? `
-      <p>${e(T.value)}: ${value.features.map((f) => `${link(f)} (${e(perM2(f.properties.property_price_sqm, lang, h))})`).join(', ')}. <a href="${e(value.href(lang))}">${e(T.valueLink)} →</a></p>` : '';
-  return `      <h2>${e(T.spreadHeading)}</h2>
-${table(`<th scope="col">${e(T.colFigure)}</th>${[T.colLowest, T.colMedian, T.colHighest, T.colMeasured].map((c) => `<th scope="col" class="num">${e(c)}</th>`).join('')}`, rows)}
-      <p class="note">${e(T.spreadNote(h.fmtNum(minPopulation, lang)))}</p>${cheap}`;
+<p>${e(T.value)}: ${value.features.map((f) => `${link(f)} (${e(perM2(f.properties.property_price_sqm, lang, h))})`).join(', ')}. <a href="${e(value.href(lang))}">${e(T.valueLink)} →</a></p>` : '';
+  return `<h2>${e(T.spreadHeading)}</h2>
+<div class="figs">
+${rows.join('\n')}
+</div>
+<p class="note">${e(T.spreadNote(h.fmtNum(minPopulation, lang)))}</p>${cheap}`;
 }
 
 /** Every municipality of the region with a page of its own; nothing for a region of one. */
-export function municipalityTable(munis, lang, h) {
+export function municipalityList(munis, lang, h) {
   if (!munis?.length) return '';
   const T = OVERVIEW_TEXT[lang];
   const e = h.escapeHtml;
   const by = Object.fromEntries(OVERVIEW_METRICS.map((m) => [m.property, m]));
-  const cols = ['quality_index', 'hr_mtu', 'property_price_sqm', 'unemployment_rate'];
+  const figures = [['quality_index', T.colQuality], ['hr_mtu', h.text[lang].colIncome], ['property_price_sqm', T.colPrice], ['unemployment_rate', by.unemployment_rate.label[lang]]];
   const rows = [...munis].sort((a, b) => b.totalPop - a.totalPop).map((m) => {
     const avg = computeMetroAverages(m.features);
     // computeMetroAverages answers 0 where no area has the figure.
-    const cell = (p) => num(m.features.some((f) => isNum(f.properties[p])) && isNum(avg[p]) ? e(by[p].fmt(avg[p], lang, h)) : '—');
-    return `        <tr><td><a href="${e(h.muniHref(m, lang))}">${e(h.muniName(m.name, lang))}</a></td>${num(h.fmtNum(m.totalPop, lang))}${cols.map(cell).join('')}</tr>`;
+    const value = (p) => (m.features.some((f) => isNum(f.properties[p])) && isNum(avg[p]) ? e(by[p].fmt(avg[p], lang, h)) : '—');
+    return `<li><p><a href="${e(h.muniHref(m, lang))}">${e(h.muniName(m.name, lang))}</a><span>${e(h.text[lang].colPopulation)} ${h.fmtNum(m.totalPop, lang)}</span></p>
+<dl>${figures.map(([p, label]) => `<div><dt>${e(label)}</dt><dd>${value(p)}</dd></div>`).join('')}</dl></li>`;
   });
-  const head = [h.text[lang].colPopulation, T.colQuality, h.text[lang].colIncome, T.colPrice, by.unemployment_rate.label[lang]];
-  return `      <h2>${e(T.muniHeading)}</h2>
-${table(`<th scope="col">${e(T.colMuni)}</th>${head.map((c) => `<th scope="col" class="num">${e(c)}</th>`).join('')}`, rows)}`;
+  return `<h2>${e(T.muniHeading)}</h2>
+<ul class="munis">
+${rows.join('\n')}
+</ul>`;
 }
 
-/** The overview: map, key figures, spread, municipalities. */
+/** The overview's parts: the drawn map and its key, the cards, the municipalities. */
 export function buildRegionOverview(region, lang, h, ctx) {
-  return [
-    region.features.length > 1 && areaMap(region, lang, h, ctx.cuts),
-    keyFigures(region, lang, h, ctx),
-    areaSpread(region, lang, h, ctx),
-    municipalityTable(ctx.municipalities, lang, h),
-  ].filter(Boolean).join('\n');
+  return {
+    ...areaMap(region, lang, h, ctx.cuts),
+    overview: [keyFigures(region, lang, h, ctx), areaSpread(region, lang, h, ctx)].filter(Boolean),
+    municipalities: municipalityList(ctx.municipalities, lang, h),
+  };
 }
