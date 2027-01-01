@@ -203,14 +203,14 @@ The 0–100 score maps to five directional bands (colors unchanged):
 
 | Range | Label |
 |-------|-------|
-| 0–20 | Avoid |
-| 20–40 | Bad |
-| 40–60 | Okay |
-| 60–80 | Good |
-| 80–100 | Excellent |
+| 0–20 | Well below average |
+| 20–40 | Below average |
+| 40–60 | Average |
+| 60–80 | Above average |
+| 80–100 | Well above average |
 
-Compared across all countries (kindofplace.com) the same five bands read "Well below average",
-"Below average", "Average", "Above average" and "Well above average".
+They say where an area stands in the comparison (Finland, all countries, one region), never
+whether it is good: until 2027-01-01 they ran "Avoid" to "Excellent".
 
 ## Normalization
 
@@ -299,7 +299,7 @@ Signing the hazards too means the index can be pointed at things it would not
 recommend — a positive weight on crime or radon ranks the *worst* areas highest.
 That is a deliberate consequence of letting users define their own lens rather than
 having the tool refuse. It is worth remembering when reading a customised score:
-the category labels still run *Vältä* → *Erinomainen*, but under a custom weighting
+the category labels are the same, but under a custom weighting
 they describe fit to that weighting, not a general verdict. Profile pages reached
 in-app after a weight change are badged *mukautettu* for exactly this reason; the
 published, prerendered scores always use the documented defaults.

@@ -3,24 +3,24 @@
  *
  * The index is an ABSOLUTE 0–100 weighted average, and it stays that way — this
  * module changes nothing about the number. What it fixes is the judgement attached
- * to it. The five category labels ("Vältä" … "Erinomainen") and the map's colour
+ * to it. The five category labels and the map's colour
  * ramp used fixed breakpoints (20/40/60/80 and 0/14/28/43/57/71/86/100), so which
  * band an area landed in depended entirely on how the user happened to weight the
  * factors:
  *
  *   - shipped default weights → the composite spans 23…74, so 86 % of all 3,018
- *     postal codes are labelled "OK", and NOTHING is "Erinomainen" or "Vältä";
+ *     postal codes are in the middle band, and NOTHING is in the outer two;
  *   - weight water proximity alone → 92.4 % of areas share the same raw value, the
- *     composite pins at 100, and 94 % are labelled "Erinomainen" at once.
+ *     composite pins at 100, and 94 % are in the top band at once.
  *
  * Both are the same defect: a fixed band over a distribution whose shape the user
  * controls. Averaging many uncorrelated normalized factors pulls the composite to
  * the middle, and weighting one bunched factor pushes it to an end.
  *
  * So the bands are derived from the active cohort's own distribution instead. A
- * band always holds roughly its share of areas, which makes "Erinomainen" mean
+ * band always holds roughly its share of areas, which makes the top band mean
  * "top fifth of what you are looking at" rather than "above 80 on a scale nothing
- * reaches". Whatever the weighting, areas cannot all be excellent together.
+ * reaches". Whatever the weighting, areas cannot all be above average together.
  *
  * `rescaleLayerToData` already stretched the ramp LINEARLY to min/max, which gives
  * contrast when the composite is merely narrow but does nothing when it is bunched

@@ -69,7 +69,7 @@ describe('the middle of each comparison is 50', () => {
     }
   }, 30_000);
 
-  it('words the verdicts by position across countries, and only there', () => {
+  it('words the verdicts by position, and cuts them alike whichever areas are loaded', () => {
     const w = getPersonaWeights('family');
     const bands = () => getQualityCategories().map((c) => [c.label.en, c.min, c.max]);
     const all = features(areasOf('se'));
@@ -82,10 +82,15 @@ describe('the middle of each comparison is 50', () => {
     expect(bands()).toEqual(whole);
     computeQualityIndices(all, undefined, getCountryRanges());
     expect(bands()[0][0]).toBe('Well below average');
-    for (const own of [getCountryRanges(true), null]) {
-      computeQualityIndices(all, w, own);
-      expect(bands()[0][0]).toBe('Avoid');
-    }
+    // The same within one country, and the middle of it reads "Average".
+    computeQualityIndices(features(areasOf('fi')), w, getCountryRanges(true));
+    const finland = bands();
+    expect(getQualityCategory(50)!.label.en).toBe('Average');
+    computeQualityIndices(features(areasOf('fi').slice(0, 60)), w, getCountryRanges(true));
+    expect(bands()).toEqual(finland);
+    // Within a region the loaded areas are the comparison.
+    computeQualityIndices(features(areasOf('fi').slice(0, 60)), w, null);
+    expect(bands()).not.toEqual(finland);
   });
 
   it('scores an area alike whether it is loaded alone or with the rest', () => {

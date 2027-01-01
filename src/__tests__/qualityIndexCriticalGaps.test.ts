@@ -231,19 +231,19 @@ describe('getQualityCategory — edge cases', () => {
   });
 
   it('returns correct category for exact boundary values', () => {
-    expect(getQualityCategory(0)!.label.en).toBe('Avoid');
-    expect(getQualityCategory(20)!.label.en).toBe('Avoid');
-    expect(getQualityCategory(21)!.label.en).toBe('Bad');
-    expect(getQualityCategory(100)!.label.en).toBe('Excellent');
+    expect(getQualityCategory(0)!.label.en).toBe('Well below average');
+    expect(getQualityCategory(20)!.label.en).toBe('Well below average');
+    expect(getQualityCategory(21)!.label.en).toBe('Below average');
+    expect(getQualityCategory(100)!.label.en).toBe('Well above average');
   });
 
   it('handles non-integer values correctly', () => {
     // Categories use continuous boundaries — no gaps between them
     // 20.5 is > 20 (Bad min) and <= 40 (Bad max), so it falls in Bad
-    expect(getQualityCategory(20.5)!.label.en).toBe('Bad');
+    expect(getQualityCategory(20.5)!.label.en).toBe('Below average');
     // 80.9 is > 80 (Excellent min) and <= 100, so it falls in Excellent
-    expect(getQualityCategory(80.9)!.label.en).toBe('Excellent');
+    expect(getQualityCategory(80.9)!.label.en).toBe('Well above average');
     // Values within integer ranges still work
-    expect(getQualityCategory(50)!.label.en).toBe('Okay');
+    expect(getQualityCategory(50)!.label.en).toBe('Average');
   });
 });

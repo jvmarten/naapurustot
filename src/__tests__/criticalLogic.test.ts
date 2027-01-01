@@ -132,16 +132,16 @@ describe('Quality Index — weighted computation integrity', () => {
 
 describe('Quality Category classification', () => {
   it('maps boundary values correctly', () => {
-    expect(getQualityCategory(0)?.label.en).toBe('Avoid');
-    expect(getQualityCategory(20)?.label.en).toBe('Avoid');
-    expect(getQualityCategory(21)?.label.en).toBe('Bad');
-    expect(getQualityCategory(40)?.label.en).toBe('Bad');
-    expect(getQualityCategory(41)?.label.en).toBe('Okay');
-    expect(getQualityCategory(60)?.label.en).toBe('Okay');
-    expect(getQualityCategory(61)?.label.en).toBe('Good');
-    expect(getQualityCategory(80)?.label.en).toBe('Good');
-    expect(getQualityCategory(81)?.label.en).toBe('Excellent');
-    expect(getQualityCategory(100)?.label.en).toBe('Excellent');
+    expect(getQualityCategory(0)?.label.en).toBe('Well below average');
+    expect(getQualityCategory(20)?.label.en).toBe('Well below average');
+    expect(getQualityCategory(21)?.label.en).toBe('Below average');
+    expect(getQualityCategory(40)?.label.en).toBe('Below average');
+    expect(getQualityCategory(41)?.label.en).toBe('Average');
+    expect(getQualityCategory(60)?.label.en).toBe('Average');
+    expect(getQualityCategory(61)?.label.en).toBe('Above average');
+    expect(getQualityCategory(80)?.label.en).toBe('Above average');
+    expect(getQualityCategory(81)?.label.en).toBe('Well above average');
+    expect(getQualityCategory(100)?.label.en).toBe('Well above average');
   });
 
   it('returns null for null input', () => {

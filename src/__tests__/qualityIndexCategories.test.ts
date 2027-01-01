@@ -25,43 +25,43 @@ describe('getQualityCategory', () => {
   it('maps 0 to Avoid', () => {
     const cat = getQualityCategory(0);
     expect(cat).not.toBeNull();
-    expect(cat!.label.en).toBe('Avoid');
+    expect(cat!.label.en).toBe('Well below average');
   });
 
   it('maps 20 to Avoid (boundary)', () => {
-    expect(getQualityCategory(20)!.label.en).toBe('Avoid');
+    expect(getQualityCategory(20)!.label.en).toBe('Well below average');
   });
 
   it('maps 21 to Bad (boundary crossing)', () => {
-    expect(getQualityCategory(21)!.label.en).toBe('Bad');
+    expect(getQualityCategory(21)!.label.en).toBe('Below average');
   });
 
   it('maps 40 to Bad', () => {
-    expect(getQualityCategory(40)!.label.en).toBe('Bad');
+    expect(getQualityCategory(40)!.label.en).toBe('Below average');
   });
 
   it('maps 41 to Okay', () => {
-    expect(getQualityCategory(41)!.label.en).toBe('Okay');
+    expect(getQualityCategory(41)!.label.en).toBe('Average');
   });
 
   it('maps 60 to Okay', () => {
-    expect(getQualityCategory(60)!.label.en).toBe('Okay');
+    expect(getQualityCategory(60)!.label.en).toBe('Average');
   });
 
   it('maps 61 to Good', () => {
-    expect(getQualityCategory(61)!.label.en).toBe('Good');
+    expect(getQualityCategory(61)!.label.en).toBe('Above average');
   });
 
   it('maps 80 to Good', () => {
-    expect(getQualityCategory(80)!.label.en).toBe('Good');
+    expect(getQualityCategory(80)!.label.en).toBe('Above average');
   });
 
   it('maps 81 to Excellent', () => {
-    expect(getQualityCategory(81)!.label.en).toBe('Excellent');
+    expect(getQualityCategory(81)!.label.en).toBe('Well above average');
   });
 
   it('maps 100 to Excellent', () => {
-    expect(getQualityCategory(100)!.label.en).toBe('Excellent');
+    expect(getQualityCategory(100)!.label.en).toBe('Well above average');
   });
 
   it('returns null for values outside 0-100 range', () => {

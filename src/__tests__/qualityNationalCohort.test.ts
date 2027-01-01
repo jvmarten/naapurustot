@@ -27,7 +27,7 @@ describe('national quality cohort', () => {
     const cuts = getQualityBands()!.thresholds;
     expect(Math.abs(cuts[0] - 20)).toBeLessThanOrEqual(1);
     expect(Math.abs(cuts[3] - 80)).toBeLessThanOrEqual(1);
-    expect(getQualityCategory(52)!.label.fi).toBe('OK');
+    expect(getQualityCategory(52)!.label.fi).toBe('Keskitasoa');
     expect(region[0].properties.quality_display).toBe(50);
   });
 
@@ -63,7 +63,7 @@ describe('quality map ramp stays absolute', () => {
     const agg = (await import('../data/region_aggregates.json')).default as unknown as { qualityCohort: [number, number][] };
     setQualityScaleCohort(agg.qualityCohort);
     // The verdicts are national quintiles...
-    expect(getQualityCategory(52)!.label.fi).toBe('Hyvä');
+    expect(getQualityCategory(52)!.label.fi).toBe('Yli keskitason');
     // ...but the colour is the score's own: a few points of composite must not be spread
     // across the whole red-to-green ramp.
     const layer = getLayerById('quality_index');

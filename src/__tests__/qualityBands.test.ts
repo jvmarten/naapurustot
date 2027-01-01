@@ -31,7 +31,7 @@ describe('qualityBands — cohort quantiles', () => {
   it('falls back to the fixed breakpoints before any cohort is registered', () => {
     expect(getQualityBands()).toBeNull();
     expect(getQualityCategories()).toEqual(QUALITY_CATEGORIES);
-    expect(getQualityCategory(85)?.label.en).toBe('Excellent');
+    expect(getQualityCategory(85)?.label.en).toBe('Well above average');
   });
 
   it('falls back for a cohort too small to quantile meaningfully', () => {
