@@ -954,16 +954,16 @@ const QualityBadge: React.FC<{
       </div>
       <div className="flex items-center gap-3 mb-3">
         <div
-          className="w-10 h-10 rounded-lg flex items-center justify-center font-bold text-sm"
+          className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center font-bold text-sm"
           style={{ backgroundColor: bandColor, color: readableTextColor(bandColor) }}
         >
           {qi}
         </div>
         <div className="leading-tight">
-          <span className="text-surface-900 dark:text-white font-semibold text-lg">
+          <span className="text-surface-900 dark:text-white font-semibold text-lg mr-2">
             {cat?.label[lang] ?? '—'}
           </span>
-          <span className="ml-2 text-surface-600 dark:text-surface-400 text-sm">
+          <span className="inline-block whitespace-nowrap text-surface-600 dark:text-surface-400 text-sm">
             ({cat?.min}–{cat?.max})
           </span>
           <div className="text-[11px] text-surface-600 dark:text-surface-400">

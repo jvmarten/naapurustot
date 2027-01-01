@@ -7,7 +7,7 @@ import { AREA_FILES, allAreas, areasOf } from './allAreas';
 import ladders from '../data/national_percentiles.json';
 import reference from '../../scripts/score_reference.json';
 import { COUNTRY_IDS, type CountryId } from '../utils/countries';
-import { centreScore, computeQualityIndices, getPersonaWeights, type QualityWeights } from '../utils/qualityIndex';
+import { centreScore, computeQualityIndices, getPersonaWeights, getQualityCategories, getQualityCategory, type QualityWeights } from '../utils/qualityIndex';
 import { getCountryRanges, loadNationalPercentiles, loadScoreReference } from '../utils/nationalRanges';
 
 const samples = import.meta.glob<unknown>('../../public/data/score_reference/*.json', { eager: true, import: 'default' });
@@ -68,6 +68,25 @@ describe('the middle of each comparison is 50', () => {
       expect(Math.abs(median(fi, each) - 50), `${persona} fi`).toBeLessThan(1.5);
     }
   }, 30_000);
+
+  it('words the verdicts by position across countries, and only there', () => {
+    const w = getPersonaWeights('family');
+    const bands = () => getQualityCategories().map((c) => [c.label.en, c.min, c.max]);
+    const all = features(areasOf('se'));
+    computeQualityIndices(all, w, getCountryRanges());
+    const whole = bands();
+    expect(whole.map((b) => b[0])).toEqual(['Well below average', 'Below average', 'Average', 'Above average', 'Well above average']);
+    expect(getQualityCategory(50)!.label.en).toBe('Average');
+    // Which areas are loaded does not move the verdicts.
+    computeQualityIndices(features(areasOf('fi').slice(0, 60)), w, getCountryRanges());
+    expect(bands()).toEqual(whole);
+    computeQualityIndices(all, undefined, getCountryRanges());
+    expect(bands()[0][0]).toBe('Well below average');
+    for (const own of [getCountryRanges(true), null]) {
+      computeQualityIndices(all, w, own);
+      expect(bands()[0][0]).toBe('Avoid');
+    }
+  });
 
   it('scores an area alike whether it is loaded alone or with the rest', () => {
     const rows = areasOf('se');

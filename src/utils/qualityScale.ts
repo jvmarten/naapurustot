@@ -227,6 +227,7 @@ export function setQualityScaleCohort(histogram: QualityCohortHistogram, pooled 
   setNationalQualityCohort(histogram, pooled);
   const pinned = pooled ? pooledCohort : nationalCohort;
   if (!pinned) return;
+  pooledActive = pooled;
   cohort = pinned;
   deriveScaleFn();
   refreshBands();
@@ -248,22 +249,41 @@ export function setQualityScaleCohort(histogram: QualityCohortHistogram, pooled 
 let nationalCohort: number[] | null = null;
 /** The same for the scale all countries share: their residents, a fifth of whom each verdict holds. */
 let pooledCohort: number[] | null = null;
+/** And under the reader's own weights, from the reference sample (computeQualityIndices). */
+let customPooledCohort: number[] | null = null;
+/** Whether the active cohort is the residents of all countries. */
+let pooledActive = false;
+
+/** True when scores are compared across countries: the verdicts then say where an area
+ *  stands rather than whether it is good (getQualityCategories). */
+export function isPooledScale(): boolean {
+  return pooledActive;
+}
 
 export function setNationalQualityCohort(histogram: QualityCohortHistogram, pooled = false): void {
+  const expanded = expand(histogram);
+  if (!expanded) return;
+  if (pooled) pooledCohort = expanded; else nationalCohort = expanded;
+}
+
+export function setCustomPooledCohort(histogram: QualityCohortHistogram): void {
+  customPooledCohort = expand(histogram);
+}
+
+function expand(histogram: QualityCohortHistogram): number[] | null {
   const expanded: number[] = [];
   for (const pair of histogram) {
     const [value, count] = pair;
     if (!Number.isFinite(value) || !Number.isFinite(count) || count <= 0) continue;
     for (let i = 0; i < count; i++) expanded.push(value);
   }
-  if (expanded.length === 0) return;
-  expanded.sort((a, b) => a - b);
-  if (pooled) pooledCohort = expanded; else nationalCohort = expanded;
+  return expanded.length === 0 ? null : expanded.sort((a, b) => a - b);
 }
 
 /** Test hook: forget the pinned national cohort. */
 export function clearNationalQualityCohort(): void {
-  nationalCohort = pooledCohort = null;
+  nationalCohort = pooledCohort = customPooledCohort = null;
+  pooledActive = false;
 }
 
 /**
@@ -276,9 +296,10 @@ export function clearNationalQualityCohort(): void {
  * of this cohort, not a cohort of their own (see `scaleFn`).
  */
 export function applyQualityScale(features: HasQuality[], opts?: { national?: boolean; pooled?: boolean }): void {
-  const pinned = opts?.pooled ? pooledCohort : nationalCohort;
-  if (opts?.national && pinned) {
-    // National default-weight scores: the cohort is the whole country's, whatever
+  pooledActive = !!opts?.pooled;
+  const pinned = opts?.national ? (pooledActive ? pooledCohort : nationalCohort) : pooledActive ? customPooledCohort : null;
+  if (pinned) {
+    // The cohort is the whole country's (or all countries' residents), whatever
     // subset happens to be loaded (see `nationalCohort`).
     cohort = pinned;
     deriveScaleFn();
