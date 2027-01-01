@@ -11,6 +11,8 @@
  *   scripts/nl/region_outlines.geojson  the Netherlands' 40 COROP regions (scripts/nl/build_nl_geojson.py)
  *   scripts/ie/region_outlines.geojson  Ireland's 26 counties (scripts/ie/build_ie_geojson.py)
  *   scripts/uk/region_outlines.geojson  the United Kingdom's 98 counties, council areas and districts (scripts/uk/build_uk_geojson.py)
+ *   scripts/es/region_outlines.geojson  Spain's 50 provinces, Ceuta and Melilla (scripts/es/build_es_geojson.py)
+ *   scripts/fr/region_outlines.geojson  metropolitan France's 96 departments (scripts/fr/build_fr_geojson.py)
  *
  * Every output feature carries `region`, the regions.ts id. Offline and deterministic,
  * so it runs inside build:data and the idempotency gate covers it.
@@ -52,8 +54,10 @@ const no = read('no', 'region_outlines.geojson');
 const nl = read('nl', 'region_outlines.geojson');
 const ie = read('ie', 'region_outlines.geojson');
 const uk = read('uk', 'region_outlines.geojson');
+const es = read('es', 'region_outlines.geojson');
+const fr = read('fr', 'region_outlines.geojson');
 
-const regions = { type: 'FeatureCollection', features: [...fi, ...se, ...no, ...nl, ...ie, ...uk] };
+const regions = { type: 'FeatureCollection', features: [...fi, ...se, ...no, ...nl, ...ie, ...uk, ...es, ...fr] };
 // 3e4 over the countries' extent is a ~70 m grid — finer than the outlines' own
 // simplification and invisible at the zooms they draw at.
 const topo = topology({ regions }, 3e4);
@@ -65,4 +69,4 @@ topo.objects.countries = {
   })),
 };
 writeFileSync(outPath, JSON.stringify(topo));
-console.log(`region_outlines.topojson: ${fi.length} Finnish + ${se.length} Swedish + ${no.length} Norwegian + ${nl.length} Dutch + ${ie.length} Irish + ${uk.length} British regions, ${readFileSync(outPath).length} bytes`);
+console.log(`region_outlines.topojson: ${fi.length} Finnish + ${se.length} Swedish + ${no.length} Norwegian + ${nl.length} Dutch + ${ie.length} Irish + ${uk.length} British + ${es.length} Spanish + ${fr.length} French regions, ${readFileSync(outPath).length} bytes`);

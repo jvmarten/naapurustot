@@ -194,3 +194,26 @@ describe('British hubs', () => {
     expect(page.rights).toMatch(/NISRA/);
   });
 });
+
+describe.each([['es', 52, 10054, 'es_madrid', /INE/], ['fr', 96, 9488, 'fr_rhone', /INSEE/]] as const)('hubs of %s', (country, regions, areas, sample, credit) => {
+  const all: Region[] = loadCountryRegions(ROOT, country);
+
+  it('cover every region and every area once', () => {
+    expect(all).toHaveLength(regions);
+    expect(all.reduce((s, r) => s + r.count, 0)).toBe(areas);
+  });
+
+  it('give a municipality a page only when it has several areas', () => {
+    const munis = loadCountryMunicipalities(all, slugify) as { slug: string; count: number }[];
+    expect(munis.length).toBeGreaterThan(200);
+    expect(munis.every((m) => m.count >= 2)).toBe(true);
+    expect(new Set(munis.map((m) => m.slug)).size).toBe(munis.length);
+  });
+
+  it('credit the statistics institute in euros, with nothing of the other countries\'', () => {
+    const page = buildCountryRegionHub(all.find((r) => r.id === sample)!, 'en', h) as { body: string; rights: string };
+    expect(page.body).toMatch(/\d €</);
+    expect(page.body).not.toMatch(/ kr<|£|SCB|SSB|DeSO|CBS|CSO|\[object/);
+    expect(page.rights).toMatch(credit);
+  });
+});

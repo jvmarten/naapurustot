@@ -234,7 +234,7 @@ jobs:
     # Skip on PRs from claude/* branches — auto-merge.yml runs an equivalent step.
     if: github.event_name == 'push' || !startsWith(github.head_ref, 'claude/')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
 

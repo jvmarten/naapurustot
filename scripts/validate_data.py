@@ -1001,6 +1001,19 @@ COUNTRY_DATASETS = {
         "municipal": ["construction_activity", "house_price_change_pct", "violent_crime_rate", "property_crime_rate",
                       "crime_index", "traffic_accident_rate", "voter_turnout_pct", "party_diversity_index"],
     },
+    "es": {
+        # Municipalities, those of 20,000 or more in parts (scripts/es/fetch_es_boundaries.py)
+        "files": {"es_areas.geojson": (10054, r"ES\d{5}(?:\d{5})?")},
+        # Per municipality over 20,000 residents or rest of the province (build_es_geojson.py).
+        "municipal": ["violent_crime_rate", "property_crime_rate", "crime_index"],
+    },
+    "fr": {
+        # Postal codes, grands quartiers and their parts (scripts/fr/fetch_fr_boundaries.py)
+        "files": {"fr_areas.geojson": (9488, r"FR\d[\dAB]\d{3}(?:\d{2}){0,2}")},
+        # Per commune (build_fr_geojson.py).
+        "municipal": ["rental_price_sqm", "violent_crime_rate", "property_crime_rate", "crime_index",
+                      "voter_turnout_pct", "party_diversity_index"],
+    },
 }
 
 

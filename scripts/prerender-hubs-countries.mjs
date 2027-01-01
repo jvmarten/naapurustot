@@ -603,6 +603,226 @@ const MUNI_TEXT_UK = {
 };
 
 /** One entry per country other than Finland. `income` is the area table's last column, in `unit` (kronor unless said). */
+const TEXT_ES = {
+  fi: {
+    title: (r) => `${r} (Espanja) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (r, n) => `${r}, Espanja: ${n} alueen tilastot — väkiluku, tulot, vuokrat, asuminen ja palvelut. Lähde: INE.`,
+    lead: (r, n, pop) => `${r} on espanjalainen maakunta. naapurustot.fi kattaa sen ${n} aluetta, joissa asuu noin ${pop} ihmistä.`,
+    summary: (n, pop) => `${n} aluetta · noin ${pop} asukasta`,
+    country: 'Espanja',
+    statsHeading: 'Maakunnan tunnusluvut',
+    munisHeading: 'Jaetut kunnat',
+    areasHeading: 'Alueet',
+    tableCaption: (r) => `${r} — alueet väkiluvun mukaan`,
+    colArea: 'Alue', colCode: 'Aluekoodi', colPop: 'Väkiluku', colIncome: 'Tulot kulutusyksikköä kohti',
+    mapCta: (r) => `Avaa ${r} kartalla`,
+    sources: 'Lähde: Instituto Nacional de Estadística (INE), CC BY 4.0. Alueet: kunnat, vähintään 20 000 asukkaan kunnat osina. Tulo on keskimääräinen nettotulo kulutusyksikköä kohti. Kaikki luvut eivät ole suoraan verrattavissa Suomen lukuihin.',
+    footer: 'Tiedot: INE, asuntoministeriö (SERPAVI), sisäministeriö, OpenStreetMap ja muut avoimet julkiset lähteet.',
+    back: '← Kaikki alueet',
+    dirHeading: 'Espanja',
+    dirLead: (n, pop) => `${n} Espanjan maakuntaa, yhteensä noin ${pop} asukasta.`,
+    dirCaption: 'Espanjan maakunnat',
+    colRegion: 'Maakunta', colAreas: 'Alueita',
+  },
+  en: {
+    title: (r) => `${r} (Spain) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (r, n) => `${r}, Spain: statistics for ${n} areas — population, income, rents, housing and services. Source: INE.`,
+    lead: (r, n, pop) => `naapurustot.fi covers the ${n} areas in the province of ${r}, Spain, home to about ${pop} people.`,
+    summary: (n, pop) => `${n} areas · about ${pop} residents`,
+    country: 'Spain',
+    statsHeading: 'The province in figures',
+    munisHeading: 'Municipalities in several parts',
+    areasHeading: 'Areas',
+    tableCaption: (r) => `${r} — areas by population`,
+    colArea: 'Area', colCode: 'Area code', colPop: 'Population', colIncome: 'Income per consumption unit',
+    mapCta: (r) => `Open ${r} on the map`,
+    sources: 'Source: Instituto Nacional de Estadística (INE), CC BY 4.0. Areas: municipalities, those of 20,000 residents or more in parts. Income is the mean net income per consumption unit. Not all figures compare directly with Finland\'s.',
+    footer: 'Data: INE, Ministry of Housing (SERPAVI), Ministry of the Interior, OpenStreetMap and other open public sources.',
+    back: '← All areas',
+    dirHeading: 'Spain',
+    dirLead: (n, pop) => `${n} provinces of Spain, about ${pop} residents in all.`,
+    dirCaption: 'The provinces of Spain',
+    colRegion: 'Province', colAreas: 'Areas',
+  },
+  sv: {
+    title: (r) => `${r} (Spanien) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (r, n) => `${r}, Spanien: statistik för ${n} områden — folkmängd, inkomst, hyror, boende och service. Källa: INE.`,
+    lead: (r, n, pop) => `${r} är en spansk provins. naapurustot.fi täcker dess ${n} områden, där omkring ${pop} personer bor.`,
+    summary: (n, pop) => `${n} områden · omkring ${pop} invånare`,
+    country: 'Spanien',
+    statsHeading: 'Provinsen i siffror',
+    munisHeading: 'Kommuner i flera delar',
+    areasHeading: 'Områden',
+    tableCaption: (r) => `${r} — områden efter folkmängd`,
+    colArea: 'Område', colCode: 'Områdeskod', colPop: 'Folkmängd', colIncome: 'Inkomst per konsumtionsenhet',
+    mapCta: (r) => `Öppna ${r} på kartan`,
+    sources: 'Källa: Instituto Nacional de Estadística (INE), CC BY 4.0. Områden: kommuner, de med minst 20 000 invånare i delar. Inkomsten är genomsnittlig nettoinkomst per konsumtionsenhet. Alla siffror är inte direkt jämförbara med Finlands.',
+    footer: 'Data: INE, bostadsministeriet (SERPAVI), inrikesministeriet, OpenStreetMap och andra öppna offentliga källor.',
+    back: '← Alla områden',
+    dirHeading: 'Spanien',
+    dirLead: (n, pop) => `${n} provinser i Spanien, sammanlagt omkring ${pop} invånare.`,
+    dirCaption: 'Spanien: provinser',
+    colRegion: 'Provins', colAreas: 'Områden',
+  },
+};
+
+const STATS_ES = [
+  { prop: 'household_income_eur', label: { fi: 'Tulot kulutusyksikköä kohti (keskiarvo)', en: 'Income per consumption unit (mean)', sv: 'Inkomst per konsumtionsenhet (medelvärde)' }, fmt: 'eur' },
+  { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct' },
+  { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct' },
+  { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct' },
+  { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct' },
+  { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct' },
+  { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct' },
+];
+
+/** What is published per municipality and its areas all share. */
+const MUNI_STATS_ES = [
+  { prop: 'violent_crime_rate', label: 'layer.violent_crime', fmt: 'dec1' },
+  { prop: 'property_crime_rate', label: 'layer.property_crime', fmt: 'dec1' },
+];
+
+const MUNI_TEXT_ES = {
+  fi: {
+    title: (m) => `${m} (Espanja) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (m, n) => `${m}, Espanja: ${n} alueen tilastot — väkiluku, tulot, asuminen ja palvelut. Lähde: INE.`,
+    lead: (m, r, n, pop) => `${m} on kunta Espanjassa, maakunta ${r}. naapurustot.fi kattaa sen ${n} aluetta, joissa asuu noin ${pop} ihmistä.`,
+    statsHeading: 'Kunnan tunnusluvut',
+    statsNote: 'Rikosluvut (sisäministeriö), samat jotka kartta näyttää kunnan jokaiselle alueelle.',
+    regionLabel: 'Maakunta',
+    tableCaption: (m) => `${m} — alueet väkiluvun mukaan`,
+  },
+  en: {
+    title: (m) => `${m} (Spain) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (m, n) => `${m}, Spain: statistics for ${n} areas — population, income, housing and services. Source: INE.`,
+    lead: (m, r, n, pop) => `${m} is a municipality in the province of ${r}, Spain. naapurustot.fi covers its ${n} areas, home to about ${pop} people.`,
+    statsHeading: 'Key figures',
+    statsNote: 'Crime (Ministry of the Interior), the same the map shows for each of the municipality\'s areas.',
+    regionLabel: 'Province',
+    tableCaption: (m) => `${m} — areas by population`,
+  },
+  sv: {
+    title: (m) => `${m} (Spanien) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (m, n) => `${m}, Spanien: statistik för ${n} områden — folkmängd, inkomst, boende och service. Källa: INE.`,
+    lead: (m, r, n, pop) => `${m} är en kommun i provinsen ${r}, Spanien. naapurustot.fi täcker dess ${n} områden, där omkring ${pop} personer bor.`,
+    statsHeading: 'Nyckeltal',
+    statsNote: 'Brott (inrikesministeriet), samma som kartan visar för vart och ett av kommunens områden.',
+    regionLabel: 'Provins',
+    tableCaption: (m) => `${m} — områden efter folkmängd`,
+  },
+};
+
+const TEXT_FR = {
+  fi: {
+    title: (r) => `${r} (Ranska) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (r, n) => `${r}, Ranska: ${n} alueen tilastot — väkiluku, tulot, asuntojen hinnat, asuminen ja palvelut. Lähde: INSEE.`,
+    lead: (r, n, pop) => `${r} on ranskalainen departementti. naapurustot.fi kattaa sen ${n} aluetta, joissa asuu noin ${pop} ihmistä.`,
+    summary: (n, pop) => `${n} aluetta · noin ${pop} asukasta`,
+    country: 'Ranska',
+    statsHeading: 'Departementin tunnusluvut',
+    munisHeading: 'Jaetut kunnat',
+    areasHeading: 'Alueet',
+    tableCaption: (r) => `${r} — alueet väkiluvun mukaan`,
+    colArea: 'Alue', colCode: 'Aluekoodi', colPop: 'Väkiluku', colIncome: 'Tulot kulutusyksikköä kohti',
+    mapCta: (r) => `Avaa ${r} kartalla`,
+    sources: 'Lähde: INSEE, Licence Ouverte 2.0. Alueet: kunnat postinumeroittain ja suurten kuntien kaupunginosat (grands quartiers). Tulo on keskimääräinen nettotulo kulutusyksikköä kohti. Kaikki luvut eivät ole suoraan verrattavissa Suomen lukuihin.',
+    footer: 'Tiedot: INSEE, DVF, sisäministeriö, transport.data.gouv.fr, OpenStreetMap ja muut avoimet julkiset lähteet.',
+    back: '← Kaikki alueet',
+    dirHeading: 'Ranska',
+    dirLead: (n, pop) => `${n} Ranskan departementtia, yhteensä noin ${pop} asukasta.`,
+    dirCaption: 'Ranskan departementit',
+    colRegion: 'Departementti', colAreas: 'Alueita',
+  },
+  en: {
+    title: (r) => `${r} (France) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (r, n) => `${r}, France: statistics for ${n} areas — population, income, home prices, housing and services. Source: INSEE.`,
+    lead: (r, n, pop) => `naapurustot.fi covers the ${n} areas in the department of ${r}, France, home to about ${pop} people.`,
+    summary: (n, pop) => `${n} areas · about ${pop} residents`,
+    country: 'France',
+    statsHeading: 'The department in figures',
+    munisHeading: 'Communes in several parts',
+    areasHeading: 'Areas',
+    tableCaption: (r) => `${r} — areas by population`,
+    colArea: 'Area', colCode: 'Area code', colPop: 'Population', colIncome: 'Income per consumption unit',
+    mapCta: (r) => `Open ${r} on the map`,
+    sources: 'Source: INSEE, Licence Ouverte 2.0. Areas: the communes of each postal code, and the districts (grands quartiers) of large communes. Income is the mean net income per consumption unit. Not all figures compare directly with Finland\'s.',
+    footer: 'Data: INSEE, DVF, Ministry of the Interior, transport.data.gouv.fr, OpenStreetMap and other open public sources.',
+    back: '← All areas',
+    dirHeading: 'France',
+    dirLead: (n, pop) => `${n} departments of France, about ${pop} residents in all.`,
+    dirCaption: 'The departments of France',
+    colRegion: 'Department', colAreas: 'Areas',
+  },
+  sv: {
+    title: (r) => `${r} (Frankrike) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (r, n) => `${r}, Frankrike: statistik för ${n} områden — folkmängd, inkomst, bostadspriser, boende och service. Källa: INSEE.`,
+    lead: (r, n, pop) => `${r} är ett franskt departement. naapurustot.fi täcker dess ${n} områden, där omkring ${pop} personer bor.`,
+    summary: (n, pop) => `${n} områden · omkring ${pop} invånare`,
+    country: 'Frankrike',
+    statsHeading: 'Departementet i siffror',
+    munisHeading: 'Kommuner i flera delar',
+    areasHeading: 'Områden',
+    tableCaption: (r) => `${r} — områden efter folkmängd`,
+    colArea: 'Område', colCode: 'Områdeskod', colPop: 'Folkmängd', colIncome: 'Inkomst per konsumtionsenhet',
+    mapCta: (r) => `Öppna ${r} på kartan`,
+    sources: 'Källa: INSEE, Licence Ouverte 2.0. Områden: kommunerna per postnummer och stora kommuners stadsdelar (grands quartiers). Inkomsten är genomsnittlig nettoinkomst per konsumtionsenhet. Alla siffror är inte direkt jämförbara med Finlands.',
+    footer: 'Data: INSEE, DVF, inrikesministeriet, transport.data.gouv.fr, OpenStreetMap och andra öppna offentliga källor.',
+    back: '← Alla områden',
+    dirHeading: 'Frankrike',
+    dirLead: (n, pop) => `${n} departement i Frankrike, sammanlagt omkring ${pop} invånare.`,
+    dirCaption: 'Frankrike: departement',
+    colRegion: 'Departement', colAreas: 'Områden',
+  },
+};
+
+const STATS_FR = [
+  { prop: 'household_income_eur', label: { fi: 'Tulot kulutusyksikköä kohti (keskiarvo)', en: 'Income per consumption unit (mean)', sv: 'Inkomst per konsumtionsenhet (medelvärde)' }, fmt: 'eur' },
+  { prop: 'property_price_sqm', label: { fi: 'Neliöhinta (mediaani)', en: 'Price per m² (median)', sv: 'Pris per m² (median)' }, fmt: 'eurm2' },
+  { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct' },
+  { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct' },
+  { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct' },
+  { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct' },
+  { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct' },
+  { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct' },
+];
+
+/** What is published per municipality and its areas all share. */
+const MUNI_STATS_FR = [
+  { prop: 'violent_crime_rate', label: 'layer.violent_crime', fmt: 'dec1' },
+  { prop: 'property_crime_rate', label: 'layer.property_crime', fmt: 'dec1' },
+  { prop: 'voter_turnout_pct', label: 'layer.voter_turnout', fmt: 'pct' },
+];
+
+const MUNI_TEXT_FR = {
+  fi: {
+    title: (m) => `${m} (Ranska) — asuinalueet ja tilastot | naapurustot.fi`,
+    desc: (m, n) => `${m}, Ranska: ${n} alueen tilastot — väkiluku, tulot, asuminen ja palvelut. Lähde: INSEE.`,
+    lead: (m, r, n, pop) => `${m} on kunta Ranskassa, departementti ${r}. naapurustot.fi kattaa sen ${n} aluetta, joissa asuu noin ${pop} ihmistä.`,
+    statsHeading: 'Kunnan tunnusluvut',
+    statsNote: 'Kunnan luvut (sisäministeriö), samat jotka kartta näyttää sen jokaiselle alueelle.',
+    regionLabel: 'Departementti',
+    tableCaption: (m) => `${m} — alueet väkiluvun mukaan`,
+  },
+  en: {
+    title: (m) => `${m} (France) — neighbourhoods & statistics | naapurustot.fi`,
+    desc: (m, n) => `${m}, France: statistics for ${n} areas — population, income, housing and services. Source: INSEE.`,
+    lead: (m, r, n, pop) => `${m} is a commune in the department of ${r}, France. naapurustot.fi covers its ${n} areas, home to about ${pop} people.`,
+    statsHeading: 'Key figures',
+    statsNote: 'The commune\'s figures (Ministry of the Interior), the same the map shows for each of its areas.',
+    regionLabel: 'Department',
+    tableCaption: (m) => `${m} — areas by population`,
+  },
+  sv: {
+    title: (m) => `${m} (Frankrike) — bostadsområden och statistik | naapurustot.fi`,
+    desc: (m, n) => `${m}, Frankrike: statistik för ${n} områden — folkmängd, inkomst, boende och service. Källa: INSEE.`,
+    lead: (m, r, n, pop) => `${m} är en kommun i departementet ${r}, Frankrike. naapurustot.fi täcker dess ${n} områden, där omkring ${pop} personer bor.`,
+    statsHeading: 'Nyckeltal',
+    statsNote: 'Kommunens siffror (inrikesministeriet), samma som kartan visar för vart och ett av dess områden.',
+    regionLabel: 'Departement',
+    tableCaption: (m) => `${m} — områden efter folkmängd`,
+  },
+};
+
 const HUBS = {
   se: {
     text: TEXT_SE, muniText: MUNI_TEXT_SE, stats: STATS_SE, muniStats: MUNI_STATS_SE,
@@ -628,6 +848,20 @@ const HUBS = {
     text: TEXT_IE, muniText: MUNI_TEXT_IE, stats: STATS_IE, muniStats: MUNI_STATS_IE,
     income: 'household_income_eur', unit: '€', iso: 'IE', sort: 'en',
     rights: 'Data: Central Statistics Office (CSO), CC BY 4.0, and other public sources',
+  },
+  es: {
+    text: TEXT_ES, muniText: MUNI_TEXT_ES, stats: STATS_ES, muniStats: MUNI_STATS_ES,
+    // Most of its municipalities are one area, whose own page says it all.
+    minMuniAreas: 2,
+    income: 'household_income_eur', unit: '€', iso: 'ES', sort: 'es',
+    rights: 'Data: Instituto Nacional de Estadística (INE), CC BY 4.0, and other public sources',
+  },
+  fr: {
+    text: TEXT_FR, muniText: MUNI_TEXT_FR, stats: STATS_FR, muniStats: MUNI_STATS_FR,
+    // Most of its municipalities are one area, whose own page says it all.
+    minMuniAreas: 2,
+    income: 'household_income_eur', unit: '€', iso: 'FR', sort: 'fr',
+    rights: 'Data: INSEE, Licence Ouverte 2.0, and other public sources',
   },
 };
 const hubOf = (regionId) => HUBS[regionCountry(regionId)];
@@ -689,7 +923,7 @@ export function loadCountryMunicipalities(regions, slugify, takenSlugs = new Set
     const code = String(m.features[0].properties.kunta || '');
     const base = slugify(m.name);
     const slug = (counts.get(base) > 1 || takenSlugs.has(base)) && code ? `${base}-${code}` : base;
-    if (m.region.munis.length < 2) continue;
+    if (m.region.munis.length < 2 || m.features.length < (hubOf(m.region.id).minMuniAreas ?? 1)) continue;
     let totalPop = 0;
     for (const f of m.features) if (Number.isFinite(Number(f.properties.he_vakiy))) totalPop += Number(f.properties.he_vakiy);
     const kommun = {};
@@ -839,11 +1073,11 @@ export function buildCountryRegionHub(region, lang, h) {
   const alternates = Object.fromEntries(['fi', 'en', 'sv'].map((l) => [l, h.cityUrl(region.id, l)]));
   const label = (k) => (typeof k === 'object' ? k[lang] : LOCALES[lang]?.[k] || LOCALES.fi[k] || k);
   const num = (v, d) => Number(v).toLocaleString(LOCALE_TAG[lang], { minimumFractionDigits: d, maximumFractionDigits: d });
-  const fmt = (v, f) => (v == null || !Number.isFinite(Number(v)) ? null : f === 'sek' ? `${fmtNum(v, lang)} kr` : f === 'krm2' ? `${fmtNum(v, lang)} kr/m²` : f === 'eur' ? `${fmtNum(v, lang)} €` : f === 'gbp' ? `£${fmtNum(v, lang)}` : `${num(v, 1)} %`);
+  const fmt = (v, f) => (v == null || !Number.isFinite(Number(v)) ? null : f === 'sek' ? `${fmtNum(v, lang)} kr` : f === 'krm2' ? `${fmtNum(v, lang)} kr/m²` : f === 'eur' ? `${fmtNum(v, lang)} €` : f === 'eurm2' ? `${fmtNum(v, lang)} €/m²` : f === 'gbp' ? `£${fmtNum(v, lang)}` : `${num(v, 1)} %`);
 
   const stats = hub.stats.map((s) => [label(s.label), fmt(region.avg[s.prop], s.fmt)]).filter(([, v]) => v != null)
     .map(([l, v]) => `        <tr><th scope="row">${escapeHtml(l)}</th><td class="num">${escapeHtml(v)}</td></tr>`).join('\n');
-  const munis = region.munis.map(([m, n]) => {
+  const munis = region.munis.filter(([, n]) => n >= (hub.minMuniAreas ?? 1)).map(([m, n]) => {
     const slug = region.muniSlugs?.get(m);
     const text = `${escapeHtml(m)} (${fmtNum(n, lang)})`;
     return slug && h.MUNI_PREFIX ? `<a href="${h.MUNI_PREFIX[lang]}/${escapeHtml(slug)}/">${text}</a>` : text;
@@ -862,8 +1096,8 @@ ${stats ? `      <h2>${escapeHtml(T.statsHeading)}</h2>
 ${stats}
         </tbody>
       </table>` : ''}
-      <h2>${escapeHtml(T.munisHeading)}</h2>
-      <p>${munis}</p>
+${munis ? `      <h2>${escapeHtml(T.munisHeading)}</h2>
+      <p>${munis}</p>` : ''}
 ${h.bestRegionNav?.(region, lang) ?? ''}
       <h2>${escapeHtml(T.areasHeading)}</h2>
       <table>

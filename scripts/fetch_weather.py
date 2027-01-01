@@ -38,7 +38,10 @@ figures, April-October 2021-2025):
     Norwegian station could be read without a key.
   * Ireland, same constants: highs -0.3 to +0.9 C at six stations, rainy days right on average,
     sunshine 0.98-1.19 of the measured at four (docs/IRELAND_EXPANSION.md).
-Check a new country the same way before publishing it; the constants are Europe's north.
+  * France, same constants: highs -0.6 C at 249 stations, rainy days 66 against 63, sunshine 1.02
+    at 27 (docs/FRANCE_EXPANSION.md). Spain: highs +0.1 C and rainy days 38 against 33 at 49
+    stations, sunshine not checked (docs/SPAIN_EXPANSION.md).
+Check a new country the same way before publishing it.
 
 Tried before: MET Norway's grid (NGCD) itself, which stops at 52.4 N and dates its highs and
 its rain differently (the file of day D holds D's high but D-1's rain); ERA5 and ERA5-Land,
@@ -102,13 +105,16 @@ COUNTRIES = {
     "nl": ["nl_wijken.geojson"],
     "ie": ["ie_eds.geojson"],
     "uk": ["uk_areas.geojson"],
+    "es": ["es_areas.geojson"],
+    "fr": ["fr_areas.geojson"],
 }
-fs = s3fs.S3FileSystem(anon=True, config_kwargs={"max_pool_connections": 40})
+# No read-ahead: every read is a few kB at its own place in a 14 GB file.
+fs = s3fs.S3FileSystem(anon=True, default_cache_type="none", config_kwargs={"max_pool_connections": 120})
 
 
 def population_cells(country: str) -> tuple[list, int]:
     """(x, y, residents) of the national population grid and its EPSG code."""
-    sys.path[:0] = [str(HERE / d) for d in ("se", "no", "nl", "ie", "uk")]
+    sys.path[:0] = [str(HERE / d) for d in ("se", "no", "nl", "ie", "uk", "es", "fr")]
     if country == "fi":
         path = HERE / "cache" / "population_grid_1km.json"
         if not path.exists():
@@ -128,6 +134,8 @@ def population_cells(country: str) -> tuple[list, int]:
         return fetch_ie_layers.residents(), 2157
     if country == "uk":  # output areas, about 130 households each
         return json.loads((HERE / "uk" / "cache" / "residents.json").read_text()), 27700
+    if country in ("es", "fr"):  # census sections spread on Eurostat's 1 km grid; INSEE's 200 m squares
+        return json.loads((HERE / country / "cache" / "residents.json").read_text()), 3035
     raise SystemExit(f"{country}: no population grid")
 
 
@@ -226,7 +234,9 @@ def hourly(var: str, cells: np.ndarray, year: int) -> np.ndarray:
     files = pieces(year)
     out = np.full((len(cells), files[-1][3] - files[0][2]), np.nan, "f4")
     readers = {f[0]: OmFileReader.from_fsspec(fs, f"{MODEL}/{var}/{f[0]}.om") for f in files}
-    runs = np.split(np.arange(len(cells)), np.flatnonzero(np.diff(cells) > 60) + 1)
+    # Short runs, because one read fetches its pieces (6 cells by 21 days) one after another.
+    block = cells // 24
+    runs = np.split(np.arange(len(cells)), np.flatnonzero(np.diff(block)) + 1)
     jobs = [(f, i) for f in files for i in runs]
 
     def read(job):
@@ -242,7 +252,7 @@ def hourly(var: str, cells: np.ndarray, year: int) -> np.ndarray:
                 time.sleep(2 ** attempt)
         out[i, a - files[0][2]:b - files[0][2]] = block.reshape(-1, b - a)[cells[i] - lo]
 
-    with ThreadPoolExecutor(40) as pool:
+    with ThreadPoolExecutor(120) as pool:
         list(pool.map(read, jobs))
     return out
 

@@ -397,7 +397,7 @@
   "layer.pensioners_se": "Eläkeläiset 65–74-vuotiaista",
   "layer.planned_homes_se": "Kaavavaranto (asuntoja/1000 as.)",
   "layer.household_income_no": "Kotitalouden tulot (Norja)",
-  "layer.household_income_nl": "Kotitalouden tulot (Alankomaat, Irlanti)",
+  "layer.household_income_nl": "Kotitalouden tulot (€)",
   "layer.house_price_no": "Asuntojen neliöhinta (Norja)",
   "layer.home_value_nl": "Asunnon arvo (Alankomaat, Irlanti)",
   "layer.elderly_67": "Ikääntyneet (67+)",
@@ -486,7 +486,7 @@
   "onboarding.auth.title": "Tallenna suosikkisi",
   "onboarding.back": "Takaisin",
   "onboarding.click_hint": "Vihje: klikkaa seutukuntaa nähdäksesi sen koosteen — tai poraudu sisään postinumerotasolle.",
-  "onboarding.finder.body": "Kerro mikä on sinulle tärkeää — joukkoliikenne, rauhallisuus, palvelut, koulut tai budjetti — niin ehdotamme parhaiten sopivia asuinalueita Suomesta, Ruotsista, Norjasta, Alankomaista, Irlannista ja Britanniasta.",
+  "onboarding.finder.body": "Kerro mikä on sinulle tärkeää — joukkoliikenne, rauhallisuus, palvelut, koulut tai budjetti — niin ehdotamme parhaiten sopivia asuinalueita Suomesta, Ruotsista, Norjasta, Alankomaista, Irlannista, Britanniasta, Espanjasta ja Ranskasta.",
   "onboarding.finder.cta": "Löydä alue",
   "onboarding.finder.title": "Löydä sinulle sopiva alue",
   "onboarding.layers.body": "Avaa Aineistot-paneeli täältä selataksesi yli 70 aineistoa: tulot, asuntohinnat, joukkoliikenne, ilmanlaatu, koulut ja paljon muuta.",
@@ -945,5 +945,11 @@
   "layer.home_value_uk": "Myytyjen asuntojen mediaanihinta (Yhdistynyt kuningaskunta)",
   "city.scope.uk": "Yhdistynyt kuningaskunta",
   "scope.all_uk": "Yhdistyneen kuningaskunnan sisällä",
-  "panel.uk_no_trends": "Alueelta ei ole vertailukelpoista aikasarjaa."
+  "panel.uk_no_trends": "Alueelta ei ole vertailukelpoista aikasarjaa.",
+  "panel.es_no_trends": "Alueelta ei ole vertailukelpoista aikasarjaa.",
+  "panel.fr_no_trends": "Alueelta ei ole vertailukelpoista aikasarjaa.",
+  "city.scope.es": "Espanja",
+  "city.scope.fr": "Ranska",
+  "scope.all_es": "Espanjan sisällä",
+  "scope.all_fr": "Ranskan sisällä"
 }

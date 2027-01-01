@@ -26,7 +26,7 @@ describe('Data-source registry (IN-2)', () => {
     for (const layer of LAYERS) {
       // Another country's own layer is registered under countries.<id> instead.
       expect(
-        DATA_SOURCE_METRICS[layer.property] ?? getMetricSource(layer.property, 'se') ?? getMetricSource(layer.property, 'no') ?? getMetricSource(layer.property, 'nl') ?? getMetricSource(layer.property, 'uk'),
+        DATA_SOURCE_METRICS[layer.property] ?? getMetricSource(layer.property, 'se') ?? getMetricSource(layer.property, 'no') ?? getMetricSource(layer.property, 'nl') ?? getMetricSource(layer.property, 'uk') ?? getMetricSource(layer.property, 'es') ?? getMetricSource(layer.property, 'fr'),
         `Layer "${layer.id}" (property "${layer.property}") has no row in data_sources.json`,
       ).toBeDefined();
     }

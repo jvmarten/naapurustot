@@ -480,7 +480,7 @@ describe('regionAt against the real region_outlines.topojson', () => {
   const objName = Object.keys(topo.objects)[0];
   const real = topoFeature(topo, topo.objects[objName]) as FeatureCollection;
 
-  it('decodes to one areal feature per region (69 Finnish + 71 Swedish + 85 Norwegian + 40 Dutch + 26 Irish + 98 British), each keyed by a distinct known region id', () => {
+  it('decodes to one areal feature per region (69 Finnish + 71 Swedish + 85 Norwegian + 40 Dutch + 26 Irish + 98 British + 52 Spanish + 96 French), each keyed by a distinct known region id', () => {
     expect(real.type).toBe('FeatureCollection');
     expect(real.features).toHaveLength(REGION_IDS.length);
     const known = new Set<string>(REGION_IDS);
@@ -520,6 +520,10 @@ describe('regionAt against the real region_outlines.topojson', () => {
     ['Galway', -9.05, 53.27, 'ie_galway'],
     ['London', -0.13, 51.52, 'uk_greater_london'],
     ['Belfast', -5.93, 54.59, 'uk_belfast'],
+    ['Madrid', -3.7, 40.42, 'es_madrid'],
+    ['Las Palmas', -15.45, 28.1, 'es_las_palmas'],
+    ['Paris', 2.35, 48.86, 'fr_paris'],
+    ['Ajaccio', 8.74, 41.93, 'fr_corse_du_sud'],
   ])('%s [%f, %f] → %s', (_name, lng, lat, expected) => {
     expect(regionAt(real, lng, lat)).toBe(expected);
   });

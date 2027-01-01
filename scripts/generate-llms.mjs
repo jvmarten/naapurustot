@@ -189,7 +189,9 @@ const sourcesSentence = `Primary data sources: ${pubNames.join(', ')}. ` +
   'Norwegian areas use Statistics Norway (SSB) statistics for delområder and municipalities (CC BY 4.0) and other Norwegian public sources; ' +
   'Dutch areas use Statistics Netherlands (CBS) statistics for wijken and municipalities (CC BY 4.0) and other Dutch public sources; ' +
   'Irish areas use Central Statistics Office (CSO) statistics for Electoral Divisions (CC BY 4.0) and other Irish public sources; ' +
-  'British areas use the censuses and income estimates of the Office for National Statistics, National Records of Scotland and NISRA for small areas (Open Government Licence v3.0) and other UK public sources.';
+  'British areas use the censuses and income estimates of the Office for National Statistics, National Records of Scotland and NISRA for small areas (Open Government Licence v3.0) and other UK public sources; ' +
+  'Spanish areas use the National Statistics Institute (INE) statistics for census sections (CC BY 4.0) and other Spanish public sources; ' +
+  'French areas use INSEE statistics for IRIS and 200 m squares (Licence Ouverte 2.0) and other French public sources.';
 let brief = readFileSync(r('public/llms.txt'), 'utf-8');
 brief = brief.replace(/Primary data sources:[^\n]*\n/, sourcesSentence + '\n');
 const BRIEF_PLANNING_HEADING = '## Kaavat ja hankkeet (planning & infrastructure)';

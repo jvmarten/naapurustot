@@ -104,17 +104,23 @@ const MiB = 1024 * 1024;
 // 2026-12-26, the United Kingdom (docs/UK_EXPANSION.md): 9,448 areas, 98 regions and the local
 // authorities × 3 languages, no cards. Measured pages profile 2,390.9 MB / 131,683 files:
 // ~30 s more sync; the droplet had 20 GB free. All budgets set ~10 % over.
+//
+// 2027-01-01, Spain and France (docs/SPAIN_EXPANSION.md, docs/FRANCE_EXPANSION.md): 10,054 and
+// 9,488 areas, 148 regions and the municipalities of two areas or more × 3 languages, no cards.
+// Measured pages profile 3,635.6 MB / 194,531 files. A release on the droplet goes from 2.8 to
+// about 4.0 GB, and five are kept: 14 GB of releases become some 20 GB, and 15 GB was free.
+// All budgets set ~10 % over.
 const PROFILES = {
   pages: {
     hard: true,
-    budget: 2630 * MiB,
-    fileBudget: 145_000,
+    budget: 4000 * MiB,
+    fileBudget: 214_000,
     label: 'Prerendered page mesh (pre-rasterize)',
   },
   deploy: {
     hard: true,
-    budget: 3130 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
-    fileBudget: 145_000, // same file count as `pages` — sync time tracks this more than bytes
+    budget: 4440 * MiB, // pages mesh + the ~450 MB of Finnish card PNGs, with headroom
+    fileBudget: 214_000, // same file count as `pages` — sync time tracks this more than bytes
     label: 'Full published site (post-rasterize)',
   },
 };

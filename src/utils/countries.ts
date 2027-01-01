@@ -12,7 +12,7 @@
  * per-country table leaves out (national ranges, stops, labels, quality-index inputs).
  */
 
-export type CountryId = 'fi' | 'se' | 'no' | 'nl' | 'ie' | 'uk';
+export type CountryId = 'fi' | 'se' | 'no' | 'nl' | 'ie' | 'uk' | 'es' | 'fr';
 
 export interface CountryDef {
   id: CountryId;
@@ -44,6 +44,10 @@ export const COUNTRIES: readonly CountryDef[] = [
   // England's and Wales' MSOA (E02…, W02…), Scotland's Intermediate Zone (S02…) or Northern
   // Ireland's Super Data Zone (N21…).
   { id: 'uk', iso3: 'GBR', area: /^(?:[EWS]02|N21)\d{6}$/, regionPrefix: 'uk_' },
+  // A municipality (ES28079) or a part of a large one, by its first census section (ES2807901001).
+  { id: 'es', iso3: 'ESP', area: /^ES\d{5}(?:\d{5})?$/, regionPrefix: 'es_' },
+  // A postal code (FR14170), an INSEE grand quartier (FR7510101) or part of one (FR290190101).
+  { id: 'fr', iso3: 'FRA', area: /^FR\d[\dAB]\d{3}(?:\d{2}){0,2}$/, regionPrefix: 'fr_' },
 ];
 
 export const COUNTRY_IDS: readonly CountryId[] = COUNTRIES.map((c) => c.id);

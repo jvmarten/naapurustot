@@ -149,3 +149,26 @@ describe('British profile pages', () => {
     expect(html).not.toMatch(/CBS|SCB|SSB|CSO|Netherlands| kr\b| €/);
   });
 });
+
+describe('Spanish and French profile pages', () => {
+  const spanish = { properties: { pno: 'ES2807901001', nimi: 'Palacio', namn: 'Palacio', municipality: 'Madrid', city: 'es_madrid', lat: 40.41, lon: -3.71, he_vakiy: 23000, household_income_eur: 29874, rental_price_sqm: 15.4 } };
+  const french = { properties: { pno: 'FR14170', nimi: 'Saint-Pierre', namn: 'Saint-Pierre', municipality: 'Saint-Pierre', city: 'fr_calvados', lat: 49, lon: 0, he_vakiy: 9000, household_income_eur: 23456, property_price_sqm: 1874 } };
+
+  it('credit INE, place the area in Spain and name the town it is part of', () => {
+    const html: string = generateCountryPage(spanish, 'en', ctx);
+    expect(() => assertHeadIntegrity(html, { context: 'es', expectProfilePayload: true })).not.toThrow();
+    expect(html).toContain('"addressCountry":"ES"');
+    expect(html).toContain('Palacio is part of the municipality of Madrid');
+    expect(html).toContain('29,874 €');
+    expect(html).not.toMatch(/CBS|SCB|SSB|CSO|INSEE| kr\b|£/);
+  });
+
+  it('credit INSEE, and do not repeat a commune that is its own area', () => {
+    const html: string = generateCountryPage(french, 'en', ctx);
+    expect(() => assertHeadIntegrity(html, { context: 'fr', expectProfilePayload: true })).not.toThrow();
+    expect(html).toContain('"addressCountry":"FR"');
+    expect(html).toContain('Saint-Pierre is a statistical area in the department of');
+    expect(html).toContain('1,874 €/m²');
+    expect(html).not.toMatch(/CBS|SCB|SSB|CSO|\(INE\)| kr\b|£/);
+  });
+});

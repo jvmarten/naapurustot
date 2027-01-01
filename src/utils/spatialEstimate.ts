@@ -35,6 +35,7 @@
  * Node-safe (imported by scripts/build_region_data.mjs) — no Vite-only imports.
  */
 import { countryOfId } from './areaId.ts';
+import { HOME_COUNTRY } from './countries.ts';
 
 /** Measured property → decimals its estimate is rounded to (matches the published data). */
 export const ESTIMATED_PROPERTIES: Readonly<Record<string, number>> = {
@@ -180,6 +181,8 @@ export function addNeighbourEstimates(rows: Row[]): Record<string, number> {
   for (const [prop, { decimals, of: derive }] of Object.entries(DERIVED_ESTIMATES)) {
     let n = 0;
     for (const r of rows) {
+      // Abroad the two are not a pair: France's rents are asking rents with charges, per commune.
+      if (countryOfId(r.pno) !== HOME_COUNTRY) continue;
       if (finite(r[prop])) continue;
       if (finite(r.property_price_sqm) && finite(r.rental_price_sqm)) continue; // nothing estimated
       const price = finite(r.property_price_sqm) ? r.property_price_sqm : r[estimateKey('property_price_sqm')];
