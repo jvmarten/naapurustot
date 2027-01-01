@@ -10,6 +10,8 @@ import { NO_REGION_ROWS } from './regionsNo.ts';
 import { NL_REGION_ROWS } from './regionsNl.ts';
 import { IE_REGION_ROWS } from './regionsIe.ts';
 import { UK_REGION_ROWS } from './regionsUk.ts';
+import { ES_REGION_ROWS } from './regionsEs.ts';
+import { FR_REGION_ROWS } from './regionsFr.ts';
 
 /** In the registry's order (countries.ts). */
 export const REGION_TABLES: Record<Exclude<CountryId, 'fi'>, readonly RegionRow[]> = {
@@ -18,6 +20,8 @@ export const REGION_TABLES: Record<Exclude<CountryId, 'fi'>, readonly RegionRow[
   nl: NL_REGION_ROWS,
   ie: IE_REGION_ROWS,
   uk: UK_REGION_ROWS,
+  es: ES_REGION_ROWS,
+  fr: FR_REGION_ROWS,
 };
 
 if (!regionRows.length) regionRows.push(...Object.values(REGION_TABLES).flat());

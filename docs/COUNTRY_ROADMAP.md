@@ -1,6 +1,6 @@
 # Country roadmap
 
-Which countries come after Finland, Sweden, Norway, the Netherlands, Ireland and the United Kingdom, in what order, and what has been checked.
+Which countries come after Finland, Sweden, Norway, the Netherlands, Ireland, the United Kingdom, Spain and France, in what order, and what has been checked.
 Written 2026-12-26. Only the countries under "Source checks" have been checked; the units
 and counts of the others are from general knowledge and need the same check before any work.
 
@@ -21,16 +21,17 @@ available.
 | 4 | United Kingdom | MSOA and equivalents, 9,448 | **Done 2026-12-26** (`docs/UK_EXPANSION.md`) |
 | 5 | Ireland | electoral division | **Done 2026-12-26** (`docs/IRELAND_EXPANSION.md`) |
 | 6 | Belgium | statistical sector, probably grouped | **Skipped: its data sits behind a bot check; see below** |
-| 7 | France | IRIS and communes | Good income and sale prices; very large |
-| 8 | Spain | census section, probably grouped | Income by section |
+| 7 | France | INSEE districts and postal codes, 9,488 | **Done 2027-01-01** (`docs/FRANCE_EXPANSION.md`) |
+| 8 | Spain | municipality, towns in parts, 10,054 | **Done 2027-01-01** (`docs/SPAIN_EXPANSION.md`) |
 | 9 | Switzerland | municipality | Less within cities |
 | 10 | Germany | municipality, city district | Little local income data, scattered city sources |
 | 11 | Austria | municipality | Finest data often paid |
-| 12 | Portugal | parish (freguesia) | Prices mostly in larger places |
+| 12 | Portugal | parish (freguesia), or finer | **Checked: good data, but its servers reset the connection; see below** |
 | 13 | Italy | municipality, census area | Income mainly by municipality |
 | 14 | Luxembourg | municipality | Tiny |
 | 15 | Iceland | small statistical area | Tiny; completes the Nordics |
-| 16–28 | Latvia, Lithuania, Czechia, Slovenia, Poland, Slovakia, Hungary, Croatia, Romania, Bulgaria, Greece, Cyprus, Malta | mostly municipality | Mostly census data |
+| 16 | Lithuania | eldership (~550), 500 m grid | **Checked: reachable, no income below the municipality; see below** |
+| 17–28 | Latvia, Czechia, Slovenia, Poland, Slovakia, Hungary, Croatia, Romania, Bulgaria, Greece, Cyprus, Malta | mostly municipality | Mostly census data |
 | 29–32 | New Zealand, Australia, Canada, United States | census areas | Strong data and audience; the Europe-wide layers need other sources |
 | 33–42 | Japan, South Korea, Taiwan, Singapore, Israel, Chile, Brazil, Mexico, Uruguay, South Africa | varies | Not looked at |
 
@@ -40,7 +41,8 @@ If audience matters more than data, the US, Canada and Australia come next.
 
 - **Map JavaScript: done (2026-12-26).** Region files and region tables of other countries are
   fetched by plain path, so a new region costs none. A new country still costs its registry entry,
-  colour stops and labels: the United Kingdom's brought the bundle to 355,852 of 360,700 bytes.
+  colour stops and labels: Spain and France together took 2,854
+  bytes, and 613 of 360,700 are left. The next country has to make room first.
 - **Area ids must stay disjoint** (`src/utils/countries.ts`). Dutch codes already are
   (`WK168000`). Estonian codes are four digits and many other countries' are plain digits, so
   those need a prefix.
@@ -51,7 +53,9 @@ If audience matters more than data, the US, Canada and Australia come next.
   (`docs/CROSS_COUNTRY_SCORE.md` → 50 is the middle). It leaves existing scores alone.
 - **Page files.** Norway's 1,547 areas added 6,626 files, about 4.3 per area. The
   Netherlands' 3,352 added about 12,000, Ireland's 3,420 about 10,500, the
-  United Kingdom's 9,448 about 30,900 (131,683 in all, budget 145,000).
+  United Kingdom's 9,448 about 30,900, Spain's and France's 19,542 about 62,800 (194,531 in all,
+  budget 214,000). The droplet's disk is the next limit: five releases of about 4 GB each, with
+  15 GB free before these two.
 - **Area properties: done (2026-12-26).** One file per country (`public/data/region_properties/`).
   A one-country view reads that country's and Finland's; only World reads them all. For a large
   country (UK, France, US), consider area pages for larger areas only.
@@ -192,7 +196,20 @@ national tables. Leads from them for the countries already on the map, none of t
 - Netherlands: home energy use, from CBS's wijk and buurt table (`86165NED`, 2025).
 - Finland: cars (`11ic`) and debtors (`137z`), used there per municipality.
 
+### Lithuania and Portugal (checked 2027-01-01)
+
+- **Lithuania:** about 550 elderships and 6,449 squares of 500 m with the Census of 2021, free and
+  reachable (ArcGIS services of the statistics office). Small counts are shown as 9, and no income was
+  found below the municipality, so it does not pass the income rule.
+- **Portugal:** the census map BGRI has 210,170 small areas, the best data of the sites checked. The
+  statistics office's servers reset the connection from the cloud container.
+
+### Spain and France: done
+
+Asked for by the owner on 2027-01-01. Left open there: Spain's road accidents and sale prices (both
+sites were down) and light pollution in both (an expired token).
+
 ### What this means for the order
 
-The Netherlands, Ireland and the United Kingdom are done. Belgium waits for its files, Denmark for
+The Netherlands, Ireland, the United Kingdom, Spain and France are done. Belgium waits for its files, Denmark for
 StatBank to answer; Estonia is coarse.

@@ -1260,13 +1260,15 @@ const ABROAD_SIDE_METRICS = [
   { slug: 'walkability', property: 'walkability_index', higherIsBetter: true, fmt: (v, lang) => fmtNum(Math.round(v), lang) },
 ];
 // Finnish exonyms where Finnish has one in everyday use, for the Finnish-language pages.
-const ABROAD_FI_NAME = { Stockholm: 'Tukholma', "'s-Gravenhage": 'Haag' };
+const ABROAD_FI_NAME = { Stockholm: 'Tukholma', "'s-Gravenhage": 'Haag', Paris: 'Pariisi', Nice: 'Nizza' };
 const ABROAD_FI_GENITIVE = { Tukholma: 'Tukholman', Göteborg: 'Göteborgin', Malmö: 'Malmön', Uppsala: 'Uppsalan',
   Oslo: 'Oslon', Bergen: 'Bergenin', Trondheim: 'Trondheimin', Stavanger: 'Stavangerin',
   Amsterdam: 'Amsterdamin', Rotterdam: 'Rotterdamin', Haag: 'Haagin', Utrecht: 'Utrechtin', Eindhoven: 'Eindhovenin', Groningen: 'Groningenin',
   'Dublin City': 'Dublinin', 'Cork City': 'Corkin', 'Galway City': 'Galwayn',
   Birmingham: 'Birminghamin', Manchester: 'Manchesterin', Liverpool: 'Liverpoolin', Leeds: 'Leedsin', Sheffield: 'Sheffieldin',
-  'Glasgow City': 'Glasgow’n', 'City of Edinburgh': 'Edinburghin', Cardiff: 'Cardiffin', Belfast: 'Belfastin' };
+  'Glasgow City': 'Glasgow’n', 'City of Edinburgh': 'Edinburghin', Cardiff: 'Cardiffin', Belfast: 'Belfastin',
+  Madrid: 'Madridin', Barcelona: 'Barcelonan', Valencia: 'Valencian', Sevilla: 'Sevillan', Zaragoza: 'Zaragozan', Málaga: 'Málagan',
+  Pariisi: 'Pariisin', Marseille: 'Marseillen', Lyon: 'Lyonin', Toulouse: 'Toulousen', Nizza: 'Nizzan', Nantes: 'Nantesin', Bordeaux: 'Bordeaux’n', Lille: 'Lillen', Strasbourg: 'Strasbourgin' };
 
 /** Headings and questions, the same in every country but for its name. */
 const abroadBestText = (country) => ({
@@ -1456,11 +1458,67 @@ const BEST_UK_TEXT = {
   },
 };
 
+const BEST_ES_TEXT = {
+  fi: {
+    scope: (n) => `Vertailussa on ${n} kuntaa ja kaupunginosaa. Luvut ovat tilastokeskus INE:n ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Pisteet lasketaan kaikille maille samalla asteikolla, jossa 50 on kaikkien maiden tyypillisen asukkaan alue, joten ne ovat vertailukelpoisia rajan yli. Eri tavoin tilastoiduissa mittareissa maan taso on Eurostatin. Tulot, koulutus ja työttömyys ovat alueen omia lukuja; rikokset ovat yli 20 000 asukkaan kunnan tai maakunnan muun osan. Liikenneonnettomuuksia ei ole mukana. Vertailussa on ${n} aluetta; lähteet ovat INE, asuntoministeriö, sisäministeriö, Eurostat, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
+    tableCaption: (place) => `${abroadBestText(BEST_NAMES.es).fi.best(place)} laatuindeksillä`,
+    colCode: 'Aluekoodi', colIncome: 'Tulot kulutusyksikköä kohti',
+    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. Lapsiksi lasketaan kotona asuvat alle 25-vuotiaat.`,
+    footer: 'Tiedot: INE, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+  },
+  en: {
+    scope: (n) => `${n} municipalities and parts of towns are compared. The figures are open public data from the statistics institute INE and other sources – the method is explained below.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, water), work and livelihood, and everyday ease (walkability, public transport, services). Every country is scored on one scale, where 50 is the area of the typical resident of all of them, so scores compare across borders. For figures counted differently, the country's level is Eurostat's. Income, education and unemployment are the area's own figures; crime is that of the municipality if over 20,000 residents, else of the rest of its province. Road accidents are not included. ${n} areas are compared; sources are INE, the Ministries of Housing and of the Interior, Eurostat, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
+    tableCaption: (place) => `Best areas in ${place || 'Spain'} by quality index`,
+    colCode: 'Area code', colIncome: 'Income per consumption unit',
+    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. Children are those under 25 living at home.`,
+    footer: 'Data: INE, Copernicus, OpenStreetMap and other open public sources.',
+  },
+  sv: {
+    scope: (n) => `${n} kommuner och stadsdelar jämförs. Siffrorna är öppna offentliga data från statistikinstitutet INE och andra källor – beräkningen förklaras nedan.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Alla länder poängsätts på samma skala, där 50 är området för den typiska invånaren i dem alla, så att poängen går att jämföra över gränserna. För mått som räknas olika är landets nivå Eurostats. Inkomst, utbildning och arbetslöshet är områdets egna siffror; brotten gäller kommunen om den har över 20 000 invånare, annars resten av provinsen. Trafikolyckor ingår inte. ${n} områden jämförs; källorna är INE, bostads- och inrikesministeriet, Eurostat, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
+    tableCaption: (place) => `Bästa områdena i ${place || 'Spanien'} enligt kvalitetsindex`,
+    colCode: 'Områdeskod', colIncome: 'Inkomst per konsumtionsenhet',
+    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. Som barn räknas hemmaboende under 25 år.`,
+    footer: 'Data: INE, Copernicus, OpenStreetMap och andra öppna offentliga källor.',
+  },
+};
+
+const BEST_FR_TEXT = {
+  fi: {
+    scope: (n) => `Vertailussa on ${n} postinumeroaluetta ja kaupunginosaa. Luvut ovat tilastokeskus INSEEn ja muiden avoimien julkisten lähteiden dataa – laskentatapa on kerrottu alempana.`,
+    method: (n) => `Laatuindeksi (0–100) yhdistää neljä asiaa: turvallisuuden, terveellisen ja rauhallisen ympäristön (ilmanlaatu, puusto, vesistöt), työn ja toimeentulon sekä arjen sujuvuuden (käveltävyys, joukkoliikenne, palvelut). Pisteet lasketaan kaikille maille samalla asteikolla, jossa 50 on kaikkien maiden tyypillisen asukkaan alue, joten ne ovat vertailukelpoisia rajan yli. Eri tavoin tilastoiduissa mittareissa maan taso on Eurostatin. Tulot, koulutus, työttömyys ja onnettomuudet ovat alueen omia lukuja, rikokset kunnan. Vertailussa on ${n} aluetta; lähteet ovat INSEE, sisäministeriö, ONISR, transport.data.gouv.fr, Eurostat, Copernicus, Ilmatieteen laitos ja OpenStreetMap.`,
+    tableCaption: (place) => `${abroadBestText(BEST_NAMES.fr).fi.best(place)} laatuindeksillä`,
+    colCode: 'Aluekoodi', colIncome: 'Tulot kulutusyksikköä kohti',
+    aFamilies: (name, code, v) => `Lapsiperheiden osuus kotitalouksista on suurin alueella ${name} (${code}): ${v}. Lapsiksi lasketaan kotona asuvat alle 25-vuotiaat.`,
+    footer: 'Tiedot: INSEE, Copernicus, OpenStreetMap ja muut avoimet julkiset lähteet.',
+  },
+  en: {
+    scope: (n) => `${n} postal codes and city districts are compared. The figures are open public data from the statistics institute INSEE and other sources – the method is explained below.`,
+    method: (n) => `The quality index (0–100) combines four things: safety, a healthy and calm environment (air quality, tree canopy, water), work and livelihood, and everyday ease (walkability, public transport, services). Every country is scored on one scale, where 50 is the area of the typical resident of all of them, so scores compare across borders. For figures counted differently, the country's level is Eurostat's. Income, education, unemployment and road accidents are the area's own figures, crime the commune's. ${n} areas are compared; sources are INSEE, the Ministry of the Interior, ONISR, transport.data.gouv.fr, Eurostat, Copernicus, the Finnish Meteorological Institute and OpenStreetMap.`,
+    tableCaption: (place) => `Best areas in ${place || 'France'} by quality index`,
+    colCode: 'Area code', colIncome: 'Income per consumption unit',
+    aFamilies: (name, code, v) => `The share of households with children is highest in ${name} (${code}): ${v}. Children are those under 25 living at home.`,
+    footer: 'Data: INSEE, Copernicus, OpenStreetMap and other open public sources.',
+  },
+  sv: {
+    scope: (n) => `${n} postnummerområden och stadsdelar jämförs. Siffrorna är öppna offentliga data från statistikinstitutet INSEE och andra källor – beräkningen förklaras nedan.`,
+    method: (n) => `Kvalitetsindexet (0–100) kombinerar fyra saker: säkerhet, en hälsosam och lugn miljö (luftkvalitet, trädtäckning, vatten), arbete och försörjning samt vardagens smidighet (gångvänlighet, kollektivtrafik, service). Alla länder poängsätts på samma skala, där 50 är området för den typiska invånaren i dem alla, så att poängen går att jämföra över gränserna. För mått som räknas olika är landets nivå Eurostats. Inkomst, utbildning, arbetslöshet och trafikolyckor är områdets egna siffror, brotten kommunens. ${n} områden jämförs; källorna är INSEE, inrikesministeriet, ONISR, transport.data.gouv.fr, Eurostat, Copernicus, Meteorologiska institutet och OpenStreetMap.`,
+    tableCaption: (place) => `Bästa områdena i ${place || 'Frankrike'} enligt kvalitetsindex`,
+    colCode: 'Områdeskod', colIncome: 'Inkomst per konsumtionsenhet',
+    aFamilies: (name, code, v) => `Andelen hushåll med barn är störst i ${name} (${code}): ${v}. Som barn räknas hemmaboende under 25 år.`,
+    footer: 'Data: INSEE, Copernicus, OpenStreetMap och andra öppna offentliga källor.',
+  },
+};
+
 const BEST_NAMES = {
   se: { fi: 'Ruotsi', fiGen: 'Ruotsin', en: 'Sweden', sv: 'Sverige' },
   no: { fi: 'Norja', fiGen: 'Norjan', en: 'Norway', sv: 'Norge' },
   nl: { fi: 'Alankomaat', fiGen: 'Alankomaiden', en: 'the Netherlands', sv: 'Nederländerna' },
   ie: { fi: 'Irlanti', fiGen: 'Irlannin', en: 'Ireland', sv: 'Irland' },
+  es: { fi: 'Espanja', fiGen: 'Espanjan', en: 'Spain', sv: 'Spanien' },
+  fr: { fi: 'Ranska', fiGen: 'Ranskan', en: 'France', sv: 'Frankrike' },
   uk: { fi: 'Yhdistynyt kuningaskunta', fiGen: 'Yhdistyneen kuningaskunnan', en: 'the United Kingdom', sv: 'Storbritannien' },
 };
 
@@ -1509,6 +1567,8 @@ const BEST_COUNTRY = {
   nl: abroadBest('nl', { slug: 'nederland', ownText: BEST_NL_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0, and other public sources' }),
   uk: abroadBest('uk', { slug: 'united-kingdom', ownText: BEST_UK_TEXT, incomeProp: 'disposable_income_gbp', unit: '£', rights: 'Data: ONS, NRS, NISRA and other UK public sources, Open Government Licence v3.0' }),
   ie: abroadBest('ie', { slug: 'ireland', ownText: BEST_IE_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Central Statistics Office (CSO), CC BY 4.0, and other public sources' }),
+  es: abroadBest('es', { slug: 'spain', ownText: BEST_ES_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: Instituto Nacional de Estadística (INE), CC BY 4.0, and other public sources' }),
+  fr: abroadBest('fr', { slug: 'france', ownText: BEST_FR_TEXT, incomeProp: 'household_income_eur', unit: '€', rights: 'Data: INSEE, Licence Ouverte 2.0, and other public sources' }),
 };
 
 /**

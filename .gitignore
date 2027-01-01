@@ -60,3 +60,7 @@ scripts/ie/cache/
 
 # United Kingdom: downloads of scripts/uk/
 scripts/uk/cache/
+
+# Spain and France: downloads of scripts/es/ and scripts/fr/
+scripts/es/cache/
+scripts/fr/cache/

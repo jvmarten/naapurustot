@@ -10,7 +10,7 @@
 
 Canonical site: https://naapurustot.fi/
 Languages: Finnish (fi, default), English (en), Swedish (sv)
-Last reviewed: 2026
+Last reviewed: 2027
 
 ---
 
@@ -196,13 +196,13 @@ data is available. This catalogue is generated from the live layer registry.
 - **Disposable Income**
 - **Economic standard (Sweden)**
 - **Household income (Norway)**
-- **Household income (Netherlands, Ireland)**
+- **Household income (€)**
 - **Disposable income per resident (UK)**
 - **Low-income Share**
 - **Low economic standard (Sweden)**
 - **Job Self-sufficiency** — Jobs located in the area per 100 employed residents (tp_tyopy / pt_tyoll). Above 100 = a net job importer / employment hub; below 100 = a residential area residents commute out of.
 - **Unemployment Rate**
-- **Employment Rate** — Employed residents per 100 residents aged 20–64 — the same definition in Finland and Sweden; ages 20–66 in Norway, 15–74 in the Netherlands 15 and over in Ireland and 16 and over in the United Kingdom.
+- **Employment Rate** — Employed residents per 100 residents aged 20–64 — the same definition in Finland and Sweden; ages 20–66 in Norway, 15–74 in the Netherlands, 15–64 in France, 15 and over in Ireland and 16 and over in Spain and the United Kingdom.
 - **Higher Education**
 - **Property Prices**
 - **Average detached-house price**

@@ -38,13 +38,13 @@ country's units (`scripts/lib/shared-ranges.mjs`, written to `national_ranges.js
 The converted ranges feed the index only. Never write a balanced figure to a measured key or show
 it as an area's income or crime rate.
 
-| Factor (weight) | Eurostat table | FI | SE | NO | NL | IE | UK* |
-|---|---|---|---|---|---|---|---|
-| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 | 25,449 | 22,138 |
-| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 | 4.2 | 5.0 |
-| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 | 58.7 | 41.5 |
-| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 | 31.7 | 21.1 |
-| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 | 0.25 | 0.78 |
+| Factor (weight) | Eurostat table | FI | SE | NO | NL | IE | UK* | ES | FR |
+|---|---|---|---|---|---|---|---|---|---|
+| Income (10) | `ilc_di03`, median equivalised, PPS, 2025 | 24,091 | 24,826 | 33,801 | 29,714 | 25,449 | 22,138 | 22,408 | 23,792 |
+| Employment (12) | `une_rt_a`, unemployed 20–64, 2025, % | 9.0 | 7.6 | 3.4 | 3.3 | 4.2 | 5.0 | 10.3 | 7.2 |
+| Education (4) | `edat_lfse_03`, tertiary, 25–64, 2025, % | 42.7 | 50.8 | 50.2 | 46.1 | 58.7 | 41.5 | 42.4 | 44.8 |
+| Traffic safety (8) | `tran_sf_roadus`, killed per million, mean 2022–24 | 33.3 | 21.3 | 19.0 | 34.3 | 31.7 | 21.1 | 37.3 | 46.7 |
+| Safety (15) | `hlth_cd_asdr2`, deaths by assault per 100,000, mean 2021–23 | 1.08 | 1.08 | 0.58 | 0.67 | 0.25 | 0.78 | 0.61 | 0.81 |
 
 \* Eurostat has no UK figures after 2018–2019. The UK's level is Finland's current one times how the
 two compared then: income 0.919 (2018), unemployment 0.557 (2019, `une_rt_a_h`), education 0.972
@@ -81,8 +81,9 @@ weighting such as "student" put Finland's median at 30. So every comparison's mi
 
 ## Result
 
-Resident-weighted averages, default weights: Finland 41.9, Sweden 45.9, the United Kingdom 50.8,
-Ireland 55.4, the Netherlands 56.3, Norway 59.2. Within its own country each averages 50–53.
+Resident-weighted averages, default weights: Finland 41.9, Spain 43.2, Sweden 45.9, France 47.1, the
+United Kingdom 50.8, Ireland 55.4, the Netherlands 56.3, Norway 59.2. Within its own country each
+averages 49–53.
 
 ## Known weaknesses
 
@@ -93,6 +94,7 @@ Ireland 55.4, the Netherlands 56.3, Norway 59.2. Within its own country each ave
   Ireland's figure is about a third of the homicides its police record, so Ireland scores some
   1.7 points too high.
 - **The UK's level is years old** (see the table's note).
+- **Spain's safety lacks road accidents,** and its work figures are from the census of January 2021.
 - **Norway tops out on income.** Its incomes lie so far above Finland's that 72 % of Norwegians
   live in areas with full income points. A wider range would change Finnish scores. The
   own-country comparison still tells those areas apart.

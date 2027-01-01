@@ -1554,5 +1554,597 @@
   "uk_gwent": {
     "present": 65,
     "total": 65
+  },
+  "es_alava": {
+    "present": 49,
+    "total": 49
+  },
+  "es_albacete": {
+    "present": 48,
+    "total": 49
+  },
+  "es_alicante": {
+    "present": 49,
+    "total": 49
+  },
+  "es_almeria": {
+    "present": 49,
+    "total": 49
+  },
+  "es_avila": {
+    "present": 48,
+    "total": 49
+  },
+  "es_badajoz": {
+    "present": 48,
+    "total": 49
+  },
+  "es_islas_baleares": {
+    "present": 49,
+    "total": 49
+  },
+  "es_barcelona": {
+    "present": 49,
+    "total": 49
+  },
+  "es_burgos": {
+    "present": 48,
+    "total": 49
+  },
+  "es_caceres": {
+    "present": 48,
+    "total": 49
+  },
+  "es_cadiz": {
+    "present": 49,
+    "total": 49
+  },
+  "es_castellon": {
+    "present": 48,
+    "total": 49
+  },
+  "es_ciudad_real": {
+    "present": 48,
+    "total": 49
+  },
+  "es_cordoba": {
+    "present": 49,
+    "total": 49
+  },
+  "es_a_coruna": {
+    "present": 49,
+    "total": 49
+  },
+  "es_cuenca": {
+    "present": 48,
+    "total": 49
+  },
+  "es_girona": {
+    "present": 49,
+    "total": 49
+  },
+  "es_granada": {
+    "present": 49,
+    "total": 49
+  },
+  "es_guadalajara": {
+    "present": 37,
+    "total": 49
+  },
+  "es_gipuzkoa": {
+    "present": 49,
+    "total": 49
+  },
+  "es_huelva": {
+    "present": 49,
+    "total": 49
+  },
+  "es_huesca": {
+    "present": 48,
+    "total": 49
+  },
+  "es_jaen": {
+    "present": 49,
+    "total": 49
+  },
+  "es_leon": {
+    "present": 48,
+    "total": 49
+  },
+  "es_lleida": {
+    "present": 48,
+    "total": 49
+  },
+  "es_la_rioja": {
+    "present": 48,
+    "total": 49
+  },
+  "es_lugo": {
+    "present": 49,
+    "total": 49
+  },
+  "es_madrid": {
+    "present": 49,
+    "total": 49
+  },
+  "es_malaga": {
+    "present": 49,
+    "total": 49
+  },
+  "es_murcia": {
+    "present": 49,
+    "total": 49
+  },
+  "es_navarra": {
+    "present": 48,
+    "total": 49
+  },
+  "es_ourense": {
+    "present": 49,
+    "total": 49
+  },
+  "es_asturias": {
+    "present": 49,
+    "total": 49
+  },
+  "es_palencia": {
+    "present": 48,
+    "total": 49
+  },
+  "es_las_palmas": {
+    "present": 47,
+    "total": 49
+  },
+  "es_pontevedra": {
+    "present": 49,
+    "total": 49
+  },
+  "es_salamanca": {
+    "present": 48,
+    "total": 49
+  },
+  "es_santa_cruz_de_tenerife": {
+    "present": 47,
+    "total": 49
+  },
+  "es_cantabria": {
+    "present": 49,
+    "total": 49
+  },
+  "es_segovia": {
+    "present": 48,
+    "total": 49
+  },
+  "es_sevilla": {
+    "present": 49,
+    "total": 49
+  },
+  "es_soria": {
+    "present": 37,
+    "total": 49
+  },
+  "es_tarragona": {
+    "present": 49,
+    "total": 49
+  },
+  "es_teruel": {
+    "present": 48,
+    "total": 49
+  },
+  "es_toledo": {
+    "present": 49,
+    "total": 49
+  },
+  "es_valencia": {
+    "present": 49,
+    "total": 49
+  },
+  "es_valladolid": {
+    "present": 48,
+    "total": 49
+  },
+  "es_bizkaia": {
+    "present": 49,
+    "total": 49
+  },
+  "es_zamora": {
+    "present": 48,
+    "total": 49
+  },
+  "es_zaragoza": {
+    "present": 48,
+    "total": 49
+  },
+  "es_ceuta": {
+    "present": 49,
+    "total": 49
+  },
+  "es_melilla": {
+    "present": 49,
+    "total": 49
+  },
+  "fr_ain": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_aisne": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_allier": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_alpes_de_haute_provence": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_hautes_alpes": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_alpes_maritimes": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_ardeche": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_ardennes": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_ariege": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_aube": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_aude": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_aveyron": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_bouches_du_rhone": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_calvados": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_cantal": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_charente": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_charente_maritime": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_cher": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_correze": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_corse_du_sud": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_haute_corse": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_cote_d_or": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_cotes_d_armor": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_creuse": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_dordogne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_doubs": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_drome": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_eure": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_eure_et_loir": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_finistere": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_gard": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_haute_garonne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_gers": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_gironde": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_herault": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_ille_et_vilaine": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_indre": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_indre_et_loire": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_isere": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_jura": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_landes": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_loir_et_cher": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_loire": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_haute_loire": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_loire_atlantique": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_loiret": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_lot": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_lot_et_garonne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_lozere": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_maine_et_loire": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_manche": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_marne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_haute_marne": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_mayenne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_meurthe_et_moselle": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_meuse": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_morbihan": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_moselle": {
+    "present": 56,
+    "total": 58
+  },
+  "fr_nievre": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_nord": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_oise": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_orne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_pas_de_calais": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_puy_de_dome": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_pyrenees_atlantiques": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_hautes_pyrenees": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_pyrenees_orientales": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_bas_rhin": {
+    "present": 56,
+    "total": 58
+  },
+  "fr_haut_rhin": {
+    "present": 56,
+    "total": 58
+  },
+  "fr_rhone": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_haute_saone": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_saone_et_loire": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_sarthe": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_savoie": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_haute_savoie": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_paris": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_seine_maritime": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_seine_et_marne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_yvelines": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_deux_sevres": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_somme": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_tarn": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_tarn_et_garonne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_var": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_vaucluse": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_vendee": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_vienne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_haute_vienne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_vosges": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_yonne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_territoire_de_belfort": {
+    "present": 57,
+    "total": 58
+  },
+  "fr_essonne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_hauts_de_seine": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_seine_saint_denis": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_val_de_marne": {
+    "present": 58,
+    "total": 58
+  },
+  "fr_val_d_oise": {
+    "present": 58,
+    "total": 58
   }
 }

@@ -25,6 +25,8 @@ export const RADAR_METRICS_BY_COUNTRY: Partial<Record<CountryId, Partial<Record<
   nl: { 'radar.income': ['household_income_eur'], 'radar.housing': ['home_value_eur'] },
   ie: { 'radar.income': ['household_income_eur'], 'radar.housing': ['home_value_eur'] },
   uk: { 'radar.income': ['disposable_income_gbp'], 'radar.housing': ['home_value_gbp'] },
+  es: { 'radar.income': ['household_income_eur'] },
+  fr: { 'radar.income': ['household_income_eur'] },
 };
 
 /** The metrics the fit scorer normalizes against. */

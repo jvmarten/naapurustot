@@ -2,10 +2,11 @@
  * Profile pages for the areas of the countries other than Finland, in all three languages
  * (FI/EN/SV), at the same /alue/, /en/area/ and /sv/omrade/ routes: Sweden's 3,363
  * RegSO areas and the 4,462 DeSO areas inside those made of several, Norway's 1,547
- * delområder, the Netherlands' 3,352 wijken, Ireland's 3,420 Electoral Divisions and the UK's 9,448 small areas. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
+ * delområder, the Netherlands' 3,352 wijken, Ireland's 3,420 Electoral Divisions, the UK's 9,448 small areas, Spain's
+ * 10,054 municipalities and parts of towns and France's 9,488 postal codes and districts. Called from prerender.mjs. A RegSO's page links the DeSOs inside it: the hubs
  * list the larger areas only, so these links are the way to the smaller ones' pages.
  *
- * Deliberately leaner than the Finnish page, because the page count matters (76,776 pages):
+ * Deliberately leaner than the Finnish page, because the page count matters (135,402 pages):
  *   - Content: the country's metrics in five sections, region and municipality, with its
  *     own statistics office named and the sources page linked. No quality index,
  *     percentiles, FAQ or "similar areas".
@@ -389,6 +390,153 @@ const TEXT_UK = {
   },
 };
 
+/** Spain (municipalities, and parts of those with 20,000 residents or more). */
+const INCOME_MEAN = { fi: 'Tulot kulutusyksikköä kohti (keskiarvo)', en: 'Income per consumption unit (mean)', sv: 'Inkomst per konsumtionsenhet (medelvärde)' };
+const SECTIONS_ES = [
+  { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
+    { prop: 'household_income_eur', label: INCOME_MEAN, fmt: 'eur', schema: 'Mean net income per consumption unit (EUR/year, 2024)' },
+    { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct', schema: 'In work, 16 and over (%, census)' },
+    { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct', schema: 'Unemployment, labour force 16 and over (%, census)' },
+    { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct', schema: 'Tertiary education, 16 and over (%)' },
+  ] },
+  { title: { fi: 'Väestö', en: 'Population', sv: 'Befolkning' }, metrics: [
+    { prop: 'he_vakiy', label: { fi: 'Väkiluku', en: 'Population', sv: 'Folkmängd' }, fmt: 'int', schema: 'Population' },
+    { prop: 'population_density', label: 'layer.population_density', fmt: 'density', schema: 'Population density (per km²)' },
+    { prop: 'he_kika', label: 'layer.avg_age', fmt: 'dec1', schema: 'Mean age' },
+    { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct', schema: 'Born outside Spain (%)' },
+    { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct', schema: 'Aged 65+ (%)' },
+    { prop: 'gender_ratio', label: 'layer.gender_ratio', fmt: 'dec2', schema: 'Women per man' },
+  ] },
+  { title: { fi: 'Asuminen', en: 'Housing', sv: 'Boende' }, metrics: [
+    { prop: 'rental_price_sqm', label: { fi: 'Vuokra, €/m²/kk', en: 'Rent, €/m² a month', sv: 'Hyra, €/m² i månaden' }, fmt: 'dec2', schema: 'Median rent of leases in force (EUR per m² a month, 2024)' },
+    { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct', schema: 'Owner-occupying households (%)' },
+    { prop: 'rental_rate', label: 'layer.rental', fmt: 'pct', schema: 'Renting households (%)' },
+    { prop: 'avg_household_size', label: 'layer.avg_household_size', fmt: 'dec2', schema: 'Average household size' },
+    { prop: 'single_person_hh_pct', label: 'layer.single_person_hh', fmt: 'pct', schema: 'One-person households (%)' },
+  ] },
+  { title: { fi: 'Turvallisuus', en: 'Safety', sv: 'Trygghet' }, metrics: [
+    { prop: 'crime_index', label: 'panel.crime_rate', fmt: 'dec1', schema: 'Recorded crimes per 1,000 residents a year (municipality over 20,000, or rest of the province)' },
+  ] },
+  { title: { fi: 'Palvelut', en: 'Services', sv: 'Service' }, metrics: [
+    { prop: 'transit_stop_density', label: 'layer.transit_access', fmt: 'poi', schema: 'Public transport stops per km² (OpenStreetMap)' },
+    { prop: 'school_density', label: 'layer.school_density', fmt: 'poi', schema: 'Schools per km² (OpenStreetMap)' },
+    { prop: 'healthcare_density', label: 'layer.healthcare_access', fmt: 'poi', schema: 'Healthcare facilities per km² (OpenStreetMap)' },
+    { prop: 'grocery_density', label: 'layer.grocery_access', fmt: 'poi', schema: 'Grocery stores per km² (OpenStreetMap)' },
+    { prop: 'restaurant_density', label: 'layer.restaurant_density', fmt: 'poi', schema: 'Restaurants and cafés per km² (OpenStreetMap)' },
+    { prop: 'walkability_index', label: 'layer.walkability', fmt: 'int', schema: 'Walkability (0–100)' },
+  ] },
+  { title: { fi: 'Ympäristö', en: 'Environment', sv: 'Miljö' }, metrics: [
+    { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index (FMI SILAM; higher is worse)' },
+    { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'm', schema: 'Residents\' mean distance to water (m)' },
+    { prop: 'weather_score', label: 'layer.weather_score', fmt: 'int', schema: 'Weather score, April to October (0-100)' },
+  ] },
+];
+
+const SAME = (n, m, a, b) => (n === m ? a : b);
+const TEXT_ES = {
+  fi: {
+    country: 'Espanja',
+    titleCat: 'asuinalue ja tilastot',
+    intro: (n, m, r) => `${SAME(n, m, `${n} on kunta`, `${n} on osa kuntaa ${m}`)}, maakunta ${r}, Espanjassa. Tiedot: Espanjan tilastokeskus INE.`,
+    desc: (n, m) => `${SAME(n, m, n, `${n}, ${m}`)}, Espanja: väkiluku, tulot, vuokrat, turvallisuus, koulutus ja asuminen. Lähde: INE.`,
+    sources: 'Lähde: Instituto Nacional de Estadística (INE), CC BY 4.0: väestörekisteri 2026, tuloatlas 2024 ja väestölaskenta 2021. Vuokrat: asuntoministeriö (SERPAVI). Rikokset: sisäministeriö, yli 20 000 asukkaan kunnan tai maakunnan muun osan luku. Palvelut: © OpenStreetMap-tekijät (ODbL).',
+    mapLink: 'Avaa kartalla',
+    sourcesLink: 'Tietolähteet',
+  },
+  en: {
+    country: 'Spain',
+    titleCat: 'neighbourhood & statistics',
+    intro: (n, m, r) => `${SAME(n, m, `${n} is a municipality`, `${n} is part of the municipality of ${m}`)} in the province of ${r}, Spain. Data: National Statistics Institute (INE).`,
+    desc: (n, m) => `${SAME(n, m, n, `${n}, ${m}`)}, Spain: population, income, rents, safety, education and housing. Source: INE.`,
+    sources: 'Source: Instituto Nacional de Estadística (INE), CC BY 4.0: population register 2026, income atlas 2024 and Census 2021. Rents: Ministry of Housing (SERPAVI). Crime: Ministry of the Interior, for the municipality if over 20,000 residents, else the rest of its province. Services: © OpenStreetMap contributors (ODbL).',
+    mapLink: 'Open on the map',
+    sourcesLink: 'Data sources',
+  },
+  sv: {
+    country: 'Spanien',
+    titleCat: 'bostadsområde och statistik',
+    intro: (n, m, r) => `${SAME(n, m, `${n} är en kommun`, `${n} är en del av kommunen ${m}`)} i provinsen ${r}, Spanien. Data: Spaniens statistikinstitut INE.`,
+    desc: (n, m) => `${SAME(n, m, n, `${n}, ${m}`)}, Spanien: folkmängd, inkomst, hyror, trygghet, utbildning och boende. Källa: INE.`,
+    sources: 'Källa: Instituto Nacional de Estadística (INE), CC BY 4.0: befolkningsregistret 2026, inkomstatlasen 2024 och folkräkningen 2021. Hyror: bostadsministeriet (SERPAVI). Brott: inrikesministeriet, för kommunen om den har över 20 000 invånare, annars resten av provinsen. Service: © OpenStreetMaps bidragsgivare (ODbL).',
+    mapLink: 'Öppna på kartan',
+    sourcesLink: 'Datakällor',
+  },
+};
+
+/** France (postal codes, and districts of large communes). */
+const SECTIONS_FR = [
+  { title: { fi: 'Talous', en: 'Economy', sv: 'Ekonomi' }, metrics: [
+    { prop: 'household_income_eur', label: INCOME_MEAN, fmt: 'eur', schema: 'Mean standard of living per consumption unit (EUR/year, 2021)' },
+    { prop: 'employment_rate', label: 'layer.employment_rate', fmt: 'pct', schema: 'In work, 15–64 (%, census)' },
+    { prop: 'unemployment_rate', label: 'layer.unemployment', fmt: 'pct', schema: 'Unemployment, labour force 15–64 (%, census)' },
+    { prop: 'higher_education_rate', label: 'layer.education', fmt: 'pct', schema: 'Tertiary education, 15 and over (%)' },
+  ] },
+  { title: { fi: 'Väestö', en: 'Population', sv: 'Befolkning' }, metrics: [
+    { prop: 'he_vakiy', label: { fi: 'Väkiluku', en: 'Population', sv: 'Folkmängd' }, fmt: 'int', schema: 'Population' },
+    { prop: 'population_density', label: 'layer.population_density', fmt: 'density', schema: 'Population density (per km²)' },
+    { prop: 'foreign_background_pct', label: 'layer.foreign_background', fmt: 'pct', schema: 'Immigrants (%)' },
+    { prop: 'elderly_ratio_pct', label: 'layer.elderly_ratio', fmt: 'pct', schema: 'Aged 65+ (%)' },
+    { prop: 'gender_ratio', label: 'layer.gender_ratio', fmt: 'dec2', schema: 'Women per man' },
+  ] },
+  { title: { fi: 'Asuminen', en: 'Housing', sv: 'Boende' }, metrics: [
+    { prop: 'property_price_sqm', label: { fi: 'Neliöhinta (mediaani)', en: 'Price per m² (median)', sv: 'Pris per m² (median)' }, fmt: 'eurm2', schema: 'Median price of homes sold (EUR per m², 2023–2025)' },
+    { prop: 'rental_price_sqm', label: { fi: 'Pyyntivuokra kuluineen, €/m²/kk', en: 'Advertised rent with charges, €/m² a month', sv: 'Utgångshyra med avgifter, €/m² i månaden' }, fmt: 'dec2', schema: 'Advertised rent of a typical flat, charges included (EUR per m² a month, commune)' },
+    { prop: 'ownership_rate', label: 'layer.ownership', fmt: 'pct', schema: 'Owner-occupied main homes (%)' },
+    { prop: 'rental_rate', label: 'layer.rental', fmt: 'pct', schema: 'Rented main homes (%)' },
+    { prop: 'detached_house_share', label: 'layer.detached_houses', fmt: 'pct', schema: 'Houses, terraced included (% of main homes)' },
+    { prop: 'avg_construction_year', label: 'layer.building_age', fmt: 'year', schema: 'Mean construction year of main homes' },
+    { prop: 'avg_household_size', label: 'layer.avg_household_size', fmt: 'dec2', schema: 'Average household size' },
+    { prop: 'families_with_children_pct', label: 'layer.families_with_children', fmt: 'pct', schema: 'Households with children under 25 (%)' },
+  ] },
+  { title: { fi: 'Turvallisuus', en: 'Safety', sv: 'Trygghet' }, metrics: [
+    { prop: 'crime_index', label: 'panel.crime_rate', fmt: 'dec1', schema: 'Recorded crimes per 1,000 residents a year (commune)' },
+    { prop: 'traffic_accident_rate', label: 'layer.traffic_accidents', fmt: 'dec1', schema: 'Road accidents with injuries per 1,000 residents a year' },
+  ] },
+  { title: { fi: 'Palvelut', en: 'Services', sv: 'Service' }, metrics: [
+    { prop: 'transit_stop_density', label: 'layer.transit_access', fmt: 'poi', schema: 'Public transport stops per km² (transport.data.gouv.fr)' },
+    { prop: 'school_density', label: 'layer.school_density', fmt: 'poi', schema: 'Schools per km² (Ministry of Education)' },
+    { prop: 'healthcare_density', label: 'layer.healthcare_access', fmt: 'poi', schema: 'Healthcare facilities per km² (OpenStreetMap)' },
+    { prop: 'grocery_density', label: 'layer.grocery_access', fmt: 'poi', schema: 'Grocery stores per km² (OpenStreetMap)' },
+    { prop: 'restaurant_density', label: 'layer.restaurant_density', fmt: 'poi', schema: 'Restaurants and cafés per km² (OpenStreetMap)' },
+    { prop: 'walkability_index', label: 'layer.walkability', fmt: 'int', schema: 'Walkability (0–100)' },
+  ] },
+  { title: { fi: 'Ympäristö', en: 'Environment', sv: 'Miljö' }, metrics: [
+    { prop: 'air_quality_index', label: 'layer.air_quality', fmt: 'dec1', schema: 'Air quality index (FMI SILAM; higher is worse)' },
+    { prop: 'water_proximity_m', label: 'layer.water_proximity', fmt: 'm', schema: 'Residents\' mean distance to water (m)' },
+    { prop: 'weather_score', label: 'layer.weather_score', fmt: 'int', schema: 'Weather score, April to October (0-100)' },
+  ] },
+];
+
+const TEXT_FR = {
+  fi: {
+    country: 'Ranska',
+    titleCat: 'asuinalue ja tilastot',
+    intro: (n, m, r) => `${SAME(n, m, n, `${n}, ${m}`)} on tilastoalue departementissa ${r}, Ranskassa. Tiedot: Ranskan tilastokeskus INSEE.`,
+    desc: (n, m) => `${SAME(n, m, n, `${n}, ${m}`)}, Ranska: väkiluku, tulot, asuntojen hinnat, turvallisuus, koulutus ja asuminen. Lähde: INSEE.`,
+    sources: 'Lähde: INSEE, Licence Ouverte 2.0: väestölaskenta 2023 ja Filosofi 2021. Asuntojen hinnat: kauppatiedot DVF (ei Alsacea eikä Mosellea). Vuokrat (ilmoituksista mallinnetut) ja rikokset ovat kunnan lukuja. Pysäkit: transport.data.gouv.fr. Koulut: opetusministeriö. Muut palvelut: © OpenStreetMap-tekijät (ODbL).',
+    mapLink: 'Avaa kartalla',
+    sourcesLink: 'Tietolähteet',
+  },
+  en: {
+    country: 'France',
+    titleCat: 'neighbourhood & statistics',
+    intro: (n, m, r) => `${SAME(n, m, n, `${n}, ${m},`)} is a statistical area in the department of ${r}, France. Data: INSEE, the national statistics institute.`,
+    desc: (n, m) => `${SAME(n, m, n, `${n}, ${m}`)}, France: population, income, home prices, safety, education and housing. Source: INSEE.`,
+    sources: 'Source: INSEE, Licence Ouverte 2.0: census 2023 and Filosofi 2021. Home prices: the DVF sales register (without Alsace and Moselle). Rents (modelled from adverts) and crime are the commune\'s figures. Stops: transport.data.gouv.fr. Schools: Ministry of Education. Other services: © OpenStreetMap contributors (ODbL).',
+    mapLink: 'Open on the map',
+    sourcesLink: 'Data sources',
+  },
+  sv: {
+    country: 'Frankrike',
+    titleCat: 'bostadsområde och statistik',
+    intro: (n, m, r) => `${SAME(n, m, n, `${n}, ${m},`)} är ett statistikområde i departementet ${r}, Frankrike. Data: Frankrikes statistikinstitut INSEE.`,
+    desc: (n, m) => `${SAME(n, m, n, `${n}, ${m}`)}, Frankrike: folkmängd, inkomst, bostadspriser, trygghet, utbildning och boende. Källa: INSEE.`,
+    sources: 'Källa: INSEE, Licence Ouverte 2.0: folkräkningen 2023 och Filosofi 2021. Bostadspriser: köpregistret DVF (utan Alsace och Moselle). Hyror (modellerade ur annonser) och brott är kommunens siffror. Hållplatser: transport.data.gouv.fr. Skolor: utbildningsministeriet. Övrig service: © OpenStreetMaps bidragsgivare (ODbL).',
+    mapLink: 'Öppna på kartan',
+    sourcesLink: 'Datakällor',
+  },
+};
+
 /** One entry per country other than Finland. */
 const PAGES = {
   se: { sections: SECTIONS_SE, text: TEXT_SE, iso: 'SE', rights: 'Data: Statistics Sweden (SCB), CC0' },
@@ -396,6 +544,8 @@ const PAGES = {
   nl: { sections: SECTIONS_NL, text: TEXT_NL, iso: 'NL', rights: 'Data: Statistics Netherlands (CBS), CC BY 4.0' },
   uk: { sections: SECTIONS_UK, text: TEXT_UK, iso: 'GB', rights: 'Data: ONS, NRS, NISRA, HM Land Registry and other UK public sources, Open Government Licence v3.0' },
   ie: { sections: SECTIONS_IE, text: TEXT_IE, iso: 'IE', rights: 'Data: Central Statistics Office (CSO), CC BY 4.0' },
+  es: { sections: SECTIONS_ES, text: TEXT_ES, iso: 'ES', rights: 'Data: Instituto Nacional de Estadística (INE), CC BY 4.0' },
+  fr: { sections: SECTIONS_FR, text: TEXT_FR, iso: 'FR', rights: 'Data: INSEE, Licence Ouverte 2.0' },
 };
 
 const SOURCES_PATH = { fi: '/tietolahteet/', en: '/en/data-sources/', sv: '/sv/datakallor/' };
@@ -439,6 +589,7 @@ export function generateCountryPage(feature, lang, ctx) {
       case 'gbp': return `£${num(v, 0)}`;
       // A year, not a quantity: no thousands separator.
       case 'year': return String(Math.round(v));
+      case 'eurm2': return `${num(v, 0)} €/m²`;
       case 'nokm2': return `${num(v, 0)} kr/m²`;
       case 'pct': return `${num(v, 1)} %`;
       case 'int': return num(v, 0);

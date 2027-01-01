@@ -181,7 +181,7 @@ export const QUALITY_FACTORS: QualityFactor[] = [
     label: { fi: 'Tulotaso', en: 'Income', sv: 'Inkomst' },
     defaultWeight: 10,
     properties: ['hr_mtu'],
-    byCountry: { se: ['economic_standard_median'], no: ['household_income_nok'], nl: ['household_income_eur'], ie: ['household_income_eur'], uk: ['disposable_income_gbp'] },
+    byCountry: { se: ['economic_standard_median'], no: ['household_income_nok'], nl: ['household_income_eur'], ie: ['household_income_eur'], uk: ['disposable_income_gbp'], es: ['household_income_eur'], fr: ['household_income_eur'] },
     invert: false,
     primary: true,
   },

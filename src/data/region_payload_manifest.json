@@ -1,9 +1,9 @@
 {
   "total": {
-    "regions": 389,
-    "topojson_bytes": 48037115,
-    "gzip_bytes": 15559679,
-    "feature_count": 24148
+    "regions": 537,
+    "topojson_bytes": 76928240,
+    "gzip_bytes": 25236704,
+    "feature_count": 43690
   },
   "regions": {
     "aanekoski": {
@@ -26,6 +26,266 @@
       "gzip_bytes": 101721,
       "feature_count": 13
     },
+    "es_a_coruna": {
+      "topojson_bytes": 270236,
+      "gzip_bytes": 89352,
+      "feature_count": 172
+    },
+    "es_alava": {
+      "topojson_bytes": 158446,
+      "gzip_bytes": 52904,
+      "feature_count": 65
+    },
+    "es_albacete": {
+      "topojson_bytes": 153589,
+      "gzip_bytes": 52657,
+      "feature_count": 100
+    },
+    "es_alicante": {
+      "topojson_bytes": 232388,
+      "gzip_bytes": 76185,
+      "feature_count": 208
+    },
+    "es_almeria": {
+      "topojson_bytes": 178427,
+      "gzip_bytes": 60134,
+      "feature_count": 129
+    },
+    "es_asturias": {
+      "topojson_bytes": 250509,
+      "gzip_bytes": 82327,
+      "feature_count": 163
+    },
+    "es_avila": {
+      "topojson_bytes": 306266,
+      "gzip_bytes": 95156,
+      "feature_count": 256
+    },
+    "es_badajoz": {
+      "topojson_bytes": 302459,
+      "gzip_bytes": 98869,
+      "feature_count": 186
+    },
+    "es_barcelona": {
+      "topojson_bytes": 555547,
+      "gzip_bytes": 172637,
+      "feature_count": 522
+    },
+    "es_bizkaia": {
+      "topojson_bytes": 168350,
+      "gzip_bytes": 56830,
+      "feature_count": 131
+    },
+    "es_burgos": {
+      "topojson_bytes": 439047,
+      "gzip_bytes": 133163,
+      "feature_count": 380
+    },
+    "es_caceres": {
+      "topojson_bytes": 351581,
+      "gzip_bytes": 112713,
+      "feature_count": 229
+    },
+    "es_cadiz": {
+      "topojson_bytes": 148916,
+      "gzip_bytes": 50910,
+      "feature_count": 95
+    },
+    "es_cantabria": {
+      "topojson_bytes": 164733,
+      "gzip_bytes": 55628,
+      "feature_count": 125
+    },
+    "es_castellon": {
+      "topojson_bytes": 173406,
+      "gzip_bytes": 57680,
+      "feature_count": 141
+    },
+    "es_ceuta": {
+      "topojson_bytes": 7358,
+      "gzip_bytes": 3124,
+      "feature_count": 5
+    },
+    "es_ciudad_real": {
+      "topojson_bytes": 195097,
+      "gzip_bytes": 65313,
+      "feature_count": 108
+    },
+    "es_cordoba": {
+      "topojson_bytes": 198823,
+      "gzip_bytes": 67149,
+      "feature_count": 106
+    },
+    "es_cuenca": {
+      "topojson_bytes": 296849,
+      "gzip_bytes": 93674,
+      "feature_count": 243
+    },
+    "es_gipuzkoa": {
+      "topojson_bytes": 160286,
+      "gzip_bytes": 54012,
+      "feature_count": 119
+    },
+    "es_girona": {
+      "topojson_bytes": 295443,
+      "gzip_bytes": 96556,
+      "feature_count": 241
+    },
+    "es_granada": {
+      "topojson_bytes": 293800,
+      "gzip_bytes": 96705,
+      "feature_count": 209
+    },
+    "es_guadalajara": {
+      "topojson_bytes": 350339,
+      "gzip_bytes": 106812,
+      "feature_count": 295
+    },
+    "es_huelva": {
+      "topojson_bytes": 166947,
+      "gzip_bytes": 57204,
+      "feature_count": 95
+    },
+    "es_huesca": {
+      "topojson_bytes": 290673,
+      "gzip_bytes": 94926,
+      "feature_count": 203
+    },
+    "es_islas_baleares": {
+      "topojson_bytes": 200218,
+      "gzip_bytes": 65892,
+      "feature_count": 114
+    },
+    "es_jaen": {
+      "topojson_bytes": 211975,
+      "gzip_bytes": 71676,
+      "feature_count": 113
+    },
+    "es_la_rioja": {
+      "topojson_bytes": 207839,
+      "gzip_bytes": 66675,
+      "feature_count": 182
+    },
+    "es_las_palmas": {
+      "topojson_bytes": 159260,
+      "gzip_bytes": 52560,
+      "feature_count": 103
+    },
+    "es_leon": {
+      "topojson_bytes": 302955,
+      "gzip_bytes": 98181,
+      "feature_count": 233
+    },
+    "es_lleida": {
+      "topojson_bytes": 317707,
+      "gzip_bytes": 103611,
+      "feature_count": 243
+    },
+    "es_lugo": {
+      "topojson_bytes": 143724,
+      "gzip_bytes": 50140,
+      "feature_count": 77
+    },
+    "es_madrid": {
+      "topojson_bytes": 414231,
+      "gzip_bytes": 130753,
+      "feature_count": 379
+    },
+    "es_malaga": {
+      "topojson_bytes": 217143,
+      "gzip_bytes": 72775,
+      "feature_count": 154
+    },
+    "es_melilla": {
+      "topojson_bytes": 7232,
+      "gzip_bytes": 3016,
+      "feature_count": 6
+    },
+    "es_murcia": {
+      "topojson_bytes": 204469,
+      "gzip_bytes": 67873,
+      "feature_count": 156
+    },
+    "es_navarra": {
+      "topojson_bytes": 447337,
+      "gzip_bytes": 144030,
+      "feature_count": 288
+    },
+    "es_ourense": {
+      "topojson_bytes": 150874,
+      "gzip_bytes": 51754,
+      "feature_count": 103
+    },
+    "es_palencia": {
+      "topojson_bytes": 239552,
+      "gzip_bytes": 75171,
+      "feature_count": 195
+    },
+    "es_pontevedra": {
+      "topojson_bytes": 205582,
+      "gzip_bytes": 67905,
+      "feature_count": 155
+    },
+    "es_salamanca": {
+      "topojson_bytes": 455735,
+      "gzip_bytes": 139850,
+      "feature_count": 369
+    },
+    "es_santa_cruz_de_tenerife": {
+      "topojson_bytes": 213714,
+      "gzip_bytes": 68279,
+      "feature_count": 151
+    },
+    "es_segovia": {
+      "topojson_bytes": 241561,
+      "gzip_bytes": 75711,
+      "feature_count": 211
+    },
+    "es_sevilla": {
+      "topojson_bytes": 272811,
+      "gzip_bytes": 87538,
+      "feature_count": 219
+    },
+    "es_soria": {
+      "topojson_bytes": 210561,
+      "gzip_bytes": 65622,
+      "feature_count": 188
+    },
+    "es_tarragona": {
+      "topojson_bytes": 251153,
+      "gzip_bytes": 82504,
+      "feature_count": 208
+    },
+    "es_teruel": {
+      "topojson_bytes": 296380,
+      "gzip_bytes": 92937,
+      "feature_count": 240
+    },
+    "es_toledo": {
+      "topojson_bytes": 301380,
+      "gzip_bytes": 97647,
+      "feature_count": 214
+    },
+    "es_valencia": {
+      "topojson_bytes": 388537,
+      "gzip_bytes": 122940,
+      "feature_count": 371
+    },
+    "es_valladolid": {
+      "topojson_bytes": 291727,
+      "gzip_bytes": 89313,
+      "feature_count": 257
+    },
+    "es_zamora": {
+      "topojson_bytes": 300777,
+      "gzip_bytes": 91946,
+      "feature_count": 275
+    },
+    "es_zaragoza": {
+      "topojson_bytes": 395833,
+      "gzip_bytes": 122954,
+      "feature_count": 324
+    },
     "etela_pirkanmaa": {
       "topojson_bytes": 51146,
       "gzip_bytes": 17348,
@@ -35,6 +295,486 @@
       "topojson_bytes": 49379,
       "gzip_bytes": 16864,
       "feature_count": 22
+    },
+    "fr_ain": {
+      "topojson_bytes": 160074,
+      "gzip_bytes": 57098,
+      "feature_count": 88
+    },
+    "fr_aisne": {
+      "topojson_bytes": 198311,
+      "gzip_bytes": 68055,
+      "feature_count": 117
+    },
+    "fr_allier": {
+      "topojson_bytes": 134850,
+      "gzip_bytes": 47998,
+      "feature_count": 57
+    },
+    "fr_alpes_de_haute_provence": {
+      "topojson_bytes": 112133,
+      "gzip_bytes": 39837,
+      "feature_count": 46
+    },
+    "fr_alpes_maritimes": {
+      "topojson_bytes": 172167,
+      "gzip_bytes": 58613,
+      "feature_count": 132
+    },
+    "fr_ardeche": {
+      "topojson_bytes": 138217,
+      "gzip_bytes": 49452,
+      "feature_count": 60
+    },
+    "fr_ardennes": {
+      "topojson_bytes": 128346,
+      "gzip_bytes": 45633,
+      "feature_count": 60
+    },
+    "fr_ariege": {
+      "topojson_bytes": 87713,
+      "gzip_bytes": 32093,
+      "feature_count": 34
+    },
+    "fr_aube": {
+      "topojson_bytes": 117357,
+      "gzip_bytes": 41946,
+      "feature_count": 62
+    },
+    "fr_aude": {
+      "topojson_bytes": 129041,
+      "gzip_bytes": 46016,
+      "feature_count": 69
+    },
+    "fr_aveyron": {
+      "topojson_bytes": 185592,
+      "gzip_bytes": 63994,
+      "feature_count": 69
+    },
+    "fr_bas_rhin": {
+      "topojson_bytes": 216502,
+      "gzip_bytes": 73670,
+      "feature_count": 153
+    },
+    "fr_bouches_du_rhone": {
+      "topojson_bytes": 282363,
+      "gzip_bytes": 91038,
+      "feature_count": 259
+    },
+    "fr_calvados": {
+      "topojson_bytes": 199949,
+      "gzip_bytes": 69185,
+      "feature_count": 131
+    },
+    "fr_cantal": {
+      "topojson_bytes": 126294,
+      "gzip_bytes": 44849,
+      "feature_count": 34
+    },
+    "fr_charente": {
+      "topojson_bytes": 133310,
+      "gzip_bytes": 46893,
+      "feature_count": 63
+    },
+    "fr_charente_maritime": {
+      "topojson_bytes": 180641,
+      "gzip_bytes": 62357,
+      "feature_count": 103
+    },
+    "fr_cher": {
+      "topojson_bytes": 121294,
+      "gzip_bytes": 42657,
+      "feature_count": 65
+    },
+    "fr_correze": {
+      "topojson_bytes": 150796,
+      "gzip_bytes": 53046,
+      "feature_count": 58
+    },
+    "fr_corse_du_sud": {
+      "topojson_bytes": 138852,
+      "gzip_bytes": 49013,
+      "feature_count": 66
+    },
+    "fr_cote_d_or": {
+      "topojson_bytes": 187251,
+      "gzip_bytes": 64985,
+      "feature_count": 94
+    },
+    "fr_cotes_d_armor": {
+      "topojson_bytes": 217489,
+      "gzip_bytes": 74641,
+      "feature_count": 95
+    },
+    "fr_creuse": {
+      "topojson_bytes": 139730,
+      "gzip_bytes": 49706,
+      "feature_count": 39
+    },
+    "fr_deux_sevres": {
+      "topojson_bytes": 134524,
+      "gzip_bytes": 47890,
+      "feature_count": 56
+    },
+    "fr_dordogne": {
+      "topojson_bytes": 175012,
+      "gzip_bytes": 61181,
+      "feature_count": 67
+    },
+    "fr_doubs": {
+      "topojson_bytes": 157965,
+      "gzip_bytes": 55732,
+      "feature_count": 94
+    },
+    "fr_drome": {
+      "topojson_bytes": 134972,
+      "gzip_bytes": 47717,
+      "feature_count": 77
+    },
+    "fr_essonne": {
+      "topojson_bytes": 156566,
+      "gzip_bytes": 53651,
+      "feature_count": 140
+    },
+    "fr_eure": {
+      "topojson_bytes": 183913,
+      "gzip_bytes": 64359,
+      "feature_count": 100
+    },
+    "fr_eure_et_loir": {
+      "topojson_bytes": 113692,
+      "gzip_bytes": 40770,
+      "feature_count": 56
+    },
+    "fr_finistere": {
+      "topojson_bytes": 283832,
+      "gzip_bytes": 96615,
+      "feature_count": 132
+    },
+    "fr_gard": {
+      "topojson_bytes": 174438,
+      "gzip_bytes": 61016,
+      "feature_count": 117
+    },
+    "fr_gers": {
+      "topojson_bytes": 139529,
+      "gzip_bytes": 49654,
+      "feature_count": 52
+    },
+    "fr_gironde": {
+      "topojson_bytes": 224777,
+      "gzip_bytes": 76822,
+      "feature_count": 166
+    },
+    "fr_haut_rhin": {
+      "topojson_bytes": 156865,
+      "gzip_bytes": 54656,
+      "feature_count": 121
+    },
+    "fr_haute_corse": {
+      "topojson_bytes": 115118,
+      "gzip_bytes": 40775,
+      "feature_count": 60
+    },
+    "fr_haute_garonne": {
+      "topojson_bytes": 217134,
+      "gzip_bytes": 72787,
+      "feature_count": 157
+    },
+    "fr_haute_loire": {
+      "topojson_bytes": 142094,
+      "gzip_bytes": 50384,
+      "feature_count": 54
+    },
+    "fr_haute_marne": {
+      "topojson_bytes": 110134,
+      "gzip_bytes": 39408,
+      "feature_count": 41
+    },
+    "fr_haute_saone": {
+      "topojson_bytes": 103300,
+      "gzip_bytes": 37084,
+      "feature_count": 35
+    },
+    "fr_haute_savoie": {
+      "topojson_bytes": 158339,
+      "gzip_bytes": 55829,
+      "feature_count": 103
+    },
+    "fr_haute_vienne": {
+      "topojson_bytes": 185965,
+      "gzip_bytes": 64017,
+      "feature_count": 76
+    },
+    "fr_hautes_alpes": {
+      "topojson_bytes": 100313,
+      "gzip_bytes": 35777,
+      "feature_count": 41
+    },
+    "fr_hautes_pyrenees": {
+      "topojson_bytes": 115833,
+      "gzip_bytes": 41255,
+      "feature_count": 60
+    },
+    "fr_hauts_de_seine": {
+      "topojson_bytes": 103784,
+      "gzip_bytes": 32715,
+      "feature_count": 130
+    },
+    "fr_herault": {
+      "topojson_bytes": 203622,
+      "gzip_bytes": 70246,
+      "feature_count": 148
+    },
+    "fr_ille_et_vilaine": {
+      "topojson_bytes": 206492,
+      "gzip_bytes": 71195,
+      "feature_count": 108
+    },
+    "fr_indre": {
+      "topojson_bytes": 98857,
+      "gzip_bytes": 35536,
+      "feature_count": 47
+    },
+    "fr_indre_et_loire": {
+      "topojson_bytes": 118948,
+      "gzip_bytes": 41693,
+      "feature_count": 74
+    },
+    "fr_isere": {
+      "topojson_bytes": 229541,
+      "gzip_bytes": 78666,
+      "feature_count": 155
+    },
+    "fr_jura": {
+      "topojson_bytes": 103051,
+      "gzip_bytes": 37430,
+      "feature_count": 41
+    },
+    "fr_landes": {
+      "topojson_bytes": 114151,
+      "gzip_bytes": 40860,
+      "feature_count": 59
+    },
+    "fr_loir_et_cher": {
+      "topojson_bytes": 106309,
+      "gzip_bytes": 37875,
+      "feature_count": 47
+    },
+    "fr_loire": {
+      "topojson_bytes": 192714,
+      "gzip_bytes": 66463,
+      "feature_count": 130
+    },
+    "fr_loire_atlantique": {
+      "topojson_bytes": 220130,
+      "gzip_bytes": 74830,
+      "feature_count": 147
+    },
+    "fr_loiret": {
+      "topojson_bytes": 144047,
+      "gzip_bytes": 50171,
+      "feature_count": 100
+    },
+    "fr_lot": {
+      "topojson_bytes": 107567,
+      "gzip_bytes": 38549,
+      "feature_count": 37
+    },
+    "fr_lot_et_garonne": {
+      "topojson_bytes": 124255,
+      "gzip_bytes": 44280,
+      "feature_count": 58
+    },
+    "fr_lozere": {
+      "topojson_bytes": 94443,
+      "gzip_bytes": 34146,
+      "feature_count": 31
+    },
+    "fr_maine_et_loire": {
+      "topojson_bytes": 202451,
+      "gzip_bytes": 69410,
+      "feature_count": 104
+    },
+    "fr_manche": {
+      "topojson_bytes": 195375,
+      "gzip_bytes": 67582,
+      "feature_count": 97
+    },
+    "fr_marne": {
+      "topojson_bytes": 166902,
+      "gzip_bytes": 57256,
+      "feature_count": 113
+    },
+    "fr_mayenne": {
+      "topojson_bytes": 136510,
+      "gzip_bytes": 48503,
+      "feature_count": 56
+    },
+    "fr_meurthe_et_moselle": {
+      "topojson_bytes": 210437,
+      "gzip_bytes": 71726,
+      "feature_count": 128
+    },
+    "fr_meuse": {
+      "topojson_bytes": 100615,
+      "gzip_bytes": 36535,
+      "feature_count": 31
+    },
+    "fr_morbihan": {
+      "topojson_bytes": 222847,
+      "gzip_bytes": 76795,
+      "feature_count": 103
+    },
+    "fr_moselle": {
+      "topojson_bytes": 244824,
+      "gzip_bytes": 83041,
+      "feature_count": 155
+    },
+    "fr_nievre": {
+      "topojson_bytes": 133329,
+      "gzip_bytes": 47525,
+      "feature_count": 56
+    },
+    "fr_nord": {
+      "topojson_bytes": 464409,
+      "gzip_bytes": 147990,
+      "feature_count": 429
+    },
+    "fr_oise": {
+      "topojson_bytes": 254345,
+      "gzip_bytes": 85231,
+      "feature_count": 192
+    },
+    "fr_orne": {
+      "topojson_bytes": 141496,
+      "gzip_bytes": 50053,
+      "feature_count": 57
+    },
+    "fr_paris": {
+      "topojson_bytes": 61256,
+      "gzip_bytes": 19558,
+      "feature_count": 80
+    },
+    "fr_pas_de_calais": {
+      "topojson_bytes": 309144,
+      "gzip_bytes": 103250,
+      "feature_count": 235
+    },
+    "fr_puy_de_dome": {
+      "topojson_bytes": 226357,
+      "gzip_bytes": 77258,
+      "feature_count": 129
+    },
+    "fr_pyrenees_atlantiques": {
+      "topojson_bytes": 164318,
+      "gzip_bytes": 57486,
+      "feature_count": 83
+    },
+    "fr_pyrenees_orientales": {
+      "topojson_bytes": 125738,
+      "gzip_bytes": 44139,
+      "feature_count": 90
+    },
+    "fr_rhone": {
+      "topojson_bytes": 239112,
+      "gzip_bytes": 77568,
+      "feature_count": 240
+    },
+    "fr_saone_et_loire": {
+      "topojson_bytes": 211976,
+      "gzip_bytes": 72499,
+      "feature_count": 91
+    },
+    "fr_sarthe": {
+      "topojson_bytes": 161791,
+      "gzip_bytes": 56085,
+      "feature_count": 90
+    },
+    "fr_savoie": {
+      "topojson_bytes": 139228,
+      "gzip_bytes": 49382,
+      "feature_count": 78
+    },
+    "fr_seine_et_marne": {
+      "topojson_bytes": 269781,
+      "gzip_bytes": 90581,
+      "feature_count": 217
+    },
+    "fr_seine_maritime": {
+      "topojson_bytes": 243749,
+      "gzip_bytes": 82304,
+      "feature_count": 172
+    },
+    "fr_seine_saint_denis": {
+      "topojson_bytes": 138895,
+      "gzip_bytes": 42453,
+      "feature_count": 169
+    },
+    "fr_somme": {
+      "topojson_bytes": 195136,
+      "gzip_bytes": 67304,
+      "feature_count": 119
+    },
+    "fr_tarn": {
+      "topojson_bytes": 146866,
+      "gzip_bytes": 52028,
+      "feature_count": 73
+    },
+    "fr_tarn_et_garonne": {
+      "topojson_bytes": 103415,
+      "gzip_bytes": 36895,
+      "feature_count": 46
+    },
+    "fr_territoire_de_belfort": {
+      "topojson_bytes": 39470,
+      "gzip_bytes": 15004,
+      "feature_count": 29
+    },
+    "fr_val_d_oise": {
+      "topojson_bytes": 152841,
+      "gzip_bytes": 51171,
+      "feature_count": 156
+    },
+    "fr_val_de_marne": {
+      "topojson_bytes": 103473,
+      "gzip_bytes": 33366,
+      "feature_count": 121
+    },
+    "fr_var": {
+      "topojson_bytes": 192350,
+      "gzip_bytes": 67465,
+      "feature_count": 121
+    },
+    "fr_vaucluse": {
+      "topojson_bytes": 113628,
+      "gzip_bytes": 40495,
+      "feature_count": 87
+    },
+    "fr_vendee": {
+      "topojson_bytes": 182573,
+      "gzip_bytes": 63393,
+      "feature_count": 89
+    },
+    "fr_vienne": {
+      "topojson_bytes": 141805,
+      "gzip_bytes": 50037,
+      "feature_count": 71
+    },
+    "fr_vosges": {
+      "topojson_bytes": 140862,
+      "gzip_bytes": 50438,
+      "feature_count": 64
+    },
+    "fr_yonne": {
+      "topojson_bytes": 157729,
+      "gzip_bytes": 55530,
+      "feature_count": 71
+    },
+    "fr_yvelines": {
+      "topojson_bytes": 185812,
+      "gzip_bytes": 63007,
+      "feature_count": 175
     },
     "haapavesi_siikalatva": {
       "topojson_bytes": 39770,

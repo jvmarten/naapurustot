@@ -448,6 +448,8 @@ const FOREIGN_SHARE_SOURCE: Partial<Record<CountryId, keyof NeighborhoodProperti
   nl: 'foreign_background_pct',
   ie: 'foreign_background_pct',
   uk: 'foreign_background_pct',
+  es: 'foreign_background_pct',
+  fr: 'foreign_background_pct',
 };
 
 export function computeQuickWinMetrics(features: GeoJSON.Feature[]): void {

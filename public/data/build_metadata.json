@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-26T15:48:00.669Z",
-  "source_hash": "52bf1f5d7db89fd6",
+  "generated": "2027-01-01T11:17:37.413Z",
+  "source_hash": "943f1ac76b598f84",
   "rows_total": 3018,
   "metrics": {
     "active_plan_count": {
@@ -2754,6 +2754,576 @@
           "granularity": "MSOA / Intermediate Zone / Super Data Zone",
           "is_proxy": false,
           "row_count": 9447,
+          "coverage_pct": 100
+        }
+      }
+    },
+    "es": {
+      "rows_total": 10054,
+      "metrics": {
+        "air_quality_index": {
+          "source": "FMI SILAM (Eurooppa, PM2.5 + NO2)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": true,
+          "row_count": 9800,
+          "coverage_pct": 97.5
+        },
+        "avg_household_size": {
+          "source": "INE (Atlas de distribución de renta de los hogares 2024)",
+          "vintage": 2024,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10051,
+          "coverage_pct": 100
+        },
+        "crime_index": {
+          "source": "Ministerio del Interior (Balance de criminalidad 2025)",
+          "vintage": 2025,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": true,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "cycling_density": {
+          "source": "OpenStreetMap (Spain, 2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "elderly_ratio_pct": {
+          "source": "INE (Atlas de distribución de renta de los hogares 2024)",
+          "vintage": 2024,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10051,
+          "coverage_pct": 100
+        },
+        "employment_rate": {
+          "source": "INE (Censo de población 2021)",
+          "vintage": 2021,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 8698,
+          "coverage_pct": 86.5
+        },
+        "ev_charging_density": {
+          "source": "OpenStreetMap (Spain, 2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "foreign_background_pct": {
+          "source": "INE (Censo anual de población, 1.1.2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10051,
+          "coverage_pct": 100
+        },
+        "gender_ratio": {
+          "source": "INE (Censo anual de población, 1.1.2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10051,
+          "coverage_pct": 100
+        },
+        "grocery_density": {
+          "source": "OpenStreetMap (Spain, 2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "he_kika": {
+          "source": "INE (Atlas de distribución de renta de los hogares 2024)",
+          "vintage": 2024,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10051,
+          "coverage_pct": 100
+        },
+        "he_vakiy": {
+          "source": "INE (Censo anual de población, 1.1.2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "healthcare_density": {
+          "source": "OpenStreetMap (Spain, 2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "higher_education_rate": {
+          "source": "INE (Censo de población 2021)",
+          "vintage": 2021,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 8698,
+          "coverage_pct": 86.5
+        },
+        "household_income_eur": {
+          "source": "INE (Atlas de distribución de renta de los hogares 2024)",
+          "vintage": 2024,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 8627,
+          "coverage_pct": 85.8
+        },
+        "ownership_rate": {
+          "source": "INE (Censo de población 2021)",
+          "vintage": 2021,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 8698,
+          "coverage_pct": 86.5
+        },
+        "party_diversity_index": {
+          "source": "Ministerio del Interior / mapaelectoral.es (Elecciones generales 23.7.2023)",
+          "vintage": 2023,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10052,
+          "coverage_pct": 100
+        },
+        "population_density": {
+          "source": "INE (Censo anual de población, 1.1.2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "property_crime_rate": {
+          "source": "Ministerio del Interior (Balance de criminalidad 2025)",
+          "vintage": 2025,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": true,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "rental_price_sqm": {
+          "source": "Ministerio de Vivienda (SERPAVI 2024)",
+          "vintage": 2024,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 5130,
+          "coverage_pct": 51
+        },
+        "rental_rate": {
+          "source": "INE (Censo de población 2021)",
+          "vintage": 2021,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 8698,
+          "coverage_pct": 86.5
+        },
+        "restaurant_density": {
+          "source": "OpenStreetMap (Spain, 2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "school_density": {
+          "source": "OpenStreetMap (Spain, 2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "single_person_hh_pct": {
+          "source": "INE (Atlas de distribución de renta de los hogares 2024)",
+          "vintage": 2024,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10051,
+          "coverage_pct": 100
+        },
+        "transit_stop_density": {
+          "source": "OpenStreetMap (Spain, 2026)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "tree_canopy_pct": {
+          "source": "Copernicus HRL Tree Cover Density (10 m)",
+          "vintage": 2024,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 9800,
+          "coverage_pct": 97.5
+        },
+        "unemployment_rate": {
+          "source": "INE (Censo de población 2021)",
+          "vintage": 2021,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 8698,
+          "coverage_pct": 86.5
+        },
+        "violent_crime_rate": {
+          "source": "Ministerio del Interior (Balance de criminalidad 2025)",
+          "vintage": 2025,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": true,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "voter_turnout_pct": {
+          "source": "Ministerio del Interior / mapaelectoral.es (Elecciones generales 23.7.2023)",
+          "vintage": 2023,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10052,
+          "coverage_pct": 100
+        },
+        "walkability_index": {
+          "source": "OpenStreetMap (koostettu)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": true,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "water_proximity_m": {
+          "source": "OpenStreetMap (vesistöt) / INE (Censo 2021)",
+          "vintage": 2026,
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        },
+        "weather_score": {
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+          "vintage": "2021–2025",
+          "granularity": "municipio / barrio / código postal",
+          "is_proxy": false,
+          "row_count": 10054,
+          "coverage_pct": 100
+        }
+      }
+    },
+    "fr": {
+      "rows_total": 9488,
+      "metrics": {
+        "air_quality_index": {
+          "source": "FMI SILAM (Eurooppa, PM2.5 + NO2)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "avg_construction_year": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9451,
+          "coverage_pct": 99.6
+        },
+        "avg_household_size": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9484,
+          "coverage_pct": 100
+        },
+        "crime_index": {
+          "source": "Ministère de l'Intérieur (SSMSI, base communale 2025)",
+          "vintage": 2025,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9485,
+          "coverage_pct": 100
+        },
+        "cycling_density": {
+          "source": "OpenStreetMap (France, 2026)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "detached_house_share": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9471,
+          "coverage_pct": 99.8
+        },
+        "elderly_ratio_pct": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9481,
+          "coverage_pct": 99.9
+        },
+        "employment_rate": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9479,
+          "coverage_pct": 99.9
+        },
+        "ev_charging_density": {
+          "source": "OpenStreetMap (France, 2026)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "families_with_children_pct": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9470,
+          "coverage_pct": 99.8
+        },
+        "foreign_background_pct": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9481,
+          "coverage_pct": 99.9
+        },
+        "gender_ratio": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9485,
+          "coverage_pct": 100
+        },
+        "grocery_density": {
+          "source": "OpenStreetMap (France, 2026)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "he_vakiy": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "healthcare_density": {
+          "source": "OpenStreetMap (France, 2026)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "higher_education_rate": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9478,
+          "coverage_pct": 99.9
+        },
+        "house_price_change_pct": {
+          "source": "DGFiP / Etalab (DVF 2021, 2024–2025)",
+          "vintage": "2021–2025",
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 6612,
+          "coverage_pct": 69.7
+        },
+        "household_income_eur": {
+          "source": "INSEE (Filosofi 2021, 200 m)",
+          "vintage": 2021,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9474,
+          "coverage_pct": 99.9
+        },
+        "ownership_rate": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9471,
+          "coverage_pct": 99.8
+        },
+        "party_diversity_index": {
+          "source": "Ministère de l'Intérieur (législatives, 1er tour, 30.6.2024)",
+          "vintage": 2024,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9483,
+          "coverage_pct": 99.9
+        },
+        "population_density": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "property_crime_rate": {
+          "source": "Ministère de l'Intérieur (SSMSI, base communale 2025)",
+          "vintage": 2025,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9485,
+          "coverage_pct": 100
+        },
+        "property_price_sqm": {
+          "source": "DGFiP / Etalab (DVF 2023–2025)",
+          "vintage": "2023–2025",
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 8813,
+          "coverage_pct": 92.9
+        },
+        "rental_price_sqm": {
+          "source": "Ministère de la Transition écologique (Carte des loyers 2025)",
+          "vintage": 2025,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9485,
+          "coverage_pct": 100
+        },
+        "rental_rate": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9471,
+          "coverage_pct": 99.8
+        },
+        "restaurant_density": {
+          "source": "OpenStreetMap (France, 2026)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "school_density": {
+          "source": "Ministère de l'Éducation nationale (annuaire, 2026)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "single_parent_hh_pct": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9470,
+          "coverage_pct": 99.8
+        },
+        "single_person_hh_pct": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9470,
+          "coverage_pct": 99.8
+        },
+        "traffic_accident_rate": {
+          "source": "ONISR (base BAAC 2023–2025)",
+          "vintage": "2023–2025",
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9316,
+          "coverage_pct": 98.2
+        },
+        "transit_stop_density": {
+          "source": "transport.data.gouv.fr (GTFS, 2026)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "tree_canopy_pct": {
+          "source": "Copernicus HRL Tree Cover Density (10 m)",
+          "vintage": 2024,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "unemployment_rate": {
+          "source": "INSEE (Recensement 2023, IRIS)",
+          "vintage": 2023,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9471,
+          "coverage_pct": 99.8
+        },
+        "violent_crime_rate": {
+          "source": "Ministère de l'Intérieur (SSMSI, base communale 2025)",
+          "vintage": 2025,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9485,
+          "coverage_pct": 100
+        },
+        "voter_turnout_pct": {
+          "source": "Ministère de l'Intérieur (législatives, 1er tour, 30.6.2024)",
+          "vintage": 2024,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9483,
+          "coverage_pct": 99.9
+        },
+        "walkability_index": {
+          "source": "OpenStreetMap + GTFS + school directory (koostettu)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": true,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "water_proximity_m": {
+          "source": "OpenStreetMap (vesistöt) / INSEE (Filosofi, 200 m)",
+          "vintage": 2026,
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9488,
+          "coverage_pct": 100
+        },
+        "weather_score": {
+          "source": "ECMWF (IFS, 9 km; Open-Meteo)",
+          "vintage": "2021–2025",
+          "granularity": "grand quartier / code postal",
+          "is_proxy": false,
+          "row_count": 9487,
           "coverage_pct": 100
         }
       }
