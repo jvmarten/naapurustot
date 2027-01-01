@@ -112,6 +112,8 @@ import { ISOCHRONE_ENABLED, fetchIsochrone, type IsochroneMode } from './utils/i
 // and then reloads or shares — is recognised at mount without a lookup into the
 // postal-code-only search index (which contains no region ids).
 const REGION_ID_SET = new Set<string>(REGION_IDS);
+/** The World view's last picked shapes, 'regions' or 'countries'; on this device only. */
+const WORLD_AREAS_KEY = 'naapurustot-world-areas';
 
 // resolve which region's bounding box contains a coordinate. Region
 // bounds can overlap (irregular seutukunnat → rectangular bboxes), so pick the
@@ -313,10 +315,16 @@ const App: React.FC = () => {
   const canFine = displayed.some(hasFineAreas);
   const fine = fineWanted && canFine;
 
-  // The World view draws each country whole, or its regions (`areas=regions`). A link to a
-  // region, and an embed made before there was a choice, open on the regions.
-  const [worldRegions, setWorldRegions] = useState(initialUrl.worldAreas === 'regions'
-    || (!initialUrl.worldAreas && (IS_EMBED || (!!initialUrl.pno && REGION_ID_SET.has(initialUrl.pno)))));
+  // The World view draws the regions, or each country whole (`areas=countries`). Without
+  // `areas`, a link to a place opens on that place's kind, an embed on the regions, and
+  // anything else on what this device last picked.
+  const [worldRegions, setWorldRegions] = useState(() => {
+    const { worldAreas, pno } = initialUrl;
+    if (worldAreas) return worldAreas === 'regions';
+    if (pno && isCountryId(pno)) return false;
+    if (IS_EMBED || (pno && REGION_ID_SET.has(pno))) return true;
+    try { return localStorage.getItem(WORLD_AREAS_KEY) !== 'countries'; } catch { return true; }
+  });
   const isWorld = cityFilter === 'all' && !countryScope;
   const wholeCountries = isWorld && !worldRegions;
 
@@ -1371,7 +1379,7 @@ const App: React.FC = () => {
   useSyncUrlState(selected?.pno ?? null, activeLayer, pinnedPnos, regionParam, !!filteredData && (!needFullNational || !!data) && deepLinkSettled, {
     scope: comparisonScope,
     fine,
-    worldRegions: isWorld && worldRegions,
+    worldCountries: wholeCountries,
     year: timeYear,
     colorblind,
     lang,
@@ -1840,8 +1848,10 @@ const App: React.FC = () => {
     }
   }, [selected, deselect]);
   const handleWorldAreas = useCallback((regions: boolean) => {
+    const size = regions ? 'regions' : 'countries';
     setWorldRegions(regions);
-    trackEvent('area-size', { size: regions ? 'regions' : 'countries' });
+    try { localStorage.setItem(WORLD_AREAS_KEY, size); } catch { /* unavailable */ }
+    trackEvent('area-size', { size });
     setPeek(null);
     deselect();
   }, [deselect]);
@@ -2683,8 +2693,9 @@ const App: React.FC = () => {
       const slug = toSlug(selected.pno, selected.nimi);
       return `${window.location.origin}${PATHS.area[lang]}/${slug}/`;
     }
-    return buildViewportShareUrl(cameraRef.current);
-  }, [selected, lang]);
+    // Said outright: without it the reader's own last pick would decide.
+    return buildViewportShareUrl(cameraRef.current, worldAreas);
+  }, [selected, lang, worldAreas]);
 
   // QW-7: Copy an iframe embed snippet for the current map state.
   const handleCopyEmbed = useCallback(async (): Promise<boolean> => {

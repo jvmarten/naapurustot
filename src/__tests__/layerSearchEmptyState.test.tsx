@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { LayerSelector } from '../components/LayerSelector';
 import { t } from '../utils/i18n';
@@ -14,12 +14,15 @@ function renderSelector() {
   const utils = render(
     <LayerSelector activeLayer="quality_index" onLayerChange={vi.fn()} />
   );
-  // The desktop panel starts expanded; grab its search box.
+  // The desktop panel starts folded: open it, then grab its search box.
+  fireEvent.click(screen.getAllByText(t('layers.title'))[0]);
   const input = screen.getAllByPlaceholderText(t('layers.search_placeholder'))[0];
   return { ...utils, input };
 }
 
 describe('LayerSelector search (EM-1)', () => {
+  beforeEach(() => localStorage.clear());
+
   it('matches accent-free typing against ä/ö labels', () => {
     const { input } = renderSelector();
     fireEvent.change(input, { target: { value: 'vaesto' } });

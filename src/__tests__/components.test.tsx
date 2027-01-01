@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { Legend } from '../components/Legend';
 import { Tooltip } from '../components/Tooltip';
@@ -71,10 +71,36 @@ describe('Tooltip', () => {
 });
 
 describe('LayerSelector', () => {
+  // The desktop panel starts folded; these look inside it.
+  beforeEach(() => localStorage.setItem('naapurustot-layers-open', '1'));
+
+  it('starts folded and comes back as it was left', () => {
+    localStorage.clear();
+    const show = () => render(<LayerSelector activeLayer="quality_index" onLayerChange={() => {}} />);
+    const first = show();
+    expect(screen.queryByText('layers.economy')).toBeNull();
+    fireEvent.click(screen.getAllByText('layers.title')[0]);
+    expect(screen.getByText('layers.economy')).toBeInTheDocument();
+    first.unmount();
+    const second = show();
+    expect(screen.getByText('layers.economy')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText('layers.title')[0]);
+    second.unmount();
+    show();
+    expect(screen.queryByText('layers.economy')).toBeNull();
+  });
+
+  it('stays open after the area closes when it was opened over the area', () => {
+    localStorage.clear();
+    const ui = (areaOpen: boolean) => <LayerSelector activeLayer="quality_index" onLayerChange={() => {}} areaOpen={areaOpen} />;
+    const { rerender } = render(ui(true));
+    fireEvent.click(screen.getAllByText('layers.title')[0]);
+    rerender(ui(false));
+    expect(screen.getByText('layers.economy')).toBeInTheDocument();
+  });
+
   it('renders all layer group headers', () => {
     render(<LayerSelector activeLayer="quality_index" onLayerChange={() => {}} />);
-    // C4: the desktop panel now defaults to expanded, so group headers render
-    // immediately (no expand click needed — clicking the title would collapse it).
     expect(screen.getAllByText('layers.quality').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('layers.demographics').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('layers.economy').length).toBeGreaterThanOrEqual(1);
@@ -83,7 +109,6 @@ describe('LayerSelector', () => {
 
   it('renders layer buttons', () => {
     render(<LayerSelector activeLayer="quality_index" onLayerChange={() => {}} />);
-    // C4: panel defaults to expanded, so layer/group buttons render immediately.
     const buttons = screen.getAllByRole('button');
     expect(buttons.length).toBeGreaterThan(5);
   });
@@ -91,8 +116,6 @@ describe('LayerSelector', () => {
   it('calls onLayerChange when a layer button is clicked', () => {
     const onLayerChange = vi.fn();
     render(<LayerSelector activeLayer="quality_index" onLayerChange={onLayerChange} />);
-    // Expand the minimized panel first
-    fireEvent.click(screen.getAllByText('layers.title')[0]);
     // First expand a group by clicking a group header, then click a layer
     const buttons = screen.getAllByRole('button');
     // Click all buttons — group headers first, then layer buttons
@@ -113,8 +136,7 @@ describe('LayerSelector', () => {
     const { container } = render(
       <LayerSelector activeLayer="median_income" onLayerChange={() => {}} />
     );
-    // C4: panel defaults to expanded with the active layer's group auto-opened, so
-    // the brand-colored active indicator renders without an expand click.
+    // The active layer's group is open, so its brand-colored indicator renders.
     const brandElements = Array.from(container.querySelectorAll('[class*="brand"]'));
     expect(brandElements.length).toBeGreaterThan(0);
   });

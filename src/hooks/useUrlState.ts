@@ -134,8 +134,8 @@ interface UrlState {
 export interface ExtraUrlState {
   scope?: UrlScope;
   fine?: boolean;
-  /** The World view drawn as regions; whole countries are its default and left out. */
-  worldRegions?: boolean;
+  /** The World view drawn as whole countries; regions are its default and left out. */
+  worldCountries?: boolean;
   year?: number | null;
   colorblind?: ColorblindType;
   lang?: Lang;
@@ -578,7 +578,7 @@ function serializeUrlParams(pno: string | null, layer: LayerId, comparePnos: str
   // CF-2: kaavat & hankkeet overlay toggle (plain boolean flag).
   if (extras.planning) params.set('plan', '1');
   if (extras.fine) params.set('areas', 'small');
-  else if (extras.worldRegions) params.set('areas', 'regions');
+  else if (extras.worldCountries) params.set('areas', 'countries');
   return params;
 }
 
@@ -624,12 +624,13 @@ export function buildShortlistShareUrl(shortlist: string[], city: string = DEFAU
 /** CF-1: build a shareable URL for the current view with the given camera appended.
  *  Used by the explicit "copy link to this view" affordance so ordinary panning
  *  never writes the viewport to the address bar. */
-export function buildViewportShareUrl(viewport: UrlViewport | null): string {
+export function buildViewportShareUrl(viewport: UrlViewport | null, areas?: 'countries' | 'regions'): string {
   const base = window.location.href;
-  if (!viewport) return base;
+  if (!viewport && !areas) return base;
   try {
     const u = new URL(base);
-    u.searchParams.set('v', serializeViewport(viewport));
+    if (areas) u.searchParams.set('areas', areas);
+    if (viewport) u.searchParams.set('v', serializeViewport(viewport));
     // IN-3: `v` is a structured/version-sensitive param, so stamp the schema version.
     stampSchemaVersion(u.searchParams);
     return u.toString();
@@ -644,7 +645,7 @@ export function buildViewportShareUrl(viewport: UrlViewport | null): string {
  *  URL before the restoration effect has consumed them (e.g., pinned neighborhoods). */
 export function useSyncUrlState(pno: string | null, layer: LayerId, comparePnos: string[] = [], city: string = DEFAULT_VIEW, ready = true, extras: ExtraUrlState = {}) {
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine, worldRegions } = extras;
+  const { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine, worldCountries } = extras;
   // Depend on serialized keys, not object/array references, so an unchanged value
   // never re-triggers the URL write.
   const filterKey = filters && filters.length > 0 ? serializeFilters(filters) : '';
@@ -657,8 +658,8 @@ export function useSyncUrlState(pno: string | null, layer: LayerId, comparePnos:
   useEffect(() => {
     if (timerRef.current) clearTimeout(timerRef.current);
     if (!ready) return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-    timerRef.current = setTimeout(() => writeUrl(pno, layer, comparePnos, city, { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine, worldRegions }), 100);
+    timerRef.current = setTimeout(() => writeUrl(pno, layer, comparePnos, city, { scope, year, colorblind, lang, ref, filters, weights, isochrone, shortlist, affordability, simWeights, draw, planning, fine, worldCountries }), 100);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- object/array extras are tracked via their serialized *Key deps
-  }, [pno, layer, comparePnos, city, ready, scope, year, colorblind, lang, ref, filterKey, weightsKey, isoKey, shortlistKey, affKey, simwKey, drawKey, planning, fine, worldRegions]);
+  }, [pno, layer, comparePnos, city, ready, scope, year, colorblind, lang, ref, filterKey, weightsKey, isoKey, shortlistKey, affKey, simwKey, drawKey, planning, fine, worldCountries]);
 }

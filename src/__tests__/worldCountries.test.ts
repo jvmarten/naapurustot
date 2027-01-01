@@ -12,7 +12,7 @@ import { buildFillColorExpression, getLayerById } from '../utils/colorScales';
 import { buildMetroAreaFeatures, buildMetroAreaFeaturesFromAggregates, preloadUnion } from '../utils/metroAreas';
 import { computeQualityIndices } from '../utils/qualityIndex';
 import { getCountryRanges } from '../utils/nationalRanges';
-import { readInitialUrlState } from '../hooks/useUrlState';
+import { buildViewportShareUrl, readInitialUrlState } from '../hooks/useUrlState';
 import { buildFullViewUrl } from '../utils/embed';
 
 type Rec = Record<string, Record<string, number>>;
@@ -73,6 +73,7 @@ describe('whole countries in the World view', () => {
     window.history.replaceState(null, '', '/?city=se&areas=small');
     expect(readInitialUrlState()).toMatchObject({ worldAreas: null, fine: true });
     window.history.replaceState(null, '', '/');
+    expect(buildViewportShareUrl(null, 'regions')).toContain('areas=regions');
     expect(buildFullViewUrl({ pno: null, layer: null, city: 'all', areas: 'countries' }, 'https://x')).toContain('areas=countries');
   });
 });

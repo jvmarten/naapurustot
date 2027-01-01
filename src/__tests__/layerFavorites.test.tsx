@@ -9,7 +9,7 @@ const show = (onLayerChange = vi.fn()) => ({ onLayerChange, ...render(<LayerSele
 const name = t('layer.population_density');
 
 describe('layer favourites', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => { localStorage.clear(); localStorage.setItem('naapurustot-layers-open', '1'); });
 
   it('stars a layer, lists it first, remembers it and lets it go', () => {
     const { unmount } = show();
